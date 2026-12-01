@@ -4,14 +4,14 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-01T03:20-03:00
-- **Situação:** fase 329 em andamento: a revisão geral. Consertos feitos e escritos, com os da revisão dos documentos (a regra das datas na correção do cadastro, a frase do ranking no Guia e no Painel, a pauta F52, o plano de 06/11, a A16, o der). Rodando sobre `scratchpad/r329b/p.html`: o `ensaio:uso`, o do celular, o `por-cima` e o de acessibilidade; e a suíte nas duas condições. Falta: ler os resultados e o commit que fecha.
-- **Fase:** 328 fechada, 329 em andamento. A próxima livre é a 330.
+- **Atualizado em:** 2026-12-01T05:30-03:00
+- **Situação:** fase 329 fechada (a revisão geral). Para o dono: os itens F51 e F52 da pauta; publicar 327 a 329 no site só quando ele pedir.
+- **Fase:** 329 fechada. A próxima livre é a 330.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
 
-A fase 329, a revisão geral (a Situação, acima). Antes dela, depois da 321, em 14/11, rodaram as duas medidas que faltavam: a Casa 03 em trinta dias contra o servidor de verdade (sem achado) e o `ensaio:aparelhos` (oito aparelhos, sem achado, depois de consertar o próprio ensaio, que tirava anexo tocando com `force` atrás da barra do pé no tablet deitado).
+Nada: a 329 fechou. Antes dela, depois da 321, em 14/11, rodaram as duas medidas que faltavam: a Casa 03 em trinta dias contra o servidor de verdade (sem achado) e o `ensaio:aparelhos` (oito aparelhos, sem achado, depois de consertar o próprio ensaio, que tirava anexo tocando com `force` atrás da barra do pé no tablet deitado).
 
 ## Onde parou, e o próximo passo
 
