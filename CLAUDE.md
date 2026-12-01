@@ -488,7 +488,7 @@ as quatro últimas fases acharam defeito em código que compilava e passava.
 | 327 | **os três achados da revisão do banco que ficaram abertos na 322**: a profissão fora da lista punha no erro e no log a linha da conta com o hash da senha (identity/1733), e a coordenação lia o encontro de alinhamento pelo cargo de hoje da pessoa, e não pelo do dia (`subject_role`, alignments/1734) |
 | 328 | **as revisões do banco e de segurança das 322 a 327**: a cozinha virava acompanhante da internação por UPDATE e passava a lê-la (nursing/1735), a escala aceitava gente de outra instituição (identity/1736), e os cargos de toda a instituição liam escala, auditoria, ATA, restrição do remédio e marcos de outra instituição (1736 a 1739); o cadastro com 500 a pedido malformado e o porquê do funcionário do mês sem aviso |
 
-**Medido no fim da 328:** 279 migrações, 160 tabelas, 186 suítes, 1641 testes; nas 237 e 238, a suíte inteira
+**Medido no fim da 328:** 280 migrações, 160 tabelas, 186 suítes, 1641 testes; nas 237 e 238, a suíte inteira
 verde (1363 de 1363, depois de consertar as três conferências que o relatório das vivências deixou soltas) e o
 `ensaio:uso` (739 cobranças, sem reprovação, com o relatório das vivências aberto e o Word baixado); **não rodou**
 nas 237 e 238 o relógio adiantado, o do celular, o de acessibilidade, o `ensaio:acolhe` nem a simulação contra o servidor;

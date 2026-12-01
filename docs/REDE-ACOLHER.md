@@ -90,7 +90,7 @@ discordavam entre si.
 | Quanto | De onde sai |
 |---|---|
 | **19 partições** isoladas | pastas em `backend/src/modules/` |
-| **279 migrações** | `.sql` dentro das partições |
+| **280 migrações** | `.sql` dentro das partições |
 | **160 tabelas** | `CREATE TABLE` nas migrações |
 | **186 suítes** | `backend/test/*.spec.ts` |
 | **1641 testes** | `it(` / `test(` nas suítes |
@@ -586,7 +586,7 @@ cd frontend && npm run prototipo
 ```
 
 O `globalSetup` do Jest derruba e recria o schema a cada rodada, roda as
-279 migrações em ordem e aplica os seeds (`seed.ts`, `seed-fase2.ts`, `seed-fase4.ts`).
+280 migrações em ordem e aplica os seeds (`seed.ts`, `seed-fase2.ts`, `seed-fase4.ts`).
 
 ### Os ensaios — e por que cada um existe
 
@@ -3123,7 +3123,7 @@ crescimento. Vídeo não entra no álbum: um minuto de vídeo de celular pesa co
 npm run ensaio:producao
 ```
 
-Constrói, cria um banco virgem, aplica as 279 migrações **pelo binário
+Constrói, cria um banco virgem, aplica as 280 migrações **pelo binário
 compilado**, sobe o serviço e confere `/health`. Não publica nada e não toca no
 banco de trabalho.
 
