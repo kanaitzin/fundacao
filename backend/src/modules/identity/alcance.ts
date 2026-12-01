@@ -108,8 +108,9 @@ export const AREAS = {
  *
  * **O que segue valendo para TODO MUNDO, inclusive para o Gestor Geral:**
  * nenhuma criança é comparada com outra (a contagem de uma criança existe só no
- * perfil dela, desde 26/09), não há pontuação de comportamento, e nenhuma
- * lista do sistema sai ordenada por total.
+ * perfil dela, desde 26/09), e não há pontuação de comportamento. Lista ordenada
+ * por total só existe no Ranking das casas (fase 323), do Gestor Geral e da
+ * Coordenação Geral, e nela nenhuma criança aparece.
  */
 const NUNCA_NINGUEM = [
   'WhatsApp ou envio de dados por WhatsApp',
@@ -120,7 +121,10 @@ const NUNCA_NINGUEM = [
      recebeu); o que continua proibido é pôr crianças lado a lado. */
   'ranking de acolhidos, ou comparação entre crianças (a contagem de uma criança fica só no perfil dela)',
   'pontuação de comportamento',
-  'lista ordenada por total, de casa ou de pessoa (a ordem é sempre por nome ou por código)',
+  /* Mudou em 14/11 (fase 323, decisão do dono): o Ranking das casas põe as casas e as pessoas
+     da equipe em ordem, e só o Gestor Geral e a Coordenação Geral o abrem. A frase dizia que
+     nenhuma lista saía ordenada por total, e deixou de ser verdade (revisão de 01/12). */
+  'lista ordenada por total fora do Ranking das casas, que só o Gestor Geral e a Coordenação Geral abrem',
   'decisão automática sobre diagnóstico, culpa, risco, punição, visita, medicação, destino ou transferência',
   'exclusão de registro: nada some, nem pessoa nem texto',
 ];
@@ -130,7 +134,7 @@ const NUNCA_NINGUEM = [
  * fase 119, quando a contagem por pessoa passou a existir para um cargo só.
  */
 const NUNCA_NA_CASA = [
-  'contagem do trabalho por pessoa ou por casa (a leitura mostra o que foi feito, sem somar)',
+  'contagem do trabalho por pessoa ou por casa (a leitura mostra o que foi feito, sem somar), fora da Coordenação Geral',
 ];
 
 export const ALCANCE_POR_CARGO: Alcance[] = [
@@ -740,11 +744,9 @@ export const ALCANCE_POR_CARGO: Alcance[] = [
       { area: 'arquivo', titulo: AREAS.arquivo, faz: 'Confere o arquivo das unidades.' },
     ],
     naoAlcanca: [
-      /* Esta linha mudou na fase 119, e a mudança está dita em vez de
-         escondida: ele PASSA a contar o trabalho da equipe, por casa e por
-         pessoa. O que continua não existindo é a LISTA ORDENADA por total, e
-         qualquer contagem sobre criança. */
-      'lista de unidades ou de pessoas ordenada por total (a ordem é o código da casa e o nome)',
+      /* Esta linha mudou na fase 119 (ele PASSA a contar o trabalho da equipe) e de novo
+         na 323: o Ranking das casas põe casas e pessoas em ordem, e é dele. O que continua
+         não existindo é qualquer contagem sobre criança. */
       'contagem sobre criança acolhida, em qualquer recorte',
       'receber ocorrência automaticamente: quem escalona é a técnica ou a coordenação',
       ...NUNCA_NINGUEM,

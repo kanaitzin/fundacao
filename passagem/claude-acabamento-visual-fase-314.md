@@ -5,8 +5,8 @@
 > Quando os dois branches se juntarem, a nota passa a morar no do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-02T03:00-03:00
-- **Situação:** fase 329 em andamento: a revisão geral pedida pelo dono em 02/12 (*procure melhorias em tudo*). Feito: as varreduras (nenhuma coluna sem saída; as três rotas sem teste, hoje com teste). Rodando: o `ensaio:acolhe`, o `uso`, o do celular e o de acessibilidade, e as revisões dos documentos contra o código e do cuidado em cada tela. Falta: juntar o relatório e consertar o que não pede escolha.
+- **Atualizado em:** 2026-12-01T03:20-03:00
+- **Situação:** fase 329 em andamento: a revisão geral pedida pelo dono (*procure melhorias em tudo*). Feito: as varreduras e as três rotas sem teste; os ensaios (`acolhe`, `uso`, celular, acessibilidade) lidos; consertados o texto que dizia que o sistema nunca ordena casas e pessoas (a Acolhe+AI recusava o Ranking à Coordenação Geral), a hora do Painel do plantão sem fuso, o prazo de revisão da saída um dia antes, o cartão *Para completar o cadastro*, o encontro de exemplo que comparava colegas, o *nome a cobrar*, o placeholder da filiação, e o ensaio de acessibilidade com Reduzir movimento. Rodando: a revisão dos documentos contra o código. Falta: a pauta (PARA-A-REUNIAO) com o que pede decisão, o relatório, e o fechamento.
 - **Fase:** 326 fechada. A próxima livre é a 327.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 

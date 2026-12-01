@@ -56,7 +56,11 @@ const navegador = await chromium.launch({
   /* A câmera falsa do Chromium, para medir a câmera do sistema (fase 194). */
   args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
 });
-const pg = await navegador.newPage({ viewport: { width: 420, height: 900 } });
+/* Com Reduzir movimento (fase 329): a tela e o bloco novo entram com a opacidade subindo
+   (fase 258), e o axe que mede no meio da entrada acha contraste baixo no que, parado, passa.
+   Foi assim que uma rodada acusou o título dos pedidos de substituição no tema azul, e a
+   seguinte não. O contraste que vale é o da tela parada. */
+const pg = await navegador.newPage({ viewport: { width: 420, height: 900 }, reducedMotion: 'reduce' });
 
 /* A cor da tela mora no topo no monitor e na folha da conta no celular, onde o
  * topo é uma linha só (fase 184). */

@@ -545,7 +545,7 @@ export function Acolhidos({ houseId, casaLabel, papel, abrir, paraALista }: {
               )}
               {saidasAbertas && o.aRevisar && (
                 <div className="mutetxt">
-                  <b>Combinado revisar até {new Date(o.ate!).toLocaleDateString('pt-BR')}.</b>{' '}
+                  <b>Combinado revisar até {dia(o.ate!)}.</b>{' '}
                   Continua valendo até alguém decidir outra coisa.
                 </div>
               )}
@@ -2197,7 +2197,9 @@ function ParaCompletarOCadastro({ perfil: p, onAba, onDossie, onCorrigir, onDeta
   const itens: { chave: string; texto: string; botao: string; acao: () => void }[] = [];
   if (faltamNoDossie && faltamNoDossie.length) {
     itens.push({ chave: 'dossie', botao: 'Abrir o dossiê', acao: onDossie,
-      texto: `${quantos(faltamNoDossie.length, 'documento obrigatório', 'documentos obrigatórios')} do dossiê: ${faltamNoDossie.join(', ')}.` });
+      /* O que falta é o ARQUIVO no dossiê (revisão de 01/12): o PIA pode estar em vigor na
+         ficha, com a validade, e o papel dele ainda não ter sido anexado. */
+      texto: `O arquivo no dossiê, ${quantos(faltamNoDossie.length, 'documento obrigatório', 'documentos obrigatórios')}: ${faltamNoDossie.join(', ')}.` });
   }
   if (!p.contatos.some((c) => c.ativo)) {
     itens.push({ chave: 'familia', botao: 'Família e visitas', acao: () => onAba('familia'),
@@ -2214,8 +2216,8 @@ function ParaCompletarOCadastro({ perfil: p, onAba, onDossie, onCorrigir, onDeta
   }
   if (!p.rg || !p.cns) {
     itens.push({ chave: 'identificacao', botao: 'Corrigir o cadastro', acao: onCorrigir,
-      texto: [!p.rg && 'o RG', !p.cns && 'o cartão SUS'].filter(Boolean).join(' e ')
-        .replace(/^./, (x) => x.toUpperCase()) + '.' });
+      /* O NÚMERO, escrito na ficha: o papel do cartão SUS é outro item, o do dossiê. */
+      texto: 'O número ' + [!p.rg && 'do RG', !p.cns && 'do cartão SUS'].filter(Boolean).join(' e ') + ', na ficha.' });
   }
   if (faltamNoDossie === null || itens.length === 0) return null;
   return (
@@ -3764,7 +3766,7 @@ function SairSozinho({ perfil, papel, onMudou }: {
           <div className="row">
             <b className="ff grow">{SAIDA_ROTULO[v.status]?.txt ?? v.status}</b>
             <span className={`pill ${SAIDA_ROTULO[v.status]?.tom ?? 'c-mute'}`}>
-              desde {new Date(v.desde).toLocaleDateString('pt-BR')}
+              desde {diaDe(v.desde)}
             </span>
           </div>
           <div>{v.motivo}</div>
@@ -3772,7 +3774,7 @@ function SairSozinho({ perfil, papel, onMudou }: {
           <div className="mutetxt">Decidido por {v.quem}. A portaria vê o que vale e quem decidiu, sem o motivo.</div>
           {v.ate && (
             <div className={v.aRevisar ? 'notice c-warn' : 'mutetxt'} role="status">
-              {v.status === 'suspensa' ? 'Vale até' : 'Revisar em'} {new Date(v.ate).toLocaleDateString('pt-BR')}.
+              {v.status === 'suspensa' ? 'Vale até' : 'Revisar em'} {dia(v.ate)}.
               {v.aRevisar && ' O prazo chegou: continua valendo até alguém da equipe decidir de novo.'}
             </div>
           )}
@@ -3861,8 +3863,8 @@ function SairSozinho({ perfil, papel, onMudou }: {
                 <span className={`pill ${SAIDA_ROTULO[h.status]?.tom ?? 'c-mute'}`}>
                   {SAIDA_ROTULO[h.status]?.txt ?? h.status}
                 </span>{' '}
-                {new Date(h.de).toLocaleDateString('pt-BR')}
-                {h.ateQuando ? ` a ${new Date(h.ateQuando).toLocaleDateString('pt-BR')}` : ''}
+                {diaDe(h.de)}
+                {h.ateQuando ? ` a ${diaDe(h.ateQuando)}` : ''}
                 {'. '}{h.motivo} <span className="mutetxt">({h.quem})</span>
               </li>
             ))}

@@ -438,7 +438,7 @@ export function Cadastro({ houseId, casaLabel, onPronto, onAbrirPerfil, onRegist
                 <label className="f" htmlFor="fil">Filiação <small>— opcional, como está na certidão</small></label>
                 <textarea id="fil" rows={2} value={filiation} maxLength={300}
                           onChange={(e) => setFiliation(e.target.value)}
-                          placeholder="Um nome por linha: a mãe e o pai, como estão no papel." />
+                          placeholder="Um nome por linha, como está na certidão." />
                 <label className="f" htmlFor="rc">Registro civil <small>— opcional</small></label>
                 <input id="rc" className="field" value={civilRegistry}
                        onChange={(e) => setCivilRegistry(e.target.value)}

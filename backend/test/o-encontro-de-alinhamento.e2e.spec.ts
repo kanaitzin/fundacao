@@ -154,7 +154,7 @@ describe('O encontro de alinhamento com quem trabalha', () => {
       { texto: 'Escrevendo um adendo que não é meu.' })).status).toBe(404);
     expect((await post('coord3', `/alignments/encontros/${ids.encontro}/adendo`, { texto: 'curto' })).status).toBe(400);
     const r = await post('coord3', `/alignments/encontros/${ids.encontro}/adendo`,
-      { texto: 'Faltou dizer que a passagem de plantão dela é das mais completas.' });
+      { texto: 'Faltou dizer que a passagem de plantão dela é clara e completa.' });
     expect(r.status).toBe(201);
     const { rows: [depois] } = await admin.query(
       `SELECT positives, to_improve FROM staff_alignment WHERE id = $1`, [ids.encontro]);

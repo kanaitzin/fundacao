@@ -474,7 +474,7 @@ const ENCONTROS: {
   adendos: { id: string; texto: string; por: string; em: string }[];
 }[] = [
   { id: 'enc1', pessoaId: 'u1', porId: 'u4', casa: cfg.casa.code, periodicidade: 'mensal', dia: diaAntes(6),
-    positivos: 'Acolhe as crianças com calma na hora de dormir, e a passagem de plantão dela é das mais completas.',
+    positivos: 'Acolhe as crianças com calma na hora de dormir, e a passagem de plantão dela é clara e completa.',
     melhorar: 'Registrar a linha da ATA antes de sair do turno, para a noite não começar sem ela.',
     combinados: 'Escrever a linha da ATA até as 19h45 e conversar de novo no mês que vem.',
     proximo: diaAntes(-24), em: `${diaAntes(6)}T15:30:00-03:00`, ciencia: null, adendos: [] },

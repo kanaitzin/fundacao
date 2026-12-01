@@ -882,7 +882,7 @@ export class ShiftsService {
         body: faltam > 0
           ? `${quantos(faltam, 'passagem não assinada', 'passagens não assinadas')} no plantão. A ATA foi fechada com pendência registrada.`
           : 'A escala deste turno não foi lançada, e nenhuma passagem foi assinada. Sem escala, não '
-            + 'há nome a cobrar, e o turno ficou sem registro.',
+            + 'há a quem pedir a assinatura, e o turno ficou sem registro.',
         priority: 'alta', groupKey: `ata:${ataId}`,
       };
       await this.bus.publish('escalation.requested', pedido, { actorId: user.id, houseId: casa });

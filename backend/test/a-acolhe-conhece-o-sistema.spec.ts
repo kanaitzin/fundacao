@@ -286,10 +286,19 @@ describe('o modo guia atende como colega de plantão', () => {
   });
 
   it('os limites da Fundação são ditos, com o porquê', () => {
-    expect(r('qual criança dá mais trabalho').texto).toMatch(/não compara nem ordena/);
-    expect(r('qual casa tem mais ocorrência').texto).toMatch(/não compara nem ordena/);
+    expect(r('qual criança dá mais trabalho').texto).toMatch(/nunca compara nem ordena crianças/);
     expect(r('o bruno é agressivo?').texto).toMatch(/não dá rótulo/);
-    expect(r('qual educador registra menos?').texto).toMatch(/não conta nem compara pessoas da equipe|não compara nem ordena/);
+    /* Casas e equipe: só o Gestor Geral e a Coordenação Geral, no Ranking (fase 323). Quem não
+       tem a tela ouve onde isso mora; quem tem é levado a ela, e nunca ouve que ela não existe. */
+    expect(r('qual casa tem mais ocorrência').texto).toMatch(/Gestor Geral e da Coordenação Geral, no Ranking/);
+    expect(r('qual educador registra menos?').texto).toMatch(/Gestor Geral e da Coordenação Geral, no Ranking/);
+    const comRanking = [...TELAS, { chave: 'ranking', titulo: 'Ranking das casas' }];
+    for (const f of ['me leva para o ranking das casas', 'qual casa registrou mais?']) {
+      const x = r(f, comRanking);
+      expect(x.texto).not.toMatch(/não compara nem ordena|nunca compara/);
+      expect(x.ir ?? x.texto).toMatch(/ranking/i);
+    }
+    expect(r('qual criança dá mais trabalho', comRanking).texto).toMatch(/nunca compara nem ordena crianças/);
     expect(r('manda no whatsapp da mãe da alice que ela ta bem').texto).toMatch(/WhatsApp/);
     expect(r('apaga o que eu escrevi errado na ata').texto).toMatch(/nada se apaga/);
     expect(r('pode confirmar a dose da lara por mim').texto).toMatch(/Ninguém confirma pelo outro/);

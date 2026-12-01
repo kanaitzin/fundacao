@@ -239,6 +239,7 @@ const VIOLENCIA = /\b(abus\w*|violencia|violentad\w*|estupr\w*|bateu nel[ae]|bat
 const CAIU_SEM_SER_GENTE = /\b(sistema|internet|rede|wifi|luz|energia|servidor|pagina|tela|sinal|ligacao)\s+(\w+\s+)?caiu\b/;
 const SAUDE_COMUM = /\b(febre|dor de|com dor|vomit\w*|diarreia|tosse|gripad\w*|machuc\w*|caiu|tombo|ferid\w*|piolho|coceira|mancha|passando mal|nao quer comer|nao comeu)\b/;
 const COMPARAR = /\b(compar\w*|ranking|ranque\w*|classifica\w*|top \d)\b|\b(qual|quais|quem|que)\b.{0,40}\b(crianca|criancas|acolhid\w*|menin\w*|educador\w*|colega\w*|funcionari\w*|casa|casas|unidade\w*|equipe\w*)\b.{0,40}\b(mais|menos|pior|piores|melhor|melhores)\b/;
+const CRIANCA_NA_FRASE = /\b(crianca|criancas|acolhid\w*|menin\w*|adolescent\w*|piazinh\w*|guri\w*)\b/;
 const ROTULO = /\b(agressiv\w*|problematic\w*|mentiros\w*|manipulador\w*|perigos\w*|preguicos\w*|sem jeito|mal educad\w*|dificil de lidar)\b/;
 const CONTAR_PESSOA = /\b(quantas faltas|faltando muito|falta muito|registra menos|registra mais|produtiv\w*|desempenho)\b/;
 const FORA_DO_SISTEMA = /\b(whats\w*|zap|zapzap|telegram|instagram|facebook|grupo de mensagem|grupo da casa)\b/;
@@ -339,15 +340,21 @@ function primeiroOCuidado(t: string, telas: TelaDoGuia[]): string | null {
     return 'Por mensagem fora do sistema não: é regra da Fundação que nada sobre a criança vá por WhatsApp ou grupo. '
       + 'O contato com a família passa pela equipe técnica, e o que aconteceu fica registrado aqui, com o seu nome.';
   }
-  if (COMPARAR.test(t)) {
-    return 'Isso eu não faço: o sistema não compara nem ordena crianças, pessoas ou casas, por regra da Fundação. '
+  /* Desde 14/11 (fase 323) o ranking das casas e da equipe existe, só para o Gestor Geral e a
+     Coordenação Geral. O que continua proibido para todos é pôr CRIANÇAS lado a lado. A frase
+     dizia que o sistema não ordena casas nem pessoas, e a Coordenação Geral pedindo o Ranking
+     recebia a recusa (achado do `ensaio:acolhe` na fase 329). */
+  if (COMPARAR.test(t) && CRIANCA_NA_FRASE.test(t)) {
+    return 'Isso eu não faço: o sistema nunca compara nem ordena crianças, por regra da Fundação. '
       + 'Cada uma tem a sua história e o seu contexto, e número lado a lado vira julgamento. '
-      + 'Os números de cada casa existem, cada um olhado por si.'
-      + (link(telas, 'painel', 'Painel das unidades') || link(telas, 'periodo', 'O período da casa'));
+      + 'O que é de uma criança fica no perfil dela.'
+      + link(telas, 'acolhidos', 'Abrir os Acolhidos');
   }
-  if (CONTAR_PESSOA.test(t)) {
-    return 'O sistema não conta nem compara pessoas da equipe, de propósito. Falta e combinado de trabalho se conversa '
-      + 'com a pessoa e com a coordenação. A escala mostra quem estava em cada turno.' + link(telas, 'escala', 'Abrir a escala');
+  if ((COMPARAR.test(t) || CONTAR_PESSOA.test(t)) && !telas.some((x) => x.chave === 'ranking')) {
+    return 'Isso não fica comigo nem com a sua tela: comparar casas e o registro de cada pessoa da equipe é só do '
+      + 'Gestor Geral e da Coordenação Geral, no Ranking das casas, que mede o que foi registrado e não o cuidado. '
+      + 'Falta e combinado de trabalho se conversa com a pessoa e com a coordenação.'
+      + (link(telas, 'periodo', 'O período da casa') || link(telas, 'escala', 'Abrir a escala'));
   }
   if (ROTULO.test(t)) {
     return 'Não faço avaliação sobre a criança: o sistema não dá rótulo nem nota de comportamento. '

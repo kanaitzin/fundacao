@@ -862,9 +862,9 @@ export function Ata({ houseId, papel, casaLabel = 'Casa 03 (piloto)' }: {
                     <div className="mutetxt" style={{ marginTop: 4 }}>
                       {plantao.passagens.length === 0
                         ? 'E nenhuma passagem foi assinada. Fechar assim registra a ATA com '
-                          + 'pendência: não há nome a cobrar, e o turno fica sem registro.'
+                          + 'pendência: não há a quem pedir a assinatura, e o turno fica sem registro.'
                         : 'Quem esteve na casa assinou, e a ATA leva essas passagens. Sem escala, não há '
-                          + 'nome a cobrar.'}
+                          + 'a quem mais pedir a assinatura.'}
                     </div>
                   </div>
                 )}

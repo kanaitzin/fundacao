@@ -143,7 +143,7 @@ function FolhaDaFila({ estado, onFechar }: { estado: EstadoDaFila; onFechar: () 
             <h3>Descartar este registro?</h3>
             <p>
               <b>{tipoOffline(descartando.kind)?.rotulo ?? descartando.kind}</b>, de{' '}
-              {new Date(descartando.happenedAt).toLocaleString('pt-BR')}.
+              {new Date(descartando.happenedAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.
             </p>
             <p className="mutetxt">
               Ele sai deste aparelho e não vai existir em lugar nenhum. Se o que aconteceu
@@ -172,7 +172,7 @@ function Linha({ op, onTentar, onDescartar }: {
     <div className="card">
       <b className="ff">{rotulo}</b>
       <div className="mutetxt">
-        Aconteceu {quando.toLocaleString('pt-BR')}
+        Aconteceu {quando.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}
         {op.tentativas > 0 && ` · ${quantos(op.tentativas, 'tentativa', 'tentativas')}`}
       </div>
       {op.motivo && <div className="estado"><span className="pill c-warn">{op.motivo}</span></div>}

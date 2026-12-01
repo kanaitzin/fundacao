@@ -2624,9 +2624,9 @@ if (await aba('Passagem')) {
     const semEscala = (await conteudo()).toLowerCase();
     cobrar('a passagem do turno sem escala diz que ninguém a lançou',
       semEscala.includes('ninguém lançou a escala'),
-      'sem isto, a tela cala sobre o motivo de não haver nome a cobrar');
-    cobrar('e diz que, sem escala, não há nome a cobrar',
-      semEscala.includes('não há nome a cobrar'),
+      'sem isto, a tela cala sobre o motivo de não haver a quem pedir a assinatura');
+    cobrar('e diz que, sem escala, não há a quem pedir a assinatura',
+      semEscala.includes('a quem pedir a assinatura'),
       'é a decisão da Fundação, e a tela precisa dizê-la em voz alta');
     cobrar('e que quem esteve na casa assina do mesmo jeito',
       semEscala.includes('quem esteve na casa') || semEscala.includes('quem esteve'),
@@ -6041,8 +6041,8 @@ console.log('\n🪪 O cadastro com os documentos, e o que falta para completar (
   await pgC.getByRole('button', { name: 'Cadastrar acolhido' }).click(); await esp(1800);
   const cartao = await pgC.locator('.completar-cadastro').innerText().catch(() => '');
   cobrar('o perfil novo diz o que falta para completar o cadastro, com os obrigatórios do dossiê',
-    /Para completar o cadastro/i.test(cartao) && /documentos obrigatórios do dossiê/.test(cartao) && /Guia de acolhimento/.test(cartao));
-  cobrar('e não pede o RG nem o cartão SUS, que já vieram no cadastro', !/O RG|O cartão SUS/.test(cartao));
+    /Para completar o cadastro/i.test(cartao) && /O arquivo no dossiê, \d+ documentos obrigatórios/.test(cartao) && /Guia de acolhimento/.test(cartao));
+  cobrar('e não pede o RG nem o cartão SUS, que já vieram no cadastro', !/O número do/.test(cartao));
   await pgC.locator('.completar-cadastro').getByRole('button', { name: 'Abrir o dossiê' }).click(); await esp(1000);
   cobrar('o botão do cartão abre o dossiê', /obrigatórios faltando|Dossiê/.test(await pgC.locator('main.conteudo').innerText()));
   cobrar('nenhuma exceção no cadastro novo', errosC.length === 0, errosC[0]);

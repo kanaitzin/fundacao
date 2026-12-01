@@ -721,7 +721,7 @@ export function LerTextoDoPapel({ paginas, guardado, onGuardar, onUsar, rotuloUs
         <>
           {guardado && !lido && (
             <small className="mutetxt">
-              Texto conferido{guardado.por ? ` por ${guardado.por}` : ''}{guardado.em ? ` em ${new Date(guardado.em).toLocaleDateString('pt-BR')}` : ''}
+              Texto conferido{guardado.por ? ` por ${guardado.por}` : ''}{guardado.em ? ` em ${new Date(guardado.em).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}` : ''}
               {guardado.versao && guardado.versao > 1 ? ` (versão ${guardado.versao})` : ''}.
             </small>
           )}
