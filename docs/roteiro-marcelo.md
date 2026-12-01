@@ -619,10 +619,11 @@ que não trata do turno.*
 2. **Descubra o que aconteceu de bom no ano.**
    Observar: o que ele olha primeiro, o total, os tipos de conquista ou a lista
    por casa? Procura ordenar por resultado? Se pedir para ordenar as casas por
-   conquistas, anote a frase. A ordem segue o cadastro: cada casa atende um
-   público diferente, e uma casa que recebe adolescentes em medida recente não
-   pode ser comparada a uma casa-lar com quatro crianças pequenas. Pergunte: *o
-   que você faria com esse número?*
+   conquistas, anote a frase. Nesta tela a ordem segue o cadastro: cada casa
+   atende um público diferente, e uma casa que recebe adolescentes em medida
+   recente não pode ser comparada a uma casa-lar com quatro crianças pequenas.
+   As casas em ordem existem só no Ranking das casas, que mede o que foi
+   registrado e não o cuidado. Pergunte: *o que você faria com esse número?*
 
 3. **Abra a trajetória de uma criança.**
    Observar: ele espera encontrar saúde e ocorrências? A tela traz apenas as

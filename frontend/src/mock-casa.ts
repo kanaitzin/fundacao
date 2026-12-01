@@ -7318,7 +7318,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       const id = uid();
       DO_MES.push({ id, casa, mes, pessoaId: String(b.pessoaId), porque, porId: eu.id, em: new Date().toISOString(),
         substitui: atual?.id ?? null, motivoDaTroca: atual ? motivo : null });
-      return { ok: true, id, aviso: 'Escolha registrada. A pessoa recebe o aviso com o porquê.' };
+      return { ok: true, id, aviso: 'Escolha registrada. A pessoa é avisada, e o porquê fica na tela dos Encontros.' };
     }
   }
   if (seg[0] === 'alignments' && seg[1] === 'encontros') {
@@ -10613,6 +10613,10 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       return new Recusa(400,
         'Escreva por que o cadastro está sendo corrigido. Quem ler o caso daqui a um ano '
         + 'precisa saber por que o nome mudou. "erro" não explica nada.');
+    }
+    if (b.nascimento) {
+      const recusaDeData = recusaDasDatasDoCadastro({ nascimento: String(b.nascimento) }, HOJE);
+      if (recusaDeData) return new Recusa(400, recusaDeData);
     }
     if (b.nome !== undefined && String(b.nome).trim().length < 2) {
       return new Recusa(400,

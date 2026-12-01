@@ -45,7 +45,7 @@ export function telasDescritas(): Map<string, TelaDescrita> {
 export const COM_A_ACOLHE: Record<string, string> = {
   guia: 'Pergunte a ela como se faz qualquer coisa do sistema. Ela explica o passo a passo e leva você até a tela certa.',
   avisos: 'Ela lê os seus avisos e diz o que cada um pede, e leva você à tela de onde o aviso veio.',
-  metricas: 'Ela lê os números das casas e monta tabela com as contas feitas, que você baixa como planilha. Casa não se compara com casa: ela mostra cada uma no seu contexto.',
+  metricas: 'Ela lê os números das casas e monta tabela com as contas feitas, que você baixa como planilha. Aqui ela mostra cada casa no seu contexto; as casas em ordem ficam no Ranking das casas, do Gestor Geral e da Coordenação Geral.',
   ranking: 'Ela explica como cada nota é feita e leva você à tela. Ela não diz por que uma casa ficou acima de outra: o ranking mede o registro, e a conversa sobre o porquê é com a casa.',
   dia: 'Ela lê o dia da casa e diz o que ainda espera alguém. Para o que apareceu agora no turno, abre o formulário de atividade urgente e preenche com você.',
   chamada: 'Ela abre uma chamada nova da casa e preenche o formulário com você. Quem marca a presença é você, criança por criança.',
@@ -129,7 +129,7 @@ export const A_ACOLHE_EM_TODA_TELA: string[] = [
   'Ao abrir, ela se apresenta e oferece frases prontas para começar e os documentos que monta com você: o rascunho da ATA, o relatório pela voz, o relatório do período, o de visitas, o das vivências, a trajetória, o da internação e a tabela que vira planilha. Um toque na frase é o mesmo que escrever.',
   'Embaixo de cada resposta há Ouvir, que lê a resposta em voz alta e para com um toque, e Copiar. Ao lado do microfone fica a Conversa por voz: você fala, ela responde falando e volta a ouvir, para quando as mãos estão ocupadas, e Encerrar a conversa por voz volta à conversa escrita.',
   'Ela faz contas e monta tabelas que você baixa como planilha, lê foto ou PDF que você anexar (receita, nota de compra, alta do hospital) e propõe onde guardar.',
-  'Ela não decide diagnóstico, culpa, risco, punição, remédio ou destino de criança, não compara crianças nem casas, não assina no lugar de ninguém e não apaga nada. Em urgência, ela diz primeiro o que fazer pela criança.',
+  'Ela não decide diagnóstico, culpa, risco, punição, remédio ou destino de criança, nunca compara crianças, não assina no lugar de ninguém e não apaga nada. Em urgência, ela diz primeiro o que fazer pela criança.',
 ];
 
 /** O botão das duas visões, no alto (fase 299): só para quem atende mais de uma casa. */

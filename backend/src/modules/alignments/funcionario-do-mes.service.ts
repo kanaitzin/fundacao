@@ -137,6 +137,6 @@ export class FuncionarioDoMesService {
       body: 'A coordenação escreveu o porquê. Ele está na tela Encontros de alinhamento.',
       entity: 'staff_of_month', entityId: id,
     }, { actorId: user.id, houseId: houseId ?? undefined });
-    return { ok: true, id, aviso: 'Escolha registrada. A pessoa recebe o aviso com o porquê.' };
+    return { ok: true, id, aviso: 'Escolha registrada. A pessoa é avisada, e o porquê fica na tela dos Encontros.' };
   }
 }

@@ -1,18 +1,17 @@
 # Frente: o visual, os menus e o plantão no celular (fases 315 e 316)
 
-> **Esta nota não foi escrita pela conta que abriu a frente.** Ela mora no branch
-> `claude/cargo-nulo-recusado`, porque o branch do visual ainda não tem a pasta `passagem/`.
-> Quando os dois branches se juntarem, a nota passa a morar no do visual.
+> **Esta nota não foi escrita pela conta que abriu a frente.** Desde a 317 os dois branches se
+> juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
 - **Atualizado em:** 2026-12-01T03:20-03:00
-- **Situação:** fase 329 em andamento: a revisão geral. Consertos feitos e escritos (§2 linha 329, F51 da pauta, `docs/historico/revisao-geral-01-12.md`, CLAUDE.md). Rodando: o `ensaio:uso`, o do celular e o `por-cima` sobre `scratchpad/r329/p.html`, a suíte no relógio real, e a revisão dos documentos contra o código. Falta: a suíte adiantada, os achados da revisão dos documentos, e o commit que fecha.
-- **Fase:** 326 fechada. A próxima livre é a 327.
+- **Situação:** fase 329 em andamento: a revisão geral. Consertos feitos e escritos, com os da revisão dos documentos (a regra das datas na correção do cadastro, a frase do ranking no Guia e no Painel, a pauta F52, o plano de 06/11, a A16, o der). Rodando sobre `scratchpad/r329b/p.html`: o `ensaio:uso`, o do celular, o `por-cima` e o de acessibilidade; e a suíte nas duas condições. Falta: ler os resultados e o commit que fecha.
+- **Fase:** 328 fechada, 329 em andamento. A próxima livre é a 330.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
 
-Nada. Depois da 321, em 14/11, rodaram as duas medidas que faltavam: a Casa 03 em trinta dias contra o servidor de verdade (sem achado) e o `ensaio:aparelhos` (oito aparelhos, sem achado, depois de consertar o próprio ensaio, que tirava anexo tocando com `force` atrás da barra do pé no tablet deitado).
+A fase 329, a revisão geral (a Situação, acima). Antes dela, depois da 321, em 14/11, rodaram as duas medidas que faltavam: a Casa 03 em trinta dias contra o servidor de verdade (sem achado) e o `ensaio:aparelhos` (oito aparelhos, sem achado, depois de consertar o próprio ensaio, que tirava anexo tocando com `force` atrás da barra do pé no tablet deitado).
 
 ## Onde parou, e o próximo passo
 
@@ -36,7 +35,7 @@ Nenhum achado, e nenhum código mudou depois do `6d67a49`.
 
 ## Para quem chegar
 
-- **A conferência da 322 foi assumida em 2026-11-14 às 18:50**, a partir do `227a02d`, pela conta da 317, a pedido do dono (*continue e veja se está em conformidade com a outra conta*). Medido sobre o `227a02d`: a suíte inteira nas duas condições de relógio (1623 de 1623 nas duas). **O `ensaio:uso` achou um defeito da 322**: a portaria, que ganhou os Encontros, passou a abrir neles e não no portão (o primeiro da lista em ordem alfabética); consertado no `App.tsx` (os encontros nunca são a tela de entrada) e a cobrança do ensaio reescrita (a portaria agora tem duas telas na barra, como a cozinha). **A revisão da 1721, feita à mão nesta conta e provada como o papel da aplicação**, achou a conta desativada lendo, dando ciência e escrevendo adendo, e o aviso do próximo encontro consumido sem ninguém receber quando quem registrou saiu: fechados na **alignments/1723**, com dois casos novos na `o-encontro-de-alinhamento` que reprovam sem ela. Anotado, sem mexer: qualquer conta da casa chama a função do relógio e consome o aviso do dia, como nas outras rotinas do relógio. **Os subagentes `banco-de-dados` e `auditor-seguranca-lgpd` não foram chamados sobre a 1723.** **E o pedido do dono no meio da conferência** (a cozinha e a portaria apareciam para levar criança a atividade): activities/1724 e nursing/1725, com a suíte `quem-acompanha-a-crianca`, entram na 322. **Ficou para o dono decidir:** a Escala e o Trabalho da equipe continuam listando a cozinha e a portaria (a escala delas pode ser legítima).
+- **A conferência da 322 foi assumida em 2026-11-14 às 18:50**, a partir do `227a02d`, pela conta da 317, a pedido do dono (*continue e veja se está em conformidade com a outra conta*). Medido sobre o `227a02d`: a suíte inteira nas duas condições de relógio (1623 de 1623 nas duas). **O `ensaio:uso` achou um defeito da 322**: a portaria, que ganhou os Encontros, passou a abrir neles e não no portão (o primeiro da lista em ordem alfabética); consertado no `App.tsx` (os encontros nunca são a tela de entrada) e a cobrança do ensaio reescrita (a portaria agora tem duas telas na barra, como a cozinha). **A revisão da 1721, feita à mão nesta conta e provada como o papel da aplicação**, achou a conta desativada lendo, dando ciência e escrevendo adendo, e o aviso do próximo encontro consumido sem ninguém receber quando quem registrou saiu: fechados na **alignments/1723**, com dois casos novos na `o-encontro-de-alinhamento` que reprovam sem ela. Anotado, sem mexer: qualquer conta da casa chama a função do relógio e consome o aviso do dia, como nas outras rotinas do relógio. **Os subagentes `banco-de-dados` e `auditor-seguranca-lgpd` não foram chamados sobre a 1723.** **E o pedido do dono no meio da conferência** (a cozinha e a portaria apareciam para levar criança a atividade): activities/1724 e nursing/1725, com a suíte `quem-acompanha-a-crianca`, entram na 322. **Decidido na 325:** a cozinha e a portaria saíram da Escala; o Trabalho da equipe continua com elas.
 
 - **Desde 13/11 a equipe do Pão está usando o protótipo publicado** (o dono: *o sistema não pode mais ficar offline*). Publicar continua sendo empurrar para o `claude/work-system-code-ready-0e3hh2`, e só com a suíte verde nas duas condições e o `ensaio:uso` sem reprovação: o que for ao ar é o que eles abrem.
 

@@ -159,6 +159,18 @@ describe('Corrigir o cadastro depois da admissão', () => {
     expect(res.body.message).toMatch(/em branco/i);
   });
 
+  it('o nascimento corrigido passa pela regra das datas do cadastro (revisão de 01/12)', async () => {
+    const antes = (await admin.query(`SELECT birth_date::text AS d FROM person WHERE id = $1`, [ids.crianca])).rows[0].d;
+    for (const [nascimento, frase] of [['2999-01-01', /futuro/], ['2018-02-31', /não existe no calendário/]] as const) {
+      const res = await corrigir(tokens.tecnica, {
+        nascimento, motivo: 'A certidão chegou com a data diferente da que estava no ingresso.' });
+      expect(res.status).toBe(400);
+      expect(res.body.message).toMatch(frase);
+    }
+    const depois = (await admin.query(`SELECT birth_date::text AS d FROM person WHERE id = $1`, [ids.crianca])).rows[0].d;
+    expect(depois).toBe(antes);
+  });
+
   it('o histórico não se altera nem se apaga — nem pelo administrador', async () => {
     await expect(admin.query(
       `UPDATE person_correction SET reason = 'reescrito' WHERE person_id = $1`,

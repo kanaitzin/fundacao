@@ -7,6 +7,8 @@ import { AuthenticatedUser } from '../../kernel/contracts';
 import { isValidCpf, maskCpf, normalizeCpf } from '../../kernel/common/cpf';
 import { quantos } from '../../kernel/common/quantos';
 import { numerosDoCns, recusaDosDadosDoCadastro } from './dados-do-cadastro.regra';
+import { recusaDasDatasDoCadastro } from './datas-do-cadastro.regra';
+import { hojeNaInstituicao } from '../../kernel/common/tempo';
 
 /** Categorias que cada papel pode ABRIR (§6.8). Espelha app_can_open_doc no banco. */
 const DOCS_POR_PAPEL: Record<string, string[]> = {
@@ -352,7 +354,15 @@ export class ProfileService {
     const campos: Record<string, string | null> = {};
     if (input.nome !== undefined) campos.full_name = input.nome;
     if (input.nomeSocial !== undefined) campos.social_name = input.nomeSocial;
-    if (input.nascimento !== undefined) campos.birth_date = input.nascimento;
+    if (input.nascimento !== undefined) {
+      /* A mesma regra do cadastro (fase 319), que a correção não chamava: o nascimento no
+         futuro entrava por aqui (revisão de 01/12). */
+      const recusa = typeof input.nascimento === 'string'
+        ? recusaDasDatasDoCadastro({ nascimento: input.nascimento }, hojeNaInstituicao())
+        : 'Escreva a data de nascimento como dia, mês e ano.';
+      if (recusa) throw new BadRequestException(recusa);
+      campos.birth_date = input.nascimento;
+    }
     /*
      * O CPF que chegou depois (fase 318): só os números, e só se fecharem a conta
      * (a mesma do cadastro). Sem isto a correção gravava o CPF com pontos ou com

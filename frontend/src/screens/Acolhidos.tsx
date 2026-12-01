@@ -10,6 +10,10 @@ import {
   FORMAS_DO_ATENDIMENTO, MAXIMO_DE_PARTICIPANTES,
 } from '../../../backend/src/modules/people/atendimento-tecnico.regra';
 import { OQueFalta } from '../o-que-falta';
+import { recusaDasDatasDoCadastro } from '../../../backend/src/modules/people/datas-do-cadastro.regra';
+/** O dia de hoje em Porto Alegre, AAAA-MM-DD, como o Cadastro faz. */
+const hojeAqui = () => new Intl.DateTimeFormat('en-CA',
+  { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 import { api, ErroApi } from '../api';
 import { botaoQueAbre } from '../acolhe-tela';
 import { Cadastro } from './Cadastro';
@@ -3055,7 +3059,7 @@ function FolhaCorrigir({ perfil, onFechar, onCorrigir }: {
   const [cns, setCns] = useState(perfil.cns ?? '');
   const [filiacao, setFiliacao] = useState(perfil.filiacao ?? '');
   const [motivo, setMotivo] = useState('');
-  const pode = motivo.trim().length >= 10 && nome.trim().length >= 2 && nascimento !== '' && !cpfAvisa;
+  const pode = motivo.trim().length >= 10 && nome.trim().length >= 2 && nascimento !== '' && !recusaDasDatasDoCadastro({ nascimento }, hojeAqui()) && !cpfAvisa;
   /* O que o papel conferido sugere (fase 235): só preenche os campos marcados; quem corrige é a pessoa. */
   const preencher = (campos: Partial<Record<CampoDoPapel, string>>, papel: string) => {
     if (campos.nome) setNome(campos.nome);
@@ -3089,7 +3093,7 @@ function FolhaCorrigir({ perfil, onFechar, onCorrigir }: {
         <input id="cor-social" value={social} onChange={(e) => setSocial(e.target.value)} />
 
         <label className="f" htmlFor="cor-nasc">Data de nascimento</label>
-        <input id="cor-nasc" type="date" value={nascimento}
+        <input id="cor-nasc" type="date" value={nascimento} max={hojeAqui()}
                onChange={(e) => setNascimento(e.target.value)} />
 
         <label className="f" htmlFor="cor-cpf">
@@ -3141,6 +3145,8 @@ function FolhaCorrigir({ perfil, onFechar, onCorrigir }: {
         <OQueFalta itens={[
           nome.trim().length < 2 && 'escrever o nome civil',
           nascimento === '' && 'pôr a data de nascimento',
+          nascimento !== '' && !!recusaDasDatasDoCadastro({ nascimento }, hojeAqui())
+            && 'corrigir a data de nascimento, que está no futuro ou não existe no calendário',
           cpfAvisa && 'conferir o CPF',
           motivo.trim().length < 10 && 'escrever por que está sendo corrigido, com pelo menos 10 letras',
         ]} />

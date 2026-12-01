@@ -109,6 +109,9 @@ erDiagram
     text cpf UK "único por instituição; mascarado na exibição"
     text social_name "nome social nas telas operacionais"
     bool cpf_pending "ingresso urgente"
+    text rg "perguntado no cadastro desde a 1732; corrigido com motivo"
+    text cns "cartão SUS, só os números; perguntado no cadastro desde a 1732"
+    text filiation "um nome por linha, como na certidão; perguntado no cadastro desde a 1732"
   }
   HOUSE_STAY {
     text status "ativa | encerrada — define a visibilidade"

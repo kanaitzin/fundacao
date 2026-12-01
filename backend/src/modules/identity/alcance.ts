@@ -602,7 +602,7 @@ export const ALCANCE_POR_CARGO: Alcance[] = [
       { area: 'painel', titulo: AREAS.painel,
         faz: 'Abre o quadro da casa: ocupação, entradas e saídas, ATAs fechadas e o que está '
           + 'esperando alguém.',
-        servidor: 'Sem ranking, e sem contagem por educador (§3.3).' },
+        servidor: 'O Painel não põe casas em ordem nem conta por educador (§3.3); o ranking mora na própria tela, só para a Coordenação Geral.' },
       { area: 'transferencias', titulo: AREAS.transferencias,
         faz: 'Pede, aceita e recusa com motivo.',
         servidor: 'A criança só muda de casa no aceite; recusar exige motivo, e o motivo '
