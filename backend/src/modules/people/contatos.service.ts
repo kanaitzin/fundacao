@@ -2,6 +2,7 @@ import {
   BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException,
 } from '@nestjs/common';
 import { QUEM_POE_FOTO } from './foto.regra';
+import { TODOS_OS_VINCULOS, VINCULOS_DO_CONTATO, rotuloDoVinculo } from './vinculo.regra';
 import { createHash } from 'node:crypto';
 import { DatabaseService } from '../../kernel/database/database.service';
 import { AuditService } from '../../kernel/audit/audit.service';
@@ -15,18 +16,8 @@ export const ESCREVE_CONTATO = ['equipe_tecnica', 'coordenador', 'gestor_geral']
 /* Quem põe, troca e tira foto mora na regra (fase 274), lida também pela tela. */
 export { QUEM_POE_FOTO };
 
-export const VINCULOS_DO_CONTATO = [
-  { code: 'genitora', label: 'Genitora' },
-  { code: 'genitor', label: 'Genitor' },
-  { code: 'irmao', label: 'Irmão ou irmã' },
-  { code: 'avo', label: 'Avó ou avô' },
-  { code: 'tio', label: 'Tia ou tio' },
-  { code: 'padrinho', label: 'Padrinho' },
-  { code: 'madrinha', label: 'Madrinha' },
-  { code: 'vinculo_comunitario', label: 'Vínculo comunitário' },
-  { code: 'servico_da_rede', label: 'Serviço da rede' },
-  { code: 'outro', label: 'Outro' },
-];
+/* O vínculo mora na regra (fase 330), lida também pela tela e pelo protótipo. */
+export { VINCULOS_DO_CONTATO, rotuloDoVinculo };
 
 /**
  * O CONTATO COMO A TELA LÊ — um lugar só (fase 92).
@@ -88,10 +79,6 @@ export function contatoParaTela(r: any, papel: string) {
   };
 }
 
-export function rotuloDoVinculo(bond: string, outro?: string | null): string {
-  return bond === 'outro' ? (outro ?? 'Outro')
-    : (VINCULOS_DO_CONTATO.find((v) => v.code === bond)?.label ?? bond);
-}
 
 /**
  * A FOTO DE IDENTIFICAÇÃO E OS TELEFONES DE QUEM APARECE.
@@ -271,7 +258,8 @@ export class ContatosService {
   }) {
     const motivo = (input.motivo ?? '').trim();
     if (motivo.length < 5) throw new BadRequestException('Escreva por que o contato está sendo corrigido.');
-    if (input.vinculo !== undefined && !this.VINCULOS.some((v) => v.code === input.vinculo)) {
+    /* A correção aceita o vínculo de antes, que o contato já tinha (fase 330). */
+    if (input.vinculo !== undefined && !TODOS_OS_VINCULOS.some((v) => v.code === input.vinculo)) {
       throw new BadRequestException('Informe o vínculo desta pessoa com o acolhido.');
     }
     if (input.nome !== undefined && !String(input.nome).trim()) {

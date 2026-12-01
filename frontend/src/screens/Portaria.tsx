@@ -73,6 +73,7 @@ export function Portaria({ houseId, casaLabel }: { houseId: string; casaLabel: s
   /* A BUSCA: vinte crianças com dois ou três visitantes cada são uma lista de
      dez telas. Quem chega diz um nome — o dele ou o da criança. */
   const [busca, setBusca] = useState('');
+  const [verTodos, setVerTodos] = useState(false);
   /* Os visitantes e, desde a fase 207, as saídas das crianças. */
   const [aba, setAba] = useState<'visitantes' | 'acolhidos'>('visitantes');
 
@@ -128,6 +129,10 @@ export function Portaria({ houseId, casaLabel }: { houseId: string; casaLabel: s
     : lista;
   const porCrianca = new Map<string, Visitante[]>();
   for (const v of achados) porCrianca.set(v.acolhido, [...(porCrianca.get(v.acolhido) ?? []), v]);
+  /* Ninguém combinado para agora (fase 330, revisão de cuidado de 01/12): à noite a lista era
+     uma parede de *fora do combinado*. Diz isso numa linha, deixa a busca, e a lista abre a pedido. */
+  const ninguemAgora = !termo && lista.length > 0 && lista.every((v) => v.foraDoCombinado || v.visitaAberta);
+  const recolhida = ninguemAgora && !verTodos;
 
   return (
     <>
@@ -191,6 +196,14 @@ export function Portaria({ houseId, casaLabel }: { houseId: string; casaLabel: s
               equipe técnica ou do líder.
             </p>
           )}
+          {ninguemAgora && (
+            <div className="notice c-info row" role="status">
+              <span className="grow">Nenhuma visita combinada para agora. Quem chegar, procure pelo nome acima.</span>
+              <button type="button" className="btn sm ghost" aria-expanded={verTodos} onClick={() => setVerTodos((x) => !x)}>
+                {verTodos ? 'Recolher a lista' : 'Ver todos os autorizados'}
+              </button>
+            </div>
+          )}
           {termo && achados.length === 0 && lista.length > 0 && (
             <div className="notice c-warn">
               Ninguém com esse nome na lista. <b>Quem não está aqui não entra sem falar com a casa.</b>
@@ -200,7 +213,7 @@ export function Portaria({ houseId, casaLabel }: { houseId: string; casaLabel: s
             <p className="mutetxt">Nenhum visitante autorizado nesta casa. Quem chegar, a portaria
               liga para a casa.</p>
           )}
-          {[...porCrianca.entries()].map(([crianca, vs]) => (
+          {!recolhida && [...porCrianca.entries()].map(([crianca, vs]) => (
             <section key={crianca} className="crianca-do-portao" aria-label={`Visitantes de ${crianca}`}>
               <h3 className="ff">{crianca} <span className="mutetxt">· {vs.length} autorizado{vs.length === 1 ? '' : 's'}</span></h3>
               <ul className="visitantes">

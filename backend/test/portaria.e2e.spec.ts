@@ -112,12 +112,12 @@ describe('A folha da portaria — quem pode visitar', () => {
 
     ct.madrinha = await novoContato({ nome: 'Madrinha Autorizada (fictícia)', vinculo: 'madrinha',
       telefone: '(51) 99999-0001', observacao: OBSERVACAO_SENTINELA });
-    ct.tio = await novoContato({ nome: 'Tio Sem CPF (fictício)', vinculo: 'tio', telefone: '(51) 99999-0002' });
+    ct.tio = await novoContato({ nome: 'Tio Sem CPF (fictício)', vinculo: 'tio_m', telefone: '(51) 99999-0002' });
     ct.comunitario = await novoContato({ nome: 'Vizinha Não Autorizada (fictícia)',
       vinculo: 'vinculo_comunitario' });
     ct.restrito = await novoContato({ nome: 'Genitor Restrito (fictício)', vinculo: 'genitor',
       restrito: true, motivoDaRestricao: MOTIVO_RESTRICAO });
-    ct.avo = await novoContato({ nome: 'Avó Que Sai (fictícia)', vinculo: 'avo', cpf: CPF_OUTRO });
+    ct.avo = await novoContato({ nome: 'Avó Que Sai (fictícia)', vinculo: 'avo_f', cpf: CPF_OUTRO });
   });
 
   afterAll(async () => {

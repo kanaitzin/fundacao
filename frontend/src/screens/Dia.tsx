@@ -387,8 +387,44 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
 
   const proximaFesta = festas.filter((f) => !f.ciente);
 
+  /*
+   * DEPOIS DAS 20H, O QUE PASSOU DA HORA SOBE (fase 330, revisão de cuidado de 01/12). Às
+   * 23h49 a primeira tela mostrava os aniversários, os cartões e o Foi à aula?, e a dose das
+   * 22h sem confirmação ficava abaixo da dobra. À noite, o que passou da hora e ainda espera
+   * alguém vem primeiro, com um toque que leva à linha; o Foi à aula? desce para depois do dia.
+   */
+  const horaAqui = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+  const noite = horaAqui >= 20 || horaAqui < 8;
+  const passouDaHora = noite && dados
+    ? dados.eventos.filter((e) => !e.feito && !FINALIZADOS.has(e.state) && new Date(e.at).getTime() < Date.now()
+        && e.severity !== 'normal').sort((a, b) => a.at.localeCompare(b.at))
+    : [];
+  const irParaALinha = (id: string) => {
+    setFiltro('pendentes'); setParte('dia');
+    window.setTimeout(() => {
+      document.querySelector(`[data-ev="${id}"]`)?.scrollIntoView({
+        block: 'center',
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      });
+    }, 60);
+  };
+
   return (
     <>
+      {passouDaHora.length > 0 && (
+        <section className="notice c-crit passou-da-hora" role="status" aria-label="Passou da hora e ainda espera alguém">
+          <b>Passou da hora e ainda espera alguém</b>
+          <ul className="lista-seca">
+            {passouDaHora.slice(0, 5).map((e) => (
+              <li key={e.id} className="row">
+                <span className="grow">{hhmm(e.at)} · {e.title}{e.personName ? ` · ${e.personName}` : ''}</span>
+                <button type="button" className="btn sm ghost" onClick={() => irParaALinha(e.id)}>Ver na linha</button>
+              </li>
+            ))}
+          </ul>
+          {passouDaHora.length > 5 && <div className="mutetxt">E mais {passouDaHora.length - 5} em Pendentes.</div>}
+        </section>
+      )}
       {/*
         * ANIVERSÁRIO NA SEMANA (fase 98, pedido do Marcelo).
         *
@@ -456,8 +492,9 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
           porque é a primeira coisa que quem chega precisa saber. */}
       <OQueMudou pessoa={pessoa} papel={papel} houseId={houseId} irPara={irPara} alcanca={alcanca} />
 
-      {/* Foi à aula? (fase 283): os vínculos com aula hoje, para o plantão marcar. */}
-      <FoiAAula houseId={houseId} />
+      {/* Foi à aula? (fase 283): os vínculos com aula hoje, para o plantão marcar. À noite
+          ele desce para depois do dia (fase 330). */}
+      {!noite && <FoiAAula houseId={houseId} />}
 
       <nav className="filtros" aria-label="Filtro do dia">
         {([['pendentes', 'Pendentes'], ['tudo', 'Toda a rotina'], ['minhas', 'Minhas'],
@@ -1050,6 +1087,7 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
           }}
         />
       )}
+      {noite && <FoiAAula houseId={houseId} />}
     </>
   );
 }

@@ -442,7 +442,7 @@ function criarCasa(cfg: Config) {
     }
     /* A família: a avó, com foto 3x4 e visita autorizada no fim de semana à tarde. */
     const avo = await post('tecnica', `/people/${k.id}/contacts`,
-      { nome: `Avó de ${k.social} (fictícia)`, vinculo: 'avo', telefone: '51 90000-2000' }, { rotulo: 'cadastrar a avó' });
+      { nome: `Avó de ${k.social} (fictícia)`, vinculo: 'avo_f', telefone: '51 90000-2000' }, { rotulo: 'cadastrar a avó' });
     const avoId = campo(avo, 'id', 'contatoId');
     if (avoId) {
       k.contatos.push(avoId);

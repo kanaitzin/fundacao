@@ -37,6 +37,7 @@ import { LEEM_O_SIGILO, MARCAM_O_SIGILO, TIRAM_O_SIGILO } from '../../backend/sr
 import { ALCANCE_POR_CARGO } from '../../backend/src/modules/identity/alcance';
 import { avaliar, avaliarArquivo, avaliarDrive, TITULOS } from '../../backend/src/modules/relogio/implantacao.regra';
 import { QUEM_LE_O_QUE_MUDOU } from '../../backend/src/modules/reports/o-que-mudou.regra';
+import { TODOS_OS_VINCULOS, VINCULOS_DO_CONTATO } from '../../backend/src/modules/people/vinculo.regra';
 import { FRASE_QUEM_ESCOLHE_O_DO_MES, MOTIVO_DA_TROCA_MINIMO, PORQUE_MINIMO, mesesQueSeEscolhem, rotuloDoMes }
   from '../../backend/src/modules/alignments/funcionario-do-mes.regra';
 import { AVISO_DO_RANKING, FINALIDADE_MINIMA, FRASE_QUEM_VE_O_RANKING, GRUPOS_DO_RANKING, TIPOS_DE_REGISTRO, montarRanking,
@@ -2156,7 +2157,7 @@ const CONVIVENCIAS: { id: string; personId: string; quem: string; comQuem: strin
    */
   {
     id: 'fs-semente-3', personId: 'p01', quem: 'Alice',
-    comQuem: 'Avó Terezinha', vinculo: 'avo',
+    comQuem: 'Avó Terezinha', vinculo: 'avo_f',
     saiuEm: emDias(-23, 10, 0), retornoPrevisto: emDias(-21, 18, 0),
     finalidade: 'Fim de semana com a avó materna.',
     voltouEm: emDias(-21, 17, 30), recebidaPor: 'Mário Silva',
@@ -5542,8 +5543,8 @@ function familiaDe(id: string) {
     'Sirlei', 'Dalva', 'Loiva', 'Lenir', 'Iolanda', 'Maristela', 'Nair', 'Vilma', 'Zélia', 'Odila',
     'Celoí', 'Irene', 'Jandira', 'Gessi', 'Teresinha Maria', 'Eroni'];
   const SEGUNDOS: [string, string, string][] = [
-    ['Avó', 'avo', 'Avó ou avô'], ['Tia', 'tio', 'Tia ou tio'], ['Madrinha', 'madrinha', 'Madrinha'],
-    ['Pai', 'genitor', 'Genitor'], ['Irmã mais velha', 'irmao', 'Irmã ou irmão'], ['Avô', 'avo', 'Avó ou avô']];
+    ['Avó', 'avo_f', 'Avó'], ['Tia', 'tia', 'Tia'], ['Madrinha', 'madrinha', 'Madrinha'],
+    ['Pai', 'genitor', 'Genitor'], ['Irmã mais velha', 'irma', 'Irmã'], ['Avô', 'avo_m', 'Avô']];
   const NOMES2 = ['Celina', 'Dirce', 'Edite', 'Fani', 'Gládis', 'Hortência', 'Isaura', 'Jurema',
     'Leni', 'Mafalda', 'Nilza', 'Otília', 'Rute', 'Selma', 'Tereza', 'Ulda'];
   const NOMES2_H = ['Valdir', 'Ademir', 'Jairo', 'Ilson', 'Lauri', 'Nestor', 'Orlando', 'Sadi'];
@@ -5596,7 +5597,7 @@ function contatosDe(id: string) {
           fam.segundoHomem ? 'homem' : 'mulher') as string | null,
         autorizacao: { por: 'Equipe técnica', em: emHoras(9, 5) },
         por: 'Equipe técnica', em: emHoras(9, 0) },
-      ...(fam.restrito ? [{ id: `ct-${id}-3`, nome: 'Tio Rogério', vinculo: 'tio', vinculoRotulo: 'Tia ou tio',
+      ...(fam.restrito ? [{ id: `ct-${id}-3`, nome: 'Tio Rogério', vinculo: 'tio_m', vinculoRotulo: 'Tio',
         telefone: '51 98888-0003', observacao: null,
         restrito: true,
         motivoDaRestricao: 'Aproximação suspensa por decisão judicial de 06/2026. '
@@ -11259,15 +11260,8 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
 
   if (rota === '/people/contacts/kinds') {
     return {
-      vinculos: [
-        { code: 'genitora', label: 'Genitora' }, { code: 'genitor', label: 'Genitor' },
-        { code: 'irmao', label: 'Irmão ou irmã' }, { code: 'avo', label: 'Avó ou avô' },
-        { code: 'tio', label: 'Tia ou tio' }, { code: 'padrinho', label: 'Padrinho' },
-        { code: 'madrinha', label: 'Madrinha' },
-        { code: 'vinculo_comunitario', label: 'Vínculo comunitário' },
-        { code: 'servico_da_rede', label: 'Serviço da rede' },
-        { code: 'outro', label: 'Outro' },
-      ],
+      /* A mesma lista do servidor (fase 330): o vínculo no gênero da pessoa. */
+      vinculos: VINCULOS_DO_CONTATO,
       /* Os dias e a nota da visita, como o servidor os manda (1500, regra 14). A
          lista vem do MESMO vocabulário do backend, e não de uma cópia: a
          numeração da semana errada aqui faria a demonstração ensinar terça no
@@ -11658,11 +11652,8 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
         'Escreva por que este contato tem aproximação restrita. Quem ler às 23h '
         + 'precisa saber se ainda vale.');
     }
-    const rotulos: Record<string, string> = {
-      genitora: 'Genitora', genitor: 'Genitor', irmao: 'Irmão ou irmã', avo: 'Avó ou avô',
-      tio: 'Tia ou tio', padrinho: 'Padrinho', madrinha: 'Madrinha',
-      vinculo_comunitario: 'Vínculo comunitário', servico_da_rede: 'Serviço da rede',
-    };
+    /* O rótulo vem da regra (fase 330), com os vínculos no gênero. */
+    const rotulos: Record<string, string> = Object.fromEntries(TODOS_OS_VINCULOS.map((v) => [v.code, v.label]));
     const novoContato = {
       id: `ct-novo-${proximoContato++}`, nome: String(b.nome).trim(),
       vinculo: b.vinculo,
@@ -11688,11 +11679,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     for (const lista of Object.values(CONTATOS)) {
       const c = lista.find((x) => x.id === seg[2] && x.ativo);
       if (!c) continue;
-      const rotulos: Record<string, string> = {
-        genitora: 'Genitora', genitor: 'Genitor', irmao: 'Irmão ou irmã', avo: 'Avó ou avô',
-        tio: 'Tia ou tio', padrinho: 'Padrinho', madrinha: 'Madrinha',
-        vinculo_comunitario: 'Vínculo comunitário', servico_da_rede: 'Serviço da rede',
-      };
+      const rotulos: Record<string, string> = Object.fromEntries(TODOS_OS_VINCULOS.map((v) => [v.code, v.label]));
       const antes: Record<string, unknown> = {}; const depois: Record<string, unknown> = {};
       const troca = (campo: string, chave: string, valor: unknown) => {
         if ((c[chave] ?? null) !== (valor ?? null)) { antes[campo] = c[chave] ?? null; depois[campo] = valor ?? null; c[chave] = valor; }

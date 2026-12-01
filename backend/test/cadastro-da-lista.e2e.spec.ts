@@ -142,14 +142,14 @@ describe('O cadastro que a lista da casa pede', () => {
 
     const tentativa = await request(http).post(`/api/v1/people/${crianca}/contacts`)
       .set(auth(tokens.educador))
-      .send({ nome: 'Contato do educador', vinculo: 'tio' });
+      .send({ nome: 'Contato do educador', vinculo: 'tio_m' });
     expect(tentativa.status).toBe(403);
   });
 
   it('restrição de aproximação exige motivo escrito', async () => {
     const sem = await request(http).post(`/api/v1/people/${crianca}/contacts`)
       .set(auth(tokens.tecnica))
-      .send({ nome: 'Contato Restrito Fictício', vinculo: 'tio', restrito: true });
+      .send({ nome: 'Contato Restrito Fictício', vinculo: 'tio_m', restrito: true });
     expect(sem.status).toBe(400);
     expect(sem.body.message).toMatch(/23h|por que/i);
   });

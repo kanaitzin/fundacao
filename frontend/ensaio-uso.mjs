@@ -3214,6 +3214,17 @@ await fechar();
    volta ao portão, que é a tela em que a portaria entra. */
 await aba('Portaria');
 erros.length = 0;
+/* À noite ninguém está no combinado, e a lista nasce recolhida com uma linha só (fase 330):
+   o ensaio abre a lista para conferir o resto, e cobra a linha quando ela aparece. */
+const abrirAutorizados = async () => {
+  const b = pg.getByRole('button', { name: /^Ver todos os autorizados$/ });
+  if (await b.count()) {
+    cobrar('à noite, a portaria diz numa linha que ninguém está combinado agora',
+      /Nenhuma visita combinada para agora/.test(await conteudo()));
+    await b.first().click(); await pg.waitForTimeout(200);
+  }
+};
+await abrirAutorizados();
 const portao = await conteudo();
 cobrar('a portaria abre direto no portão', /Portaria/.test(portao) && /Visitantes/.test(portao) && /Quem chegou/.test(portao), portao.slice(0, 300));
 cobrar('e não tem as abas do turno',
@@ -3235,6 +3246,7 @@ cobrar('e diz quanto tempo a visita durou', /A visita durou/.test(await conteudo
 
 await trocar('coordenador');
 cobrar('a coordenação abre o portão em "Mais"', await doMais('Portaria'));
+await abrirAutorizados();
 /* De quem é a exceção depende da hora (quem está no combinado agora) e do que o
    ensaio fez antes: a criança e o visitante saem da tela, e o perfil conferido
    mais abaixo é o DESSA criança, e não um nome fixo. */

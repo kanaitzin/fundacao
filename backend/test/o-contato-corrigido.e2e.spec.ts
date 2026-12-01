@@ -15,6 +15,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { Client } from 'pg';
 import { AppModule } from '../src/app.module';
+import { TODOS_OS_VINCULOS } from '../src/modules/people/vinculo.regra';
 
 const SENHA = 'senha-dev-123';
 const adminUrl = process.env.DATABASE_URL
@@ -45,7 +46,7 @@ describe('O contato corrigido', () => {
     ({ rows: [{ person_id: ids.crianca }] } = await admin.query(
       `SELECT person_id FROM house_stay WHERE house_id = $1 AND status = 'ativa' ORDER BY person_id LIMIT 1`, [ids.AI3]));
     const r = await request(http).post(`/api/v1/people/${ids.crianca}/contacts`).set(auth(tokens.coord))
-      .send({ nome: 'Tia da conferência 215 (fictícia)', vinculo: 'tio', telefone: '(51) 90000-0001' }).expect(201);
+      .send({ nome: 'Tia da conferência 215 (fictícia)', vinculo: 'tia', telefone: '(51) 90000-0001' }).expect(201);
     ids.contato = r.body.id;
   });
 
@@ -60,9 +61,27 @@ describe('O contato corrigido', () => {
     expect(c).toEqual({ phone: '(51) 90000-0002', bond: 'madrinha' });
     const { rows: [h] } = await admin.query(
       `SELECT before, after, reason FROM person_contact_change WHERE contact_id = $1`, [ids.contato]);
-    expect(h.before).toEqual({ phone: '(51) 90000-0001', bond: 'tio' });
+    expect(h.before).toEqual({ phone: '(51) 90000-0001', bond: 'tia' });
     expect(h.after).toEqual({ phone: '(51) 90000-0002', bond: 'madrinha' });
     expect(h.reason).toMatch(/trocou de número/);
+  });
+
+  it('o vínculo sai no gênero da pessoa, e o banco aceita os mesmos códigos da regra (fase 330)', async () => {
+    const { rows: [{ def }] } = await admin.query(`
+      SELECT pg_get_constraintdef(c.oid) AS def FROM pg_constraint c
+       WHERE c.conrelid = 'person_contact'::regclass AND c.conname = 'person_contact_bond_check'`);
+    const doBanco = [...def.matchAll(/'(\w+)'::text/g)].map((m: RegExpMatchArray) => m[1]).sort();
+    expect(doBanco).toEqual(TODOS_OS_VINCULOS.map((v) => v.code).sort());
+    const vocab = await request(http).get('/api/v1/people/contacts/kinds').set(auth(tokens.coord)).expect(200);
+    const rotulos = vocab.body.vinculos.map((v: any) => v.label);
+    expect(rotulos).toEqual(expect.arrayContaining(['Avó', 'Avô', 'Tia', 'Tio', 'Irmã', 'Irmão']));
+    expect(rotulos).not.toContain('Avó ou avô');
+    const r = await request(http).post(`/api/v1/people/${ids.crianca}/contacts`).set(auth(tokens.coord))
+      .send({ nome: 'Avô da conferência 330 (fictício)', vinculo: 'avo_m' }).expect(201);
+    const lista = await request(http).get(`/api/v1/people/${ids.crianca}/contacts`).set(auth(tokens.tecnica)).expect(200);
+    expect(lista.body.find((c: any) => c.id === r.body.id)?.vinculoRotulo).toBe('Avô');
+    await request(http).post(`/api/v1/people/contacts/${r.body.id}/end`).set(auth(tokens.coord))
+      .send({ motivo: 'Fim da conferência do vínculo.' });
   });
 
   it('a correção lida pela técnica traz quem corrigiu e o motivo', async () => {
