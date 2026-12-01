@@ -414,8 +414,8 @@ export function Passagem({ houseId }: { houseId: string }) {
               ? 'E nenhuma passagem foi '
                 + 'assinada ainda. Quem esteve na casa assina a sua abaixo; a escala é lançada na '
                 + 'tela da Escala, e vale para os próximos turnos.'
-              : 'Então não há nome a '
-                + 'cobrar aqui. Quem esteve na casa assina a sua, e a escala é lançada na tela da '
+              : 'Então não há a quem pedir a assinatura aqui. Quem esteve na casa assina a sua, '
+                + 'e a escala é lançada na tela da '
                 + 'Escala.'}
           </div>
         </div>
