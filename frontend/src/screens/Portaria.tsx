@@ -480,7 +480,11 @@ function CartaoDoVisitante({ v, foto, podeVerCpf, onVerFoto, onAnexar, children 
       <div className="visitante-corpo">
         <div className="visitante-topo">
           <b className="visitante-nome">{nome}</b>
-          {v.visitaAberta
+          {/* Ainda dentro e já fora do combinado (revisão de 01/12): a pílula azul de quem está
+              no horário escondia a visita das 23h que ninguém fechou, ou a saída não registrada. */}
+          {v.visitaAberta && v.foraDoCombinado
+            ? <span className="pill c-warn">na casa desde {hora(v.visitaAberta.entrouEm)}, fora do combinado agora</span>
+            : v.visitaAberta
             ? <span className="pill c-info">na casa desde {hora(v.visitaAberta.entrouEm)}</span>
             : v.foraDoCombinado
               ? <span className="pill c-warn">fora do combinado</span>

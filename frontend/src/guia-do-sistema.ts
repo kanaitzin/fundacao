@@ -151,6 +151,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 329, dia: '01/12/2026',
+    texto: 'A hora do Painel do plantão e as datas da saída das crianças aparecem sempre no horário de Porto Alegre, e o prazo de revisar a saída deixou de aparecer um dia antes. O cartão Para completar o cadastro diz se falta o papel no dossiê ou o número na ficha. Na Portaria, quem ainda está na casa fora do combinado aparece em atenção. E a Acolhe+AI diz onde fica o ranking das casas e para quem.' },
   { fase: 328, dia: '01/12/2026',
     texto: 'Mais segurança por dentro: quem acompanha uma internação continua sendo a pessoa escolhida pela equipe, e a conta desativada deixa de ler a internação; a escala recusa quem não é da Fundação; e a folha do funcionário do mês lembra de falar do trabalho da pessoa, sem citar criança.' },
   { fase: 327, dia: '01/12/2026', aba: 'encontros',

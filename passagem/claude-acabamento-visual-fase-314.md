@@ -6,7 +6,7 @@
 
 - **Branch:** `claude/acabamento-visual-fase-314`
 - **Atualizado em:** 2026-12-01T03:20-03:00
-- **Situação:** fase 329 em andamento: a revisão geral pedida pelo dono (*procure melhorias em tudo*). Feito: as varreduras e as três rotas sem teste; os ensaios (`acolhe`, `uso`, celular, acessibilidade) lidos; consertados o texto que dizia que o sistema nunca ordena casas e pessoas (a Acolhe+AI recusava o Ranking à Coordenação Geral), a hora do Painel do plantão sem fuso, o prazo de revisão da saída um dia antes, o cartão *Para completar o cadastro*, o encontro de exemplo que comparava colegas, o *nome a cobrar*, o placeholder da filiação, e o ensaio de acessibilidade com Reduzir movimento. Rodando: a revisão dos documentos contra o código. Falta: a pauta (PARA-A-REUNIAO) com o que pede decisão, o relatório, e o fechamento.
+- **Situação:** fase 329 em andamento: a revisão geral. Consertos feitos e escritos (§2 linha 329, F51 da pauta, `docs/historico/revisao-geral-01-12.md`, CLAUDE.md). Rodando: o `ensaio:uso`, o do celular e o `por-cima` sobre `scratchpad/r329/p.html`, a suíte no relógio real, e a revisão dos documentos contra o código. Falta: a suíte adiantada, os achados da revisão dos documentos, e o commit que fecha.
 - **Fase:** 326 fechada. A próxima livre é a 327.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
