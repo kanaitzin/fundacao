@@ -28,6 +28,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { Client } from 'pg';
 import { AppModule } from '../src/app.module';
+import { ITENS_QUE_NAO_SE_APLICAM } from '../src/modules/people/dados-do-cadastro.regra';
 
 const SENHA = 'senha-dev-123';
 const adminUrl = process.env.DATABASE_URL
@@ -157,6 +158,30 @@ describe('Corrigir o cadastro depois da admissão', () => {
       nome: '   ', motivo: 'Tentativa de esvaziar o nome da criança.' });
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/em branco/i);
+  });
+
+  it('quem cadastra diz que um item não se aplica, com o porquê, e o perfil deixa de pedi-lo (fase 330)', async () => {
+    const url = `/api/v1/people/${ids.crianca}/cadastro/nao-se-aplica`;
+    expect((await request(http).post(url).set(auth(tokens.educador))
+      .send({ item: 'rg', motivo: 'Bebê de quatro meses, o RG se faz depois.' })).status).toBe(403);
+    expect((await request(http).post(url).set(auth(tokens.tecnica)).send({ item: 'rg', motivo: 'curto' })).status).toBe(400);
+    expect((await request(http).post(url).set(auth(tokens.tecnica))
+      .send({ item: 'cpf', motivo: 'Este item não é da lista dos que se dispensam.' })).status).toBe(400);
+    await request(http).post(url).set(auth(tokens.tecnica))
+      .send({ item: 'rg', motivo: 'Bebê de quatro meses, o RG se faz depois.' }).expect(201);
+    const perfil = await request(http).get(`/api/v1/people/${ids.crianca}`).set(auth(tokens.coord)).expect(200);
+    const rg = perfil.body.naoSeAplica.find((x: any) => x.item === 'rg');
+    expect(rg?.motivo).toMatch(/quatro meses/);
+    expect(rg?.por).toBeTruthy();
+    const { rows: [{ def }] } = await admin.query(`
+      SELECT pg_get_constraintdef(c.oid) AS def FROM pg_constraint c
+       WHERE c.conrelid = 'cadastro_nao_se_aplica'::regclass AND pg_get_constraintdef(c.oid) LIKE '%item%'`);
+    expect([...def.matchAll(/'(\w+)'::text/g)].map((m: RegExpMatchArray) => m[1]).sort())
+      .toEqual([...ITENS_QUE_NAO_SE_APLICAM].sort());
+    const { rows: [g] } = await admin.query(
+      `SELECT has_table_privilege('rede_app', 'cadastro_nao_se_aplica', 'INSERT') AS i,
+              has_table_privilege('rede_app', 'cadastro_nao_se_aplica', 'DELETE') AS d`);
+    expect(g).toEqual({ i: false, d: false });
   });
 
   it('o nascimento corrigido passa pela regra das datas do cadastro (revisão de 01/12)', async () => {

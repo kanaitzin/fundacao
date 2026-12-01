@@ -261,7 +261,10 @@ de um documento de texto.
 Três coisas que a tabela decide:
 
 * **o vínculo é rótulo, não hierarquia.** Em várias dessas histórias quem
-  aparece é a madrinha, e não a genitora;
+  aparece é a madrinha, e não a genitora. **Desde a fase 330 o vínculo vai no
+  gênero da pessoa** (`irma`, `irmao_m`, `avo_f`, `avo_m`, `tia`, `tio_m`,
+  people/1744, a lista de `people/vinculo.regra.ts`); os neutros de antes
+  (`irmao`, `avo`, `tio`) continuam aceitos para o contato já cadastrado;
 * **o educador LÊ** (decisão da coordenação, 03/09/2026): quem está com a
   criança precisa saber quem é a pessoa que apareceu no portão. Escrever
   continua sendo da técnica e da coordenação;
@@ -1525,7 +1528,9 @@ encontro (`next_on`, depois do dia) e quando o relógio avisou quem registrou qu
 (`next_noticed_at`, uma vez só), com `written_by` e `written_at`. **Não há nota nem pontuação.**
 A **`staff_alignment_reply`** é a ciência da pessoa, uma por encontro, com o comentário dela (`note`,
 opcional). A **`staff_alignment_addendum`** é o adendo de quem registrou (`note`, de 10 a 4.000 letras):
-a correção que não apaga.
+a correção que não apaga. Desde a fase 330 (alignments/1742) a própria pessoa também escreve nela, a
+qualquer tempo, como resposta com o nome dela, e quem registrou é avisado. Quando quem registrou saiu, o
+aviso do próximo encontro vai à coordenação da casa da pessoa (alignments/1743).
 
 **Quem registra:** só a coordenação da casa, com quem trabalha na casa dela (menos outra coordenação), e a
 Coordenação Geral, com todos abaixo dela (`app_alinha_com`). **Quem lê:** a pessoa, quem registrou, a
@@ -1545,7 +1550,18 @@ continua; vale a última da corrente. Uma escolha original por casa (ou pela Fun
 ponto nem ordem entre pessoas.** **Quem escolhe:** a coordenação da casa, o da casa; a Coordenação Geral, o da
 Fundação (`app_escolhe_o_do_mes`). **Quem lê:** o da casa, quem trabalha na casa, a Coordenação Geral e o
 Gestor Geral; o da Fundação, toda conta ativa da instituição (`app_le_o_do_mes`, na política de leitura). A
-aplicação não escreve na tabela: só a `app_escolher_o_do_mes`.
+aplicação não escreve na tabela: só a `app_escolher_o_do_mes`. **Desde a fase 330**, o serviço mostra o
+histórico e o motivo de cada troca só a quem escolhe e à gestão; a pessoa vê o que é dela, quem foi trocada
+lê o motivo e é avisada, e o resto vê só quem vale no mês de agora.
+
+### `cadastro_nao_se_aplica` — o que não se aplica no cadastro
+O item do cartão *Para completar o cadastro* que não se aplica à criança (fase 330, people/1745): o RG ou o
+cartão SUS do bebê, a família de quem não tem família cadastrável, a escola de quem não está em idade
+escolar. Uma linha é a criança (`person_id`), a casa no dia (`house_id`), o item (`item`: `rg`, `cns`,
+`familia` ou `escola`, a lista de `ITENS_QUE_NAO_SE_APLICAM`), o porquê (`reason`, com pelo menos 10
+letras), `written_by` e `written_at`. **Quem grava:** a técnica, a coordenação e a gestão, pela
+`app_cadastro_nao_se_aplica`; a aplicação não escreve direto, e nada se apaga. **Quem lê:** quem alcança a
+criança, pelo perfil.
 
 ### `document.mirror_of` e `prescription_document.kind` — o espelho no dossiê
 Nenhuma tabela nova: a fase 125 é **uma coluna em cada lado** e uma função.

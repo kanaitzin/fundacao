@@ -8,6 +8,7 @@ import { isValidCpf, maskCpf, normalizeCpf } from '../../kernel/common/cpf';
 import { quantos } from '../../kernel/common/quantos';
 import { numerosDoCns, recusaDosDadosDoCadastro } from './dados-do-cadastro.regra';
 import { recusaDasDatasDoCadastro } from './datas-do-cadastro.regra';
+import { ITENS_QUE_NAO_SE_APLICAM } from './dados-do-cadastro.regra';
 import { hojeNaInstituicao } from '../../kernel/common/tempo';
 
 /** Categorias que cada papel pode ABRIR (§6.8). Espelha app_can_open_doc no banco. */
@@ -75,7 +76,7 @@ export class ProfileService {
 
       // Um cliente pg executa uma consulta por vez: sequencial, não Promise.all.
       const [stay, detail, conditions, restrictions, episodes, docs, memories,
-             contacts, desligados] = await seq([
+             contacts, desligados, naoSeAplica] = await seq([
         () => c.query(`SELECT s.house_id, h.code, h.name, s.started_at
                  -- rls-join-ok (house): permanência ATIVA — a casa é a atual do acolhido.
                  FROM house_stay s JOIN house h ON h.id = s.house_id
@@ -119,12 +120,15 @@ export class ProfileService {
                  FROM house_field_permission f
                  JOIN house_stay s ON s.house_id = f.house_id
                 WHERE s.person_id = $1 AND s.status = 'ativa' AND NOT f.visible`, [personId]),
+        /* O que não se aplica no cadastro (fase 330), com o porquê e quem disse. */
+        () => c.query(`SELECT item, reason, app_user_display_name(written_by) AS por, written_at
+                 FROM cadastro_nao_se_aplica WHERE person_id = $1 ORDER BY written_at`, [personId]),
       ]);
       const { rows: [rc] } = await c.query(`SELECT app_count_restricted_docs($1) AS n`, [personId]);
       return { p, stay: stay.rows[0], detail: detail.rows[0], conditions: conditions.rows,
                restrictions: restrictions.rows, episodes: episodes.rows, docs: docs.rows,
                memories: memories.rows, contacts: contacts.rows, restritos: rc.n,
-               desligados: desligados.rows };
+               desligados: desligados.rows, naoSeAplica: naoSeAplica.rows };
     });
 
     // Fora do escopo o RLS não devolve a linha: 404 igual a inexistente,
@@ -207,6 +211,8 @@ export class ProfileService {
       /* Na forma que a tela lê — a mesma da lista de contatos (fase 92). */
       contatos: liberado('contatos')
         ? data.contacts.map((r: any) => contatoParaTela(r, user.role)) : [],
+      /* O que não se aplica no cadastro (fase 330): o cartão do que falta não o pede mais. */
+      naoSeAplica: data.naoSeAplica.map((r: any) => ({ item: r.item, motivo: r.reason, por: r.por, em: r.written_at })),
       casaAtual: data.stay ? { id: data.stay.house_id, codigo: data.stay.code, nome: data.stay.name, desde: data.stay.started_at } : null,
       noAcervo: !data.stay,
       // 1) alertas essenciais e saúde primeiro
@@ -326,6 +332,36 @@ export class ProfileService {
     return { ok: true, alterado: n,
       aviso: `${quantos(n, 'campo atualizado', 'campos atualizados')}. O que estava antes continua registrado, com o seu `
         + 'nome e o horário, e aparece no perfil para quem cuida da criança.' };
+  }
+
+  /**
+   * O QUE NÃO SE APLICA NO CADASTRO (fase 330, revisão de cuidado de 01/12). O RG do bebê, a
+   * família de quem não tem família cadastrável: quem cadastra diz que o item não se aplica,
+   * com o porquê, e o cartão do que falta deixa de pedi-lo. Nada se apaga.
+   */
+  async naoSeAplica(user: AuthenticatedUser, personId: string, input: { item?: unknown; motivo?: unknown }) {
+    const item = typeof input?.item === 'string' ? input.item : '';
+    if (!ITENS_QUE_NAO_SE_APLICAM.includes(item)) throw new BadRequestException('Escolha o item do cadastro.');
+    const motivo = typeof input?.motivo === 'string' ? input.motivo.trim() : '';
+    if (motivo.length < 10) throw new BadRequestException('Escreva por que não se aplica, com pelo menos 10 letras.');
+    if (motivo.length > 1000) throw new BadRequestException('O porquê cabe em até 1.000 letras.');
+    try {
+      await this.db.asUser(user.id, (c) => c.query(
+        `SELECT app_cadastro_nao_se_aplica($1, $2, $3)`, [personId, item, motivo]));
+    } catch (e: any) {
+      const m = String(e?.message ?? '');
+      if (m.includes('nao_se_aplica_sem_permissao')) {
+        throw new ForbiddenException('Dizer que um item não se aplica é de quem cadastra: a equipe técnica, a coordenação e a gestão.');
+      }
+      if (m.includes('pessoa_fora_de_alcance')) throw new NotFoundException('Acolhido não encontrado, ou fora do seu alcance.');
+      throw e;
+    }
+    await this.audit.log({
+      action: 'cadastro.nao_se_aplica', actorId: user.id, institutionId: user.institutionId,
+      houseId: await this.audit.casaDoAcolhido(user.id, personId), entity: 'person', entityId: personId,
+      detail: { item },
+    });
+    return { ok: true, aviso: 'Registrado, com o seu nome e o porquê. O cartão do cadastro não pede mais este item.' };
   }
 
   /**

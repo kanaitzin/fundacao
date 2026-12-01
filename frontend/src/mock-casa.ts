@@ -85,7 +85,7 @@ import { CASAS_DA_FUNDACAO, CASA_MODELO, trocadorDeNomes, type ConfigDaCasa } fr
 import { QUEM_POE_FOTO } from '../../backend/src/modules/people/foto.regra';
 import { QUEM_VE_CPF_INTEIRO } from '../../backend/src/modules/people/cpf-na-portaria.regra';
 import { recusaDasDatasDoCadastro } from '../../backend/src/modules/people/datas-do-cadastro.regra';
-import { numerosDoCns, recusaDosDadosDoCadastro } from '../../backend/src/modules/people/dados-do-cadastro.regra';
+import { ITENS_QUE_NAO_SE_APLICAM, numerosDoCns, recusaDosDadosDoCadastro } from '../../backend/src/modules/people/dados-do-cadastro.regra';
 import { FRASE_DA_SENHA, senhaAceita, senhaInicialSorteada } from '../../backend/src/kernel/common/senha.regra';
 import { PROFISSOES, ehProfissao } from '../../backend/src/modules/identity/profissao.regra';
 import { idDoPrototipo, sorteioDoPrototipo, sorteioFixo } from './prototipo-guardado';
@@ -1325,6 +1325,8 @@ interface Chamada {
   abertaPor?: string; abertaEm?: string;
   confirmadaPor?: string; confirmadaEm?: string;
 }
+/** O que não se aplica no cadastro de cada criança (fase 330). */
+const NAO_SE_APLICA: Record<string, { item: string; motivo: string; por: string; em: string }[]> = {};
 /** Quem concluiu atividade, e quando (fase 330): o ranking conta o trabalho do plantão. */
 const ATIVIDADES_CONCLUIDAS: { quem: string; em: string }[] = [];
 let CHAMADAS: Chamada[] = [
@@ -10633,6 +10635,18 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
   }
   /* CORRIGIR O CADASTRO (§6.2). Antes do ramo `:id`, e com o mesmo caminho do
      servidor: motivo obrigatório, campo que não mudou não vira correção. */
+  /* O que não se aplica no cadastro (fase 330), como o servidor. */
+  if (seg[0] === 'people' && seg[2] === 'cadastro' && seg[3] === 'nao-se-aplica' && metodo === 'POST') {
+    if (!['equipe_tecnica', 'coordenador', 'gestor_geral'].includes(eu.role)) {
+      return new Recusa(403, 'Dizer que um item não se aplica é de quem cadastra: a equipe técnica, a coordenação e a gestão.');
+    }
+    if (!kid(seg[1])) return new Recusa(404, 'Acolhido não encontrado, ou fora do seu alcance.');
+    if (!ITENS_QUE_NAO_SE_APLICAM.includes(String(b.item ?? ''))) return new Recusa(400, 'Escolha o item do cadastro.');
+    const motivo = String(b.motivo ?? '').trim();
+    if (motivo.length < 10) return new Recusa(400, 'Escreva por que não se aplica, com pelo menos 10 letras.');
+    (NAO_SE_APLICA[seg[1]] ??= []).push({ item: String(b.item), motivo, por: eu.fullName, em: new Date().toISOString() });
+    return { ok: true, aviso: 'Registrado, com o seu nome e o porquê. O cartão do cadastro não pede mais este item.' };
+  }
   if (seg[0] === 'people' && seg[2] === 'corrigir-identificacao' && metodo === 'POST') {
     const k = kid(seg[1]);
     if (!k) return new Recusa(404, 'Acolhido não encontrado, ou fora do seu alcance.');
@@ -11813,6 +11827,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       rg: k.rg ?? null,
       cns: k.cns ?? null,
       filiacao: k.filiacao ?? null,
+      naoSeAplica: NAO_SE_APLICA[k.id] ?? [],
       /* Cinco campos que o cadastro pede e que nenhum SELECT lia (fase 116). */
       identificacaoComplementar: {
         genero: k.genero ?? null, raca: k.raca ?? null,

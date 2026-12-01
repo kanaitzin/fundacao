@@ -10,6 +10,7 @@ import {
   FORMAS_DO_ATENDIMENTO, MAXIMO_DE_PARTICIPANTES,
 } from '../../../backend/src/modules/people/atendimento-tecnico.regra';
 import { OQueFalta } from '../o-que-falta';
+import { ITENS_QUE_NAO_SE_APLICAM } from '../../../backend/src/modules/people/dados-do-cadastro.regra';
 import { recusaDasDatasDoCadastro } from '../../../backend/src/modules/people/datas-do-cadastro.regra';
 /** O dia de hoje em Porto Alegre, AAAA-MM-DD, como o Cadastro faz. */
 const hojeAqui = () => new Intl.DateTimeFormat('en-CA',
@@ -102,6 +103,8 @@ interface Contato {
 }
 interface Perfil {
   id: string; nome: string; nomeCivil: string; idade: number; nascimento: string;
+  /** O que não se aplica no cadastro (fase 330), com o porquê e quem disse. */
+  naoSeAplica?: { item: string; motivo: string; por: string | null; em: string }[];
   cpfPendente: boolean; idProvisorio: string | null;
   casaAtual: { id: string; codigo: string; nome: string; desde: string } | null;
   noAcervo: boolean;
@@ -995,7 +998,8 @@ function Perfil({ personId, houseId, papel, onVoltar }: {
           cadastrar, o perfil mostrava cada campo vazio num lugar, e nada dizia por onde começar. */}
       {QUEM_CADASTRA.includes(papel) && (aba === 'geral' || aba === 'documentos') && (
         <ParaCompletarOCadastro perfil={p} onAba={setAba} onDossie={() => setDossie(true)}
-                                onCorrigir={() => setCorrigindo(true)} onDetalhe={() => setEditandoDetalhe(true)} />
+                                onCorrigir={() => setCorrigindo(true)} onDetalhe={() => setEditandoDetalhe(true)}
+                                onMudou={recarregar} />
       )}
       <AcoesDoPerfil papel={papel} onAba={setAba} onDossie={() => setDossie(true)} />
       <AbasDoPerfil aba={aba} onAba={setAba} leAtendimento={leAtendimento} />
@@ -2186,11 +2190,16 @@ function FichaQuemE({ perfil: p, numeros }: { perfil: Perfil; numeros: NumerosDa
  * escola e a equipe de referência, o RG e o cartão SUS. Some quando não falta nada. Não guarda
  * nada próprio: lê o perfil e o dossiê que já existem.
  */
-function ParaCompletarOCadastro({ perfil: p, onAba, onDossie, onCorrigir, onDetalhe }: {
+function ParaCompletarOCadastro({ perfil: p, onAba, onDossie, onCorrigir, onDetalhe, onMudou }: {
   perfil: Perfil; onAba: (a: AbaDoPerfil) => void; onDossie: () => void;
-  onCorrigir: () => void; onDetalhe: () => void;
+  onCorrigir: () => void; onDetalhe: () => void; onMudou: () => Promise<void>;
 }) {
   const [faltamNoDossie, setFaltamNoDossie] = useState<string[] | null>(null);
+  /* O item que não se aplica (fase 330): quem cadastra diz por quê, e o cartão deixa de pedi-lo. */
+  const [dispensando, setDispensando] = useState<string | null>(null);
+  const [porque, setPorque] = useState('');
+  const [erroDispensa, setErroDispensa] = useState('');
+  const naoSeAplica = new Set((p.naoSeAplica ?? []).map((x) => x.item));
   useEffect(() => {
     let vivo = true;
     api<{ categorias: { obrigatoriosQueFaltam: string[] }[] }>(`/people/${p.id}/dossie`)
@@ -2205,7 +2214,7 @@ function ParaCompletarOCadastro({ perfil: p, onAba, onDossie, onCorrigir, onDeta
          ficha, com a validade, e o papel dele ainda não ter sido anexado. */
       texto: `O arquivo no dossiê, ${quantos(faltamNoDossie.length, 'documento obrigatório', 'documentos obrigatórios')}: ${faltamNoDossie.join(', ')}.` });
   }
-  if (!p.contatos.some((c) => c.ativo)) {
+  if (!p.contatos.some((c) => c.ativo) && !naoSeAplica.has('familia')) {
     itens.push({ chave: 'familia', botao: 'Família e visitas', acao: () => onAba('familia'),
       texto: 'Ninguém da família cadastrado, nem a referência familiar autorizada.' });
   }
@@ -2213,15 +2222,18 @@ function ParaCompletarOCadastro({ perfil: p, onAba, onDossie, onCorrigir, onDeta
     itens.push({ chave: 'cuidados', botao: 'Escrever os cuidados', acao: onDetalhe,
       texto: 'Os cuidados essenciais, o que quem cuida precisa saber já hoje.' });
   }
-  if (!p.escola?.nome || !p.equipeReferencia) {
-    itens.push({ chave: 'escola', botao: 'Escola e equipe', acao: onDetalhe,
-      texto: [!p.escola?.nome && 'a escola', !p.equipeReferencia && 'a equipe de referência']
-        .filter(Boolean).join(' e ').replace(/^./, (x) => x.toUpperCase()) + '.' });
+  if (!p.escola?.nome && !naoSeAplica.has('escola')) {
+    itens.push({ chave: 'escola', botao: 'Escola e equipe', acao: onDetalhe, texto: 'A escola.' });
   }
-  if (!p.rg || !p.cns) {
-    itens.push({ chave: 'identificacao', botao: 'Corrigir o cadastro', acao: onCorrigir,
-      /* O NÚMERO, escrito na ficha: o papel do cartão SUS é outro item, o do dossiê. */
-      texto: 'O número ' + [!p.rg && 'do RG', !p.cns && 'do cartão SUS'].filter(Boolean).join(' e ') + ', na ficha.' });
+  if (!p.equipeReferencia) {
+    itens.push({ chave: 'equipe', botao: 'Escola e equipe', acao: onDetalhe, texto: 'A equipe de referência.' });
+  }
+  /* O NÚMERO, escrito na ficha: o papel do cartão SUS é outro item, o do dossiê. */
+  if (!p.rg && !naoSeAplica.has('rg')) {
+    itens.push({ chave: 'rg', botao: 'Corrigir o cadastro', acao: onCorrigir, texto: 'O número do RG, na ficha.' });
+  }
+  if (!p.cns && !naoSeAplica.has('cns')) {
+    itens.push({ chave: 'cns', botao: 'Corrigir o cadastro', acao: onCorrigir, texto: 'O número do cartão SUS, na ficha.' });
   }
   if (faltamNoDossie === null || itens.length === 0) return null;
   return (
@@ -2232,6 +2244,31 @@ function ParaCompletarOCadastro({ perfil: p, onAba, onDossie, onCorrigir, onDeta
           <li key={i.chave} className="completar-item">
             <span>{i.texto}</span>
             <button className="btn sm sec" onClick={i.acao}>{i.botao}</button>
+            {ITENS_QUE_NAO_SE_APLICAM.includes(i.chave) && dispensando !== i.chave && (
+              <button className="btn sm ghost" onClick={() => { setDispensando(i.chave); setPorque(''); setErroDispensa(''); }}>
+                Não se aplica
+              </button>
+            )}
+            {dispensando === i.chave && (
+              <div className="stack" style={{ flexBasis: '100%' }}>
+                {erroDispensa && <div className="notice c-crit" role="alert">{erroDispensa}</div>}
+                <label className="f" htmlFor={`nsa-${i.chave}`}>Por que não se aplica?</label>
+                <textarea id={`nsa-${i.chave}`} value={porque} onChange={(e) => setPorque(e.target.value)}
+                          placeholder="Ex.: bebê de quatro meses, o RG se faz depois." />
+                <OQueFalta itens={[porque.trim().length < 10 && 'escrever o porquê, com pelo menos 10 letras']} />
+                <div className="row rodape">
+                  <button className="btn sec grow" onClick={() => setDispensando(null)}>Cancelar</button>
+                  <button className="btn grow" disabled={porque.trim().length < 10} onClick={async () => {
+                    setErroDispensa('');
+                    try {
+                      await api(`/people/${p.id}/cadastro/nao-se-aplica`, {
+                        method: 'POST', body: JSON.stringify({ item: i.chave, motivo: porque.trim() }) });
+                      setDispensando(null); await onMudou();
+                    } catch (e) { setErroDispensa(e instanceof Error ? e.message : 'Não foi possível registrar.'); }
+                  }}>Registrar</button>
+                </div>
+              </div>
+            )}
           </li>
         ))}
       </ul>

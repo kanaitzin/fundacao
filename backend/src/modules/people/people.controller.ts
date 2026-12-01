@@ -479,6 +479,13 @@ export class PeopleController {
    * pede motivo. Nome e data de nascimento são outra coisa: são a identidade
    * da criança nos papéis, e mudá-los exige motivo e deixa histórico legível.
    */
+  /** O item do cadastro que não se aplica à criança, com o porquê (fase 330). */
+  @Post(':id/cadastro/nao-se-aplica')
+  naoSeAplica(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string,
+              @Body() body: any) {
+    return this.profile.naoSeAplica(user, id, body ?? {});
+  }
+
   @Post(':id/corrigir-identificacao')
   corrigir(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string,
            @Body() body: any) {

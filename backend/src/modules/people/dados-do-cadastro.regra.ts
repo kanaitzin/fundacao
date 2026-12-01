@@ -40,3 +40,10 @@ export function recusaDosDadosDoCadastro(d: { race?: unknown; cns?: unknown;
   if (String(d.filiation ?? '').trim().length > 300) return 'A filiação cabe em até 300 letras.';
   return null;
 }
+
+/**
+ * O que quem cadastra pode dizer que não se aplica à criança (fase 330): o RG e o cartão SUS
+ * do bebê que ainda não os tem, a família de quem não tem família cadastrável, a escola de quem
+ * ainda não está em idade escolar. O banco repete a lista no CHECK de `cadastro_nao_se_aplica`.
+ */
+export const ITENS_QUE_NAO_SE_APLICAM = ['rg', 'cns', 'familia', 'escola'];
