@@ -230,7 +230,6 @@ Ninguém no sistema é anônimo e nada se apaga: tudo tem autor e histórico.
 - /reports/kitchen?houseId=  o relatório da cozinha
 - /reports/metrics?de=&ate=  números das unidades no período
 - /reports/ranking?de=&ate=  o ranking das casas (só Gestor Geral e Coordenação Geral): documentos, cuidado, uso do sistema e gasto, nunca por criança
-- /reports/ranking/ID/pessoas?de=&ate=  o que cada pessoa da equipe de uma casa registrou no período
 - /reports/panel  painel das unidades
 - /followups?houseId=  acompanhamentos pendentes (pode &tipo=)
 - /followups/ID  um acompanhamento
@@ -290,6 +289,7 @@ export const FORA_DO_CATALOGO: Record<string, string> = {
   '/devices': 'aparelhos e sincronização são da TI',
   '/sync/conflicts': 'aparelhos e sincronização são da TI',
   '/sync/status': 'aparelhos e sincronização são da TI',
+  '/reports/ranking/:x/pessoas': 'o que cada pessoa da equipe registrou pede a finalidade escrita por quem consulta, e se abre no Ranking das casas',
   '/archive/:x': 'o Arquivo documental guarda cópias de arquivo, que se abrem na tela',
   '/archive/queue': 'a fila de envio do Arquivo é da TI',
   '/archive/reconcile': 'a conferência do Arquivo é da TI',

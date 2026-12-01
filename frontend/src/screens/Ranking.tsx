@@ -3,9 +3,10 @@ import { api } from '../api';
 import { dia } from '../rotulos';
 import { Explica } from '../explica';
 import { EtiquetaDoCargo } from '../cargos';
+import { OQueFalta } from '../o-que-falta';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
 import {
-  GRUPOS_DO_RANKING, TIPOS_DE_REGISTRO, emOrdem, gastoEmOrdem,
+  FINALIDADE_MINIMA, GRUPOS_DO_RANKING, TIPOS_DE_REGISTRO, emOrdem, gastoEmOrdem,
   type CasaNoRanking, type GrupoDoRanking, type PessoaNoRanking,
 } from '../../../backend/src/modules/reports/ranking.regra';
 
@@ -58,7 +59,9 @@ export function Ranking() {
   const [carregando, setCarregando] = useState(true);
   const [leuEm, setLeuEm] = useState('');
   const [aberta, setAberta] = useState<string | null>(null);
-  const [equipe, setEquipe] = useState<Record<string, Pessoas | 'abrindo' | string>>({});
+  const [equipe, setEquipe] = useState<Record<string, Pessoas | 'abrindo' | 'finalidade' | string>>({});
+  /* A finalidade escrita antes de abrir o que cada pessoa registrou (fase 330), como no Trabalho da equipe. */
+  const [finalidade, setFinalidade] = useState('');
 
   async function carregar(d?: string, a?: string) {
     setErro(''); setCarregando(true);
@@ -75,7 +78,10 @@ export function Ranking() {
   async function abrirEquipe(casa: CasaNoRanking) {
     setEquipe((x) => ({ ...x, [casa.houseId]: 'abrindo' }));
     try {
-      const p = await api<Pessoas>(`/reports/ranking/${casa.houseId}/pessoas?de=${encodeURIComponent(r?.de ?? '')}&ate=${encodeURIComponent(r?.ate ?? '')}`);
+      const p = await api<Pessoas>(`/reports/ranking/${casa.houseId}/pessoas`, {
+        method: 'POST',
+        body: JSON.stringify({ de: r?.de, ate: r?.ate, finalidade: finalidade.trim() }),
+      });
       setEquipe((x) => ({ ...x, [casa.houseId]: p }));
     } catch (e) {
       setEquipe((x) => ({ ...x, [casa.houseId]: e instanceof Error ? e.message : 'Não foi possível abrir a equipe.' }));
@@ -185,11 +191,26 @@ export function Ranking() {
                   <div className="eyebrow">A equipe da casa, pelo que registrou</div>
                   {/* Um botão só, no mesmo lugar, abre e fecha a equipe (o ensaio:cabe volta por ele). */}
                   <button className="btn sec" aria-expanded={eq !== undefined}
-                          onClick={() => { if (eq === undefined) void abrirEquipe(c);
+                          onClick={() => { if (eq === undefined) setEquipe((x) => ({ ...x, [c.houseId]: 'finalidade' }));
                             else setEquipe((x) => { const y = { ...x }; delete y[c.houseId]; return y; }); }}>
                     {eq === undefined ? 'Abrir a equipe' : 'Fechar a equipe'}
                   </button>
-                  {eq === undefined ? null : eq === 'abrindo' ? <p className="mutetxt">Abrindo…</p>
+                  {eq === undefined ? null : eq === 'finalidade' ? (
+                    <div className="stack" style={{ marginTop: 8 }}>
+                      <label className="f" htmlFor={`rk-fim-${c.houseId}`}>
+                        Para que você vai olhar o registro de cada pessoa? <small>Fica registrado com o seu nome, como no Trabalho da equipe.</small>
+                      </label>
+                      <textarea id={`rk-fim-${c.houseId}`} value={finalidade} data-sem-ditado
+                                onChange={(e) => setFinalidade(e.target.value)}
+                                placeholder="Ex.: preparar o encontro de alinhamento da equipe da casa." />
+                      <OQueFalta itens={[finalidade.trim().length < FINALIDADE_MINIMA
+                        && `escrever a finalidade, com pelo menos ${FINALIDADE_MINIMA} letras`]} />
+                      <div className="row rodape">
+                        <button className="btn" disabled={finalidade.trim().length < FINALIDADE_MINIMA}
+                                onClick={() => void abrirEquipe(c)}>Abrir com esta finalidade</button>
+                      </div>
+                    </div>
+                  ) : eq === 'abrindo' ? <p className="mutetxt">Abrindo…</p>
                     : typeof eq === 'string' ? <div className="notice c-crit" role="alert">{eq}</div>
                       : eq.pessoas.length === 0 ? <p className="mutetxt">Ninguém na equipe desta casa no período.</p> : (
                         <ol className="ranking-pessoas">

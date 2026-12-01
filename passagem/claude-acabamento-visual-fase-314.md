@@ -5,7 +5,7 @@
 
 - **Branch:** `claude/acabamento-visual-fase-314`
 - **Atualizado em:** 2026-12-01T05:30-03:00
-- **Situação:** fase 329 fechada (a revisão geral). Para o dono: os itens F51 e F52 da pauta; publicar 327 a 329 no site só quando ele pedir.
+- **Situação:** fase 330 em andamento: as correções pedidas pelo dono em 01/12 (*faça as correções*), da revisão de cuidado da 329. Feito: o ranking conta o plantão e não a ocorrência (reports/1741), e o registro por pessoa pede a finalidade (POST). Falta: o funcionário do mês, os encontros, e as fases 331 e 332.
 - **Fase:** 329 fechada. A próxima livre é a 330.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 

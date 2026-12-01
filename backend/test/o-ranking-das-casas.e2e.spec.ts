@@ -18,7 +18,7 @@ import { AppModule } from '../src/app.module';
 import { hojeNaInstituicao } from '../src/kernel/common/tempo';
 import { entrarPelaPrimeiraVez } from './setup/a-senha-dela';
 import {
-  AVISO_DO_RANKING, FRASE_QUEM_VE_O_RANKING, RANKING_REAVALIACAO_MESES, ContagensDaCasa,
+  AVISO_DO_RANKING, TIPOS_DE_REGISTRO, FRASE_QUEM_VE_O_RANKING, RANKING_REAVALIACAO_MESES, ContagensDaCasa,
   emOrdem, montarRanking, veORanking,
 } from '../src/modules/reports/ranking.regra';
 import { DOSSIE_EXIGIDO } from '../src/modules/people/dossie-exigido';
@@ -41,6 +41,10 @@ describe('O ranking das casas e da equipe', () => {
   const ids: Record<string, string> = {};
   const auth = (k: string) => ({ Authorization: `Bearer ${t[k]}` });
   const get = (k: string, url: string) => request(http).get(`/api/v1${url}`).set(auth(k));
+  /* O que cada pessoa registrou é POST com a finalidade escrita (fase 330). */
+  const FIM = 'Conferência do ranking pela suíte.';
+  const pessoas = (k: string, de?: string, ate?: string, finalidade: string = FIM) =>
+    request(http).post(`/api/v1/reports/ranking/${ids.casa}/pessoas`).set(auth(k)).send({ de, ate, finalidade });
   const dia = diasAtras(20);
 
   beforeAll(async () => {
@@ -95,7 +99,7 @@ describe('O ranking das casas e da equipe', () => {
       const r = await get(quem, '/reports/ranking');
       expect(r.status).toBe(403);
       expect(r.body.message).toBe(FRASE_QUEM_VE_O_RANKING);
-      const p = await get(quem, `/reports/ranking/${ids.casa}/pessoas`);
+      const p = await pessoas(quem);
       expect(p.status).toBe(403);
     }
     await admin.query('BEGIN');
@@ -116,7 +120,7 @@ describe('O ranking das casas e da equipe', () => {
   it('a chamada confirmada conta para a casa e para quem confirmou', async () => {
     const url = `/reports/ranking?de=${dia}&ate=${dia}`;
     const antes = (await get('gestor', url).expect(200)).body.casas.find((c: any) => c.codigo === 'AI3');
-    const pessoasAntes = (await get('gestor', `/reports/ranking/${ids.casa}/pessoas?de=${dia}&ate=${dia}`).expect(200)).body;
+    const pessoasAntes = (await pessoas('gestor', dia, dia).expect(201)).body;
     const educAntes = pessoasAntes.pessoas.find((p: any) => p.id === ids.educ);
     await admin.query(
       `INSERT INTO collective_check (house_id, kind, title, reference_at, status, confirmed_at, confirmed_by, created_by)
@@ -127,15 +131,43 @@ describe('O ranking das casas e da equipe', () => {
     expect(depois.chamadas).toBe(antes.chamadas + 1);
     expect(depois.chamadasConfirmadas).toBe(antes.chamadasConfirmadas + 1);
     expect(depois.registros).toBe(antes.registros + 1);
-    const pessoas = (await get('geral', `/reports/ranking/${ids.casa}/pessoas?de=${dia}&ate=${dia}`).expect(200)).body;
-    const educ = pessoas.pessoas.find((p: any) => p.id === ids.educ);
+    const depoisP = (await pessoas('geral', dia, dia).expect(201)).body;
+    const educ = depoisP.pessoas.find((p: any) => p.id === ids.educ);
     expect(educ.porTipo.chamada).toBe((educAntes?.porTipo.chamada ?? 0) + 1);
     expect(educ.total).toBe((educAntes?.total ?? 0) + 1);
   });
 
+  it('abrir o que cada pessoa registrou pede a finalidade, e ela fica na auditoria (fase 330)', async () => {
+    const sem = await pessoas('gestor', dia, dia, '   ');
+    expect(sem.status).toBe(400);
+    expect(sem.body.message).toMatch(/finalidade/);
+    const curta = await pessoas('gestor', dia, dia, 'reunião');
+    expect(curta.status).toBe(400);
+    const finalidade = `Preparar o encontro da equipe ${Date.now()}.`;
+    await pessoas('gestor', dia, dia, finalidade).expect(201);
+    const { rows: [a] } = await admin.query(
+      `SELECT detail FROM audit_event WHERE action = 'painel.ranking_pessoas' AND detail->>'finalidade' = $1`, [finalidade]);
+    expect(a?.detail?.finalidade).toBe(finalidade);
+  });
+
+  it('o uso do sistema conta o plantão e não a ocorrência (fase 330)', async () => {
+    const { rows } = await admin.query(
+      `SELECT proname, prosrc FROM pg_proc WHERE proname IN ('app_ranking_das_casas', 'app_ranking_das_pessoas')`);
+    expect(rows).toHaveLength(2);
+    for (const f of rows) {
+      expect(f.prosrc).not.toMatch(/\bincident\b/);
+      expect(f.prosrc).toMatch(/\bhandover\b/);
+      expect(f.prosrc).toMatch(/\bcheck_result\b/);
+      expect(f.prosrc).toMatch(/\bactivity_execution\b/);
+    }
+    const chaves = TIPOS_DE_REGISTRO.map((t) => t.chave);
+    expect(chaves).not.toContain('ocorrencia');
+    expect(chaves).toEqual(expect.arrayContaining(['passagem', 'marcacao', 'atividade']));
+  });
+
   it('a lista das pessoas traz quem não registrou, com zero, em ordem, e nunca uma criança', async () => {
     const longe = diasAtras(300);
-    const r = await get('gestor', `/reports/ranking/${ids.casa}/pessoas?de=${longe}&ate=${longe}`).expect(200);
+    const r = await pessoas('gestor', longe, longe).expect(201);
     expect(r.body.pessoas.length).toBeGreaterThan(0);
     expect(r.body.pessoas.some((p: any) => p.id === ids.coord && p.total === 0)).toBe(true);
     const totais = r.body.pessoas.map((p: any) => p.total);

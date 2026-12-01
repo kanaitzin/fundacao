@@ -4,7 +4,7 @@ import { AuditService } from '../../kernel/audit/audit.service';
 import { AuthenticatedUser } from '../../kernel/contracts';
 import { hojeNaInstituicao } from '../../kernel/common/tempo';
 import {
-  AVISO_DO_RANKING, FRASE_QUEM_VE_O_RANKING, GRUPOS_DO_RANKING, RANKING_JANELA_MAXIMA_DIAS,
+  AVISO_DO_RANKING, FINALIDADE_MINIMA, FRASE_QUEM_VE_O_RANKING, GRUPOS_DO_RANKING, RANKING_JANELA_MAXIMA_DIAS,
   TIPOS_DE_REGISTRO, ContagensDaCasa, PessoaNoRanking, montarRanking, pessoasEmOrdem,
 } from './ranking.regra';
 
@@ -70,8 +70,20 @@ export class RankingService {
     };
   }
 
-  async dasPessoas(user: AuthenticatedUser, houseId: string, de?: string, ate?: string) {
-    const { inicio, fim } = this.periodo(de, ate);
+  async dasPessoas(user: AuthenticatedUser, houseId: string,
+                   corpo: { de?: unknown; ate?: unknown; finalidade?: unknown }) {
+    const data = (x: unknown) => {
+      if (x === undefined || x === null || x === '') return undefined;
+      if (typeof x !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(x) || Number.isNaN(Date.parse(`${x}T12:00:00Z`))) {
+        throw new BadRequestException('Escreva as datas como dia, mês e ano.');
+      }
+      return x;
+    };
+    const finalidade = typeof corpo.finalidade === 'string' ? corpo.finalidade.trim() : '';
+    if (finalidade.length < FINALIDADE_MINIMA) {
+      throw new BadRequestException(`Escreva a finalidade desta consulta, com pelo menos ${FINALIDADE_MINIMA} letras. Ela fica registrada com o seu nome.`);
+    }
+    const { inicio, fim } = this.periodo(data(corpo.de), data(corpo.ate));
     const linhas = await this.db.asUser(user.id, async (c) => {
       const { rows } = await c.query(
         `SELECT * FROM app_ranking_das_pessoas($1::uuid, $2::date, $3::date)`, [houseId, inicio, fim]);
@@ -79,7 +91,7 @@ export class RankingService {
     }).catch((e) => this.recusa(e));
     await this.audit.log({
       action: 'painel.ranking_pessoas', actorId: user.id, institutionId: user.institutionId, houseId,
-      detail: { de: inicio, ate: fim },
+      detail: { de: inicio, ate: fim, finalidade },
     });
     const porId = new Map<string, PessoaNoRanking>();
     for (const r of linhas as any[]) {

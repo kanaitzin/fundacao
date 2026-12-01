@@ -51,7 +51,7 @@ export const GRUPOS_DO_RANKING: { grupo: GrupoDoRanking; titulo: string; explica
   { grupo: 'cuidado', titulo: 'Cuidado registrado',
     explica: 'Doses dadas no horário, chamadas confirmadas, frequência escolar marcada, e atendimentos técnicos e visitas por acolhido, no período.' },
   { grupo: 'uso', titulo: 'Uso do sistema',
-    explica: 'Quantas pessoas da equipe registraram no período, e quantos registros por pessoa: linhas da ATA, doses, chamadas, frequência, atendimentos, visitas e ocorrências.' },
+    explica: 'Quantas pessoas da equipe registraram no período, e quantos registros por pessoa: linhas da ATA, passagens assinadas, doses, chamadas, crianças marcadas na chamada, atividades concluídas, frequência, atendimentos e visitas. A ocorrência não conta.' },
 ];
 
 export interface Indicador {
@@ -146,12 +146,16 @@ export function gastoEmOrdem(casas: CasaNoRanking[]): CasaNoRanking[] {
 /** O que cada pessoa registrou numa casa, por tipo. Nunca uma criança. */
 export const TIPOS_DE_REGISTRO: { chave: string; titulo: string }[] = [
   { chave: 'ata', titulo: 'Linhas da ATA' },
+  { chave: 'passagem', titulo: 'Passagens assinadas' },
   { chave: 'dose', titulo: 'Doses' },
   { chave: 'chamada', titulo: 'Chamadas confirmadas' },
+  { chave: 'marcacao', titulo: 'Crianças marcadas na chamada' },
+  { chave: 'atividade', titulo: 'Atividades concluídas' },
   { chave: 'frequencia', titulo: 'Frequência escolar' },
   { chave: 'atendimento', titulo: 'Atendimentos técnicos' },
   { chave: 'visita', titulo: 'Visitas no portão' },
-  { chave: 'ocorrencia', titulo: 'Ocorrências' },
+  /* A ocorrência saiu na fase 330: contar a ocorrência aberta premiava quem abre
+     ocorrência sobre criança (revisão de cuidado de 01/12). */
 ];
 
 export interface PessoaNoRanking {
@@ -164,6 +168,12 @@ export interface PessoaNoRanking {
 export function pessoasEmOrdem(ps: PessoaNoRanking[]): PessoaNoRanking[] {
   return ps.slice().sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, 'pt-BR'));
 }
+
+/**
+ * Abrir o que cada pessoa registrou pede a finalidade escrita (fase 330), como o
+ * Trabalho da equipe: o servidor, a tela e o protótipo leem o mesmo mínimo.
+ */
+export const FINALIDADE_MINIMA = 10;
 
 /** O período mais longo: um ano, como o painel das casas. */
 export const RANKING_JANELA_MAXIMA_DIAS = 366;

@@ -274,13 +274,18 @@ export class ReportsController {
     return this.ranking_.dasCasas(user, de, ate);
   }
 
-  /** As pessoas de uma casa pelo que registraram (fase 323). Nunca uma criança. */
+  /**
+   * As pessoas de uma casa pelo que registraram (fase 323). Nunca uma criança.
+   * POST desde a 330: abrir o registro de cada pessoa pede a finalidade escrita, como o
+   * Trabalho da equipe, e a finalidade é corpo, nunca parâmetro de URL (o log do servidor
+   * web, o histórico do navegador e o `Referer` não obedecem ao RLS).
+   */
   @RegistroDaRota('houseId', 'house')
-  @Get('ranking/:houseId/pessoas')
+  @Post('ranking/:houseId/pessoas')
   rankingDasPessoas(@CurrentUser() user: AuthenticatedUser,
                     @Param('houseId', ParseUUIDPipe) houseId: string,
-                    @Query('de', DataDoDia) de?: string, @Query('ate', DataDoDia) ate?: string) {
-    return this.ranking_.dasPessoas(user, houseId, de, ate);
+                    @Body() body: any) {
+    return this.ranking_.dasPessoas(user, houseId, body ?? {});
   }
 
   /**

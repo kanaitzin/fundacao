@@ -39,7 +39,7 @@ import { avaliar, avaliarArquivo, avaliarDrive, TITULOS } from '../../backend/sr
 import { QUEM_LE_O_QUE_MUDOU } from '../../backend/src/modules/reports/o-que-mudou.regra';
 import { FRASE_QUEM_ESCOLHE_O_DO_MES, MOTIVO_DA_TROCA_MINIMO, PORQUE_MINIMO, mesesQueSeEscolhem, rotuloDoMes }
   from '../../backend/src/modules/alignments/funcionario-do-mes.regra';
-import { AVISO_DO_RANKING, FRASE_QUEM_VE_O_RANKING, GRUPOS_DO_RANKING, TIPOS_DE_REGISTRO, montarRanking,
+import { AVISO_DO_RANKING, FINALIDADE_MINIMA, FRASE_QUEM_VE_O_RANKING, GRUPOS_DO_RANKING, TIPOS_DE_REGISTRO, montarRanking,
   pessoasEmOrdem, type ContagensDaCasa, type PessoaNoRanking } from '../../backend/src/modules/reports/ranking.regra';
 import { prazoDaReavaliacao } from '../../backend/src/modules/people/reavaliacao.regra';
 import { QUEM_LE_O_ULTIMO_CONTATO, VINCULO_QUE_NAO_CONTA, ultimoContato }
@@ -1324,6 +1324,8 @@ interface Chamada {
   abertaPor?: string; abertaEm?: string;
   confirmadaPor?: string; confirmadaEm?: string;
 }
+/** Quem concluiu atividade, e quando (fase 330): o ranking conta o trabalho do plantão. */
+const ATIVIDADES_CONCLUIDAS: { quem: string; em: string }[] = [];
 let CHAMADAS: Chamada[] = [
   { id: 'k1', tipo: 'alimentacao', titulo: 'Café da manhã', status: 'confirmada',
     horario: emHoras(7, 30),
@@ -7081,12 +7083,18 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
    * conta das notas é a do `ranking.regra.ts`, a mesma do servidor. Nenhuma criança sai.
    */
   if (rota === '/reports/ranking' || /^\/reports\/ranking\/[^/]+\/pessoas$/.test(rota)) {
+    /* O que cada pessoa registrou pede a finalidade (fase 330), como o servidor. */
+    if (rota !== '/reports/ranking' && String(b?.finalidade ?? '').trim().length < FINALIDADE_MINIMA) {
+      return new Recusa(400, `Escreva a finalidade desta consulta, com pelo menos ${FINALIDADE_MINIMA} letras. Ela fica registrada com o seu nome.`);
+    }
     if (!(eu.role === 'gestor_geral' || (eu.role === 'coordenador' && TODAS_AS_CASAS.has(eu.id)))) {
       return new Recusa(403, FRASE_QUEM_VE_O_RANKING);
     }
     semearVisitas();
-    const ateR = (q.get('ate') || HOJE) > HOJE ? HOJE : (q.get('ate') || HOJE);
-    const deR = q.get('de') || emDias(-29, 0, 0).slice(0, 10);
+    /* O período vem na consulta (as casas) ou no corpo (as pessoas, POST desde a 330). */
+    const ateQ = (b?.ate as string | undefined) || q.get('ate') || HOJE;
+    const ateR = ateQ > HOJE ? HOJE : ateQ;
+    const deR = (b?.de as string | undefined) || q.get('de') || emDias(-29, 0, 0).slice(0, 10);
     if (deR > ateR) return new Recusa(400, 'A data inicial vem depois da final. Confira o período.');
     const noPeriodo = (iso: string | null | undefined) => !!iso && iso.slice(0, 10) >= deR && iso.slice(0, 10) <= ateR;
     /* O horário da dose e da chamada é o instante, em ISO: o que já passou é o de antes de agora. */
@@ -7100,7 +7108,11 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       ...Object.values(FREQUENCIA_EDU).flat().filter((m) => m.por && noPeriodo(m.em)).map((m) => ({ quem: m.por as string, tipo: 'frequencia' })),
       ...ATENDIMENTOS_TECNICOS.filter((a) => noPeriodo(a.registradoEm)).map((a) => ({ quem: a.por, tipo: 'atendimento' })),
       ...VISITAS.filter((v) => noPeriodo(v.entrou)).map((v) => ({ quem: v.por, tipo: 'visita' })),
-      ...OCORRENCIAS.filter((o) => noPeriodo(o.abertaEm)).map((o) => ({ quem: o.abertaPor, tipo: 'ocorrencia' })),
+      /* O trabalho do plantão, e não a ocorrência (fase 330, como o reports/1741). */
+      ...PLANTOES.flatMap((p) => p.passagens).filter((x) => noPeriodo(x.assinadaEm)).map((x) => ({ quem: x.quem, tipo: 'passagem' })),
+      ...CHAMADAS.flatMap((k) => Object.values(k.resultados)).filter((r) => r.por && noPeriodo(r.em))
+        .map((r) => ({ quem: r.por as string, tipo: 'marcacao' })),
+      ...ATIVIDADES_CONCLUIDAS.filter((x) => noPeriodo(x.em)).map((x) => ({ quem: x.quem, tipo: 'atividade' })),
     ];
     const equipe = EQUIPE_CASA.filter((m) => m.cargo !== 'gestor_geral');
     if (rota !== '/reports/ranking') {
@@ -7924,6 +7936,9 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     const colega = b.realizadoPor
       ? EQUIPE_CASA.find((m) => m.id === b.realizadoPor)?.nome ?? 'Colega'
       : null;
+    if (b.estado === 'concluida_no_horario' || b.estado === 'concluida_com_atraso') {
+      ATIVIDADES_CONCLUIDAS.push({ quem: colega ?? eu.fullName, em: new Date().toISOString() });
+    }
     if (ev) {
       ev.state = ESTADO_LABEL[b.estado] ?? b.estado;
       ev.severity = b.estado === 'concluida_no_horario' ? 'normal' : 'atencao';
