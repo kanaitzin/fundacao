@@ -519,6 +519,68 @@ for (const conta of CONTAS) {
     telas.push(onde);
   }
 
+  /* O QUE A FASE 331 CONSERTOU, contra o servidor: no protótipo passava e no sistema de
+     verdade não. A lista de destino da transferência lia `code` e `name` (o servidor manda
+     `codigo` e `nome`) e trazia a própria casa; o Gerar relatório dos Acompanhamentos pedia a
+     lista das crianças e o relatório da casa sem a casa, e o servidor recusava os dois. */
+  const abrirPorta = async (nome) => {
+    await pg.keyboard.press('Escape');
+    const b = pg.locator('nav.portas-lateral button', { hasText: new RegExp(`^${nome}`) }).first();
+    if (!(await b.count())) return false;
+    await b.click({ timeout: 8000 }).catch(() => {});
+    await pg.waitForTimeout(1500);
+    return true;
+  };
+  if (/\(coordenador\)$/.test(conta.quem) && !/^geral /.test(conta.quem)) {
+    onde = 'Transferências: o destino';
+    if (await abrirPorta('Transferências')) {
+      await pg.locator('main.conteudo button', { hasText: /^Enviadas por esta casa/ }).first().click().catch(() => {});
+      await pg.waitForTimeout(800);
+      const nova = pg.locator('main.conteudo button', { hasText: /^Nova transferência|^Pedir transferência|^Solicitar/ }).first();
+      if (await nova.count()) { await nova.click(); await pg.waitForTimeout(800); }
+      const opcoes = await pg.locator('.overlay select').evaluateAll((ss) => ss.flatMap((s) => [...s.options].map((o) => o.textContent.trim())));
+      const destinos = opcoes.filter((t) => /·/.test(t) && !/anos?$/.test(t));
+      if (!destinos.length) anota(conta.quem, onde, `a lista de destino veio sem casa nenhuma: ${opcoes.join(' | ').slice(0, 200)}`);
+      if (opcoes.some((t) => /^\s*—\s*$/.test(t) || /^undefined/.test(t))) anota(conta.quem, onde, 'a lista de destino tem linha sem código nem nome');
+      if (opcoes.some((t) => /^AI3 ·/.test(t))) anota(conta.quem, onde, 'a própria casa aparece como destino');
+      await pg.locator('.overlay button', { hasText: /^(Cancelar|Fechar)$/ }).first().click().catch(() => pg.keyboard.press('Escape'));
+      telas.push(onde);
+    } else anota(conta.quem, onde, 'a coordenação não achou a porta das Transferências');
+  }
+  if (/\(equipe_tecnica\)$/.test(conta.quem)) {
+    onde = 'Acompanhamentos: gerar relatório';
+    if (await abrirPorta('Acompanhamentos')) {
+      await pg.locator('main.conteudo [role=tab]', { hasText: /Relatórios/ }).first().click().catch(() => {});
+      await pg.waitForTimeout(800);
+      for (const escopo of ['pessoa', 'casa']) {
+        await pg.locator('main.conteudo button', { hasText: /^Gerar relatório/ }).first().click().catch(() => {});
+        await pg.waitForTimeout(800);
+        if (!(await pg.locator('#kind').count())) { anota(conta.quem, onde, 'a folha de gerar relatório não abriu'); break; }
+        let achou = false;
+        for (const t of await pg.locator('#kind option').evaluateAll((os) => os.map((o) => o.value).filter(Boolean))) {
+          await pg.locator('#kind').selectOption(t); await pg.waitForTimeout(900);
+          const temPessoa = (await pg.locator('#pessoa').count()) > 0;
+          if ((escopo === 'pessoa') === temPessoa) { achou = true; break; }
+        }
+        if (!achou) { anota(conta.quem, onde, `nenhum tipo de relatório de ${escopo}`); await pg.keyboard.press('Escape'); continue; }
+        if (escopo === 'pessoa') {
+          const n = (await pg.locator('#pessoa option').count()) - 1;
+          if (n < 1) { anota(conta.quem, onde, 'a lista das crianças do relatório veio vazia'); await pg.keyboard.press('Escape'); continue; }
+          await pg.locator('#pessoa').selectOption({ index: 1 });
+        }
+        await pg.locator('#fin').fill(`Conferir o relatório ${escopo === 'pessoa' ? 'de uma criança' : 'da casa'} no ensaio contra o servidor.`);
+        const gerar = pg.locator('.overlay button', { hasText: /^Gerar$/ });
+        if (await gerar.isDisabled()) { anota(conta.quem, onde, `o Gerar ficou apagado no relatório de ${escopo}`); await pg.keyboard.press('Escape'); continue; }
+        await gerar.click();
+        await pg.waitForTimeout(2000);
+        const avisos = (await pg.locator('main.conteudo .notice').allInnerTexts()).join(' ');
+        if (!/Rascunho criado/.test(avisos)) anota(conta.quem, onde, `o relatório de ${escopo} não foi criado: ${avisos.slice(0, 200).replace(/\s+/g, ' ')}`);
+        await pg.locator('.overlay button', { hasText: /^(Cancelar|Fechar)$/ }).first().click().catch(() => {});
+      }
+      telas.push(onde);
+    } else anota(conta.quem, onde, 'a técnica não achou a porta dos Acompanhamentos');
+  }
+
   /* A FOLHA MINHA CONTA, no tamanho de celular (fase 190): só existe abaixo de
      1080 px, e é onde mora o aviso no celular. Sem as chaves na instalação, a
      folha tem de dizer isso, e não oferecer um botão que não faz nada. */

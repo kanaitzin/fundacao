@@ -4,8 +4,8 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-01T19:30-03:00
-- **Situação:** fase 331 fechada (as revisões de cuidado das dez telas e de segurança das 329 e 330; suíte verde nas duas condições, 1667 de 1667; uso, celular e acessibilidade sem achado). O que pede escolha está no PARA-A-REUNIAO F53 e C13. Próxima: a resposta do dono; publicar 327 a 331 no site quando ele pedir.
+- **Atualizado em:** 2026-12-01T16:20-03:00
+- **Situação:** fase 331 fechada. Rodando o que ela deixou sem medir: a simulação da Casa 03 em trinta dias contra o servidor (o `ensaio-servidor` ganhou o destino da transferência e o Gerar relatório), o `ensaio:cabe` da coordenação e da técnica; depois o `ensaio:vazio`, o `ensaio:por-cima` e o `ensaio:acolhe`. Próxima: a resposta do dono ao F50 a F53; publicar 327 a 331 quando ele pedir.
 - **Fase:** 331 fechada. A próxima livre é a 332.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
