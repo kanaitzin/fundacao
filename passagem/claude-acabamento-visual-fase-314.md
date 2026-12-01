@@ -4,9 +4,9 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-01T05:30-03:00
-- **Situação:** fase 330 em andamento: as correções pedidas pelo dono em 01/12, e o que a revisão do banco achou nas 1741 a 1745, fechado nas 1746 a 1748 (o aviso dobrado e a escalada à Coordenação Geral, o não se aplica de outra instituição e lido pela cozinha, o crédito da atividade e a chamada contada uma vez). Falta: as duas suítes, os ensaios sobre o protótipo final e o commit que fecha.
-- **Fase:** 329 fechada. A próxima livre é a 330.
+- **Atualizado em:** 2026-12-01T14:10-03:00
+- **Situação:** fase 330 em andamento, no fechamento: as quatro reprovações da primeira rodada consertadas (a guarda do cargo na people/1749, o teste dos vínculos de antes, o catálogo da Acolhe+AI, os números), o ensaio de uso abre a lista do portão também na volta da portaria, e o cartão da pessoa da Equipe não sobrepõe mais a pílula da Coordenação Geral. Rodando: a suíte no relógio real e o ensaio por cima do Gestor e da CG. Depois: a adiantada, os ensaios inteiros e o commit que fecha. Em paralelo, as revisões de cuidado (as dez telas que a 329 não olhou) e de segurança das 329 e 330, que viram a fase 331.
+- **Fase:** 330 em andamento (329 fechada). A 331 fica com os achados das duas revisões.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora

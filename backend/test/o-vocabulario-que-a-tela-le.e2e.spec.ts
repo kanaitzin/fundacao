@@ -27,6 +27,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { Client } from 'pg';
 import { AppModule } from '../src/app.module';
+import { TODOS_OS_VINCULOS, VINCULOS_DO_CONTATO } from '../src/modules/people/vinculo.regra';
 
 const SENHA = 'senha-dev-123';
 const adminUrl = process.env.DATABASE_URL
@@ -135,9 +136,16 @@ describe('O vocabulário que a tela lê', () => {
   });
 
   it('os vínculos do contato são os que a regra do banco aceita', async () => {
+    /*
+     * Desde a fase 330 o banco aceita também os três vínculos de antes, sem o gênero, para o
+     * contato já cadastrado; a tela oferece só os de agora. A regra diz as duas listas, e o
+     * CHECK tem de ser a soma delas.
+     */
     const b = await pegar('/api/v1/people/contacts/kinds', tokens.tecnica);
     expect(ordenado((b.vinculos as any[]).map((v) => v.code)))
-      .toEqual(ordenado(await aceitosPorRegra('person_contact', 'person_contact_bond_check')));
+      .toEqual(ordenado(VINCULOS_DO_CONTATO.map((v) => v.code)));
+    expect(ordenado(await aceitosPorRegra('person_contact', 'person_contact_bond_check')))
+      .toEqual(ordenado(TODOS_OS_VINCULOS.map((v) => v.code)));
   });
 
   it('as opções de testemunho SÃO a tabela — e na ordem dela', async () => {

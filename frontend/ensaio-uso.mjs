@@ -3468,6 +3468,7 @@ cobrar('a foto guardada aparece no cartão',
   && (await pg.getByRole('button', { name: /Ver a foto 3×4 de .* em tamanho grande/ }).count()) > 0);
 await trocar('portaria');
 await fechar();
+await abrirAutorizados();
 cobrar('a portaria vê a foto, e não tem como anexar',
   (await pg.getByRole('button', { name: /Ver a foto 3×4 de/ }).count()) > 0
   && (await pg.getByRole('button', { name: /Anexar foto|Trocar a foto/ }).count()) === 0);

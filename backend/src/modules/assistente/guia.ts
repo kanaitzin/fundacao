@@ -289,7 +289,6 @@ export const FORA_DO_CATALOGO: Record<string, string> = {
   '/devices': 'aparelhos e sincronização são da TI',
   '/sync/conflicts': 'aparelhos e sincronização são da TI',
   '/sync/status': 'aparelhos e sincronização são da TI',
-  '/reports/ranking/:x/pessoas': 'o que cada pessoa da equipe registrou pede a finalidade escrita por quem consulta, e se abre no Ranking das casas',
   '/archive/:x': 'o Arquivo documental guarda cópias de arquivo, que se abrem na tela',
   '/archive/queue': 'a fila de envio do Arquivo é da TI',
   '/archive/reconcile': 'a conferência do Arquivo é da TI',
