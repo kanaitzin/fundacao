@@ -2626,7 +2626,7 @@ if (await aba('Passagem')) {
       semEscala.includes('ninguém lançou a escala'),
       'sem isto, a tela cala sobre o motivo de não haver a quem pedir a assinatura');
     cobrar('e diz que, sem escala, não há a quem pedir a assinatura',
-      semEscala.includes('a quem pedir a assinatura'),
+      /a quem (mais )?pedir a assinatura/.test(semEscala),
       'é a decisão da Fundação, e a tela precisa dizê-la em voz alta');
     cobrar('e que quem esteve na casa assina do mesmo jeito',
       semEscala.includes('quem esteve na casa') || semEscala.includes('quem esteve'),
