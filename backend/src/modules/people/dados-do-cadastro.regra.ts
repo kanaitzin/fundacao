@@ -24,14 +24,19 @@ export const rotuloDaRaca = (cod: string | null | undefined) =>
 export const numerosDoCns = (v: string | null | undefined) => String(v ?? '').replace(/\D/g, '');
 
 /** A frase quando o dado não confere, ou nulo. A mesma no servidor e na tela. */
-export function recusaDosDadosDoCadastro(d: { race?: string | null; cns?: string | null;
-  rg?: string | null; filiation?: string | null }): string | null {
+export function recusaDosDadosDoCadastro(d: { race?: unknown; cns?: unknown;
+  rg?: unknown; filiation?: unknown }): string | null {
+  /* O pedido pode chegar com qualquer coisa no lugar de texto: a resposta é a frase, nunca o 500. */
+  const texto = (v: unknown) => v === undefined || v === null || typeof v === 'string';
+  if (!texto(d.race) || !texto(d.cns) || !texto(d.rg) || !texto(d.filiation)) {
+    return 'A raça/cor, o RG, o cartão SUS e a filiação vão escritos como texto.';
+  }
   if (d.race && !RACAS_IBGE.some((r) => r.cod === d.race)) {
     return 'Escolha a raça/cor numa das opções, ou deixe como não declarada.';
   }
-  const cns = numerosDoCns(d.cns);
+  const cns = numerosDoCns(d.cns as string | null | undefined);
   if (cns && cns.length !== 15) return 'O cartão SUS tem 15 números. Confira, ou deixe em branco por enquanto.';
-  if ((d.rg ?? '').trim().length > 30) return 'O RG cabe em até 30 caracteres.';
-  if ((d.filiation ?? '').trim().length > 300) return 'A filiação cabe em até 300 letras.';
+  if (String(d.rg ?? '').trim().length > 30) return 'O RG cabe em até 30 caracteres.';
+  if (String(d.filiation ?? '').trim().length > 300) return 'A filiação cabe em até 300 letras.';
   return null;
 }

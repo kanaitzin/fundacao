@@ -151,6 +151,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 328, dia: '01/12/2026',
+    texto: 'Mais segurança por dentro: quem acompanha uma internação continua sendo a pessoa escolhida pela equipe, e a conta desativada deixa de ler a internação; a escala recusa quem não é da Fundação; e a folha do funcionário do mês lembra de falar do trabalho da pessoa, sem citar criança.' },
   { fase: 327, dia: '01/12/2026', aba: 'encontros',
     texto: 'Os encontros de alinhamento continuam com quem podia lê-los no dia em que foram registrados: se a pessoa muda de cargo depois, o que foi conversado não se abre nem some para a coordenação da casa. E a profissão da equipe técnica é dita só por quem administra a conta, nunca pela própria pessoa.' },
   { fase: 326, dia: '15/11/2026', aba: 'acolhidos',

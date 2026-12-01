@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { TIPOS_DE_VIVENCIA } from '../../../backend/src/modules/people/dossie-exigido';
+import { rotuloDaRaca } from '../../../backend/src/modules/people/dados-do-cadastro.regra';
 import { FolhaDocumento, baixarArquivo, entregarArquivo } from '../documentos';
 import { Dossie, DocumentosDaCategoria, AnexosDoRegistroDeSaude } from './Dossie';
 import { FolhaReceitas } from './Saude';
@@ -2243,7 +2244,7 @@ function VisaoGeral({ perfil: p, numeros, papel, houseId, onAba }: {
   const identificacao = [
     p.rg && ['RG', p.rg], p.cns && ['Cartão SUS', p.cns], ic?.nis && ['NIS', ic.nis],
     ic?.registroCivil && ['Registro civil', ic.registroCivil], ic?.genero && ['Gênero', ic.genero],
-    ic?.raca && ['Cor ou raça', ic.raca], ic?.naturalidade && ['Natural de', ic.naturalidade],
+    ic?.raca && ['Cor ou raça', rotuloDaRaca(ic.raca) ?? ic.raca], ic?.naturalidade && ['Natural de', ic.naturalidade],
   ].filter(Boolean) as [string, string][];
   return (
     <>

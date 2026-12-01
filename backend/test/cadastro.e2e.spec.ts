@@ -295,7 +295,10 @@ describe('Cadastro do acolhido — dados completos, área judicial e limite da c
     for (const [extra, frase] of [
       [{ cns: '123' }, /cartão SUS tem 15 números/],
       [{ race: 'morena' }, /raça\/cor numa das opções/],
-    ] as [Record<string, string>, RegExp][]) {
+      /* O pedido malformado recebe a frase, e não o 500 (auditoria de 01/12). */
+      [{ rg: { numero: 1 } }, /escritos como texto/],
+      [{ filiation: 42 }, /escritos como texto/],
+    ] as [Record<string, unknown>, RegExp][]) {
       const r = await request(http).post('/api/v1/people/admission').set(auth(tokens.tecnica))
         .send(cadastro('Dado Errado (fictício)', { pessoa: extra,
           acolhimento: { capacityReason: 'Conferência do cadastro com os documentos, fase 326.' } }));

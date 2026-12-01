@@ -5983,7 +5983,7 @@ console.log('\n🌟 O funcionário do mês (fase 324)');
     && /Escolha de Carla Menezes/.test(await mainM().innerText()));
   await mainM().getByRole('button', { name: 'Escolher o da casa' }).click(); await esp(500);
   await folhaM.locator('#do-mes-pessoa').selectOption({ label: 'Joana Lima' });
-  await folhaM.locator('#do-mes-porque').fill('Segurou a noite inteira com o Kauã febril, com calma e registro.');
+  await folhaM.locator('#do-mes-porque').fill('Segurou sozinha uma noite difícil no plantão, com calma e com o registro completo na ATA.');
   cobrar('trocar a escolha do mês pede o motivo', /por que trocar/.test(await folhaM.innerText()));
   await folhaM.locator('#do-mes-motivo').fill('A equipe lembrou na reunião da noite difícil da Joana.');
   await folhaM.getByRole('button', { name: 'Registrar a escolha' }).click(); await esp(900);

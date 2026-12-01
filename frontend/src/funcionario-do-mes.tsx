@@ -135,6 +135,11 @@ function FolhaDoMes({ casaId, meses, escolhas, onFechar, onEscolheu }: {
         <h3 id="t-do-mes">{casaId ? 'Funcionário do mês da casa' : 'Funcionário do mês da Fundação'}</h3>
         {erro && <div className="notice c-crit" role="alert">{erro}</div>}
         <p className="mutetxt">A pessoa recebe o aviso e lê o porquê. {casaId ? 'Quem trabalha na casa também lê.' : 'As oito casas também leem.'}</p>
+        {/* Quem lê o porquê inclui a cozinha, a portaria e as outras casas, que não leem dado de
+            criança: o texto fala do trabalho da pessoa, e nunca de uma criança (auditoria de 01/12). */}
+        <div className="notice c-info" role="note">
+          Fale do trabalho da pessoa. Não cite o nome de criança nem o que é de saúde ou do caso dela: este texto é lido por toda a {casaId ? 'casa' : 'Fundação'}.
+        </div>
         <label className="f">O mês</label>
         <div className="opts">
           {meses.map((m) => (
@@ -149,7 +154,7 @@ function FolhaDoMes({ casaId, meses, escolhas, onFechar, onEscolheu }: {
         </select>
         <label className="f" htmlFor="do-mes-porque">O porquê</label>
         <textarea id="do-mes-porque" value={porque} maxLength={2000} onChange={(x) => setPorque(x.target.value)}
-                  placeholder="O que a pessoa fez neste mês, com exemplos do dia a dia." />
+                  placeholder="O que a pessoa fez neste mês no trabalho, sem nome de criança." />
         {jaTem && (
           <>
             <div className="notice c-info" role="status">

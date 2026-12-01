@@ -6,6 +6,7 @@ import { AuditService } from '../../kernel/audit/audit.service';
 import { AuthenticatedUser } from '../../kernel/contracts';
 import { isValidCpf, maskCpf, normalizeCpf } from '../../kernel/common/cpf';
 import { quantos } from '../../kernel/common/quantos';
+import { numerosDoCns, recusaDosDadosDoCadastro } from './dados-do-cadastro.regra';
 
 /** Categorias que cada papel pode ABRIR (§6.8). Espelha app_can_open_doc no banco. */
 const DOCS_POR_PAPEL: Record<string, string[]> = {
@@ -371,6 +372,10 @@ export class ProfileService {
     if (input.rg !== undefined) campos.rg = input.rg;
     if (input.cns !== undefined) campos.cns = input.cns;
     if (input.filiacao !== undefined) campos.filiation = input.filiacao;
+    /* A mesma regra do cadastro (fase 326) vale na correção: a correção não grava o que o cadastro recusaria. */
+    const recusaDosDados = recusaDosDadosDoCadastro({ rg: input.rg, cns: input.cns, filiation: input.filiacao });
+    if (recusaDosDados) throw new BadRequestException(recusaDosDados);
+    if (typeof campos.cns === 'string') campos.cns = numerosDoCns(campos.cns) || null;
     if (!Object.keys(campos).length) {
       throw new BadRequestException('Nenhum campo de identificação foi informado.');
     }
