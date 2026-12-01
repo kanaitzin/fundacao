@@ -151,6 +151,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 330, dia: '01/12/2026',
+    texto: 'O ranking conta o trabalho do plantão (passagens, crianças marcadas na chamada e atividades concluídas) e não a ocorrência, e abrir o registro de cada pessoa pede a finalidade. Quem foi trocada no funcionário do mês é avisada, e o motivo fica com quem precisa. No encontro de alinhamento, você pode responder depois. O relatório de visitas leva as saídas com a família. À noite, o Dia mostra primeiro o que passou da hora. O familiar aparece como avó, avô, tia ou tio, e o cadastro aceita o que não se aplica, com o porquê.' },
   { fase: 329, dia: '01/12/2026',
     texto: 'A hora do Painel do plantão e as datas da saída das crianças aparecem sempre no horário de Porto Alegre, e o prazo de revisar a saída deixou de aparecer um dia antes. O cartão Para completar o cadastro diz se falta o papel no dossiê ou o número na ficha. Na Portaria, quem ainda está na casa fora do combinado aparece em atenção. E a Acolhe+AI diz onde fica o ranking das casas e para quem.' },
   { fase: 328, dia: '01/12/2026',

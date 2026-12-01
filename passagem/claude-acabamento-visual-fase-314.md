@@ -5,7 +5,7 @@
 
 - **Branch:** `claude/acabamento-visual-fase-314`
 - **Atualizado em:** 2026-12-01T05:30-03:00
-- **Situação:** fase 330 em andamento: as correções pedidas pelo dono em 01/12 (*faça as correções*), da revisão de cuidado da 329. Feito: o ranking conta o plantão (reports/1741) e pede a finalidade; o funcionário do mês avisa quem foi trocada e só mostra o histórico e o motivo a quem escolhe; nos encontros a pessoa responde depois (alignments/1742) e a folha avisa para não citar criança. Falta: o relatório de visitas, a Chamada, o aviso do próximo encontro, o gestor no funcionário do mês, a substituição, a noite no Dia e na Portaria, o choro, o não se aplica e o vínculo no gênero.
+- **Situação:** fase 330 em andamento: as correções pedidas pelo dono em 01/12. Código feito (ranking, funcionário do mês, encontros, visitas, Chamada, substituição, noite, vínculo, não se aplica; migrações 1741 a 1745) e escrito nos documentos. Rodando: a revisão do banco. Falta: as duas suítes, os ensaios e o commit que fecha.
 - **Fase:** 329 fechada. A próxima livre é a 330.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
