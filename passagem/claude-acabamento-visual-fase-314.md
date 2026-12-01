@@ -6,7 +6,7 @@
 
 - **Branch:** `claude/acabamento-visual-fase-314`
 - **Atualizado em:** 2026-12-01T22:30-03:00
-- **Situação:** fase 327 em conferência: os três achados da revisão do banco que a 322 deixou abertos (identity/1733, a profissão conferida antes de gravar; alignments/1734, o encontro lido pelo cargo do dia). Falta a suíte nas duas condições, o protótipo regerado pela linha das Novidades e o commit. Depois, a simulação da Casa 03 contra o servidor de verdade.
+- **Situação:** fase 327 fechada (identity/1733 e alignments/1734, os três achados da revisão do banco que a 322 deixou abertos), suíte verde nas duas condições. Não publicada no site: publicar é pedido do dono. A seguir, a simulação da Casa 03 contra o servidor de verdade.
 - **Fase:** 326 fechada. A próxima livre é a 327.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
