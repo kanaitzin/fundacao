@@ -51,7 +51,7 @@ export const GRUPOS_DO_RANKING: { grupo: GrupoDoRanking; titulo: string; explica
   { grupo: 'cuidado', titulo: 'Cuidado registrado',
     explica: 'Doses dadas no horário, chamadas confirmadas, frequência escolar marcada, e atendimentos técnicos e visitas por acolhido, no período.' },
   { grupo: 'uso', titulo: 'Uso do sistema',
-    explica: 'Quantas pessoas da equipe registraram no período, e quantos registros por pessoa: linhas da ATA, passagens assinadas, doses, chamadas, crianças marcadas na chamada, atividades concluídas, frequência, atendimentos e visitas. A ocorrência não conta.' },
+    explica: 'Quantas pessoas da equipe registraram no período, e quantos registros por pessoa: linhas da ATA, passagens assinadas, doses, chamadas confirmadas e chamadas em que marcou, atividades concluídas por quem as fez, frequência, atendimentos e visitas. A ocorrência não conta.' },
 ];
 
 export interface Indicador {
@@ -149,7 +149,7 @@ export const TIPOS_DE_REGISTRO: { chave: string; titulo: string }[] = [
   { chave: 'passagem', titulo: 'Passagens assinadas' },
   { chave: 'dose', titulo: 'Doses' },
   { chave: 'chamada', titulo: 'Chamadas confirmadas' },
-  { chave: 'marcacao', titulo: 'Crianças marcadas na chamada' },
+  { chave: 'marcacao', titulo: 'Chamadas em que marcou' },
   { chave: 'atividade', titulo: 'Atividades concluídas' },
   { chave: 'frequencia', titulo: 'Frequência escolar' },
   { chave: 'atendimento', titulo: 'Atendimentos técnicos' },

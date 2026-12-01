@@ -1005,7 +1005,7 @@ function Perfil({ personId, houseId, papel, onVoltar }: {
       <AbasDoPerfil aba={aba} onAba={setAba} leAtendimento={leAtendimento} />
 
       {aba === 'geral' && (
-        <VisaoGeral perfil={p} numeros={numeros} papel={papel} houseId={houseId} onAba={setAba} />
+        <VisaoGeral perfil={p} numeros={numeros} papel={papel} houseId={houseId} onAba={setAba} onMudou={recarregar} />
       )}
 
       {/*
@@ -2276,9 +2276,9 @@ function ParaCompletarOCadastro({ perfil: p, onAba, onDossie, onCorrigir, onDeta
   );
 }
 
-function VisaoGeral({ perfil: p, numeros, papel, houseId, onAba }: {
+function VisaoGeral({ perfil: p, numeros, papel, houseId, onAba, onMudou }: {
   perfil: Perfil; numeros: NumerosDaCrianca | null; papel: string; houseId: string;
-  onAba: (a: AbaDoPerfil) => void;
+  onAba: (a: AbaDoPerfil) => void; onMudou: () => Promise<void>;
 }) {
   const g = numeros?.geral;
   const familiares = p.contatos.filter((c) => c.ativo);
@@ -2348,7 +2348,58 @@ function VisaoGeral({ perfil: p, numeros, papel, houseId, onAba }: {
           </ul>
         </Secao>
       )}
+
+      {/* O que não se aplica no cadastro (fase 330), lido por quem cadastra: com quem disse,
+          o porquê, e o Volta a se aplicar, que desfaz por linha nova (nada se apaga). */}
+      {(p.naoSeAplica ?? []).length > 0 && QUEM_CADASTRA.includes(papel) && (
+        <NaoSeAplica perfil={p} onMudou={onMudou} />
+      )}
     </>
+  );
+}
+
+const ROTULO_DO_ITEM: Record<string, string> = {
+  rg: 'O RG', cns: 'O cartão SUS', familia: 'A família', escola: 'A escola',
+};
+function NaoSeAplica({ perfil: p, onMudou }: { perfil: Perfil; onMudou: () => Promise<void> }) {
+  const [voltando, setVoltando] = useState<string | null>(null);
+  const [porque, setPorque] = useState('');
+  const [erro, setErro] = useState('');
+  return (
+    <Secao titulo="Não se aplica no cadastro">
+      <ul className="lista-seca">
+        {(p.naoSeAplica ?? []).map((x) => (
+          <li key={x.item}>
+            <b>{ROTULO_DO_ITEM[x.item] ?? x.item}</b>: {x.motivo}
+            <span className="mutetxt"> ({x.por ?? 'equipe'}, {diaEHora(x.em)})</span>
+            {voltando !== x.item ? (
+              <button className="btn sm ghost" onClick={() => { setVoltando(x.item); setPorque(''); setErro(''); }}>
+                Volta a se aplicar
+              </button>
+            ) : (
+              <div className="stack">
+                {erro && <div className="notice c-crit" role="alert">{erro}</div>}
+                <label className="f" htmlFor={`volta-${x.item}`}>Por que volta a se aplicar?</label>
+                <textarea id={`volta-${x.item}`} value={porque} onChange={(e) => setPorque(e.target.value)}
+                          placeholder="Ex.: a família apareceu e vai ser cadastrada." />
+                <OQueFalta itens={[porque.trim().length < 10 && 'escrever o porquê, com pelo menos 10 letras']} />
+                <div className="row rodape">
+                  <button className="btn sec grow" onClick={() => setVoltando(null)}>Cancelar</button>
+                  <button className="btn grow" disabled={porque.trim().length < 10} onClick={async () => {
+                    setErro('');
+                    try {
+                      await api(`/people/${p.id}/cadastro/nao-se-aplica`, {
+                        method: 'POST', body: JSON.stringify({ item: x.item, motivo: porque.trim(), volta: true }) });
+                      setVoltando(null); await onMudou();
+                    } catch (e) { setErro(e instanceof Error ? e.message : 'Não foi possível registrar.'); }
+                  }}>Registrar</button>
+                </div>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Secao>
   );
 }
 

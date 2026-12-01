@@ -121,8 +121,13 @@ export class ProfileService {
                  JOIN house_stay s ON s.house_id = f.house_id
                 WHERE s.person_id = $1 AND s.status = 'ativa' AND NOT f.visible`, [personId]),
         /* O que não se aplica no cadastro (fase 330), com o porquê e quem disse. */
-        () => c.query(`SELECT item, reason, app_user_display_name(written_by) AS por, written_at
-                 FROM cadastro_nao_se_aplica WHERE person_id = $1 ORDER BY written_at`, [personId]),
+        /* Vale a última linha de cada item: a que diz que volta a se aplicar desfaz a de antes. */
+        () => c.query(`SELECT * FROM (
+                   SELECT DISTINCT ON (item) item, reason, volta,
+                          app_user_display_name(written_by) AS por, written_at
+                     FROM cadastro_nao_se_aplica WHERE person_id = $1
+                    ORDER BY item, written_at DESC) x
+                  WHERE NOT x.volta ORDER BY x.written_at`, [personId]),
       ]);
       const { rows: [rc] } = await c.query(`SELECT app_count_restricted_docs($1) AS n`, [personId]);
       return { p, stay: stay.rows[0], detail: detail.rows[0], conditions: conditions.rows,
@@ -339,7 +344,9 @@ export class ProfileService {
    * família de quem não tem família cadastrável: quem cadastra diz que o item não se aplica,
    * com o porquê, e o cartão do que falta deixa de pedi-lo. Nada se apaga.
    */
-  async naoSeAplica(user: AuthenticatedUser, personId: string, input: { item?: unknown; motivo?: unknown }) {
+  async naoSeAplica(user: AuthenticatedUser, personId: string, input: { item?: unknown; motivo?: unknown; volta?: unknown }) {
+    /* `volta`: o item volta a se aplicar (1747), por linha nova, com o porquê. */
+    const volta = input?.volta === true;
     const item = typeof input?.item === 'string' ? input.item : '';
     if (!ITENS_QUE_NAO_SE_APLICAM.includes(item)) throw new BadRequestException('Escolha o item do cadastro.');
     const motivo = typeof input?.motivo === 'string' ? input.motivo.trim() : '';
@@ -347,7 +354,7 @@ export class ProfileService {
     if (motivo.length > 1000) throw new BadRequestException('O porquê cabe em até 1.000 letras.');
     try {
       await this.db.asUser(user.id, (c) => c.query(
-        `SELECT app_cadastro_nao_se_aplica($1, $2, $3)`, [personId, item, motivo]));
+        `SELECT app_cadastro_nao_se_aplica($1, $2, $3, $4)`, [personId, item, motivo, volta]));
     } catch (e: any) {
       const m = String(e?.message ?? '');
       if (m.includes('nao_se_aplica_sem_permissao')) {
@@ -359,9 +366,11 @@ export class ProfileService {
     await this.audit.log({
       action: 'cadastro.nao_se_aplica', actorId: user.id, institutionId: user.institutionId,
       houseId: await this.audit.casaDoAcolhido(user.id, personId), entity: 'person', entityId: personId,
-      detail: { item },
+      detail: { item, volta },
     });
-    return { ok: true, aviso: 'Registrado, com o seu nome e o porquê. O cartão do cadastro não pede mais este item.' };
+    return { ok: true, aviso: volta
+      ? 'Registrado, com o seu nome e o porquê. O cartão do cadastro volta a pedir este item.'
+      : 'Registrado, com o seu nome e o porquê. O cartão do cadastro não pede mais este item.' };
   }
 
   /**

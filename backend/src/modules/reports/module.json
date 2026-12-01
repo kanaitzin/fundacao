@@ -5,6 +5,7 @@
     "identity"
   ],
   "dependeDoEsquemaDe": [
+    "activities",
     "alignments",
     "checks",
     "incidents",

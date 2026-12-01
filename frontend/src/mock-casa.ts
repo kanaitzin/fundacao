@@ -1326,7 +1326,7 @@ interface Chamada {
   confirmadaPor?: string; confirmadaEm?: string;
 }
 /** O que não se aplica no cadastro de cada criança (fase 330). */
-const NAO_SE_APLICA: Record<string, { item: string; motivo: string; por: string; em: string }[]> = {};
+const NAO_SE_APLICA: Record<string, { item: string; motivo: string; por: string; em: string; volta: boolean }[]> = {};
 /** Quem concluiu atividade, e quando (fase 330): o ranking conta o trabalho do plantão. */
 const ATIVIDADES_CONCLUIDAS: { quem: string; em: string }[] = [];
 let CHAMADAS: Chamada[] = [
@@ -7113,8 +7113,9 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       ...VISITAS.filter((v) => noPeriodo(v.entrou)).map((v) => ({ quem: v.por, tipo: 'visita' })),
       /* O trabalho do plantão, e não a ocorrência (fase 330, como o reports/1741). */
       ...PLANTOES.flatMap((p) => p.passagens).filter((x) => noPeriodo(x.assinadaEm)).map((x) => ({ quem: x.quem, tipo: 'passagem' })),
-      ...CHAMADAS.flatMap((k) => Object.values(k.resultados)).filter((r) => r.por && noPeriodo(r.em))
-        .map((r) => ({ quem: r.por as string, tipo: 'marcacao' })),
+      /* A chamada em que a pessoa marcou, uma vez (o reports/1748). */
+      ...CHAMADAS.flatMap((k) => [...new Set(Object.values(k.resultados).filter((r) => r.por && noPeriodo(r.em))
+        .map((r) => r.por as string))]).map((quem) => ({ quem, tipo: 'marcacao' })),
       ...ATIVIDADES_CONCLUIDAS.filter((x) => noPeriodo(x.em)).map((x) => ({ quem: x.quem, tipo: 'atividade' })),
     ];
     const equipe = EQUIPE_CASA.filter((m) => m.cargo !== 'gestor_geral');
@@ -10644,8 +10645,11 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     if (!ITENS_QUE_NAO_SE_APLICAM.includes(String(b.item ?? ''))) return new Recusa(400, 'Escolha o item do cadastro.');
     const motivo = String(b.motivo ?? '').trim();
     if (motivo.length < 10) return new Recusa(400, 'Escreva por que não se aplica, com pelo menos 10 letras.');
-    (NAO_SE_APLICA[seg[1]] ??= []).push({ item: String(b.item), motivo, por: eu.fullName, em: new Date().toISOString() });
-    return { ok: true, aviso: 'Registrado, com o seu nome e o porquê. O cartão do cadastro não pede mais este item.' };
+    (NAO_SE_APLICA[seg[1]] ??= []).push({ item: String(b.item), motivo, por: eu.fullName,
+      em: new Date().toISOString(), volta: b.volta === true });
+    return { ok: true, aviso: b.volta === true
+      ? 'Registrado, com o seu nome e o porquê. O cartão do cadastro volta a pedir este item.'
+      : 'Registrado, com o seu nome e o porquê. O cartão do cadastro não pede mais este item.' };
   }
   if (seg[0] === 'people' && seg[2] === 'corrigir-identificacao' && metodo === 'POST') {
     const k = kid(seg[1]);
@@ -11827,7 +11831,11 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       rg: k.rg ?? null,
       cns: k.cns ?? null,
       filiacao: k.filiacao ?? null,
-      naoSeAplica: NAO_SE_APLICA[k.id] ?? [],
+      /* Vale a última linha de cada item, e só quem cadastra lê (1747). */
+      naoSeAplica: ['equipe_tecnica', 'coordenador', 'gestor_geral'].includes(eu.role)
+        ? Object.values(Object.fromEntries((NAO_SE_APLICA[k.id] ?? []).map((x) => [x.item, x])))
+          .filter((x) => !x.volta).map(({ volta: _v, ...x }) => x)
+        : [],
       /* Cinco campos que o cadastro pede e que nenhum SELECT lia (fase 116). */
       identificacaoComplementar: {
         genero: k.genero ?? null, raca: k.raca ?? null,

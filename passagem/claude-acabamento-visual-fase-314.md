@@ -5,7 +5,7 @@
 
 - **Branch:** `claude/acabamento-visual-fase-314`
 - **Atualizado em:** 2026-12-01T05:30-03:00
-- **Situação:** fase 330 em andamento: as correções pedidas pelo dono em 01/12. Código feito (ranking, funcionário do mês, encontros, visitas, Chamada, substituição, noite, vínculo, não se aplica; migrações 1741 a 1745) e escrito nos documentos. Rodando: a revisão do banco. Falta: as duas suítes, os ensaios e o commit que fecha.
+- **Situação:** fase 330 em andamento: as correções pedidas pelo dono em 01/12, e o que a revisão do banco achou nas 1741 a 1745, fechado nas 1746 a 1748 (o aviso dobrado e a escalada à Coordenação Geral, o não se aplica de outra instituição e lido pela cozinha, o crédito da atividade e a chamada contada uma vez). Falta: as duas suítes, os ensaios sobre o protótipo final e o commit que fecha.
 - **Fase:** 329 fechada. A próxima livre é a 330.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 

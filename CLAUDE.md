@@ -490,7 +490,7 @@ as quatro últimas fases acharam defeito em código que compilava e passava.
 | 329 | **a revisão geral** (pedido de 01/12; relato em `docs/historico/revisao-geral-01-12.md`): **a Acolhe+AI recusava o Ranking à Coordenação Geral** e o sistema dizia que nenhuma lista sai ordenada por total, o que deixou de ser verdade na 323; a hora do Painel do plantão sem o fuso, o prazo da saída um dia antes, o cartão do cadastro que se contradizia e os textos do protótipo que comparavam colegas; o resto pede escolha (PARA-A-REUNIAO F51) |
 | 330 | **as correções da revisão** (pedido de 01/12: *faça as correções*): o ranking conta o plantão e não a ocorrência, e o registro por pessoa pede a finalidade (reports/1741); o funcionário do mês avisa quem foi trocada e guarda o motivo; a pessoa responde ao encontro (alignments/1742) e o próximo encontro de quem saiu vai à coordenação (1743); o relatório de visitas com a convivência familiar; o motivo da substituição com quem decide; a noite no Dia e na Portaria; o vínculo no gênero (people/1744); o que não se aplica no cadastro (1745) |
 
-**Medido no fim da 330:** 280 migrações, 160 tabelas, 186 suítes, 1644 testes; nas 237 e 238, a suíte inteira
+**Medido no fim da 330:** 288 migrações, 161 tabelas, 186 suítes, 1649 testes; nas 237 e 238, a suíte inteira
 verde (1363 de 1363, depois de consertar as três conferências que o relatório das vivências deixou soltas) e o
 `ensaio:uso` (739 cobranças, sem reprovação, com o relatório das vivências aberto e o Word baixado); **não rodou**
 nas 237 e 238 o relógio adiantado, o do celular, o de acessibilidade, o `ensaio:acolhe` nem a simulação contra o servidor;

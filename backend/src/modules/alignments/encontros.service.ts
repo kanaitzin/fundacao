@@ -271,7 +271,7 @@ export class EncontrosService {
    */
   async avisarProximos(user: AuthenticatedUser, houseId: string | null) {
     const linhas = await this.db.asUser(user.id, async (c) => (await c.query(
-      `SELECT out_id, out_autor, out_nome, out_house, out_proximo::text AS proximo
+      `SELECT out_id, out_autor, out_nome, out_house, out_proximo::text AS proximo, out_registrou
          FROM app_alinhamentos_que_chegam($1)`, [houseId])).rows);
     for (const r of linhas) {
       /* Quem registrou saiu (fase 330): o aviso vai à coordenação, com a frase dela. */

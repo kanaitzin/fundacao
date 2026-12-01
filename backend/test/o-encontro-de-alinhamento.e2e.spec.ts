@@ -280,7 +280,7 @@ describe('O encontro de alinhamento com quem trabalha', () => {
     }
   });
 
-  it('o próximo encontro de quem registrou e saiu fica pendente, sem se perder (1723)', async () => {
+  it('o próximo encontro de quem registrou e saiu fica pendente sem ninguém para receber, e sobe à Coordenação Geral se houver (1723, 1746)', async () => {
     const r = await post('coord3', '/alignments/encontros',
       encontro(ids.tecnica, { dia: somar(hoje, -1), proximo: hoje }));
     expect(r.status).toBe(201);
@@ -293,7 +293,14 @@ describe('O encontro de alinhamento com quem trabalha', () => {
       await encontros.avisarProximos(quem, AI3);
       const { rows: [linha] } = await admin.query(
         `SELECT next_noticed_at FROM staff_alignment WHERE id = $1`, [id]);
-      expect(linha.next_noticed_at).toBeNull();
+      /* Sem outra coordenação ativa na casa, o aviso sobe à Coordenação Geral (1746); sem ela,
+         fica pendente, sem se perder. A suíte cria uma Coordenação Geral, mas a ordem das
+         suítes decide se ela ainda está ativa aqui. */
+      const { rows: [cg] } = await admin.query(
+        `SELECT count(*)::int AS n FROM app_user u JOIN house h ON h.id = $1
+          WHERE u.active AND u.role = 'coordenador' AND u.todas_as_casas AND u.institution_id = h.institution_id`, [AI3]);
+      if (cg.n > 0) expect(linha.next_noticed_at).not.toBeNull();
+      else expect(linha.next_noticed_at).toBeNull();
     } finally {
       await admin.query(`UPDATE app_user SET active = true WHERE id = $1`, [ids.coord3]);
     }
