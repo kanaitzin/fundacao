@@ -3453,6 +3453,7 @@ await escolherTema('Claro');
 cobrar('e volta ao claro', (await temaAgora()) === 'light');
 
 cobrar('a técnica abre o portão', await doMais('Portaria'));
+await abrirAutorizados();
 const semFoto = await pg.getByRole('button', { name: 'Anexar foto 3×4' }).count();
 cobrar('o visitante sem foto oferece anexar', semFoto > 0);
 await pg.getByRole('button', { name: 'Anexar foto 3×4' }).first().click();
