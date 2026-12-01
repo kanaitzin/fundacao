@@ -489,7 +489,7 @@ as quatro últimas fases acharam defeito em código que compilava e passava.
 | 328 | **as revisões do banco e de segurança das 322 a 327**: a cozinha virava acompanhante da internação por UPDATE e passava a lê-la (nursing/1735), a escala aceitava gente de outra instituição (identity/1736 e 1740), e os cargos de toda a instituição liam escala, auditoria, ATA, restrição do remédio e marcos de outra instituição (1736 a 1739); o cadastro com 500 a pedido malformado e o porquê do funcionário do mês sem aviso |
 | 329 | **a revisão geral** (pedido de 01/12; relato em `docs/historico/revisao-geral-01-12.md`): **a Acolhe+AI recusava o Ranking à Coordenação Geral** e o sistema dizia que nenhuma lista sai ordenada por total, o que deixou de ser verdade na 323; a hora do Painel do plantão sem o fuso, o prazo da saída um dia antes, o cartão do cadastro que se contradizia e os textos do protótipo que comparavam colegas; o resto pede escolha (PARA-A-REUNIAO F51) |
 
-**Medido no fim da 329:** 280 migrações, 160 tabelas, 186 suítes, 1641 testes; nas 237 e 238, a suíte inteira
+**Medido no fim da 329:** 280 migrações, 160 tabelas, 186 suítes, 1643 testes; nas 237 e 238, a suíte inteira
 verde (1363 de 1363, depois de consertar as três conferências que o relatório das vivências deixou soltas) e o
 `ensaio:uso` (739 cobranças, sem reprovação, com o relatório das vivências aberto e o Word baixado); **não rodou**
 nas 237 e 238 o relógio adiantado, o do celular, o de acessibilidade, o `ensaio:acolhe` nem a simulação contra o servidor;
