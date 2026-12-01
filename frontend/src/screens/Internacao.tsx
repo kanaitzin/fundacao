@@ -10,6 +10,16 @@ import { Icone } from '../icones';
 import { Explica } from '../explica';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
 import { acompanhaCrianca } from '../../../backend/src/modules/identity/quem-acompanha.regra';
+import { OQueFalta } from '../o-que-falta';
+
+/** O agora no formato do campo de dia e hora, no fuso da instituição. */
+function agoraNoCampo(): string {
+  return new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' }).slice(0, 16).replace(' ', 'T');
+}
+/** O dia e a hora do campo como instante, no fuso da instituição. */
+function instanteDoCampo(v: string): string {
+  return new Date(`${v}:00-03:00`).toISOString();
+}
 
 /**
  * INTERNAÇÃO HOSPITALAR.
@@ -191,11 +201,17 @@ function FolhaAbrir({ houseId, onFechar, onAbriu }: {
 
   useEffect(() => {
     api<{ id: string; nome: string }[]>(`/people?houseId=${houseId}`)
-      .then((r) => { setPessoas(r); setPersonId(r[0]?.id ?? ''); })
+      /* Ninguém escolhido de partida (fase 331): a primeira criança da lista não é escolha, e
+         internação registrada na criança errada tira da chamada quem está em casa. */
+      .then((r) => setPessoas(r))
       .catch(() => setPessoas([]));
   }, [houseId]);
+  /* Desde quando (fase 331): quem foi ao hospital às 23h e foi registrado às 9h ficava na
+     chamada e na grade de remédio a noite toda. Começa com o agora. */
+  const [desde, setDesde] = useState(agoraNoCampo());
+  const desdeNoFuturo = !!desde && desde > agoraNoCampo();
 
-  const pode = personId && hospital.trim().length >= 2 && motivo.trim().length >= 10;
+  const pode = personId && hospital.trim().length >= 2 && motivo.trim().length >= 10 && !!desde && !desdeNoFuturo;
 
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="t-int"
@@ -210,8 +226,13 @@ function FolhaAbrir({ houseId, onFechar, onAbriu }: {
 
         <label className="f" htmlFor="int-p">Quem</label>
         <select id="int-p" value={personId} onChange={(e) => setPersonId(e.target.value)}>
+          <option value="">Escolha…</option>
           {pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
         </select>
+
+        <label className="f" htmlFor="int-desde">Desde quando está no hospital</label>
+        <input id="int-desde" type="datetime-local" value={desde} max={agoraNoCampo()}
+               onChange={(e) => setDesde(e.target.value)} />
 
         <label className="f" htmlFor="int-h">Hospital</label>
         <input id="int-h" value={hospital} onChange={(e) => setHospital(e.target.value)} />
@@ -223,6 +244,10 @@ function FolhaAbrir({ houseId, onFechar, onAbriu }: {
                   placeholder="Quem ler daqui a um ano precisa saber o que aconteceu." />
 
         {erro && <div className="notice c-crit" role="alert">{erro}</div>}
+        <OQueFalta itens={[!personId && 'escolher a criança',
+          hospital.trim().length < 2 && 'escrever o hospital',
+          motivo.trim().length < 10 && 'escrever por que, com pelo menos 10 letras',
+          !desde && 'dizer desde quando', desdeNoFuturo && 'corrigir o dia e a hora, que ainda não chegaram']} />
         <div className="row rodape">
           <button className="btn sec grow" onClick={onFechar}>Cancelar</button>
           <button className="btn grow" disabled={!pode || ocupado} onClick={async () => {
@@ -231,7 +256,7 @@ function FolhaAbrir({ houseId, onFechar, onAbriu }: {
               const r = await api<{ aviso: string }>('/nursing/hospitalizations', {
                 method: 'POST',
                 body: JSON.stringify({ personId, houseId, hospital: hospital.trim(),
-                                       motivo: motivo.trim() }),
+                                       motivo: motivo.trim(), desde: instanteDoCampo(desde) }),
               });
               onAbriu(r.aviso);
             } catch (e) {
@@ -624,6 +649,7 @@ function FolhaEncerrar({ desfechos, nome, onFechar, onEncerrar }: {
   onFechar: () => void; onEncerrar: (d: Record<string, unknown>) => Promise<void>;
 }) {
   const [desfecho, setDesfecho] = useState('alta');
+  const [ate, setAte] = useState(agoraNoCampo());
   const [observacao, setObservacao] = useState('');
   const [erro, setErro] = useState('');
   return (
@@ -644,11 +670,16 @@ function FolhaEncerrar({ desfechos, nome, onFechar, onEncerrar }: {
             Enfermagem se a medicação mudou no hospital.
           </p>
         )}
+        {/* Quando terminou (fase 331): a alta registrada no dia seguinte saía com a data do registro. */}
+        <label className="f" htmlFor="en-ate">Quando terminou</label>
+        <input id="en-ate" type="datetime-local" value={ate} max={agoraNoCampo()}
+               onChange={(e) => setAte(e.target.value)} />
         {erro && <div className="notice c-crit" role="alert">{erro}</div>}
+        <OQueFalta itens={[!ate && 'dizer quando terminou', ate > agoraNoCampo() && 'corrigir o dia e a hora, que ainda não chegaram']} />
         <div className="row rodape">
           <button className="btn sec grow" onClick={onFechar}>Cancelar</button>
-          <button className="btn grow" onClick={async () => {
-            try { await onEncerrar({ desfecho, observacao: observacao.trim() }); }
+          <button className="btn grow" disabled={!ate || ate > agoraNoCampo()} onClick={async () => {
+            try { await onEncerrar({ desfecho, observacao: observacao.trim(), ate: instanteDoCampo(ate) }); }
             catch (e) { setErro(e instanceof Error ? e.message : 'Não foi possível encerrar.'); }
           }}>Encerrar</button>
         </div>
@@ -680,7 +711,6 @@ function FolhaAcompanhante({ onFechar, onDesignar }: {
         const lista = r.filter((m) => m.ativo !== false && acompanhaCrianca(m.cargo))
           .map((m) => ({ id: m.id, nome: m.nome ?? m.fullName, papel: m.papel }));
         setEquipe(lista);
-        setUserId(lista[0]?.id ?? '');
       })
       .catch(() => setEquipe([]));
   }, []);
@@ -696,6 +726,7 @@ function FolhaAcompanhante({ onFechar, onDesignar }: {
         </p>
         <label className="f" htmlFor="ac-q">Quem</label>
         <select id="ac-q" value={userId} onChange={(e) => setUserId(e.target.value)}>
+          <option value="">Escolha…</option>
           {equipe.map((m) => (
             <option key={m.id} value={m.id}>{m.nome}{m.papel ? ` · ${m.papel}` : ''}</option>
           ))}
@@ -704,6 +735,7 @@ function FolhaAcompanhante({ onFechar, onDesignar }: {
         <textarea id="ac-o" value={observacao} onChange={(e) => setObservacao(e.target.value)}
                   placeholder="Ex.: visitas da tarde nesta semana." />
         {erro && <div className="notice c-crit" role="alert">{erro}</div>}
+        <OQueFalta itens={[!userId && 'escolher quem vai acompanhar']} />
         <div className="row rodape">
           <button className="btn sec grow" onClick={onFechar}>Cancelar</button>
           <button className="btn grow" disabled={!userId} onClick={async () => {

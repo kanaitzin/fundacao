@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Explica } from '../explica';
+import { quantos } from '../../../backend/src/kernel/common/quantos';
 
 /**
  * A ROTINA DA CASA (§8.1).
@@ -47,7 +48,7 @@ interface Rotina {
 }
 interface VersaoAntiga {
   numero: number; vigenteDesde: string; vigenteAte: string | null;
-  nota: string | null; atual: boolean;
+  nota: string | null; atual: boolean; itens?: ItemRotina[];
 }
 interface AcolhidoDaCasa { id: string; nome: string; }
 
@@ -215,6 +216,19 @@ export function Rotina({ houseId, papel }: { houseId: string; papel: string }) {
                     {data(v.vigenteDesde)} — {v.vigenteAte ? data(v.vigenteAte) : 'em vigor'}
                   </div>
                   {v.nota && <div className="mutetxt">{v.nota}</div>}
+                  {(v.itens ?? []).length > 0 && (
+                    <details>
+                      <summary className="mutetxt">O molde desta versão · {quantos(v.itens!.length, 'item', 'itens')}</summary>
+                      <ul className="lista">
+                        {v.itens!.map((i) => (
+                          <li key={i.id} className="mutetxt">
+                            {i.inicio}{i.fim ? `–${i.fim}` : ''} · {i.titulo}
+                            {i.acolhido ? ` · ${i.acolhido.nome}` : i.coletiva ? ' · coletiva' : ''}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
                 </div>
                 <span className={`pill ${v.atual ? 'c-ok' : 'c-mute'}`}>
                   {v.atual ? 'Em vigor' : 'Encerrada'}

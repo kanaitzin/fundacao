@@ -146,8 +146,19 @@ describe('O ranking das casas e da equipe', () => {
     const finalidade = `Preparar o encontro da equipe ${Date.now()}.`;
     await pessoas('gestor', dia, dia, finalidade).expect(201);
     const { rows: [a] } = await admin.query(
-      `SELECT detail FROM audit_event WHERE action = 'painel.ranking_pessoas' AND detail->>'finalidade' = $1`, [finalidade]);
-    expect(a?.detail?.finalidade).toBe(finalidade);
+      `SELECT purpose, detail FROM audit_event WHERE action = 'painel.ranking_pessoas' AND purpose = $1`, [finalidade]);
+    /* Na coluna da finalidade, e não no detalhe, que guarda só metadado (fase 331). */
+    expect(a?.purpose).toBe(finalidade);
+    expect(a?.detail?.finalidade).toBeUndefined();
+  });
+
+  it('o dia que não existe e a finalidade longa demais voltam com frase, e não com 500 (fase 331)', async () => {
+    const fev = await pessoas('gestor', '2026-02-31', '2026-03-01');
+    expect(fev.status).toBe(400);
+    expect(fev.body.message).toMatch(/Não existe o dia/);
+    const longa = await pessoas('gestor', dia, dia, 'a'.repeat(1001));
+    expect(longa.status).toBe(400);
+    expect(longa.body.message).toMatch(/até 1000 letras/);
   });
 
   it('o uso do sistema conta o plantão e não a ocorrência (fase 330)', async () => {

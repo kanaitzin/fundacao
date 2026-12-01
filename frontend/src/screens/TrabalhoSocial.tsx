@@ -8,6 +8,7 @@ import { dia } from '../rotulos';
 import { Icone } from '../icones';
 import { Explica } from '../explica';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
+import { OQueFalta } from '../o-que-falta';
 
 /**
  * O TRABALHO SOCIAL — a outra leitura das oito casas.
@@ -55,7 +56,7 @@ interface Marco {
 }
 
 
-export function TrabalhoSocial({ papel }: { papel: string }) {
+export function TrabalhoSocial({ papel, houseId }: { papel: string; houseId: string | null }) {
   const [p, setP] = useState<Panorama | null>(null);
   const [marcos, setMarcos] = useState<Marco[] | null>(null);
   const [de, setDe] = useState('');
@@ -204,7 +205,7 @@ export function TrabalhoSocial({ papel }: { papel: string }) {
       </div>
 
       {registrando && (
-        <FolhaConquista
+        <FolhaConquista houseId={houseId}
           onFechar={() => setRegistrando(false)}
           onSalvou={() => { setRegistrando(false); void carregar(); }} />
       )}
@@ -227,7 +228,8 @@ export function TrabalhoSocial({ papel }: { papel: string }) {
  * história que a criança vai ouvir daqui a dez anos. Em que escola, em que
  * série, com quem.
  */
-function FolhaConquista({ onFechar, onSalvou }: {
+function FolhaConquista({ houseId, onFechar, onSalvou }: {
+  houseId: string | null;
   onFechar: () => void; onSalvou: () => void;
 }) {
   const [tipos, setTipos] = useState<{ cod: string; label: string; icone: string }[]>([]);
@@ -242,10 +244,13 @@ function FolhaConquista({ onFechar, onSalvou }: {
 
   useEffect(() => {
     api<{ tipos: any[] }>('/impacto/kinds').then((v) => setTipos(v.tipos)).catch(() => setTipos([]));
-    api<{ id: string; nome: string }[]>('/people')
-      .then((r) => { setPessoas(r); setD((x) => ({ ...x, personId: r[0]?.id ?? '' })); })
+    /* A lista é da casa aberta (fase 331): sem a casa o servidor recusava, e a folha ficava
+       sem ninguém. E começa sem ninguém escolhido: a primeira criança da lista não é escolha. */
+    if (!houseId) { setPessoas([]); return; }
+    api<{ id: string; nome: string }[]>(`/people?houseId=${houseId}`)
+      .then((r) => setPessoas(r))
       .catch(() => setPessoas([]));
-  }, []);
+  }, [houseId]);
 
   const pode = d.personId && d.descricao.trim().length >= 10
     && (d.tipo !== 'outro' || d.tipoOutro.trim().length >= 2);
@@ -263,8 +268,10 @@ function FolhaConquista({ onFechar, onSalvou }: {
         <label className="f" htmlFor="cq-p">Quem</label>
         <select id="cq-p" value={d.personId}
                 onChange={(e) => setD({ ...d, personId: e.target.value })}>
+          <option value="">Escolha…</option>
           {pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
         </select>
+        {!houseId && <div className="mutetxt">Abra uma casa no alto da tela para escolher a criança.</div>}
 
         <label className="f" htmlFor="cq-t">O que foi</label>
         <select id="cq-t" value={d.tipo} onChange={(e) => setD({ ...d, tipo: e.target.value })}>
@@ -303,6 +310,9 @@ function FolhaConquista({ onFechar, onSalvou }: {
           pergunta={<>É este o comprovante? Ele fica na trajetória da criança.</>} />
 
         {erro && <div className="notice c-crit" role="alert">{erro}</div>}
+        <OQueFalta itens={[!d.personId && 'escolher a criança',
+          d.descricao.trim().length < 10 && 'escrever o que foi, com pelo menos 10 letras',
+          d.tipo === 'outro' && d.tipoOutro.trim().length < 2 && 'dizer qual é o outro tipo']} />
         <div className="row rodape">
           <button className="btn sec grow" onClick={onFechar}>Cancelar</button>
           <button className="btn grow" disabled={!pode || ocupado} onClick={async () => {

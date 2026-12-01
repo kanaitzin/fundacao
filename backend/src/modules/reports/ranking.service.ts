@@ -3,8 +3,9 @@ import { DatabaseService } from '../../kernel/database/database.service';
 import { AuditService } from '../../kernel/audit/audit.service';
 import { AuthenticatedUser } from '../../kernel/contracts';
 import { hojeNaInstituicao } from '../../kernel/common/tempo';
+import { DataDoDia } from '../../kernel/common/data-do-dia.pipe';
 import {
-  AVISO_DO_RANKING, FINALIDADE_MINIMA, FRASE_QUEM_VE_O_RANKING, GRUPOS_DO_RANKING, RANKING_JANELA_MAXIMA_DIAS,
+  AVISO_DO_RANKING, FINALIDADE_MAXIMA, FINALIDADE_MINIMA, FRASE_QUEM_VE_O_RANKING, GRUPOS_DO_RANKING, RANKING_JANELA_MAXIMA_DIAS,
   TIPOS_DE_REGISTRO, ContagensDaCasa, PessoaNoRanking, montarRanking, pessoasEmOrdem,
 } from './ranking.regra';
 
@@ -72,16 +73,19 @@ export class RankingService {
 
   async dasPessoas(user: AuthenticatedUser, houseId: string,
                    corpo: { de?: unknown; ate?: unknown; finalidade?: unknown }) {
+    /* O dia passa pela mesma conferência das datas da URL: `2026-02-31` não existe, e o
+       `Date.parse` o aceitava, e o banco respondia 500 (revisão de segurança de 01/12, fase 331). */
     const data = (x: unknown) => {
       if (x === undefined || x === null || x === '') return undefined;
-      if (typeof x !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(x) || Number.isNaN(Date.parse(`${x}T12:00:00Z`))) {
-        throw new BadRequestException('Escreva as datas como dia, mês e ano.');
-      }
-      return x;
+      if (typeof x !== 'string') throw new BadRequestException('Escreva as datas como dia, mês e ano.');
+      return new DataDoDia().transform(x);
     };
     const finalidade = typeof corpo.finalidade === 'string' ? corpo.finalidade.trim() : '';
     if (finalidade.length < FINALIDADE_MINIMA) {
       throw new BadRequestException(`Escreva a finalidade desta consulta, com pelo menos ${FINALIDADE_MINIMA} letras. Ela fica registrada com o seu nome.`);
+    }
+    if (finalidade.length > FINALIDADE_MAXIMA) {
+      throw new BadRequestException(`Escreva a finalidade em até ${FINALIDADE_MAXIMA} letras: só o porquê desta consulta.`);
     }
     const { inicio, fim } = this.periodo(data(corpo.de), data(corpo.ate));
     const linhas = await this.db.asUser(user.id, async (c) => {
@@ -91,7 +95,8 @@ export class RankingService {
     }).catch((e) => this.recusa(e));
     await this.audit.log({
       action: 'painel.ranking_pessoas', actorId: user.id, institutionId: user.institutionId, houseId,
-      detail: { de: inicio, ate: fim, finalidade },
+      /* A finalidade vai na coluna dela, que é onde a auditoria a mostra; o detalhe guarda só metadado. */
+      purpose: finalidade, detail: { de: inicio, ate: fim },
     });
     const porId = new Map<string, PessoaNoRanking>();
     for (const r of linhas as any[]) {

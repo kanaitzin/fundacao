@@ -164,7 +164,7 @@ export function Dossie({ personId, nome, papel, onVoltar }: {
             <span className={`pill ${faltamAoTodo ? 'c-warn' : 'c-ok'}`}>
               {faltamAoTodo ? `${quantos(faltamAoTodo, 'obrigatório faltando', 'obrigatórios faltando')}` : 'Dossiê completo'}
             </span>
-            {aConferir > 0 && <span className="pill c-crit">{aConferir} a conferir</span>}
+            {aConferir > 0 && <span className="pill c-warn">{aConferir} a conferir</span>}
           </div>
         )}
       </div>

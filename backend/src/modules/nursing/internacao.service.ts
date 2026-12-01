@@ -125,6 +125,8 @@ export class InternacaoService {
         + 'saber o que aconteceu. "internação" não explica nada.');
     }
 
+    const desde = this.instanteQueJaPassou(input.desde, 'a ida ao hospital');
+
     const aberta = await this.db.asUser(user.id, async (c) => {
       try {
         const { rows: [r] } = await c.query(
@@ -132,7 +134,7 @@ export class InternacaoService {
                                         started_at, opened_by)
            VALUES ($1,$2,$3,$4, coalesce($5::timestamptz, now()), $6) RETURNING id`,
           [input.personId, input.houseId, input.hospital!.trim(), input.motivo!.trim(),
-           input.desde ?? null, user.id]);
+           desde, user.id]);
         await this.audit.log({
           action: 'internacao.aberta', actorId: user.id, institutionId: user.institutionId,
           houseId: input.houseId, entity: 'hospitalization', entityId: r.id,
@@ -172,6 +174,18 @@ export class InternacaoService {
     return aberta;
   }
 
+  /**
+   * O instante que a pessoa diz (fase 331): a ida ao hospital às 23h registrada às 9h, a alta
+   * registrada no dia seguinte. Tem de ser um instante, e já passado; sem ele, vale o agora.
+   */
+  private instanteQueJaPassou(x: unknown, oQue: string): string | null {
+    if (x === undefined || x === null || x === '') return null;
+    const t = typeof x === 'string' ? Date.parse(x) : NaN;
+    if (Number.isNaN(t)) throw new BadRequestException(`Escreva o dia e a hora d${oQue}.`);
+    if (t > Date.now() + 5 * 60_000) throw new BadRequestException(`O dia e a hora d${oQue} ainda não chegaram. Confira.`);
+    return new Date(t).toISOString();
+  }
+
   // ------------------------------------------------------------- Encerrar
 
   async encerrar(user: AuthenticatedUser, id: string, input: {
@@ -181,14 +195,21 @@ export class InternacaoService {
     if (!this.DESFECHOS.some((d) => d.cod === input.desfecho)) {
       throw new BadRequestException('Informe como a internação terminou.');
     }
+    const ate = this.instanteQueJaPassou(input.ate, 'a alta');
     return this.db.asUser(user.id, async (c) => {
+      /* A alta não vem antes da ida ao hospital (fase 331: a tela passou a mandar as duas). */
+      if (ate) {
+        const { rows: [h] } = await c.query(
+          `SELECT started_at <= $2::timestamptz AS ok FROM hospitalization WHERE id = $1`, [id, ate]);
+        if (h && !h.ok) throw new BadRequestException('A alta vem depois da ida ao hospital. Confira o dia e a hora.');
+      }
       const { rowCount, rows } = await c.query(
         `UPDATE hospitalization
             SET status = 'encerrada', ended_at = coalesce($3::timestamptz, now()),
                 outcome = $2, outcome_note = $4, closed_by = $5, closed_at = now()
           WHERE id = $1 AND status = 'em_andamento'
         RETURNING house_id`,
-        [id, input.desfecho, input.ate ?? null, (input.observacao ?? '').trim() || null, user.id]);
+        [id, input.desfecho, ate, (input.observacao ?? '').trim() || null, user.id]);
       if (!rowCount) {
         throw new NotFoundException('Internação não encontrada, ou já encerrada.');
       }

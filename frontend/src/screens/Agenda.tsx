@@ -276,7 +276,7 @@ export function Agenda({ houseId, papel }: { houseId: string; papel: string }) {
                       </dl>
                       {o.desmarcada && (
                         <div className="estado">
-                          <span className="pill c-crit">desmarcado</span>
+                          <span className="pill c-mute">desmarcado</span>
                           <span className="mutetxt"> {o.motivoDesmarque}</span>
                         </div>
                       )}

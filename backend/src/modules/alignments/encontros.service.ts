@@ -247,14 +247,23 @@ export class EncontrosService {
       action: 'alinhamento.adendo', actorId: user.id, institutionId: user.institutionId,
       houseId: a?.house_id ?? null, entity: 'staff_alignment', entityId: id,
     });
-    const avisar = daPessoa ? a?.written_by : a?.subject_id;
-    if (avisar) {
+    /* A resposta da pessoa vai a quem registrou; se saiu, à coordenação da casa do encontro, e
+       sem ela à Coordenação Geral (fase 331): antes ia à conta desativada e ninguém lia. */
+    const destinos: string[] = daPessoa
+      ? await this.db.asUser(user.id, async (c) => (await c.query(
+          `SELECT q AS id FROM app_quem_recebe_a_resposta($1) AS q`, [id])).rows.map((r: any) => r.id))
+      : (a?.subject_id ? [a.subject_id] : []);
+    for (const avisar of destinos) {
       await this.bus.publish('notice.requested', {
         userId: avisar,
-        title: daPessoa ? 'Uma resposta no encontro de alinhamento que você registrou'
-          : 'Um adendo no seu encontro de alinhamento',
+        title: !daPessoa ? 'Um adendo no seu encontro de alinhamento'
+          : avisar === a?.written_by ? 'Uma resposta no encontro de alinhamento que você registrou'
+            : 'Uma resposta num encontro de alinhamento de quem saiu da Fundação',
         body: daPessoa
-          ? 'A pessoa acrescentou uma resposta ao encontro. O registro de antes continua como estava.'
+          ? (avisar === a?.written_by
+            ? 'A pessoa acrescentou uma resposta ao encontro. O registro de antes continua como estava.'
+            : 'Quem registrou o encontro não está mais na Fundação, e a pessoa acrescentou uma resposta. '
+              + 'A coordenação lê na tela Encontros de alinhamento. O registro de antes continua como estava.')
           : 'Quem registrou o encontro acrescentou um adendo. O registro de antes continua como estava.',
         entity: 'staff_alignment', entityId: id,
       }, { actorId: user.id, houseId: a.house_id ?? undefined });
@@ -273,9 +282,10 @@ export class EncontrosService {
     const linhas = await this.db.asUser(user.id, async (c) => (await c.query(
       `SELECT out_id, out_autor, out_nome, out_house, out_proximo::text AS proximo, out_registrou
          FROM app_alinhamentos_que_chegam($1)`, [houseId])).rows);
+    const voltaram = new Set<string>();
     for (const r of linhas) {
       /* Quem registrou saiu (fase 330): o aviso vai à coordenação, com a frase dela. */
-      await this.bus.publish('notice.requested', {
+      const { falhas } = await this.bus.publish('notice.requested', {
         userId: r.out_autor,
         title: `Chegou o dia do próximo encontro de alinhamento com ${r.out_nome}`,
         body: r.out_registrou
@@ -285,7 +295,13 @@ export class EncontrosService {
             + 'A coordenação conduz o próximo e o registra na tela Encontros de alinhamento.',
         entity: 'staff_alignment', entityId: r.out_id,
       }, { actorId: user.id, houseId: r.out_house ?? undefined });
+      /* A marca foi posta antes da entrega: se a entrega falhou, ela volta, e o relógio tenta
+         de novo no dia seguinte (fase 331). Antes o aviso sumia. */
+      if (falhas.length && !voltaram.has(r.out_id)) {
+        voltaram.add(r.out_id);
+        await this.db.asUser(user.id, (c) => c.query(`SELECT app_alinhamento_aviso_volta($1)`, [r.out_id]));
+      }
     }
-    return { ok: true, avisados: linhas.length };
+    return { ok: true, avisados: linhas.length - voltaram.size, voltaram: voltaram.size };
   }
 }

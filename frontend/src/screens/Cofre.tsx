@@ -452,7 +452,9 @@ export function Cofre({ houseId, papel }: { houseId: string; papel: string }) {
               setEditando(null);
               setAviso('Registrado. A alteração ficou no histórico com a finalidade que você '
                        + 'declarou — os valores não vão para o log, só quais campos mudaram.');
-              await abrirBeneficios('Conferência após alteração feita por mim.');
+              /* Reabre com a finalidade que a pessoa escreveu para a alteração (fase 331): a
+                 tela gravava no registro de acesso uma frase que ninguém escreveu. */
+              await abrirBeneficios(String(corpo.finalidade ?? ''));
             } catch (e) {
               setErro(e instanceof Error ? e.message : 'Não foi possível gravar.');
             }
@@ -896,7 +898,8 @@ function FolhaGuardar({ tipos, nome, onFechar, onSalvar }: {
 
           <div className="notice c-info">
             A senha é cifrada antes de ser guardada. Depois disso a tela mostra só a dica,
-            e cada abertura pede finalidade. Trocar não apaga: substitui e fica datado.
+            e cada abertura pede finalidade. Trocar põe a senha nova no lugar da antiga, e a
+            troca fica registrada com o seu nome e a data.
           </div>
 
           <div className="row rodape">

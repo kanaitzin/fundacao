@@ -174,6 +174,8 @@ export function pessoasEmOrdem(ps: PessoaNoRanking[]): PessoaNoRanking[] {
  * Trabalho da equipe: o servidor, a tela e o protótipo leem o mesmo mínimo.
  */
 export const FINALIDADE_MINIMA = 10;
+/** E até quanto: a finalidade é a frase do porquê, e não relato (revisão de segurança de 01/12, fase 331). */
+export const FINALIDADE_MAXIMA = 1000;
 
 /** O período mais longo: um ano, como o painel das casas. */
 export const RANKING_JANELA_MAXIMA_DIAS = 366;

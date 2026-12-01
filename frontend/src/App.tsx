@@ -1458,7 +1458,7 @@ export function App() {
         )}
 
         {abaEfetiva === 'impacto' && ve('impacto') && (
-          <TrabalhoSocial papel={me.role} />
+          <TrabalhoSocial papel={me.role} houseId={casaAtual?.id ?? null} />
         )}
         {abaEfetiva === 'internacao' && ve('internacao') && casaAtual && (
           <Internacao houseId={casaAtual.id} casaLabel={`${casaAtual.code} — ${casaAtual.name}`}

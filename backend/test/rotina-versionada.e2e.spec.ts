@@ -228,6 +228,10 @@ describe('A rotina versionada da casa', () => {
     expect(anterior.nota).toMatch(/ensaio automatizado/);
     // Nada foi apagado: a versão encerrada continua na lista.
     expect(res.body.filter((v: any) => v.atual)).toHaveLength(1);
+    /* E com o molde dela (fase 331): "Como já foi" prometia os itens, e vinham só as datas. */
+    expect(Array.isArray(anterior.itens)).toBe(true);
+    expect(anterior.itens.length).toBeGreaterThan(0);
+    expect(anterior.itens[0]).toHaveProperty('titulo');
   });
 
   it('tudo ficou auditado, com autor e com a casa (regra 6)', async () => {

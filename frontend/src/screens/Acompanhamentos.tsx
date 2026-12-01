@@ -7,6 +7,7 @@ import { dia } from '../rotulos';
 import { Icone } from '../icones';
 import { Explica } from '../explica';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
+import { OQueFalta } from '../o-que-falta';
 
 /**
  * ACOMPANHAMENTOS E RELATÓRIOS.
@@ -108,6 +109,7 @@ export function Acompanhamentos({ houseId, casaLabel, papel }: {
   const [editando, setEditando] = useState<Acompanhamento | null>(null);
   /* A devolução com motivo (fase 181): qual cartão está com o campo aberto. */
   const [devolvendo, setDevolvendo] = useState<{ id: string; motivo: string } | null>(null);
+  const [corrigindo, setCorrigindo] = useState<{ id: string; motivo: string } | null>(null);
   const [entregando, setEntregando] = useState<Relatorio | null>(null);
   const [rastro, setRastro] = useState<Relatorio | null>(null);
 
@@ -221,8 +223,9 @@ export function Acompanhamentos({ houseId, casaLabel, papel }: {
           </button>
           {f.situacao === 'em_aprovacao' && f.podeAprovar && !f.proprio && (
             <>
-              <button className="btn sm" onClick={() => acao(() =>
-                api(`/followups/${f.id}/approve`, { method: 'POST', body: '{}' }))}>
+              {/* Revisar é ler antes (fase 331): o botão aprovava num toque, sem mostrar o
+                  texto, e o aprovado não volta atrás. Abre a folha, e o Aprovar fica no pé dela. */}
+              <button className="btn sm" onClick={() => setEditando(f)}>
                 Revisar e aprovar
               </button>
               {/* A DEVOLUÇÃO (fase 181, decisão de 30/09): com motivo, que é o
@@ -234,19 +237,35 @@ export function Acompanhamentos({ houseId, casaLabel, papel }: {
           )}
           {f.situacao === 'em_aprovacao' && f.proprio && (
             <span className="mutetxt">
-              Você redigiu este texto. A aprovação é de outra pessoa da equipe técnica ou da coordenação.
+              Você redigiu este texto. A aprovação é da coordenação.
             </span>
           )}
           {f.situacao === 'aprovado' && (
-            <button className="btn sm ghost" onClick={() => {
-              const motivo = prompt('O que está sendo corrigido, e por quê?') ?? '';
-              if (motivo.trim().length >= 10) {
-                acao(() => api(`/followups/${f.id}/amend`, {
-                  method: 'POST', body: JSON.stringify({ motivo }) }));
-              }
-            }}>Corrigir (nova versão)</button>
+            <button className="btn sm ghost" onClick={() => setCorrigindo({ id: f.id, motivo: '' })}>
+              Corrigir (nova versão)</button>
           )}
         </div>
+        {/* O motivo da correção num campo à vista, com o que falta dito (fase 331): a caixa do
+            navegador ficava muda abaixo de 10 letras. */}
+        {corrigindo?.id === f.id && (
+          <div className="stack">
+            <label className="f" htmlFor={`cor-${f.id}`}>O que está sendo corrigido, e por quê</label>
+            <textarea id={`cor-${f.id}`} value={corrigindo.motivo}
+                      onChange={(e) => setCorrigindo({ id: f.id, motivo: e.target.value })} />
+            <OQueFalta itens={[corrigindo.motivo.trim().length < 10 && 'escrever o motivo, com pelo menos 10 letras']} />
+            <div className="row">
+              <button className="btn sm sec" onClick={() => setCorrigindo(null)}>Cancelar</button>
+              <button className="btn sm" disabled={corrigindo.motivo.trim().length < 10}
+                      onClick={async () => {
+                        const ok = await acao(() => api(`/followups/${f.id}/amend`, {
+                          method: 'POST', body: JSON.stringify({ motivo: corrigindo.motivo.trim() }) }));
+                        if (ok) setCorrigindo(null);
+                      }}>
+                Abrir a nova versão
+              </button>
+            </div>
+          </div>
+        )}
         {devolvendo?.id === f.id && (
           <div className="stack">
             <label className="f" htmlFor={`dev-${f.id}`}>O que precisa ser corrigido</label>
@@ -435,6 +454,12 @@ export function Acompanhamentos({ houseId, casaLabel, papel }: {
       {editando && (
         <FolhaEixos acompanhamento={editando} eixos={eixos}
                     onFechar={() => setEditando(null)}
+                    revisa={editando.situacao === 'em_aprovacao' && !!editando.podeAprovar && !editando.proprio}
+                    onAprovar={async () => {
+                      const ok = await acao(() => api(`/followups/${editando.id}/approve`, { method: 'POST', body: '{}' }));
+                      if (ok) setEditando(null);
+                    }}
+                    onDevolver={() => { const id = editando.id; setEditando(null); setDevolvendo({ id, motivo: '' }); }}
                     onSalvar={async (valores, enviar) => {
                       // Duas rotas, como no servidor: o rascunho é `draft` e
                       // recebe os eixos DIRETO no corpo; enviar para aprovação
@@ -453,7 +478,7 @@ export function Acompanhamentos({ houseId, casaLabel, papel }: {
 
       {gerando && (
         <FolhaGerar
-          tipos={tipos}
+          tipos={tipos} houseId={houseId}
           onFechar={() => setGerando(false)}
           onGerar={async (dados) => {
             const ok = await acao(() => api('/reports', {
@@ -489,13 +514,17 @@ export function Acompanhamentos({ houseId, casaLabel, papel }: {
   );
 }
 
-function FolhaEixos({ acompanhamento, eixos, onFechar, onSalvar }: {
+function FolhaEixos({ acompanhamento, eixos, onFechar, onSalvar, revisa, onAprovar, onDevolver }: {
   acompanhamento: Acompanhamento; eixos: Eixo[]; onFechar: () => void;
   onSalvar: (valores: Record<string, string>, enviar: boolean) => void;
+  revisa?: boolean; onAprovar?: () => void; onDevolver?: () => void;
 }) {
   const [valores, setValores] = useState<Record<string, string>>(
     () => ({ ...(acompanhamento.eixos ?? {}) }));
-  const bloqueado = acompanhamento.situacao === 'aprovado';
+  /* O que espera aprovação também não se edita (fase 331): o servidor recusava com 409, e a
+     folha mostrava Salvar e Enviar. Quem aprova lê aqui e decide no pé. */
+  const aguarda = acompanhamento.situacao === 'em_aprovacao';
+  const bloqueado = acompanhamento.situacao === 'aprovado' || aguarda;
   const faltam = eixos.filter((e) => !String(valores[e.cod] ?? '').trim()).length;
 
   return (
@@ -509,7 +538,12 @@ function FolhaEixos({ acompanhamento, eixos, onFechar, onSalvar }: {
           {periodoDe(acompanhamento.periodo)} · versão {acompanhamento.versao}
         </p>
 
-        {bloqueado ? (
+        {aguarda ? (
+          <div className="notice c-info">
+            Este texto espera aprovação, e não se edita enquanto isso. Quem aprova lê aqui e
+            aprova, ou devolve com o que precisa ser corrigido.
+          </div>
+        ) : bloqueado ? (
           <div className="notice c-ok">
             Esta versão foi aprovada: ela é o retrato daquele momento e não se edita.
             Correção cria a versão seguinte, ao lado desta.
@@ -555,7 +589,14 @@ function FolhaEixos({ acompanhamento, eixos, onFechar, onSalvar }: {
             </button>
           </div>
         )}
-        {bloqueado && (
+        {bloqueado && revisa && (
+          <div className="row rodape">
+            <button className="btn ghost" onClick={onFechar}>Fechar</button>
+            <button className="btn sec grow" onClick={onDevolver}>Devolver para correção</button>
+            <button className="btn grow" onClick={onAprovar}>Aprovar</button>
+          </div>
+        )}
+        {bloqueado && !revisa && (
           <button className="btn sec block" style={{ marginTop: 16 }} onClick={onFechar}>
             Fechar
           </button>
@@ -754,8 +795,8 @@ function FontesDoAcompanhamento({ id, bloqueado }: { id: string; bloqueado: bool
  * formalidade: ela vai impressa no documento e fica registrada com o nome de
  * quem gerou.
  */
-function FolhaGerar({ tipos, onFechar, onGerar }: {
-  tipos: TipoRelatorio[];
+function FolhaGerar({ tipos, houseId, onFechar, onGerar }: {
+  tipos: TipoRelatorio[]; houseId: string;
   onFechar: () => void;
   onGerar: (dados: Record<string, unknown>) => void;
 }) {
@@ -769,14 +810,16 @@ function FolhaGerar({ tipos, onFechar, onGerar }: {
   const tipo = tipos.find((t) => t.cod === kind);
   const precisaPessoa = tipo?.escopo === 'pessoa';
   const pode = !!kind && !!de && !!ate && de <= ate
-    && finalidade.trim().length >= 5 && (!precisaPessoa || !!personId);
+    && finalidade.trim().length >= 10 && (!precisaPessoa || !!personId);
 
+  /* A lista é a da casa, e o relatório leva a casa (fase 331): sem ela, o servidor recusava a
+     lista e o relatório da casa, e o botão nunca acendia. */
   useEffect(() => {
     if (!precisaPessoa || pessoas.length) return;
-    api<any>('/people')
+    api<any>(`/people?houseId=${houseId}`)
       .then((r) => setPessoas(Array.isArray(r) ? r : (r?.pessoas ?? [])))
       .catch(() => setPessoas([]));
-  }, [precisaPessoa, pessoas.length]);
+  }, [precisaPessoa, pessoas.length, houseId]);
 
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="t-ger"
@@ -832,7 +875,7 @@ function FolhaGerar({ tipos, onFechar, onGerar }: {
           <button type="button" className="btn sec grow" onClick={onFechar}>Cancelar</button>
           <button type="button" className="btn grow" disabled={!pode}
                   onClick={() => onGerar({
-                    kind, de, ate, finalidade: finalidade.trim(),
+                    kind, de, ate, finalidade: finalidade.trim(), houseId,
                     ...(precisaPessoa ? { personId } : {}),
                   })}>
             Gerar

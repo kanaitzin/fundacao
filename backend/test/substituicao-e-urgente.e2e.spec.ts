@@ -212,6 +212,9 @@ describe('Substituição de atividade e atividade urgente', () => {
     const meu = depois.find((s: any) => s.id === alvo.id);
     expect(meu.status).toBe('recusada');
     expect(meu.decidiuNota).toMatch(/remarcada/);
+    /* A nota de quem decidiu repete o motivo: o colega do plantão não a lê (fase 331). */
+    const doColega = (await pedidos(tokens.educador2)).find((s: any) => s.id === alvo.id);
+    expect(doColega.decidiuNota).toBeNull();
   });
 
   // ==================== O que já aconteceu ====================

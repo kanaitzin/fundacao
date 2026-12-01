@@ -99,6 +99,17 @@ describe('Internação hospitalar', () => {
               motivo: 'internou' });
     expect(motivoCurto.status).toBe(400);
     expect(motivoCurto.body.message).toMatch(/não explica nada/);
+
+    /* Desde quando (fase 331): o dia e a hora que ainda não chegaram e o que não é dia nem
+       hora voltam com frase, e não viram internação nem 500. */
+    for (const desde of ['2999-01-01T10:00:00-03:00', 'ontem à noite']) {
+      const r = await request(http).post('/api/v1/nursing/hospitalizations')
+        .set(auth(tokens.tecnica))
+        .send({ personId: crianca, houseId: AI3, hospital: 'Hospital Fictício',
+                motivo: 'crise respiratória (fictícia)', desde });
+      expect(r.status).toBe(400);
+      expect(r.body.message).toMatch(/ida ao hospital/);
+    }
   });
 
   it('a técnica abre, e a criança sai da chamada e da grade da casa', async () => {
@@ -335,6 +346,13 @@ describe('Internação hospitalar', () => {
       .post(`/api/v1/nursing/hospitalizations/${internacao}/close`)
       .set(auth(tokens.tecnica)).send({});
     expect(semDesfecho.status).toBe(400);
+
+    /* A alta não vem antes da ida ao hospital (fase 331). */
+    const antes = await request(http)
+      .post(`/api/v1/nursing/hospitalizations/${internacao}/close`)
+      .set(auth(tokens.coord)).send({ desfecho: 'alta', ate: '2001-01-01T10:00:00-03:00' });
+    expect(antes.status).toBe(400);
+    expect(antes.body.message).toMatch(/depois da ida ao hospital/);
 
     const alta = await request(http)
       .post(`/api/v1/nursing/hospitalizations/${internacao}/close`)

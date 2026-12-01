@@ -1,4 +1,4 @@
-import { HORAS_DO_TURNO } from '../turno';
+import { HORAS_DO_TURNO, INICIO_DO_DIURNO, horaNaInstituicao } from '../turno';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { FolhaDocumento } from '../documentos';
@@ -99,8 +99,12 @@ export function Escala({ houseId, casaLabel, papel }: {
   houseId: string; casaLabel: string; papel: string;
 }) {
   const hoje = hojeNaCasa();
-  const [de, setDe] = useState(hoje);
-  const [ate, setAte] = useState(somaDias(hoje, 29));
+  /* DE MADRUGADA, O PLANTÃO É O NOTURNO DE ONTEM (fase 331, revisão de cuidado de 01/12): às 2h a
+     tela abria em hoje, com o noturno que só começa às 20h, e a noite em curso nem estava na
+     grade. Antes do diurno, a escala abre em ontem, que é a data em que o noturno começou. */
+  const plantao = horaNaInstituicao() < INICIO_DO_DIURNO ? somaDias(hoje, -1) : hoje;
+  const [de, setDe] = useState(plantao);
+  const [ate, setAte] = useState(somaDias(plantao, 29));
   const [dados, setDados] = useState<Periodo | null>(null);
   const [equipe, setEquipe] = useState<Membro[]>([]);
   const [erro, setErro] = useState('');
@@ -114,7 +118,7 @@ export function Escala({ houseId, casaLabel, papel }: {
   const TURNOS = turnosDaCasa(turnos);
   /* A ESCALA EM CALENDÁRIO (fase 279, avaliação de 05/11): o período em grade, e
      só o dia escolhido aberto embaixo, no lugar de trinta cartões em lista. */
-  const [diaAberto, setDiaAberto] = useState(hoje);
+  const [diaAberto, setDiaAberto] = useState(plantao);
   const [outrasDatas, setOutrasDatas] = useState(false);
 
   /*
@@ -179,17 +183,19 @@ export function Escala({ houseId, casaLabel, papel }: {
         <div className="row">
           {/* O recorte escolhido fica marcado (fase 276): na avaliação de 05/11, o botão
               do recorte que já estava aberto parecia não fazer nada. */}
-          <button className="btn sec grow" aria-pressed={de === hoje && ate === somaDias(hoje, 29)}
-                  onClick={() => { setDe(hoje); setAte(somaDias(hoje, 29)); }}>
+          <button className="btn sec grow" aria-pressed={de === plantao && ate === somaDias(plantao, 29)}
+                  onClick={() => { setDe(plantao); setAte(somaDias(plantao, 29)); }}>
             Próximos 30 dias
           </button>
           <button className="btn sec grow"
-                  aria-pressed={de === somaDias(`${hoje.slice(0, 7)}-01`, -31).slice(0, 8) + '01' && ate === somaDias(`${hoje.slice(0, 7)}-01`, -1)}
+                  aria-pressed={de === somaDias(`${hoje.slice(0, 7)}-01`, -1).slice(0, 8) + '01' && ate === somaDias(`${hoje.slice(0, 7)}-01`, -1)}
                   onClick={() => {
             /* O mês passado inteiro: é o recorte de quem está investigando um
                evento, que foi o motivo do pedido. */
             const primeiroDesteMes = `${hoje.slice(0, 7)}-01`;
-            setDe(somaDias(primeiroDesteMes, -31).slice(0, 8) + '01');
+            /* O primeiro dia do mês de antes sai do último dia dele (fase 331): voltar 31 dias
+               caía dois meses atrás depois de todo mês de 30 dias. */
+            setDe(somaDias(primeiroDesteMes, -1).slice(0, 8) + '01');
             setAte(somaDias(primeiroDesteMes, -1));
           }}>
             Mês passado
@@ -228,7 +234,7 @@ export function Escala({ houseId, casaLabel, papel }: {
           <div className="row">
             <b className="ff grow">
               {dia(d.data)} · {diaSemana(d.data)}
-              {d.data === hoje ? ' · hoje' : ''}
+              {d.data === hoje ? ' · hoje' : d.data === plantao ? ' · o plantão da noite de agora' : ''}
             </b>
             {d.semNinguem.length > 0 && (
               <span className="pill c-warn">

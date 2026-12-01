@@ -185,8 +185,7 @@ export function Painel({ houseId, casaLabel, papel }: {
 
       <Explica className="notice c-info" resumo={<>As unidades aparecem <b>na ordem do código</b>, sempre.</>}>
         As unidades aparecem <b>na ordem do código</b>, sempre. Nenhuma lista aqui é ordenada
-        por número: casa não se compara com casa, e ordenar por ocorrências viraria cobrança
-        sobre quem registra mais.
+        por número.
       </Explica>
 
       {/*

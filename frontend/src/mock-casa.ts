@@ -4050,7 +4050,7 @@ let BENEFICIO_HIST: { personId: string; quando: string; quem: string;
 interface Transferencia {
   id: string; caixa: 'recebida' | 'enviada'; nomeCivil: string; nome: string; idade: number;
   outraCasa: string; motivo: string; pedidaPor: string; pedidaEm: string;
-  situacao: 'solicitada' | 'aceita' | 'recusada' | 'cancelada';
+  situacao: 'solicitada' | 'aceita' | 'devolvida' | 'cancelada';
   justificativa: string | null; decididaPor: string | null; decididaEm: string | null;
   mensagens: { id: string; casa: string; autor: string; texto: string; em: string }[];
 }
@@ -4071,7 +4071,7 @@ let TRANSFERENCIAS: Transferencia[] = [
   { id: 'x3', caixa: 'enviada', nomeCivil: 'Enzo Farias', nome: 'Enzo', idade: 13,
     outraCasa: 'AI1 · Abrigo Institucional 1',
     motivo: 'Pedido da equipe técnica para reaproximação de irmãos.',
-    pedidaPor: 'Tatiane Moraes', pedidaEm: emHoras(9, 0), situacao: 'recusada',
+    pedidaPor: 'Tatiane Moraes', pedidaEm: emHoras(9, 0), situacao: 'devolvida',
     justificativa: 'Sem vaga no perfil etário até o fim do mês; sugerimos reavaliar em 30 dias.',
     decididaPor: 'Coordenação AI1', decididaEm: emHoras(11, 0), mensagens: [] },
 ];
@@ -7988,6 +7988,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     const leOMotivo = (p: typeof PEDIDOS_SUB[number]) =>
       ['lider_diurno', 'lider_noturno_geral', 'equipe_tecnica', 'coordenador'].includes(eu.role) || p.pedidoPor === eu.fullName;
     return PEDIDOS_SUB.map((p) => ({ ...p, motivo: leOMotivo(p) ? p.motivo : null,
+      decidiuNota: leOMotivo(p) ? p.decidiuNota : null,
       pedidoPorCargo: cargoPeloNome(p.pedidoPor) }));
   }
   /* O pedido nasce de QUEM VAI SAIR — e a atividade fica marcada na linha. */
@@ -9172,9 +9173,21 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     };
   }
   if (seg[0] === 'routine' && seg[1] === 'history' && metodo === 'GET') {
+    /* Os itens de cada versão vão junto, como no servidor (fase 331). */
     return [...VERSOES_ROTINA].sort((a, z) => z.numero - a.numero).map((v) => ({
       numero: v.numero, vigenteDesde: v.vigenteDesde, vigenteAte: v.vigenteAte,
       nota: v.nota, atual: v.vigenteAte === null,
+      itens: ITENS_ROTINA.filter((i) => i.versaoId === v.id)
+        .sort((a, z) => a.inicio.localeCompare(z.inicio))
+        .map((i) => ({
+          id: i.id, tipo: i.tipo, titulo: i.titulo, inicio: i.inicio, fim: i.fim,
+          diasSemana: i.diasSemana, coletiva: i.coletiva,
+          acolhido: i.acolhidoId
+            ? { id: i.acolhidoId, nome: KIDS.find((k) => k.id === i.acolhidoId)?.nome ?? '(fora do seu alcance)',
+                visivel: KIDS.some((k) => k.id === i.acolhidoId) }
+            : null,
+          instrucoes: i.instrucoes, transporte: null, prioridade: 3, exigeCiencia: !i.coletiva,
+        })),
     }));
   }
   if (seg[0] === 'routine' && seg[1] === 'versions' && seg.length === 2 && metodo === 'POST') {
@@ -10474,6 +10487,9 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     return { encerrada: true };
   }
   if (rota === '/people' && metodo === 'GET') {
+    /* O servidor exige a casa (fase 331): o protótipo aceitava sem ela, e duas folhas que
+       pediam a lista sem a casa funcionavam só aqui. */
+    if (!q.get('houseId')) return new Recusa(400, 'Abra uma casa para ver a lista das crianças.');
     return todosKids().map((k) => ({
       id: k.id, nome: k.nome, nomeCivil: k.civil, idade: k.idade, nascimento: k.nascimento,
       temFoto: !!k.foto,
@@ -11124,7 +11140,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       INTERNACOES.unshift({
         id: `int-${proximaInternacao++}`, acolhidoId: String(b.personId),
         hospital: String(b.hospital).trim(), motivo: String(b.motivo).trim(),
-        desde: new Date().toISOString(), ate: null, status: 'em_andamento', desfecho: null,
+        desde: b.desde ? String(b.desde) : new Date().toISOString(), ate: null, status: 'em_andamento', desfecho: null,
         abertaPor: eu.fullName, encerradaPor: null, observacaoDoDesfecho: null,
         diario: [], medicacaoNoHospital: [], acompanhantes: [],
       });
@@ -11264,7 +11280,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
         return new Recusa(400, 'Informe como a internação terminou.');
       }
       i.status = 'encerrada';
-      i.ate = new Date().toISOString();
+      i.ate = b.ate ? String(b.ate) : new Date().toISOString();
       i.desfecho = String(b.desfecho);
       i.observacaoDoDesfecho = b.observacao || null;
       i.encerradaPor = eu.fullName;
@@ -14246,7 +14262,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     }
     const ROTULO: Record<string, string> = {
       solicitada: 'Aguardando decisão do destino', aceita: 'Aceita — acolhido transferido',
-      recusada: 'Recusada com justificativa', cancelada: 'Cancelada pela origem',
+      devolvida: 'Recusada com justificativa', cancelada: 'Cancelada pela origem',
     };
     return {
       solicitacoes: TRANSFERENCIAS.filter((t) => t.caixa === 'enviada').map((t) => ({
@@ -14261,7 +14277,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
   }
 
   if (rota === '/transfers' && metodo === 'POST') {
-    if (String(b.reason ?? '').trim().length < 15) {
+    if (String(b.reason ?? '').trim().length < 10) {
       return new Recusa(400, 'O motivo é obrigatório: é ele que a outra coordenação vai ler '
         + 'para decidir.');
     }
@@ -14319,7 +14335,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       return new Recusa(400, 'A justificativa é obrigatória e fica registrada nas duas casas. '
         + 'É por ela que a coordenação de origem decide o próximo passo da criança.');
     }
-    t.situacao = 'recusada'; t.justificativa = String(b.motivo);
+    t.situacao = 'devolvida'; t.justificativa = String(b.motivo);
     t.decididaPor = eu.fullName; t.decididaEm = new Date().toISOString();
     return { ok: true, aviso: 'Recusa registrada com justificativa nas duas casas. '
       + 'Nada mudou de lugar.' };
@@ -14547,6 +14563,12 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     ];
   }
   if (rota === '/reports' && metodo === 'POST') {
+    /* As mesmas recusas do servidor (fase 331): o protótipo aceitava sem a casa e com a
+       finalidade curta, e o relatório só falhava no sistema de verdade. */
+    if (String(b.finalidade ?? '').trim().length < 10) {
+      return new Recusa(400, 'Descreva a finalidade do relatório (mínimo 10 caracteres). Ela fica no documento e no registro de exportação.');
+    }
+    if (!b.personId && !b.houseId) return new Recusa(400, 'Este relatório é da casa: informe a unidade.');
     const cod = String(b.kind ?? '');
     const acolhido = b.personId ? kid(String(b.personId))?.nome ?? null : null;
     const novo: Relatorio = {

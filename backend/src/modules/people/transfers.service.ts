@@ -297,7 +297,7 @@ export class TransfersService {
     await this.avisar(user, t.out_from, {
       entity: 'transfer_decision', entityId: transferId, reason: 'transferencia_recusada',
       title: 'Transferência recusada pela unidade de destino',
-      body: 'A solicitação foi recusada com justificativa. Abra Transferências › Da casa para ler o motivo.',
+      body: 'A solicitação foi recusada com justificativa. Abra Transferências › Enviadas por esta casa para ler o motivo.',
       priority: 'alta',
     });
 

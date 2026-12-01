@@ -76,11 +76,22 @@ export class RoutineService {
   async history(user: AuthenticatedUser, houseId: string) {
     return this.db.asUser(user.id, async (c) => {
       const { rows } = await c.query(
-        `SELECT number, valid_from, valid_to, note FROM routine_version
+        `SELECT id, number, valid_from, valid_to, note FROM routine_version
          WHERE house_id = $1 ORDER BY number DESC`, [houseId]);
+      /* Os itens de cada versão vão junto (fase 331): a tela prometia o molde antigo em
+         "Como já foi", e o histórico trazia só o número, as datas e a nota. */
+      const { rows: itens } = rows.length ? await c.query(
+        `SELECT ri.version_id, ri.id, ri.kind, ri.title, ri.start_time, ri.end_time, ri.weekdays,
+                ri.collective, ri.person_id, ri.instructions, ri.transport,
+                ri.priority, ri.requires_ack,
+                app_person_display_name(ri.person_id) AS pessoa
+         FROM routine_item ri
+         WHERE ri.version_id = ANY($1::uuid[])
+         ORDER BY ri.start_time, ri.title`, [rows.map((r) => r.id)]) : { rows: [] as any[] };
       return rows.map((r) => ({
         numero: r.number, vigenteDesde: r.valid_from, vigenteAte: r.valid_to,
         nota: r.note, atual: r.valid_to === null,
+        itens: itens.filter((i) => i.version_id === r.id).map(mapItem),
       }));
     });
   }

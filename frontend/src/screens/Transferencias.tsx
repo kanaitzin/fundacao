@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Icone } from '../icones';
 import { Explica } from '../explica';
+import { OQueFalta } from '../o-que-falta';
 
 /**
  * TRANSFERÊNCIAS ENTRE UNIDADES (§15.6).
@@ -43,12 +44,13 @@ interface Enviada {
 interface Mensagem {
   id: string; autor: string; casa: string; texto: string; quando: string; minha: boolean;
 }
-interface Casa { id: string; code: string; name: string }
+/* O diretório devolve `codigo` e `nome` (fase 331: a tela lia `code` e `name`, e a lista de destino saía com oito linhas em branco). */
+interface Casa { id: string; codigo: string; nome: string; propria?: boolean }
 interface Pessoa { id: string; nome: string; idade: number }
 
 /** Os tons acompanham o `status` do banco; o rótulo vem do servidor. */
 const TOM_STATUS: Record<string, string> = {
-  solicitada: 'c-warn', aceita: 'c-ok', recusada: 'c-crit', cancelada: 'c-mute',
+  solicitada: 'c-warn', aceita: 'c-ok', devolvida: 'c-crit', cancelada: 'c-mute',
 };
 
 const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR',
@@ -70,6 +72,8 @@ export function Transferencias({ houseId }: { houseId: string }) {
   const [mensagens, setMensagens] = useState<Record<string, Mensagem[]>>({});
   const [decidindo, setDecidindo] = useState<{ id: string; nome: string; modo: 'aceitar' | 'recusar' } | null>(null);
   const [nova, setNova] = useState(false);
+  const [cancelando, setCancelando] = useState<string | null>(null);
+  const [motivoCancel, setMotivoCancel] = useState('');
 
   async function carregar() {
     setErro('');
@@ -81,7 +85,9 @@ export function Transferencias({ houseId }: { houseId: string }) {
         api<Pessoa[]>(`/people?houseId=${houseId}`).catch(() => [] as Pessoa[]),
       ]);
       setRecebidas(r.solicitacoes); setAvisoCaixa(r.aviso);
-      setEnviadas(e.solicitacoes); setCasas(c); setPessoas(p); setCarregou(true);
+      /* A própria casa não é destino: o servidor recusaria (fase 331). */
+      setEnviadas(e.solicitacoes); setCasas(c.filter((x) => !x.propria && x.id !== houseId));
+      setPessoas(p); setCarregou(true);
       setMensagens({}); setConversa(null);
     } catch (err) {
       setErro(err instanceof Error ? err.message : 'Não foi possível carregar as transferências.');
@@ -231,21 +237,33 @@ export function Transferencias({ houseId }: { houseId: string }) {
                 Solicitada por {t.solicitadaPor} em {quando(t.solicitadaEm)}.
               </div>
               {t.justificativa && (
-                <div className={`notice ${t.status === 'recusada' ? 'c-crit' : 'c-mute'}`}>
+                <div className={`notice ${t.status === 'devolvida' ? 'c-crit' : 'c-mute'}`}>
                   <b>{t.situacao}{t.decididaPor ? ` por ${t.decididaPor}` : ''}
                     {t.decididaEm ? ` em ${quando(t.decididaEm)}` : ''}:</b>
                   <div>{t.justificativa}</div>
                 </div>
               )}
-              {t.status === 'solicitada' && (
-                <button className="btn ghost sm" onClick={() => {
-                  const motivo = prompt('Por que o pedido está sendo cancelado? '
-                    + 'A outra coordenação vai ler:') ?? '';
-                  if (motivo.trim().length >= 10) {
-                    acao(() => api(`/transfers/${t.id}/cancel`, {
-                      method: 'POST', body: JSON.stringify({ motivo }) }));
-                  }
-                }}>Cancelar pedido</button>
+              {/* Cancelar pede o motivo num campo à vista, com o que falta dito (fase 331):
+                  a caixa do navegador ficava muda abaixo de 10 letras. */}
+              {t.status === 'solicitada' && cancelando !== t.id && (
+                <button className="btn ghost sm" onClick={() => { setCancelando(t.id); setMotivoCancel(''); }}>
+                  Cancelar pedido</button>
+              )}
+              {t.status === 'solicitada' && cancelando === t.id && (
+                <div className="stack">
+                  <label className="campo">Por que o pedido está sendo cancelado? A outra coordenação vai ler.
+                    <textarea rows={3} value={motivoCancel} onChange={(e) => setMotivoCancel(e.target.value)} />
+                  </label>
+                  <OQueFalta itens={[motivoCancel.trim().length < 10 && 'escrever o motivo, com pelo menos 10 letras']} />
+                  <div className="row">
+                    <button className="btn ghost sm" onClick={() => setCancelando(null)}>Voltar</button>
+                    <button className="btn sm" disabled={motivoCancel.trim().length < 10}
+                      onClick={async () => {
+                        if (await acao(() => api(`/transfers/${t.id}/cancel`, {
+                          method: 'POST', body: JSON.stringify({ motivo: motivoCancel.trim() }) }))) setCancelando(null);
+                      }}>Cancelar o pedido</button>
+                  </div>
+                </div>
               )}
               <Conversa id={t.id} quantas={t.mensagens} />
             </div>
@@ -401,7 +419,7 @@ function FolhaNova({ casas, pessoas, onFechar, onEnviar }: {
         <select id="tr-destino" value={destino} onChange={(e) => setDestino(e.target.value)}>
           <option value="">Escolha</option>
           {casas.map((c) => (
-            <option key={c.id} value={c.id}>{c.code} — {c.name}</option>
+            <option key={c.id} value={c.id}>{c.codigo} · {c.nome}</option>
           ))}
         </select>
 

@@ -154,7 +154,7 @@ export function Arquivo({ houseId, papel }: { houseId: string; papel: string }) 
         </Explica>
         {conta && (
           conta.pendentes > 0
-            ? <div className="notice c-crit">{conta.aviso}</div>
+            ? <div className="notice c-warn">{conta.aviso}</div>
             : <div className="notice c-ok">{conta.aviso}</div>
         )}
         {processa && (
@@ -182,7 +182,8 @@ export function Arquivo({ houseId, papel }: { houseId: string; papel: string }) 
       )}
 
       <div className="eyebrow">
-        Fila de envio{naFila ? ` · ${naFila}` : ''}{falhas ? ` · ${falhas} com falha` : ''}
+        {/* A fila é de todas as casas do seu alcance, e a conferência acima é da casa aberta (fase 331). */}
+        Fila de envio, de todas as casas do seu alcance{naFila ? ` · ${naFila}` : ''}{falhas ? ` · ${falhas} com falha` : ''}
       </div>
       <div className="stack">
         {fila.map((a) => {

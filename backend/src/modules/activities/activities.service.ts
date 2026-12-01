@@ -625,7 +625,9 @@ export class ActivitiesService {
           id: r.id, atividade: r.title, horario: r.scheduled_at, motivo: leOMotivo ? r.reason : null,
           status: r.status, pedidoPor: r.pedinte, pedidoPorCargo: r.pedinte_cargo ?? null,
           substituto: r.substituto,
-          decidiuNota: r.decision_note, solicitadoEm: r.requested_at,
+          /* A nota de quem decidiu costuma repetir o motivo (*a consulta pode ser remarcada*):
+             lê quem lê o motivo (revisão de segurança de 01/12, fase 331). */
+          decidiuNota: leOMotivo ? r.decision_note : null, solicitadoEm: r.requested_at,
           semEfeito,
           aviso: semEfeito
             ? `A atividade já foi encerrada como "${ESTADO_LABEL[r.state] ?? r.state}" `

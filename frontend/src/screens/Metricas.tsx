@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { dia } from '../rotulos';
 import { Explica } from '../explica';
-import { quantos } from '../../../backend/src/kernel/common/quantos';
 
 /**
  * ============================================================================
@@ -185,12 +184,8 @@ export function Metricas() {
       <div className="card" style={{ marginBottom: 12 }}>
         <div className="mutetxt">Gasto com medicamento, pelas notas lançadas</div>
         <b className="ff" style={{ fontSize: 28 }}>{reais(p.total.notasCentavos)}</b>
-        {p.total.notasSemValor > 0 && (
-          <div className="notice c-warn" role="status" style={{ marginTop: 8 }}>
-            <b>{quantos(p.total.notasSemValor, 'nota', 'notas')} sem valor lançado.</b>
-            <div>O gasto real é maior do que este número até elas terem valor.</div>
-          </div>
-        )}
+        {/* As notas sem valor são ditas pela ressalva do servidor, logo abaixo (fase 331: o aviso
+            aparecia duas vezes). */}
       </div>
 
       {/* As ressalvas vêm do SERVIDOR: a regra é dele, e uma tela que
