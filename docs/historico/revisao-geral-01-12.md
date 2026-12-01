@@ -137,9 +137,13 @@ dez telas acima no protótipo e leu o código delas; a de segurança e LGPD leu 
     falhasse. Com a casa, a função do aviso conferia só o alcance, e qualquer conta da casa
     receberia os nomes (alignments/1750).
 11. Textos e cores: o Painel dizia que casa não se compara com casa (o Ranking existe desde a
-    323); as Métricas diziam duas vezes o aviso das notas sem valor; *a conferir* no Dossiê, o
+    323); *a conferir* no Dossiê, o
     *desmarcado* da Agenda e a fila do Arquivo só esperando saíam em vermelho; e a fila do Arquivo
     não dizia que é de todas as casas.
+
+**Ficou como estava, de propósito:** as Métricas dizem duas vezes o aviso das notas sem valor (uma
+colada ao total, outra entre as ressalvas do servidor). O `ensaio:uso` cobra o aviso colado ao
+número, porque um total incompleto sem o aviso ao lado é pior que nenhum, e tirá-lo reprovou.
 
 ### O que pede decisão
 
