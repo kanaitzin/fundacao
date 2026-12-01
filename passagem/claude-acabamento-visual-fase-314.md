@@ -5,8 +5,8 @@
 > Quando os dois branches se juntarem, a nota passa a morar no do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-01T22:30-03:00
-- **Situação:** fase 327 fechada (identity/1733 e alignments/1734, os três achados da revisão do banco que a 322 deixou abertos), suíte verde nas duas condições. Não publicada no site: publicar é pedido do dono. A seguir, a simulação da Casa 03 contra o servidor de verdade.
+- **Atualizado em:** 2026-12-01T23:50-03:00
+- **Situação:** fase 327 fechada (identity/1733 e alignments/1734), suíte verde nas duas condições, e a Casa 03 em trinta dias contra o servidor de verdade sem achado. Não publicada no site: publicar é pedido do dono. Nada em andamento.
 - **Fase:** 326 fechada. A próxima livre é a 327.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
