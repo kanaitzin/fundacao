@@ -302,6 +302,8 @@ export class EncontrosService {
         await this.db.asUser(user.id, (c) => c.query(`SELECT app_alinhamento_aviso_volta($1)`, [r.out_id]));
       }
     }
-    return { ok: true, avisados: linhas.length - voltaram.size, voltaram: voltaram.size };
+    /* Contam os encontros, e não as linhas, que são uma por quem recebe (fase 331). */
+    const encontros = new Set(linhas.map((r: any) => r.out_id));
+    return { ok: true, avisados: encontros.size - voltaram.size, voltaram: voltaram.size };
   }
 }

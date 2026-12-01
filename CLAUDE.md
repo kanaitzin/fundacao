@@ -491,7 +491,7 @@ as quatro últimas fases acharam defeito em código que compilava e passava.
 | 330 | **as correções da revisão** (pedido de 01/12: *faça as correções*): o ranking conta o plantão e não a ocorrência, e o registro por pessoa pede a finalidade (reports/1741); o funcionário do mês avisa quem foi trocada e guarda o motivo; a pessoa responde ao encontro (alignments/1742) e o próximo encontro de quem saiu vai à coordenação (1743); o relatório de visitas com a convivência familiar; o motivo da substituição com quem decide; a noite no Dia e na Portaria; o vínculo no gênero (people/1744); o que não se aplica no cadastro (1745) |
 | 331 | **as dez telas que faltavam e a segurança das 329 e 330** (pedido de 01/12: *continue as revistas no que faltou*): **a lista de destino da transferência saía em branco** e **o Gerar relatório dos Acompanhamentos não funcionava no sistema de verdade** (o protótipo aceitava o que o servidor recusa); o Revisar e aprovar aprovava sem mostrar; a Escala de madrugada e o mês passado; as datas da internação; a finalidade do Cofre e a do Ranking; o molde antigo da Rotina; a resposta e o aviso dos encontros (alignments/1750) |
 
-**Medido no fim da 331:** 290 migrações, 161 tabelas, 186 suítes, 1655 testes; nas 237 e 238, a suíte inteira
+**Medido no fim da 331:** 291 migrações, 161 tabelas, 186 suítes, 1656 testes; nas 237 e 238, a suíte inteira
 verde (1363 de 1363, depois de consertar as três conferências que o relatório das vivências deixou soltas) e o
 `ensaio:uso` (739 cobranças, sem reprovação, com o relatório das vivências aberto e o Word baixado); **não rodou**
 nas 237 e 238 o relógio adiantado, o do celular, o de acessibilidade, o `ensaio:acolhe` nem a simulação contra o servidor;

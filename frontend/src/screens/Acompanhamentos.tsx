@@ -574,7 +574,8 @@ function FolhaEixos({ acompanhamento, eixos, onFechar, onSalvar, revisa, onAprov
           * a fonte é o que ele referencia enquanto escreve. Antes dos eixos, a
           * folha abriria numa lista para ler em vez de num campo para escrever.
           */}
-        <FontesDoAcompanhamento id={acompanhamento.id} bloqueado={bloqueado} />
+        {/* Fonte nova só não entra no aprovado: o servidor a aceita enquanto espera aprovação. */}
+        <FontesDoAcompanhamento id={acompanhamento.id} bloqueado={acompanhamento.situacao === 'aprovado'} />
 
         {!bloqueado && (
           <div className="row rodape">

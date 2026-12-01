@@ -183,6 +183,43 @@ describe('O que a revisão do banco de 01/12 achou, fechado', () => {
     });
   });
 
+  it('o encontro da coordenação de quem saiu vai à Coordenação Geral, e não à colega da casa (1751)', async () => {
+    await naTransacao(async (como, dono) => {
+      const { rows: [cgSaiu] } = await admin.query(
+        `INSERT INTO app_user (institution_id, email, full_name, password_hash, role, todas_as_casas, active)
+         VALUES ($1, 'cg.saiu.1751@paodospobres.dev', 'Coordenação Geral Que Saiu', 'x', 'coordenador', true, false) RETURNING id`, [id.instA]);
+      const { rows: [cgNova] } = await admin.query(
+        `INSERT INTO app_user (institution_id, email, full_name, password_hash, role, todas_as_casas)
+         VALUES ($1, 'cg.nova.1751@paodospobres.dev', 'Coordenação Geral Nova', 'x', 'coordenador', true) RETURNING id`, [id.instA]);
+      /* Uma segunda coordenação ativa da casa: ela não lê o encontro da colega (1734). */
+      const { rows: [colega] } = await admin.query(
+        `INSERT INTO app_user (institution_id, email, full_name, password_hash, role)
+         VALUES ($1, 'coord.colega.1751@paodospobres.dev', 'Coordenação Colega', 'x', 'coordenador') RETURNING id`, [id.instA]);
+      await admin.query(
+        `INSERT INTO user_house_assignment (user_id, house_id, role, valid_from) VALUES ($1, $2, 'coordenador', app_hoje() - 30)`,
+        [colega.id, id.ai3]);
+      const { rows: [enc] } = await admin.query(
+        `INSERT INTO staff_alignment (institution_id, subject_id, house_id, periodicity, met_on, positives, next_on,
+                                      written_by, subject_role)
+         VALUES ($1, $2, $3, 'mensal', app_hoje() - 30, 'Conduziu a casa com cuidado no mês.', app_hoje(), $4, 'coordenador')
+         RETURNING id`, [id.instA, id.coord3, id.ai3, cgSaiu.id]);
+      /* A resposta da pessoa (1750): vai à Coordenação Geral, e não à colega. */
+      await como(id.coord3);
+      const { rows: resposta } = await admin.query(`SELECT q FROM app_quem_recebe_a_resposta($1) AS q`, [enc.id]);
+      expect(resposta.map((r: any) => r.q)).toContain(cgNova.id);
+      expect(resposta.map((r: any) => r.q)).not.toContain(colega.id);
+      await dono();
+      /* O aviso do próximo encontro (1746): o mesmo caminho. */
+      const { rows: [enf] } = await admin.query(`SELECT id FROM app_user WHERE email = 'enfermagem@paodospobres.dev'`);
+      await como(enf.id);
+      const { rows } = await admin.query(`SELECT out_id, out_autor FROM app_alinhamentos_que_chegam($1)`, [id.ai3]);
+      const doEncontro = rows.filter((r: any) => r.out_id === enc.id).map((r: any) => r.out_autor);
+      expect(doEncontro).toContain(cgNova.id);
+      expect(doEncontro).not.toContain(colega.id);
+      await dono();
+    });
+  });
+
   it('o ranking credita a atividade a quem fez, e conta a chamada uma vez por pessoa (1748)', async () => {
     const { rows } = await admin.query(
       `SELECT proname, prosrc FROM pg_proc WHERE proname IN ('app_ranking_das_casas', 'app_ranking_das_pessoas')`);
