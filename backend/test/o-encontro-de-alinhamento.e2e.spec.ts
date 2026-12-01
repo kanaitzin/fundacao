@@ -90,6 +90,12 @@ describe('O encontro de alinhamento com quem trabalha', () => {
 
   afterAll(async () => { await app.close(); await admin.end(); });
 
+  it('o vocabulário dos encontros diz as periodicidades, na ordem e com o nome da tela', async () => {
+    const r = await get('educ', '/alignments/encontros/vocabulario').expect(200);
+    expect(r.body.periodicidades.map((p: any) => p.code)).toEqual(['mensal', 'trimestral', 'semestral', 'anual']);
+    expect(r.body.periodicidades.every((p: any) => typeof p.label === 'string' && p.label.length > 0)).toBe(true);
+  });
+
   it('a coordenação da casa registra com quem trabalha nela, e a pessoa é avisada', async () => {
     const r = await post('coord3', '/alignments/encontros', encontro(ids.educ));
     expect(r.status).toBe(201);

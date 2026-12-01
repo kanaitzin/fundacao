@@ -71,9 +71,10 @@ describe('A foto que não se apaga', () => {
     expect(QUEM_POE_FOTO).toEqual(['equipe_tecnica', 'coordenador']);
   });
 
-  for (const [qual, rota, tabela] of [
-    ['da criança', () => `/people/${crianca}/photo`, 'person'],
-    ['do familiar', () => `/people/contacts/${mae}/photo`, 'person_contact'],
+  /* O endereço de tirar vai escrito por inteiro: o `rotas-sem-teste.mjs` só reconhece a rota assim. */
+  for (const [qual, rota, tabela, retirar] of [
+    ['da criança', () => `/people/${crianca}/photo`, 'person', () => `/people/${crianca}/photo/retirar`],
+    ['do familiar', () => `/people/contacts/${mae}/photo`, 'person_contact', () => `/people/contacts/${mae}/photo/retirar`],
   ] as const) {
     it(`a foto ${qual}: põe, troca guardando a de antes, e tira com motivo`, async () => {
       const id = tabela === 'person' ? crianca : mae;
@@ -96,10 +97,10 @@ describe('A foto que não se apaga', () => {
       expect(trocas).toEqual([{ action: 'trocada', previous_key: primeira.photo_key, reason: null }]);
 
       /* Tirar pede o motivo, e só de quem pode. */
-      expect((await post(t.tecnica, `${rota()}/retirar`, {})).status).toBe(400);
-      expect((await post(t.gestor, `${rota()}/retirar`, { motivo: 'Tentativa do gestor' })).status).toBe(403);
+      expect((await post(t.tecnica, retirar(), {})).status).toBe(400);
+      expect((await post(t.gestor, retirar(), { motivo: 'Tentativa do gestor' })).status).toBe(403);
       const { rows: [segunda] } = await admin.query(`SELECT photo_key FROM ${tabela} WHERE id = $1`, [id]);
-      const tirou = await post(t.tecnica, `${rota()}/retirar`, { motivo: 'Foto de outra pessoa, posta por engano' });
+      const tirou = await post(t.tecnica, retirar(), { motivo: 'Foto de outra pessoa, posta por engano' });
       expect(tirou.status).toBe(201);
       expect(tirou.body.aviso).toMatch(/histórico/);
 
@@ -112,7 +113,15 @@ describe('A foto que não se apaga', () => {
         [crianca, tabela === 'person' ? null : mae]);
       expect(hist[1]).toEqual({ action: 'retirada', previous_key: segunda.photo_key,
         reason: 'Foto de outra pessoa, posta por engano' });
-      expect((await post(t.tecnica, `${rota()}/retirar`, { motivo: 'De novo, sem foto' })).status).toBe(400);
+      expect((await post(t.tecnica, retirar(), { motivo: 'De novo, sem foto' })).status).toBe(400);
     });
   }
+
+  it('tirar a foto de quem já está sem foto é recusado, nos dois endereços', async () => {
+    /* O teste de cima deixou a criança e o familiar sem foto. */
+    const crianca400 = await post(t.tecnica, `/people/${crianca}/photo/retirar`, { motivo: 'Conferência sem foto' });
+    expect(crianca400.status).toBe(400);
+    const familiar400 = await post(t.tecnica, `/people/contacts/${mae}/photo/retirar`, { motivo: 'Conferência sem foto' });
+    expect(familiar400.status).toBe(400);
+  });
 });
