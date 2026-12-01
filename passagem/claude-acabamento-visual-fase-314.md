@@ -4,9 +4,9 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-01T16:40-03:00
-- **Situação:** fase 331 em andamento: os consertos sem escolha das revisões de cuidado (dez telas) e de segurança das 329 e 330 estão no código (a finalidade do Ranking na coluna dela, a nota da substituição, a data inválida, a resposta e o aviso dos encontros na alignments/1750, a Transferência, o Gerar relatório e a aprovação dos Acompanhamentos, a Escala de madrugada e o mês passado, as datas da Internação, o Cofre, o molde antigo da Rotina, textos e cores). Falta: a pauta (o que pede escolha), o relato em docs/historico, as Novidades, o §2, a suíte nas duas condições e os ensaios.
-- **Fase:** 331 em andamento.
+- **Atualizado em:** 2026-12-01T19:30-03:00
+- **Situação:** fase 331 fechada (as revisões de cuidado das dez telas e de segurança das 329 e 330; suíte verde nas duas condições, 1667 de 1667; uso, celular e acessibilidade sem achado). O que pede escolha está no PARA-A-REUNIAO F53 e C13. Próxima: a resposta do dono; publicar 327 a 331 no site quando ele pedir.
+- **Fase:** 331 fechada. A próxima livre é a 332.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
