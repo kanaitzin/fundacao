@@ -191,7 +191,7 @@ function DaPessoa({ pessoaId, meuId, periodicidades, veTrabalho, onVoltar, onTra
           <ul className="lista-encontros">
             {r.encontros.map((e) => (
               <CartaoDoEncontro key={e.id} e={e} meuId={meuId}
-                                onAdendo={e.porId === meuId ? () => setAdendo(e) : undefined} />
+                                onAdendo={e.porId === meuId || e.pessoaId === meuId ? () => setAdendo(e) : undefined} />
             ))}
           </ul>
         )}
@@ -206,7 +206,7 @@ function DaPessoa({ pessoaId, meuId, periodicidades, veTrabalho, onVoltar, onTra
                          }} />
       )}
       {adendo && (
-        <FolhaDoAdendo encontro={adendo} onFechar={() => setAdendo(null)}
+        <FolhaDoAdendo encontro={adendo} daPessoa={adendo.pessoaId === meuId} onFechar={() => setAdendo(null)}
                        onEscrever={async (texto) => {
                          const x = await api<{ aviso: string }>(`/alignments/encontros/${adendo.id}/adendo`, {
                            method: 'POST', body: JSON.stringify({ texto }) });
@@ -241,7 +241,7 @@ function CartaoDoEncontro({ e, meuId, onCiencia, onAdendo }: {
       </dl>
       {e.adendos.map((a) => (
         <div key={a.id} className="notice c-info">
-          <b>Adendo</b> de {a.por}, em {diaEHora(a.em)}: {a.texto}
+          <b>{a.por === e.pessoa ? 'Resposta' : 'Adendo'}</b> de {a.por}, em {diaEHora(a.em)}: {a.texto}
         </div>
       ))}
       {e.ciencia ? (
@@ -267,7 +267,9 @@ function CartaoDoEncontro({ e, meuId, onCiencia, onAdendo }: {
         <p className="mutetxt">Ainda sem a ciência da pessoa.</p>
       )}
       {onAdendo && (
-        <button className="btn sm ghost" onClick={onAdendo}>Escrever um adendo</button>
+        <button className="btn sm ghost" onClick={onAdendo}>
+          {minha ? 'Escrever uma resposta' : 'Escrever um adendo'}
+        </button>
       )}
     </li>
   );
@@ -296,6 +298,10 @@ function FolhaDoEncontro({ nome, periodicidades, onFechar, onRegistrar }: {
         <p className="mutetxt">
           A pessoa lê este registro, dá ciência e pode comentar. Escreva com a intenção de alinhar a casa.
         </p>
+        {/* O encontro não se apaga e fala do trabalho (revisão de cuidado de 01/12, fase 330). */}
+        <div className="notice c-info" role="note">
+          Fale do trabalho da pessoa. Não cite o nome de criança nem o que é de saúde ou do caso dela.
+        </div>
         <label className="f">É o encontro</label>
         <div className="opts">
           {periodicidades.map((p) => (
@@ -344,8 +350,8 @@ function FolhaDoEncontro({ nome, periodicidades, onFechar, onRegistrar }: {
   );
 }
 
-function FolhaDoAdendo({ encontro, onFechar, onEscrever }: {
-  encontro: Encontro; onFechar: () => void; onEscrever: (texto: string) => Promise<void>;
+function FolhaDoAdendo({ encontro, daPessoa, onFechar, onEscrever }: {
+  encontro: Encontro; daPessoa: boolean; onFechar: () => void; onEscrever: (texto: string) => Promise<void>;
 }) {
   const [texto, setTexto] = useState('');
   const [erro, setErro] = useState('');
@@ -355,10 +361,17 @@ function FolhaDoAdendo({ encontro, onFechar, onEscrever }: {
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="t-adendo-enc"
          onClick={(x) => { if (x.target === x.currentTarget) onFechar(); }}>
       <div className="sheet modal">
-        <h3 id="t-adendo-enc">Adendo ao encontro de {dia(encontro.dia)}</h3>
+        <h3 id="t-adendo-enc">{daPessoa ? 'Resposta' : 'Adendo'} ao encontro de {dia(encontro.dia)}</h3>
         {erro && <div className="notice c-crit" role="alert">{erro}</div>}
-        <p className="mutetxt">O que estava escrito continua como estava, e a pessoa é avisada do adendo.</p>
-        <label className="f" htmlFor="adendo-enc">O adendo</label>
+        <p className="mutetxt">
+          {daPessoa
+            ? 'O que estava escrito continua como estava. A sua resposta fica com o seu nome, e quem registrou o encontro é avisado.'
+            : 'O que estava escrito continua como estava, e a pessoa é avisada do adendo.'}
+        </p>
+        <div className="notice c-info" role="note">
+          Fale do trabalho. Não cite o nome de criança nem o que é de saúde ou do caso dela.
+        </div>
+        <label className="f" htmlFor="adendo-enc">{daPessoa ? 'A resposta' : 'O adendo'}</label>
         <textarea id="adendo-enc" value={texto} maxLength={4000} onChange={(x) => setTexto(x.target.value)}
                   placeholder="O que precisa ser acrescentado ou corrigido, e por quê." />
         <OQueFalta itens={[texto.trim().length < 10 && 'escrever o adendo, com pelo menos 10 letras']} />

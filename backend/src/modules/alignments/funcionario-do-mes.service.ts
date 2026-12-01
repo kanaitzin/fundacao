@@ -48,13 +48,34 @@ export class FuncionarioDoMesService {
       const { rows: [p] } = await c.query(
         `SELECT CASE WHEN $1::uuid IS NULL THEN false ELSE app_escolhe_o_do_mes($1) END AS casa,
                 app_escolhe_o_do_mes(NULL) AS fundacao`, [houseId]);
+      /*
+       * QUEM VÊ O QUÊ (fase 330, revisão de cuidado de 01/12). O histórico de doze meses e o
+       * motivo de cada troca ficam com quem escolhe (a coordenação da casa, a Coordenação Geral)
+       * e com o Gestor Geral; a pessoa vê sempre o que é dela, e quem foi trocada lê o motivo.
+       * O resto da casa vê só quem vale no mês de agora: o histórico à vista virava a conta de
+       * quem nunca foi escolhido, e o motivo da troca expunha quem foi trocada.
+       */
+      const gestao = user.role === 'gestor_geral' || !!user.todasAsCasas;
+      const veTudo = (r: any) => gestao || (r.house_id !== null ? !!p?.casa : !!p?.fundacao);
+      const mesDeAgora = mesesQueSeEscolhem(hojeNaInstituicao())[0];
+      const trocadaDe = new Map<string, string>(); // o id da escolha nova → quem foi trocada
+      for (const r of rows as any[]) {
+        if (r.replaces_id) {
+          const antiga = (rows as any[]).find((x) => x.id === r.replaces_id);
+          if (antiga) trocadaDe.set(r.id, antiga.person_id);
+        }
+      }
+      const visivel = (r: any) => veTudo(r) || r.person_id === user.id
+        || trocadaDe.get(r.id) === user.id || (r.vale && r.mes === mesDeAgora);
       const emPortugues = (r: any) => ({
         id: r.id, mes: r.mes, mesRotulo: rotuloDoMes(r.mes), pessoaId: r.person_id, pessoa: r.pessoa,
         cargo: r.cargo, profissao: r.profissao ?? null, porque: r.reason, por: r.por, em: r.chosen_at,
-        casa: r.casa, vale: r.vale, motivoDaTroca: r.change_reason,
+        casa: r.casa, vale: r.vale,
+        motivoDaTroca: veTudo(r) || r.person_id === user.id || trocadaDe.get(r.id) === user.id
+          ? r.change_reason : null,
       });
-      const daCasa = rows.filter((r: any) => r.house_id !== null).map(emPortugues);
-      const daFundacao = rows.filter((r: any) => r.house_id === null).map(emPortugues);
+      const daCasa = rows.filter((r: any) => r.house_id !== null && visivel(r)).map(emPortugues);
+      const daFundacao = rows.filter((r: any) => r.house_id === null && visivel(r)).map(emPortugues);
       return {
         houseId,
         mesesQueSeEscolhem: mesesQueSeEscolhem(hojeNaInstituicao())
@@ -131,6 +152,20 @@ export class FuncionarioDoMesService {
       action: 'funcionario_do_mes.escolhido', actorId: user.id, institutionId: user.institutionId,
       houseId, entity: 'staff_of_month', entityId: id, detail: { mes, troca: !!motivo },
     });
+    /* Quem foi trocada é avisada (fase 330): descobria pela tela. O motivo ela lê lá. */
+    if (motivo) {
+      const trocada = await this.db.asUser(user.id, async (c) => (await c.query(
+        `SELECT r.person_id FROM staff_of_month s JOIN staff_of_month r ON r.id = s.replaces_id
+          WHERE s.id = $1`, [id])).rows[0]?.person_id as string | undefined);
+      if (trocada && trocada !== input.pessoaId) {
+        await this.bus.publish('notice.requested', {
+          userId: trocada,
+          title: `A escolha do funcionário do mês de ${rotuloDoMes(mes)} mudou`,
+          body: 'A coordenação trocou a escolha deste mês e escreveu o motivo. Você o lê na tela Encontros de alinhamento.',
+          entity: 'staff_of_month', entityId: id,
+        }, { actorId: user.id, houseId: houseId ?? undefined });
+      }
+    }
     await this.bus.publish('notice.requested', {
       userId: input.pessoaId as string,
       title: houseId ? `O funcionário do mês da casa em ${rotuloDoMes(mes)} é você` : `O funcionário do mês da Fundação em ${rotuloDoMes(mes)} é você`,

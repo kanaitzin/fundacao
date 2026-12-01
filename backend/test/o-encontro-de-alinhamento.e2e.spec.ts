@@ -147,10 +147,10 @@ describe('O encontro de alinhamento com quem trabalha', () => {
     expect(await avisos(ids.coord3, /Ciência e comentário/)).toBeGreaterThanOrEqual(1);
   });
 
-  it('o adendo é de quem registrou, e o que estava escrito não muda', async () => {
+  it('o adendo é de quem registrou e da própria pessoa, e o que estava escrito não muda', async () => {
     const { rows: [antes] } = await admin.query(
       `SELECT positives, to_improve FROM staff_alignment WHERE id = $1`, [ids.encontro]);
-    expect((await post('educ', `/alignments/encontros/${ids.encontro}/adendo`,
+    expect((await post('educ2', `/alignments/encontros/${ids.encontro}/adendo`,
       { texto: 'Escrevendo um adendo que não é meu.' })).status).toBe(404);
     expect((await post('coord3', `/alignments/encontros/${ids.encontro}/adendo`, { texto: 'curto' })).status).toBe(400);
     const r = await post('coord3', `/alignments/encontros/${ids.encontro}/adendo`,
@@ -162,6 +162,14 @@ describe('O encontro de alinhamento com quem trabalha', () => {
     const meus = await get('educ', '/alignments/encontros/comigo').expect(200);
     expect(meus.body.encontros.find((e: any) => e.id === ids.encontro).adendos).toHaveLength(1);
     expect(await avisos(ids.educ, /adendo/i)).toBeGreaterThanOrEqual(1);
+    /* A pessoa responde depois da ciência (fase 330), e quem registrou é avisado. */
+    const resposta = await post('educ', `/alignments/encontros/${ids.encontro}/adendo`,
+      { texto: 'Combinei com a equipe da noite de escrever a ATA antes das oito.' });
+    expect(resposta.status).toBe(201);
+    expect(resposta.body.aviso).toMatch(/Resposta registrada/);
+    const depoisDaResposta = await get('coord3', `/alignments/encontros/pessoa/${ids.educ}`).expect(200);
+    expect(depoisDaResposta.body.encontros.find((e: any) => e.id === ids.encontro).adendos).toHaveLength(2);
+    expect(await avisos(ids.coord3, /resposta/i)).toBeGreaterThanOrEqual(1);
   });
 
   it('nenhum colega lê o encontro, a ciência ou o adendo do outro, nem pelo banco (pedido de 15/11)', async () => {
@@ -173,7 +181,7 @@ describe('O encontro de alinhamento com quem trabalha', () => {
     const { rows: [tem] } = await admin.query(
       `SELECT (SELECT count(*) FROM staff_alignment_reply WHERE alignment_id = $1)::int AS r,
               (SELECT count(*) FROM staff_alignment_addendum WHERE alignment_id = $1)::int AS a`, [ids.encontro]);
-    expect(tem).toEqual({ r: 1, a: 1 });
+    expect(tem).toEqual({ r: 1, a: 2 }); // o adendo de quem registrou e a resposta da pessoa (fase 330)
     for (const quem of colegas) {
       const vistos = await comoAplicacao(quem, async () => (await admin.query(
         `SELECT (SELECT count(*) FROM staff_alignment WHERE subject_id = $1)::int

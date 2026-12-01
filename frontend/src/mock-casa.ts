@@ -7285,14 +7285,20 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       return casa ? EQUIPE_CASA.some((m) => m.id === id) : true;
     };
     const vale = (e: typeof DO_MES[number]) => !DO_MES.some((x) => x.substitui === e.id);
+    const meses = mesesQueSeEscolhem(HOJE);
+    /* Quem vê o histórico e o motivo da troca (fase 330), como o servidor: quem escolhe e a
+       gestão veem tudo; a pessoa, o que é dela; quem foi trocada, o motivo; o resto, o mês de agora. */
+    const veTudo = (e: typeof DO_MES[number]) => eu.role === 'gestor_geral' || geral || (e.casa && escolhe(true));
+    const trocada = (e: typeof DO_MES[number]) => DO_MES.find((x) => x.id === e.substitui)?.pessoaId;
+    const visivel = (e: typeof DO_MES[number]) => veTudo(e) || e.pessoaId === eu.id
+      || trocada(e) === eu.id || (vale(e) && e.mes === meses[0]);
     const emPortugues = (e: typeof DO_MES[number]) => {
       const p = quem(e.pessoaId);
       return { id: e.id, mes: e.mes, mesRotulo: rotuloDoMes(e.mes), pessoaId: e.pessoaId, pessoa: p?.nome ?? '',
         cargo: p?.cargo ?? '', profissao: p ? profissaoDe(p.id, p.cargo) : null, porque: e.porque,
         por: quem(e.porId)?.nome ?? '', em: e.em, casa: e.casa ? cfg.casa.code : null, vale: vale(e),
-        motivoDaTroca: e.motivoDaTroca };
+        motivoDaTroca: veTudo(e) || e.pessoaId === eu.id || trocada(e) === eu.id ? e.motivoDaTroca : null };
     };
-    const meses = mesesQueSeEscolhem(HOJE);
     if (seg[2] === 'candidatos' && metodo === 'GET') {
       const casa = daCasa(q.get('houseId'));
       if (!escolhe(casa)) return new Recusa(403, FRASE_QUEM_ESCOLHE_O_DO_MES);
@@ -7306,8 +7312,8 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       return {
         houseId: q.get('houseId') || null,
         mesesQueSeEscolhem: meses.map((m) => ({ mes: m, rotulo: rotuloDoMes(m) })),
-        daCasa: DO_MES.filter((e) => e.casa).sort((a, b) => b.mes.localeCompare(a.mes) || b.em.localeCompare(a.em)).map(emPortugues),
-        daFundacao: DO_MES.filter((e) => !e.casa).sort((a, b) => b.mes.localeCompare(a.mes) || b.em.localeCompare(a.em)).map(emPortugues),
+        daCasa: DO_MES.filter((e) => e.casa && visivel(e)).sort((a, b) => b.mes.localeCompare(a.mes) || b.em.localeCompare(a.em)).map(emPortugues),
+        daFundacao: DO_MES.filter((e) => !e.casa && visivel(e)).sort((a, b) => b.mes.localeCompare(a.mes) || b.em.localeCompare(a.em)).map(emPortugues),
         podeEscolherDaCasa: !!q.get('houseId') && escolhe(true), podeEscolherDaFundacao: escolhe(false),
       };
     }
@@ -7330,6 +7336,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       const id = uid();
       DO_MES.push({ id, casa, mes, pessoaId: String(b.pessoaId), porque, porId: eu.id, em: new Date().toISOString(),
         substitui: atual?.id ?? null, motivoDaTroca: atual ? motivo : null });
+      /* O aviso a quem foi trocada é do servidor: o sino do protótipo não é por pessoa. */
       return { ok: true, id, aviso: 'Escolha registrada. A pessoa é avisada, e o porquê fica na tela dos Encontros.' };
     }
   }
@@ -7415,11 +7422,14 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       return { ok: true, aviso: comentario ? 'Ciência e comentário registrados.' : 'Ciência registrada.' };
     }
     if (seg[3] === 'adendo' && metodo === 'POST') {
-      if (!e || e.porId !== eu.id) return new Recusa(404, 'Encontro não encontrado.');
+      /* Quem registrou e a própria pessoa (fase 330, como o alignments/1742). */
+      if (!e || (e.porId !== eu.id && e.pessoaId !== eu.id)) return new Recusa(404, 'Encontro não encontrado.');
       const texto = String(b.texto ?? '').trim();
       if (texto.length < 10) return new Recusa(400, 'Escreva o adendo, com pelo menos 10 letras.');
       e.adendos.push({ id: uid(), texto, por: eu.fullName, em: new Date().toISOString() });
-      return { ok: true, aviso: 'Adendo registrado. O que estava escrito continua como estava.' };
+      return { ok: true, aviso: e.pessoaId === eu.id
+        ? 'Resposta registrada, com o seu nome. Quem registrou o encontro é avisado.'
+        : 'Adendo registrado. O que estava escrito continua como estava.' };
     }
     return new Recusa(404, 'Encontro não encontrado.');
   }

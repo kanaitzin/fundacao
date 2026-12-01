@@ -240,20 +240,28 @@ export class EncontrosService {
       throw e;
     }
     const { rows: [a] } = await this.db.asUser(user.id, (c) => c.query(
-      `SELECT subject_id, house_id FROM staff_alignment WHERE id = $1`, [id]));
+      `SELECT subject_id, written_by, house_id FROM staff_alignment WHERE id = $1`, [id]));
+    /* A pessoa também escreve, depois da ciência (fase 330): aí quem é avisado é quem registrou. */
+    const daPessoa = a?.subject_id === user.id;
     await this.audit.log({
       action: 'alinhamento.adendo', actorId: user.id, institutionId: user.institutionId,
       houseId: a?.house_id ?? null, entity: 'staff_alignment', entityId: id,
     });
-    if (a?.subject_id) {
+    const avisar = daPessoa ? a?.written_by : a?.subject_id;
+    if (avisar) {
       await this.bus.publish('notice.requested', {
-        userId: a.subject_id,
-        title: 'Um adendo no seu encontro de alinhamento',
-        body: 'Quem registrou o encontro acrescentou um adendo. O registro de antes continua como estava.',
+        userId: avisar,
+        title: daPessoa ? 'Uma resposta no encontro de alinhamento que você registrou'
+          : 'Um adendo no seu encontro de alinhamento',
+        body: daPessoa
+          ? 'A pessoa acrescentou uma resposta ao encontro. O registro de antes continua como estava.'
+          : 'Quem registrou o encontro acrescentou um adendo. O registro de antes continua como estava.',
         entity: 'staff_alignment', entityId: id,
       }, { actorId: user.id, houseId: a.house_id ?? undefined });
     }
-    return { ok: true, aviso: 'Adendo registrado. O que estava escrito continua como estava.' };
+    return { ok: true, aviso: daPessoa
+      ? 'Resposta registrada, com o seu nome. Quem registrou o encontro é avisado.'
+      : 'Adendo registrado. O que estava escrito continua como estava.' };
   }
 
   /**

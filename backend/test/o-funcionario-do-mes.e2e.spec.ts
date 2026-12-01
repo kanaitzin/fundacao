@@ -123,6 +123,18 @@ describe('O funcionário do mês', () => {
     expect(doMes.map((e: any) => [e.pessoaId, e.vale])).toEqual(
       expect.arrayContaining([[ids.educ, false], [ids.educ2, true]]));
     expect(doMes.find((e: any) => e.vale).motivoDaTroca).toMatch(/antes da reunião/);
+    /* Fase 330: quem foi trocada é avisada; o resto da casa vê só quem vale agora, sem o motivo. */
+    const { rows: aviso } = await admin.query(
+      `SELECT title FROM notification WHERE user_id = $1 AND entity = 'staff_of_month' AND entity_id = $2`,
+      [ids.educ, com.body.id]);
+    expect(aviso[0]?.title).toBe(`A escolha do funcionário do mês de ${rotuloDoMes(mes)} mudou`);
+    const cozinha = (await get('cozinha', `/alignments/funcionario-do-mes?houseId=${ids.ai3}`)).body.daCasa
+      .filter((e: any) => e.mes === mes);
+    expect(cozinha.map((e: any) => [e.pessoaId, e.vale, e.motivoDaTroca])).toEqual([[ids.educ2, true, null]]);
+    const coordenacao = (await get('coord3', `/alignments/funcionario-do-mes?houseId=${ids.ai3}`)).body.daCasa
+      .filter((e: any) => e.mes === mes);
+    expect(coordenacao).toHaveLength(2);
+    expect(coordenacao.find((e: any) => e.vale).motivoDaTroca).toMatch(/antes da reunião/);
   });
 
   it('a Coordenação Geral escolhe o da Fundação, e todas as casas leem', async () => {
