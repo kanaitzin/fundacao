@@ -5,8 +5,8 @@
 > Quando os dois branches se juntarem, a nota passa a morar no do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-02T01:30-03:00
-- **Situação:** fase 328 em conferência: as revisões do banco e de segurança das 322 a 327 (nursing/1735, identity/1736, shifts/1737, medications/1738, reports/1739; o cadastro e o funcionário do mês). Rodando o `ensaio:acolhe` e o `ensaio:vazio` sobre o protótipo congelado; falta a suíte nas duas condições e o fechamento. A F50 e as C11 e C12 da pauta são do dono e do DPO.
+- **Atualizado em:** 2026-12-02T02:10-03:00
+- **Situação:** fase 328 fechada (as revisões do banco e de segurança das 322 a 327; nursing/1735, identity/1736 e 1740, shifts/1737, medications/1738, reports/1739), suíte verde nas duas condições. Começando a revisão geral pedida pelo dono em 02/12 (*procure melhorias em tudo*). Não publicado no site: publicar é pedido do dono.
 - **Fase:** 326 fechada. A próxima livre é a 327.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
