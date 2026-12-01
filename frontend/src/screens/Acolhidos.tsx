@@ -4713,7 +4713,9 @@ function Conquistas({ perfil, papel }: { perfil: Perfil; papel: string }) {
 
   return (
     <>
-      <div className="eyebrow">O que {perfil.nome} conquistou · {(lista ?? []).length}</div>
+      {/* O número só depois de a lista chegar: antes dela, o zero mentiria (ensaio:vazio, 01/12). */}
+      <div className="eyebrow">O que {perfil.nome} conquistou{lista ? ` · ${lista.length}` : ''}</div>
+      {!lista && <p className="mutetxt">Abrindo…</p>}
       {lista && !lista.length && (
         <p className="mutetxt">
           Nada registrado ainda. Isso não é uma avaliação dela: é a informação de que
