@@ -4,9 +4,9 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-01T14:10-03:00
-- **Situação:** fase 330 em andamento, no fechamento: as quatro reprovações da primeira rodada consertadas (a guarda do cargo na people/1749, o teste dos vínculos de antes, o catálogo da Acolhe+AI, os números), o ensaio de uso abre a lista do portão também na volta da portaria, e o cartão da pessoa da Equipe não sobrepõe mais a pílula da Coordenação Geral. Rodando: a suíte no relógio real e o ensaio por cima do Gestor e da CG. Depois: a adiantada, os ensaios inteiros e o commit que fecha. Em paralelo, as revisões de cuidado (as dez telas que a 329 não olhou) e de segurança das 329 e 330, que viram a fase 331.
-- **Fase:** 330 em andamento (329 fechada). A 331 fica com os achados das duas revisões.
+- **Atualizado em:** 2026-12-01T15:20-03:00
+- **Situação:** fase 330 fechada (suíte verde nas duas condições, 1663 de 1663; uso, celular, acessibilidade e por cima sem achado). A 331 começa com os achados das revisões de cuidado (dez telas) e de segurança das 329 e 330: a lista em `CLAUDE.md`, *FEITO — fase 330*, e o detalhe vai para `docs/historico/` na 331.
+- **Fase:** 330 fechada. A próxima é a 331.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
