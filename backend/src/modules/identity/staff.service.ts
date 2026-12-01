@@ -244,6 +244,10 @@ export class StaffService {
       if (m.includes('coordenacao_geral_so_para_coordenador')) {
         throw new BadRequestException('A Coordenação Geral é do cargo Coordenação. Troque o cargo antes.');
       }
+      if (m.includes('profissao_invalida')) {
+        throw new BadRequestException(
+          `Escolha a profissão na lista: ${PROFISSOES.map((p) => p.rotulo).join(', ')}.`);
+      }
       if (m.includes('profissao_so_da_tecnica')) {
         throw new BadRequestException('A profissão é dita só para quem é da equipe técnica.');
       }

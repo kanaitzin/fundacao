@@ -1514,7 +1514,7 @@ motivo curto. Ninguém atualiza nem apaga.
 
 ### `staff_alignment`, `staff_alignment_reply` e `staff_alignment_addendum` — o encontro de alinhamento
 O encontro de alinhamento com quem trabalha (fase 322, alignments/1721, pedido e decisões do dono em 14/11).
-A **`staff_alignment`** guarda um encontro: com quem (`subject_id`), a casa da pessoa no dia
+A **`staff_alignment`** guarda um encontro: com quem (`subject_id`) e o cargo dela no dia (`subject_role`, alignments/1734: é ele que decide se a coordenação da casa lê), a casa da pessoa no dia
 (`house_id`, nula para quem atende todas as casas), se é mensal, trimestral, semestral ou anual
 (`periodicity`), o dia (`met_on`, nunca depois de hoje), os pontos positivos (`positives`, de 10 a 4.000
 letras), o que podemos melhorar e os combinados (`to_improve`, `agreements`, opcionais), o próximo

@@ -5,8 +5,8 @@
 > Quando os dois branches se juntarem, a nota passa a morar no do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-11-15T19:10-03:00
-- **Situação:** fase 326 fechada e publicada no site (o cadastro com RG, cartão SUS, filiação e raça/cor do IBGE, o cartão Para completar o cadastro, e os consertos da conferência por setor). A seguir, a simulação da Casa 03 contra o servidor de verdade. Em 15/11, conferido que nenhum colega lê o encontro de alinhamento do outro (teste novo como o papel da aplicação); a pergunta do print está com o dono.
+- **Atualizado em:** 2026-12-01T22:30-03:00
+- **Situação:** fase 327 em conferência: os três achados da revisão do banco que a 322 deixou abertos (identity/1733, a profissão conferida antes de gravar; alignments/1734, o encontro lido pelo cargo do dia). Falta a suíte nas duas condições, o protótipo regerado pela linha das Novidades e o commit. Depois, a simulação da Casa 03 contra o servidor de verdade.
 - **Fase:** 326 fechada. A próxima livre é a 327.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 

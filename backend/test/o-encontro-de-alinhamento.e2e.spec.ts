@@ -285,6 +285,34 @@ describe('O encontro de alinhamento com quem trabalha', () => {
     }
   });
 
+  it('a coordenação da casa lê pelo cargo da pessoa no dia do encontro, e não pelo de hoje (1734)', async () => {
+    /* O educador de hoje que era coordenação no dia do encontro: a coordenação da casa não lê;
+       o encontro do mesmo educador, gravado como educador, ela lê. Sem a 1734, a leitura
+       olhava o cargo de hoje e abria os dois. */
+    const { rows: [{ id: AI3 }] } = await admin.query(`SELECT id FROM house WHERE code = 'AI3'`);
+    await admin.query('BEGIN');
+    try {
+      const { rows: [{ inst }] } = await admin.query(`SELECT institution_id AS inst FROM app_user WHERE id = $1`, [ids.educ]);
+      const { rows: [comoCoord] } = await admin.query(
+        `INSERT INTO staff_alignment (institution_id, subject_id, subject_role, house_id, periodicity, met_on, positives, written_by)
+         VALUES ($1, $2, 'coordenador', $3, 'mensal', $4, 'Do tempo em que coordenava a casa.', $5) RETURNING id`,
+        [inst, ids.educ, AI3, somar(hoje, -200), ids.geral]);
+      const { rows: [comoEduc] } = await admin.query(
+        `INSERT INTO staff_alignment (institution_id, subject_id, subject_role, house_id, periodicity, met_on, positives, written_by)
+         VALUES ($1, $2, 'educador', $3, 'mensal', $4, 'Do tempo de educador, como hoje.', $5) RETURNING id`,
+        [inst, ids.educ, AI3, somar(hoje, -100), ids.geral]);
+      await admin.query('SET LOCAL ROLE rede_app');
+      await admin.query(`SELECT set_config('app.user_id', $1, true)`, [ids.coord3]);
+      const { rows } = await admin.query(`SELECT id FROM staff_alignment WHERE id = ANY($1)`,
+        [[comoCoord.id, comoEduc.id]]);
+      expect(rows.map((r) => r.id)).toEqual([comoEduc.id]);
+    } finally { await admin.query('ROLLBACK'); }
+    /* E o registro grava o cargo do dia. */
+    const { rows: [g] } = await admin.query(
+      `SELECT subject_role::text AS c FROM staff_alignment WHERE subject_id = $1 ORDER BY written_at DESC LIMIT 1`, [ids.coord3]);
+    expect(g.c).toBe('coordenador');
+  });
+
   it('a aplicação não escreve nas tabelas direto, e a regra da tela é a do banco', async () => {
     await admin.query('BEGIN');
     try {

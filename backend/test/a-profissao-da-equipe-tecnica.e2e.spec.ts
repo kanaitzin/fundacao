@@ -115,6 +115,26 @@ describe('A profissão de quem é da equipe técnica', () => {
     expect(d.profissao).toBeNull();
   });
 
+  it('o valor fora da lista é recusado antes de gravar, sem a linha da conta no erro, e ninguém diz a própria profissão (1733)', async () => {
+    const { rows: [coord] } = await admin.query(`SELECT id FROM app_user WHERE email = 'coord.ai3@paodospobres.dev'`);
+    const { rows: [outra] } = await admin.query(
+      `SELECT id FROM app_user WHERE email = 'tecnica.ai3@paodospobres.dev'`);
+    const como = async (quem: string, sql: string, args: unknown[]) => {
+      await admin.query('BEGIN');
+      try {
+        await admin.query('SET LOCAL ROLE rede_app');
+        await admin.query(`SELECT set_config('app.user_id', $1, true)`, [quem]);
+        return await admin.query(sql, args);
+      } finally { await admin.query('ROLLBACK'); }
+    };
+    let erro: any = null;
+    try { await como(coord.id, `SELECT app_definir_profissao($1, 'medica')`, [outra.id]); } catch (e) { erro = e; }
+    expect(String(erro?.message)).toMatch(/profissao_invalida/);
+    expect(JSON.stringify(erro ?? {})).not.toMatch(/scrypt|Failing row/);
+    await expect(como(outra.id, `SELECT app_definir_profissao($1, 'psicologa')`, [outra.id]))
+      .rejects.toThrow(/nao_administra_a_si_mesmo/);
+  });
+
   it('a aplicação lê a profissão e não a escreve direto', async () => {
     const { rows: [p] } = await admin.query(`
       SELECT has_column_privilege('rede_app', 'app_user', 'profissao', 'SELECT') AS le,
