@@ -146,7 +146,9 @@ export const DECIDE_SUB = ['lider_diurno', 'lider_noturno_geral', 'equipe_tecnic
  * alguém decidir. Quem faltou não pede nada.
  */
 interface Substituicao {
-  id: string; atividade: string; horario: string; motivo: string;
+  id: string; atividade: string; horario: string;
+  /** Só para quem decide e quem pediu (fase 330); para o resto do plantão vem nulo. */
+  motivo: string | null;
   status: string; pedidoPor: string; substituto: string | null;
   decidiuNota: string | null; solicitadoEm: string;
   semEfeito: boolean; aviso?: string;
@@ -859,7 +861,7 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
                   </div>
                   <span className="pill c-warn">Aguardando</span>
                 </div>
-                <p style={{ margin: '8px 0 0' }}>{s.motivo}</p>
+                {s.motivo && <p style={{ margin: '8px 0 0' }}>{s.motivo}</p>}
                 {/* O pedido ficou sem sentido enquanto esperava: o servidor diz
                     isso, e a tela mostra ANTES de a pessoa tentar decidir. */}
                 {s.semEfeito && s.aviso && (
@@ -1308,7 +1310,7 @@ function FolhaMotivoSimples({ titulo, explicacao, rotulo, exemplo, botao, onFech
  * sair, que ninguém vai cobrir — e precisa saber por quê.
  */
 export function FolhaDecidirSub({ pedido, houseId, onFechar, onAssumir, onRecusar }: {
-  pedido: { id: string; atividade: string; motivo: string; pedidoPor: string; semEfeito: boolean };
+  pedido: { id: string; atividade: string; motivo: string | null; pedidoPor: string; semEfeito: boolean };
   houseId: string; onFechar: () => void;
   onAssumir: (substitutoId: string, nota?: string) => void;
   onRecusar: (motivo: string) => void;

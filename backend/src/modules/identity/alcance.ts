@@ -648,10 +648,12 @@ export const ALCANCE_POR_CARGO: Alcance[] = [
     areas: [
       { area: 'ranking', titulo: AREAS.ranking,
         faz: 'As casas em ordem pela organização documental, pelo cuidado registrado e pelo uso do '
-          + 'sistema, o gasto por acolhido e, dentro de cada casa, o que cada pessoa registrou.',
+          + 'sistema, o gasto por acolhido e, dentro de cada casa, o que cada pessoa registrou, '
+          + 'com a finalidade escrita. E lê o funcionário do mês da Fundação e o de cada casa.',
         servidor: 'Decisão do dono em 14/11: o ranking das casas e da equipe é do Gestor Geral e da '
           + 'Coordenação Geral. Mede o registro, não o cuidado, e a tela diz isso. Nenhuma criança '
-          + 'aparece, nem contagem por criança. Abrir fica registrado.' },
+          + 'aparece, nem contagem por criança. Abrir fica registrado, e o registro de cada pessoa '
+          + 'pede a finalidade (fase 330).' },
       { area: 'sugestoes', titulo: AREAS.sugestoes,
         faz: 'Lê as sugestões de melhoria das oito casas, com o nome de quem sugeriu.',
         servidor: 'Ninguém sugere em nome de outro, e nada se apaga.' },

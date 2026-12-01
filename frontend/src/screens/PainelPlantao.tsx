@@ -29,7 +29,7 @@ import { DECIDE_SUB, FolhaDecidirSub } from './Dia';
 interface Pedido {
   id: string;
   atividade: string;
-  motivo: string;
+  motivo: string | null;
   status: string;
   pedidoPor: string;
   /* O cargo de quem pediu, para o círculo (fase 172). */
@@ -130,7 +130,7 @@ export function PainelPlantao({ houseId, casaLabel, papel }: {
                 <b className="ff">{p.atividade}</b>
                 <div className="mutetxt com-cargo">
                   {p.pedidoPorCargo && <Cargo nome={p.pedidoPor} cargo={p.pedidoPorCargo} tamanho="sm" />}
-                  {p.pedidoPor} · {p.motivo}
+                  {p.pedidoPor}{p.motivo ? ` · ${p.motivo}` : ''}
                 </div>
                 {/*
                   * O pedido que perdeu o sentido enquanto esperava aparece

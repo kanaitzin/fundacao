@@ -595,7 +595,7 @@ export class ActivitiesService {
       const { rows } = await c.query(
         // rls-join-ok: a policy de substitution_request já filtra por casa; o
         // JOIN com activity só traz o título e o estado do que ela alcança.
-        `SELECT s.id, s.reason, s.status, s.requested_at, s.decision_note,
+        `SELECT s.id, s.reason, s.status, s.requested_at, s.decision_note, s.requested_by,
                 a.title, a.scheduled_at, a.state,
                 app_user_display_name(s.requested_by) AS pedinte,
                 app_user_cargo(s.requested_by) AS pedinte_cargo,
@@ -618,8 +618,11 @@ export class ActivitiesService {
          * lidera, com motivo. O que ele faz é dizer o que houve.
          */
         const semEfeito = r.status === 'solicitada' && ESTADOS_FINAIS.has(r.state);
+        /* O motivo do pedido é pessoal (*consulta*, *retido no transporte*): lê quem decide e
+           quem pediu, e não o plantão inteiro (revisão de cuidado de 01/12, fase 330). */
+        const leOMotivo = PODE_AUTORIZAR_SUB.includes(user.role) || r.requested_by === user.id;
         return {
-          id: r.id, atividade: r.title, horario: r.scheduled_at, motivo: r.reason,
+          id: r.id, atividade: r.title, horario: r.scheduled_at, motivo: leOMotivo ? r.reason : null,
           status: r.status, pedidoPor: r.pedinte, pedidoPorCargo: r.pedinte_cargo ?? null,
           substituto: r.substituto,
           decidiuNota: r.decision_note, solicitadoEm: r.requested_at,

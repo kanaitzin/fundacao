@@ -63,7 +63,8 @@ function Cartao({ titulo, escolhas, mesAtual }: { titulo: string; escolhas: Esco
   );
 }
 
-export function FuncionarioDoMes({ casaId }: { casaId: string | null }) {
+/** `soDaCasa`: dentro do cartão de uma casa no Ranking, sem repetir o da Fundação (fase 330). */
+export function FuncionarioDoMes({ casaId, soDaCasa = false }: { casaId: string | null; soDaCasa?: boolean }) {
   const [r, setR] = useState<Resposta | null>(null);
   const [erro, setErro] = useState('');
   const [recado, setRecado] = useState('');
@@ -88,14 +89,14 @@ export function FuncionarioDoMes({ casaId }: { casaId: string | null }) {
       {recado && <div className="notice c-ok recado-da-vez" role="status">{recado}</div>}
       <div className="do-mes-grade">
         {casaId && <Cartao titulo="Da casa" escolhas={r.daCasa} mesAtual={mesAtual} />}
-        <Cartao titulo="Da Fundação" escolhas={r.daFundacao} mesAtual={mesAtual} />
+        {!soDaCasa && <Cartao titulo="Da Fundação" escolhas={r.daFundacao} mesAtual={mesAtual} />}
       </div>
-      {(r.podeEscolherDaCasa || r.podeEscolherDaFundacao) && (
+      {(r.podeEscolherDaCasa || (r.podeEscolherDaFundacao && !soDaCasa)) && (
         <div className="row" style={{ marginTop: 8 }}>
           {r.podeEscolherDaCasa && (
             <button data-acolhe-abre="" className="btn sm" onClick={() => setFolha('casa')}>Escolher o da casa</button>
           )}
-          {r.podeEscolherDaFundacao && (
+          {r.podeEscolherDaFundacao && !soDaCasa && (
             <button data-acolhe-abre="" className="btn sm" onClick={() => setFolha('fundacao')}>Escolher o da Fundação</button>
           )}
         </div>

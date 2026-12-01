@@ -4,6 +4,7 @@ import { dia } from '../rotulos';
 import { Explica } from '../explica';
 import { EtiquetaDoCargo } from '../cargos';
 import { OQueFalta } from '../o-que-falta';
+import { FuncionarioDoMes } from '../funcionario-do-mes';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
 import {
   FINALIDADE_MINIMA, GRUPOS_DO_RANKING, TIPOS_DE_REGISTRO, emOrdem, gastoEmOrdem,
@@ -109,6 +110,10 @@ export function Ranking() {
       {/* O aviso fica à vista, antes de qualquer número (decisão do dono em 14/11). */}
       <div className="notice c-info" role="status">{r.aviso}</div>
 
+      {/* O funcionário do mês da Fundação, e o de cada casa dentro dela (fase 330): o Gestor Geral
+          lia pelo servidor e não tinha a tela dos Encontros. */}
+      <FuncionarioDoMes casaId={null} />
+
       <div className="row">
         <div className="grow">
           <label className="f" htmlFor="rk-de">De</label>
@@ -178,6 +183,7 @@ export function Ranking() {
               </button>
               {abertaAqui && (
                 <div className="ranking-detalhe">
+                  <FuncionarioDoMes key={c.houseId} casaId={c.houseId} soDaCasa />
                   {r.grupos.map((g) => (
                     <div key={g.grupo}>
                       <div className="eyebrow">{g.titulo} · {c.notas[g.grupo] == null ? 'sem o que medir' : `${c.notas[g.grupo]} de 100`}</div>

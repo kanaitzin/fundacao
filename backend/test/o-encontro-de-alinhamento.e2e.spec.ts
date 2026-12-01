@@ -299,6 +299,34 @@ describe('O encontro de alinhamento com quem trabalha', () => {
     }
   });
 
+  it('o próximo encontro de quem registrou e saiu vai à outra coordenação da casa (fase 330)', async () => {
+    const r = await post('coord3', '/alignments/encontros',
+      encontro(ids.tecnica, { dia: somar(hoje, -1), proximo: hoje }));
+    expect(r.status).toBe(201);
+    const id = r.body.id as string;
+    const { rows: [{ id: AI3 }] } = await admin.query(`SELECT id FROM house WHERE code = 'AI3'`);
+    const nova = await request(http).post('/api/v1/staff').set(auth('gestor')).send({
+      nome: 'Coordenação Fictícia Nova', email: `coord.nova.${Date.now()}@paodospobres.dev`,
+      cargo: 'coordenador', casaId: AI3 });
+    expect(nova.status).toBe(201);
+    await admin.query(`UPDATE app_user SET active = false WHERE id = $1`, [ids.coord3]);
+    try {
+      const encontros = app.get(EncontrosService);
+      const quem = await app.get(RelogioService).quemSou('enfermagem@paodospobres.dev');
+      await encontros.avisarProximos(quem, AI3);
+      const { rows: [linha] } = await admin.query(
+        `SELECT next_noticed_at FROM staff_alignment WHERE id = $1`, [id]);
+      expect(linha.next_noticed_at).not.toBeNull();
+      const { rows: av } = await admin.query(
+        `SELECT body FROM notification WHERE user_id = $1 AND entity = 'staff_alignment' AND entity_id = $2`,
+        [nova.body.id, id]);
+      expect(av[0]?.body).toMatch(/não está mais na Fundação/);
+    } finally {
+      await admin.query(`UPDATE app_user SET active = true WHERE id = $1`, [ids.coord3]);
+      await admin.query(`UPDATE app_user SET active = false WHERE id = $1`, [nova.body.id]);
+    }
+  });
+
   it('a coordenação da casa lê pelo cargo da pessoa no dia do encontro, e não pelo de hoje (1734)', async () => {
     /* O educador de hoje que era coordenação no dia do encontro: a coordenação da casa não lê;
        o encontro do mesmo educador, gravado como educador, ela lê. Sem a 1734, a leitura

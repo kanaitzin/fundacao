@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { quantos } from '../../../backend/src/kernel/common/quantos';
 import { api, apiOuFila } from '../api';
 import { Icone } from '../icones';
 import { CORES_DA_CASA, corDaCasa } from '../cores-da-casa';
@@ -322,7 +323,7 @@ export function Chamada({ houseId }: { houseId: string }) {
                         <div className="mutetxt">
                           {/* Dois números de pessoas lado a lado confundiam (26 pessoas · 3 de 19):
                               um é o que a casa costuma ter na refeição, o outro é a conferência. */}
-                          {m.hora}{m.pessoas ? ` · costumam ser ${m.pessoas}` : ''}
+                          {m.hora}{m.pessoas ? ` · a casa prevê ${quantos(m.pessoas, 'pessoa', 'pessoas')}` : ''}
                           {feita ? ` · ${feita.conferidos} de ${feita.esperados} conferidos` : ''}
                         </div>
                         {feita && <QuemFezAChamada c={feita} />}

@@ -149,6 +149,11 @@ describe('Substituição de atividade e atividade urgente', () => {
     expect(meu.pedidoPor).toBeTruthy();
     expect(meu.substituto).toBeNull();
     ids.pedido = meu.id;
+    /* O motivo é de quem decide e de quem pediu (fase 330): o colega do plantão vê o pedido, sem ele. */
+    expect((await pedidos(tokens.educador)).find((s: any) => s.id === meu.id).motivo).toMatch(/consulta e não volto/);
+    const doColega = (await pedidos(tokens.educador2)).find((s: any) => s.id === meu.id);
+    expect(doColega.pedidoPor).toBeTruthy();
+    expect(doColega.motivo).toBeNull();
   });
 
   it('o educador não decide o próprio pedido', async () => {

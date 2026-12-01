@@ -4778,7 +4778,7 @@ console.log('\n🎨 As chamadas da casa, com horário, pessoas e cor (fase 211)'
   const main = () => pgC.locator('main.conteudo').innerText();
   let t = await main();
   cobrar('a Chamada mostra as chamadas da casa com o horário e as pessoas',
-    /As chamadas da casa/.test(t) && /Ceia/.test(t) && /21:00 · costumam ser 20/.test(t), t.slice(0, 200));
+    /As chamadas da casa/.test(t) && /Ceia/.test(t) && /21:00 · a casa prevê 20 pessoas/.test(t), t.slice(0, 200));
   cobrar('cada chamada da casa tem a barra da cor dela', await pgC.locator('.chamada-da-casa').count() >= 5);
   await pgC.getByRole('button', { name: 'Nova chamada da casa' }).click(); await esp(500);
   const folha = pgC.locator('.overlay');
@@ -4797,7 +4797,7 @@ console.log('\n🎨 As chamadas da casa, com horário, pessoas e cor (fase 211)'
   await pgC.getByRole('button', { name: 'Mudar a chamada Roda de leitura' }).click(); await esp(500);
   await folha.locator('#mc-hora').fill('17:00');
   await folha.getByRole('button', { name: 'Guardar a mudança' }).click(); await esp(900);
-  cobrar('mudar o horário muda a chamada na lista', /Roda de leitura[\s\S]{0,40}17:00 · costumam ser 12/.test(await main()));
+  cobrar('mudar o horário muda a chamada na lista', /Roda de leitura[\s\S]{0,40}17:00 · a casa prevê 12 pessoas/.test(await main()));
   await pgC.getByRole('button', { name: 'Mudar a chamada Roda de leitura' }).click(); await esp(500);
   await folha.getByRole('button', { name: /Tirar esta chamada/ }).click();
   await folha.getByRole('button', { name: 'Tirar da lista' }).click(); await esp(900);

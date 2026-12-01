@@ -20,6 +20,7 @@
 import { Test } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
+import JSZip from 'jszip';
 import { Client } from 'pg';
 import { AppModule } from '../src/app.module';
 import { entrarPelaPrimeiraVez } from './setup/a-senha-dela';
@@ -358,6 +359,11 @@ describe('A visita entra e sai', () => {
       `SELECT house_id, action FROM audit_event
         WHERE entity_id = $1 AND entity = 'visit_report' ORDER BY at DESC LIMIT 1`, [ids.crianca]);
     expect(rows[0]?.house_id).toBe(ids.AI3);
+    /* A convivência familiar vai junto (fase 330): o relatório da audiência não fica só no portão. */
+    const xml = await (await JSZip.loadAsync(Buffer.from(r.body.conteudoBase64, 'base64')))
+      .file('word/document.xml')!.async('string');
+    expect(xml).toContain('Convivência familiar no período');
+    expect(xml).toContain('Convivências familiares no período');
     const lixo = await request(http).post(`/api/v1/people/${ids.crianca}/visitas/export`)
       .set(auth(tokens.tecnica)).send('lixo');
     expect(lixo.status).toBe(400);

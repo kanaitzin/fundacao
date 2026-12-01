@@ -330,6 +330,29 @@ export class VisitasService {
       return p?.n as string | null;
     });
     if (!nome) throw new NotFoundException('Acolhido não encontrado, ou fora do seu alcance.');
+    /*
+     * A CONVIVÊNCIA FAMILIAR NO PERÍODO (fase 330, revisão de cuidado de 01/12). O relatório
+     * vai à audiência, e contava só o portão: a mãe que leva a criança todo fim de semana
+     * aparecia com poucas visitas. Entram as saídas com a família que tocam o período.
+     */
+    const convivencias = await this.db.asUser(user.id, async (c) => {
+      const { rows: fs } = await c.query(
+        `SELECT contact_id, started_at, returned_at, status FROM family_stay
+          WHERE person_id = $1
+            AND (started_at AT TIME ZONE app_fuso())::date <= $3::date
+            AND (coalesce(returned_at, now()) AT TIME ZONE app_fuso())::date >= $2::date
+          ORDER BY started_at`, [personId, d.periodo.de, d.periodo.ate]);
+      const ids = [...new Set(fs.map((f: any) => f.contact_id))];
+      const { rows: cs } = ids.length ? await c.query(
+        `SELECT id, name, social_name, bond, bond_other FROM person_contact WHERE id = ANY($1::uuid[])`, [ids])
+        : { rows: [] as any[] };
+      const contato = new Map(cs.map((x: any) => [x.id, x]));
+      return fs.map((f: any) => {
+        const ct: any = contato.get(f.contact_id);
+        return { com: ct ? (ct.social_name || ct.name) : 'Familiar',
+          vinculo: ct ? rotuloDoVinculo(ct.bond, ct.bond_other) : '', saiu: f.started_at, voltou: f.returned_at };
+      });
+    });
     const dia = (iso: string) => iso.split('-').reverse().join('/');
     /* Com o ano (fase 173): um relatório de novembro a fevereiro dizia 30/01 e
        22/11 lado a lado, e quem lê não sabe de que ano é cada visita. */
@@ -343,6 +366,7 @@ export class VisitasService {
       identificacao: [
         { rotulo: 'Período', valor: `${dia(d.periodo.de)} a ${dia(d.periodo.ate)}` },
         { rotulo: 'Visitas no período', valor: String(d.contagem.noPeriodo) },
+        { rotulo: 'Convivências familiares no período', valor: String(convivencias.length) },
       ],
       secoes: [
         {
@@ -362,12 +386,21 @@ export class VisitasService {
             ]),
           },
         },
+        {
+          titulo: 'Convivência familiar no período',
+          ...(convivencias.length ? {
+            tabela: {
+              cabecalho: ['Com quem', 'Vínculo', 'Saída', 'Volta'],
+              linhas: convivencias.map((x) => [x.com, x.vinculo || '—', hora(x.saiu), x.voltou ? hora(x.voltou) : 'em andamento']),
+            },
+          } : { paragrafos: ['Não houve saída com a família no período.'] }),
+        },
       ],
       geradoPor: user.fullName,
       cargo: cargoNoDocumento(user.role),
       assinatura: true,
-      ressalva: 'O número de visitas registra a convivência no período e deve ser lido junto '
-        + 'ao acompanhamento da equipe técnica com a família.',
+      ressalva: 'As visitas e as saídas com a família registram a convivência no período e devem '
+        + 'ser lidas junto ao acompanhamento da equipe técnica com a família.',
     };
     return this.documentos.exportar(user, folha, {
       entidade: 'visit_report', entidadeId: personId, houseId: casa,

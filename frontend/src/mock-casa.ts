@@ -7980,7 +7980,11 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
   if (rota === '/activities/substitutions' && metodo === 'GET') {
     // Os decididos vêm junto: quem pediu precisa poder ler a recusa e o motivo
     // dela sem perguntar a ninguém. O cargo de quem pediu vai junto (fase 172).
-    return PEDIDOS_SUB.map((p) => ({ ...p, pedidoPorCargo: cargoPeloNome(p.pedidoPor) }));
+    /* O motivo é de quem decide e de quem pediu (fase 330), como o servidor. */
+    const leOMotivo = (p: typeof PEDIDOS_SUB[number]) =>
+      ['lider_diurno', 'lider_noturno_geral', 'equipe_tecnica', 'coordenador'].includes(eu.role) || p.pedidoPor === eu.fullName;
+    return PEDIDOS_SUB.map((p) => ({ ...p, motivo: leOMotivo(p) ? p.motivo : null,
+      pedidoPorCargo: cargoPeloNome(p.pedidoPor) }));
   }
   /* O pedido nasce de QUEM VAI SAIR — e a atividade fica marcada na linha. */
   if (seg[0] === 'activities' && seg[2] === 'substitution' && metodo === 'POST') {
@@ -11442,11 +11446,20 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     }
     const d = visitasDaCrianca(seg[1], b.de, b.ate);
     const k = todosKids().find((x) => x.id === seg[1]);
+    /* A convivência familiar no período (fase 330), como o servidor. */
+    const diaSP = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo',
+      year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+    const horaSP = (iso: string) => new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo',
+      day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const convs = CONVIVENCIAS.filter((x) => x.personId === seg[1] && diaSP(x.saiuEm) <= d.periodo.ate
+      && diaSP(x.voltouEm ?? new Date().toISOString()) >= d.periodo.de)
+      .sort((a, b2) => a.saiuEm.localeCompare(b2.saiuEm));
     const f = {
       titulo: 'Relatório de visitas', subtitulo: k?.nome ?? '',
       identificacao: [
         { rotulo: 'Período', valor: `${d.periodo.de.split('-').reverse().join('/')} a ${d.periodo.ate.split('-').reverse().join('/')}` },
         { rotulo: 'Visitas no período', valor: String(d.contagem.noPeriodo) },
+        { rotulo: 'Convivências familiares no período', valor: String(convs.length) },
       ],
       secoes: [
         { titulo: 'Visitantes no período', tabela: { cabecalho: ['Visitante', 'Vínculo', 'Visitas', 'Tempo total'],
@@ -11455,10 +11468,14 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
           linhas: d.visitas.slice().reverse().map((v) => [v.visitante, new Date(v.entrouEm).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
             v.saiuEm ? new Date(v.saiuEm).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '—',
             v.minutos == null ? 'em andamento' : duracaoDaVisita(v.minutos), v.entradaPor]) } },
+        { titulo: 'Convivência familiar no período', ...(convs.length
+          ? { tabela: { cabecalho: ['Com quem', 'Vínculo', 'Saída', 'Volta'],
+              linhas: convs.map((x) => [x.comQuem, x.vinculo || '—', horaSP(x.saiuEm), x.voltouEm ? horaSP(x.voltouEm) : 'em andamento']) } }
+          : { paragrafos: ['Não houve saída com a família no período.'] }) },
       ],
       geradoPor: eu.fullName, cargo: cargoNoDocumento(eu.role), assinatura: true,
-      ressalva: 'O número de visitas registra a convivência no período e deve ser lido junto '
-        + 'ao acompanhamento da equipe técnica com a família.',
+      ressalva: 'As visitas e as saídas com a família registram a convivência no período e devem '
+        + 'ser lidas junto ao acompanhamento da equipe técnica com a família.',
     };
     return { nomeArquivo: nomeDaFolha(f.titulo), conteudoBase64: gerarDocx(f as any, timbreEmBytes()),
              aviso: 'Documento gerado em Word, com timbre. Exportação registrada com o seu nome, a '

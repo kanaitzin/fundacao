@@ -274,11 +274,15 @@ export class EncontrosService {
       `SELECT out_id, out_autor, out_nome, out_house, out_proximo::text AS proximo
          FROM app_alinhamentos_que_chegam($1)`, [houseId])).rows);
     for (const r of linhas) {
+      /* Quem registrou saiu (fase 330): o aviso vai à coordenação, com a frase dela. */
       await this.bus.publish('notice.requested', {
         userId: r.out_autor,
         title: `Chegou o dia do próximo encontro de alinhamento com ${r.out_nome}`,
-        body: 'O dia que você combinou no último encontro chegou. Registre o encontro na tela '
-          + 'Encontros de alinhamento quando ele acontecer.',
+        body: r.out_registrou
+          ? 'O dia que você combinou no último encontro chegou. Registre o encontro na tela '
+            + 'Encontros de alinhamento quando ele acontecer.'
+          : 'Quem registrou o último encontro não está mais na Fundação, e o dia combinado chegou. '
+            + 'A coordenação conduz o próximo e o registra na tela Encontros de alinhamento.',
         entity: 'staff_alignment', entityId: r.out_id,
       }, { actorId: user.id, houseId: r.out_house ?? undefined });
     }
