@@ -151,6 +151,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 331, dia: '01/12/2026',
+    texto: 'Na transferência, a casa de destino aparece com o código e o nome, sem a sua própria casa, e cancelar o pedido pede o motivo num campo à vista. Nos Acompanhamentos, Gerar relatório volta a funcionar, e Revisar e aprovar abre o texto antes de aprovar. A escala de madrugada abre na noite em curso, e Mês passado mostra só o mês passado. A internação pergunta desde quando a criança está no hospital e quando terminou, e as folhas começam sem ninguém escolhido. O histórico da rotina mostra o que cada versão tinha, e a resposta a um encontro de quem saiu da Fundação chega à coordenação.' },
   { fase: 330, dia: '01/12/2026',
     texto: 'O ranking conta o trabalho do plantão (passagens, crianças marcadas na chamada e atividades concluídas) e não a ocorrência, e abrir o registro de cada pessoa pede a finalidade. Quem foi trocada no funcionário do mês é avisada, e o motivo fica com quem precisa. No encontro de alinhamento, você pode responder depois. O relatório de visitas leva as saídas com a família. À noite, o Dia mostra primeiro o que passou da hora. O familiar aparece como avó, avô, tia ou tio, e o cadastro aceita o que não se aplica, com o porquê.' },
   { fase: 329, dia: '01/12/2026',

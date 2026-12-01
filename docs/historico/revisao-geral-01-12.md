@@ -87,4 +87,70 @@ Está no PARA-A-REUNIAO, item 51 do bloco F, e no C12. Em resumo:
   a barra sem cor de estado. O resto está no item 3.
 
 **Não revisados a fundo nesta rodada:** a Escala, o Cofre, as Transferências, a Internação, os
-Acompanhamentos, o Período, as Métricas, o Dossiê, a Agenda e a Rotina.
+Acompanhamentos, o Período, as Métricas, o Dossiê, a Agenda e a Rotina. Foram revistos depois, na
+seção 5.
+
+## 5. As dez telas que faltavam, e a segurança das 329 e 330 (fase 331)
+
+Pedido do dono depois da 330: *continue as revistas no que faltou*. A revisão de cuidado abriu as
+dez telas acima no protótipo e leu o código delas; a de segurança e LGPD leu o que as fases 329 e
+330 mudaram. As duas só leram: nenhuma tocou no banco.
+
+### O que estava errado, e foi consertado na fase 331
+
+1. **A transferência escolhia o destino às cegas.** A tela lia `code` e `name`, e o servidor e o
+   protótipo devolvem `codigo` e `nome`: a lista de destino saía com oito linhas iguais, em branco,
+   com a própria casa entre elas. Se o pedido caísse na casa errada, aquela coordenação passava a
+   ler o nome, a idade e o motivo da criança. A recusa, gravada como `devolvida`, aparecia cinza
+   porque a tela procurava `recusada` (o protótipo usava `recusada`, e escondia o erro); cancelar
+   o pedido usava a caixa do navegador, muda abaixo de dez letras; e o aviso da recusa mandava a
+   uma aba que não existe.
+2. **O *Gerar relatório* dos Acompanhamentos não funcionava no sistema de verdade.** A lista das
+   crianças era pedida sem a casa (o servidor recusa) e o relatório da casa ia sem a casa (o
+   servidor recusa). O protótipo aceitava os dois, e por isso nenhum ensaio viu. O mesmo pedido
+   sem a casa estava na folha de conquista do Trabalho social. Hoje o protótipo recusa o que o
+   servidor recusa.
+3. **O *Revisar e aprovar* aprovava num toque**, sem mostrar o texto; e o acompanhamento que
+   esperava aprovação abria editável, com *Salvar* e *Enviar* que o servidor recusava. Hoje o
+   botão abre a folha só para leitura, com *Aprovar* e *Devolver* no pé. A tela dizia que a
+   técnica também aprova, e só a coordenação aprova.
+4. **O *Mês passado* da Escala mostrava dois meses** depois de todo mês de 30 dias, e **de
+   madrugada a escala abria em hoje**, com o noturno que só começa às 20h, sem a noite em curso.
+5. **A internação registrada de manhã contava desde a hora do registro**, e a criança que foi ao
+   hospital às 23h ficava na chamada e na grade de remédio a noite toda. O servidor aceitava a
+   hora certa e a tela nunca a mandava; hoje a folha pergunta *desde quando* e *quando terminou*,
+   e o servidor recusa o dia que ainda não chegou e a alta antes da entrada. As folhas de
+   registrar e de designar quem acompanha começavam com a primeira criança e o primeiro colega
+   já escolhidos.
+6. **O Cofre escrevia no registro de acesso uma finalidade que ninguém escreveu** (*Conferência
+   após alteração feita por mim.*), e dizia que trocar a senha não apaga a antiga, quando a nova
+   toma o lugar dela.
+7. **O histórico da Rotina prometia o molde antigo e trazia só as datas.** Hoje traz os itens de
+   cada versão.
+8. **A finalidade do Ranking por pessoa ia para o detalhe da auditoria**, que é só para metadado,
+   e não para a coluna da finalidade, onde a auditoria a mostra; e não tinha tamanho máximo. A data
+   que não existe (31 de fevereiro) dava 500.
+9. **A nota de quem decidiu a substituição** costuma repetir o motivo pessoal, e continuava aberta
+   a todo o plantão depois que a 330 fechou o motivo.
+10. **A resposta da pessoa ao encontro de quem saiu ia à conta desativada**, e ninguém lia; e o
+    aviso do próximo encontro era marcado como dado antes de ser entregue, e sumia se a entrega
+    falhasse. Com a casa, a função do aviso conferia só o alcance, e qualquer conta da casa
+    receberia os nomes (alignments/1750).
+11. Textos e cores: o Painel dizia que casa não se compara com casa (o Ranking existe desde a
+    323); as Métricas diziam duas vezes o aviso das notas sem valor; *a conferir* no Dossiê, o
+    *desmarcado* da Agenda e a fila do Arquivo só esperando saíam em vermelho; e a fila do Arquivo
+    não dizia que é de todas as casas.
+
+### O que pede decisão
+
+Está no PARA-A-REUNIAO, item 53 do bloco F, e no C13.
+
+### O que está bem cuidado, e não se mexe
+
+A Escala (o turno vazio por extenso, quem foi retirado riscado e com autor, nenhum total por
+pessoa), o Cofre (a senha de novo, a dica antes da senha, a finalidade antes do dado bancário), as
+Transferências (quem recebe vê pouco antes do aceite, a recusa com motivo nas duas casas), a
+Internação (os dias com relato, nunca os que faltam; o óbito entre os desfechos), os
+Acompanhamentos (os eixos vazios, o *não observado* escrito, a versão devolvida legível), o Período
+(a parte boa primeiro), as Métricas e o Painel (as casas na ordem do código), o Dossiê (anexar não
+é conferir), a Agenda (desmarcar um dia não cancela a série) e a Rotina (a versão nova com motivo).
