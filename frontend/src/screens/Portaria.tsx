@@ -6,6 +6,7 @@ import { FolhaDocumento, ArquivoGerado } from '../documentos';
 import type { DocumentoWord } from '../docx';
 import { Avatar, FotoAmpliada } from '../avatar';
 import { Explica } from '../explica';
+import { campoDoInstante, isoDoCampo } from '../../../backend/src/kernel/common/tempo';
 
 /**
  * PORTARIA — quem pode visitar, e quem visitou.
@@ -46,11 +47,9 @@ const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', {
   timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });
 const dataBR = (d: string) => d.split('-').reverse().join('/');
 /** O instante como o campo `datetime-local` escreve, no relógio da instituição. */
-const paraCampo = (iso: string) => new Intl.DateTimeFormat('sv-SE', {
-  timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit',
-  hour: '2-digit', minute: '2-digit' }).format(new Date(iso)).replace(' ', 'T');
+const paraCampo = (iso: string) => campoDoInstante(iso);
 /** E de volta: o que a pessoa digitou é a hora de Porto Alegre, não a do aparelho. */
-const doCampo = (v: string) => (v ? `${v}:00-03:00` : '');
+const doCampo = (v: string) => (v ? isoDoCampo(v) : '');
 const erroDe = (e: unknown, padrao: string) => (e instanceof Error ? e.message : padrao);
 /** O CPF com os pontos e o traço, como no documento que a pessoa mostra. */
 const comPontos = (cpf: string) => {

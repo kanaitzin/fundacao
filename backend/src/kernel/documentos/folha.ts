@@ -1,3 +1,4 @@
+import { isoNaInstituicao } from '../common/tempo';
 /**
  * A FOLHA — o que um documento do Rede Acolher é, antes de virar arquivo.
  *
@@ -120,7 +121,7 @@ export const FUSO = 'America/Sao_Paulo';
 export function diaBR(iso: string | Date): string {
   const base = iso instanceof Date
     ? iso
-    : new Date(`${String(iso).slice(0, 10)}T12:00:00-03:00`);
+    : new Date(isoNaInstituicao(String(iso).slice(0, 10)));
   return base.toLocaleDateString('pt-BR', {
     day: '2-digit', month: '2-digit', year: 'numeric', timeZone: FUSO,
   });

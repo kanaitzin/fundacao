@@ -11,14 +11,15 @@ import { Explica } from '../explica';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
 import { acompanhaCrianca } from '../../../backend/src/modules/identity/quem-acompanha.regra';
 import { OQueFalta } from '../o-que-falta';
+import { campoDoInstante, isoDoCampo } from '../../../backend/src/kernel/common/tempo';
 
 /** O agora no formato do campo de dia e hora, no fuso da instituição. */
 function agoraNoCampo(): string {
-  return new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' }).slice(0, 16).replace(' ', 'T');
+  return campoDoInstante();
 }
 /** O dia e a hora do campo como instante, no fuso da instituição. */
 function instanteDoCampo(v: string): string {
-  return new Date(`${v}:00-03:00`).toISOString();
+  return new Date(isoDoCampo(v)).toISOString();
 }
 
 /**

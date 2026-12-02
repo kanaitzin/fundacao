@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Explica } from '../explica';
 import { pessoaPedida } from '../pessoa-a-abrir';
+import { isoNaInstituicao } from '../../../backend/src/kernel/common/tempo';
 
 /**
  * ============================================================================
@@ -283,7 +284,7 @@ export function Trabalho() {
       {r && (
         <>
           <div className="notice c-info" role="status" style={{ marginTop: 14 }}>
-            {diaDe(`${r.de}T12:00:00-03:00`)} a {diaDe(`${r.ate}T12:00:00-03:00`)}. {r.aviso}
+            {diaDe(isoNaInstituicao(r.de))} a {diaDe(isoNaInstituicao(r.ate))}. {r.aviso}
           </div>
           {r.cortado && (
             <div className="notice c-warn" role="status">

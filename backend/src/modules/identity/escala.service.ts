@@ -8,7 +8,7 @@ import { AuthenticatedUser } from '../../kernel/contracts';
 import { DocumentosService } from '../../kernel/documentos/documentos.service';
 import { cargoNoDocumento } from '../../kernel/documentos/folha';
 import { folhaDaEscala } from './escala-folha';
-import { hojeNaInstituicao } from '../../kernel/common/tempo';
+import { hojeNaInstituicao, isoNaInstituicao } from '../../kernel/common/tempo';
 import { quantos } from '../../kernel/common/quantos';
 
 /**
@@ -466,7 +466,7 @@ export class EscalaService {
   }
 
   private somaDias(iso: string, dias: number): string {
-    const d = new Date(`${iso}T12:00:00-03:00`);
+    const d = new Date(isoNaInstituicao(iso));
     d.setDate(d.getDate() + dias);
     return d.toISOString().slice(0, 10);
   }

@@ -1757,10 +1757,12 @@ const registrarSaida = folhaSaidaFase88.locator('button', { hasText: /^Registrar
 cobrar('a folha da saída pede quando ela volta', await registrarSaida.count() > 0);
 if (await registrarSaida.count()) {
   /* Uma saída que já terminou: o retorno vem logo depois, no mesmo turno, que
-     é o caso do fim de semana. As horas saem do próprio navegador. */
+     é o caso do fim de semana. As horas são as de Porto Alegre, como a caixa lê (fase 339):
+     este código roda no Node, e não no navegador, e o fuso do Node é o da máquina. */
   const agora = new Date();
-  const local = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000)
-    .toISOString().slice(0, 16);
+  const local = (d) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo',
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .format(d).replace(' ', 'T');
   /* Pelos ids, e não por posição: `input[type="text"]` não casa com um input
      SEM atributo type — o campo da finalidade nunca era preenchido, e o ensaio
      não reclamava porque ele é opcional. Posição em formulário é a mesma

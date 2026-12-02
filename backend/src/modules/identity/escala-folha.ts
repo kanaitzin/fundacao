@@ -20,6 +20,7 @@
  */
 import type { Folha, AutorDaFolha } from '../../kernel/documentos/folha';
 import { diaBR } from '../../kernel/documentos/folha';
+import { isoNaInstituicao } from '../../kernel/common/tempo';
 
 export interface LinhaDaEscala {
   data: string;            // ISO (yyyy-mm-dd)
@@ -35,7 +36,7 @@ const DIA_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta',
 
 /** Segunda-feira da semana daquela data, no fuso da instituição. */
 function segundaDa(iso: string): string {
-  const d = new Date(`${iso}T12:00:00-03:00`);
+  const d = new Date(isoNaInstituicao(iso));
   const dow = (d.getDay() + 6) % 7;          // 0 = segunda
   d.setDate(d.getDate() - dow);
   return d.toISOString().slice(0, 10);
@@ -96,7 +97,7 @@ export function folhaDaEscala(input: {
             ? gente.map((l) => `${l.quem}${horario(l)}`).join(' · ')
             : 'sem profissional escalado';
         };
-        const base = new Date(`${dia}T12:00:00-03:00`);
+        const base = new Date(isoNaInstituicao(dia));
         return [
           `${diaBR(dia)} · ${DIA_SEMANA[base.getDay()]}`,
           nomes('diurno'),

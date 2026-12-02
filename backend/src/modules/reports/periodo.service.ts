@@ -6,7 +6,7 @@ import { AuditService } from '../../kernel/audit/audit.service';
 import { DocumentosService } from '../../kernel/documentos/documentos.service';
 import { AuthenticatedUser } from '../../kernel/contracts';
 import { cargoNoDocumento } from '../../kernel/documentos/folha';
-import { hojeNaInstituicao } from '../../kernel/common/tempo';
+import { hojeNaInstituicao, isoNaInstituicao } from '../../kernel/common/tempo';
 import {
   folhaDoPeriodo, LinhaDoPeriodo, NumerosDoPeriodo, PeriodoDaCasa, RefeicaoDoPeriodo,
   SECOES_DO_PERIODO,
@@ -338,13 +338,13 @@ export class PeriodoService {
   }
 
   private diasAntes(ate: string, dias: number) {
-    const d = new Date(`${ate}T12:00:00-03:00`);
+    const d = new Date(isoNaInstituicao(ate));
     d.setUTCDate(d.getUTCDate() - dias);
     return d.toISOString().slice(0, 10);
   }
 
   private diasEntre(de: string, ate: string) {
-    return Math.round((new Date(`${ate}T12:00:00-03:00`).getTime()
-      - new Date(`${de}T12:00:00-03:00`).getTime()) / 86_400_000);
+    return Math.round((new Date(isoNaInstituicao(ate)).getTime()
+      - new Date(isoNaInstituicao(de)).getTime()) / 86_400_000);
   }
 }

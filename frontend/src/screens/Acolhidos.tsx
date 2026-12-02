@@ -36,6 +36,7 @@ import { Explica } from '../explica';
 import { FolhaFrequencia, COR_DA_FREQUENCIA } from './Dia';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
 import { isValidCpf } from '../../../backend/src/kernel/common/cpf';
+import { campoDoInstante, dataNaInstituicao, isoDoCampo } from '../../../backend/src/kernel/common/tempo';
 
 /**
  * OS ACOLHIDOS DA CASA e o PERFIL (§6, §13).
@@ -2867,12 +2868,8 @@ function FolhaEvolucao({ nome, personId, onFechar, onEnviar }: {
   nome: string; personId: string; onFechar: () => void;
   onEnviar: (corpo: Record<string, unknown>) => void;
 }) {
-  const agora = new Date();
-  const local2 = (n: number) => String(n).padStart(2, '0');
   const [tipo, setTipo] = useState('');
-  const [quando, setQuando] = useState(
-    `${agora.getFullYear()}-${local2(agora.getMonth() + 1)}-${local2(agora.getDate())}`
-    + `T${local2(agora.getHours())}:${local2(agora.getMinutes())}`);
+  const [quando, setQuando] = useState(() => campoDoInstante());
   const [local, setLocal] = useState('');
   const [especialidade, setEspecialidade] = useState('');
   const [estadoRetorno, setEstadoRetorno] = useState('');
@@ -3085,7 +3082,7 @@ function FolhaEvolucao({ nome, personId, onFechar, onEnviar }: {
           <button className="btn grow" disabled={!pode}
                   onClick={() => onEnviar({
                     tipo,
-                    quandoAconteceu: new Date(quando).toISOString(),
+                    quandoAconteceu: isoDoCampo(quando),
                     local: local || undefined,
                     especialidade: especialidade || undefined,
                     estadoRetorno,
@@ -3727,19 +3724,13 @@ function FolhaSaidaFamiliar({ pessoa, contato, onFechar, onRegistrar }: {
   onFechar: () => void;
   onRegistrar: (inicio: string, retorno: string, finalidade: string) => void;
 }) {
-  const agora = new Date();
-  const emDias = (d: number) => {
-    const x = new Date(agora.getTime() + d * 86400_000);
-    x.setHours(18, 0, 0, 0);
-    return x;
-  };
-  const paraInput = (d: Date) =>
-    new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  /* A volta prevista, daqui a dois dias às 18h de Porto Alegre. */
+  const emDias = (d: number) => `${dataNaInstituicao(new Date(Date.now() + d * 86400_000))}T18:00`;
 
-  const [inicio, setInicio] = useState(paraInput(agora));
-  const [retorno, setRetorno] = useState(paraInput(emDias(2)));
+  const [inicio, setInicio] = useState(() => campoDoInstante());
+  const [retorno, setRetorno] = useState(() => emDias(2));
   const [finalidade, setFinalidade] = useState('');
-  const ordemErrada = new Date(retorno) <= new Date(inicio);
+  const ordemErrada = retorno <= inicio;
 
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="t-saida"
@@ -3778,8 +3769,8 @@ function FolhaSaidaFamiliar({ pessoa, contato, onFechar, onRegistrar }: {
         <div className="row" style={{ gap: 8, marginTop: 16 }}>
           <button type="button" className="btn sec grow" onClick={onFechar}>Cancelar</button>
           <button type="button" className="btn grow" disabled={ordemErrada}
-                  onClick={() => onRegistrar(new Date(inicio).toISOString(),
-                                             new Date(retorno).toISOString(), finalidade.trim())}>
+                  onClick={() => onRegistrar(isoDoCampo(inicio),
+                                             isoDoCampo(retorno), finalidade.trim())}>
             Registrar saída
           </button>
         </div>

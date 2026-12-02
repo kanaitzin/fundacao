@@ -9,6 +9,7 @@ import type { DocumentoWord } from '../docx';
 import { dia } from '../rotulos';
 import { Icone } from '../icones';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
+import { campoDoInstante, isoDoCampo } from '../../../backend/src/kernel/common/tempo';
 
 /**
  * PASSAGEM INDIVIDUAL (§12.1–§12.4).
@@ -85,13 +86,9 @@ const FECHADO = new Set(['fechado', 'fechado_com_pendencia']);
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR',
   { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
 
-/** ISO → o formato que o campo datetime-local aceita, na hora local. */
+/** ISO → o formato que o campo datetime-local aceita, no relógio de Porto Alegre. */
 function paraCampo(iso: string | null): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
-       + `T${p(d.getHours())}:${p(d.getMinutes())}`;
+  return iso ? campoDoInstante(iso) : '';
 }
 
 
@@ -699,7 +696,7 @@ function Formulario({ esperada, fechado, fechadoEm, ocupado, remedios, onAssinar
                 contribuicoes: contribuicoes.trim(), pendencias: pendencias.trim(),
                 orientacoes: orientacoes.trim(),
                 medicacao: medicacao.trim() || undefined,
-                happenedAt: fechado && quando ? new Date(quando).toISOString() : undefined,
+                happenedAt: fechado && quando ? isoDoCampo(quando) : undefined,
               })}>
         Assinar minha passagem
       </button>

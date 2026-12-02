@@ -9,6 +9,7 @@ import { Cargo, EtiquetaDoCargo } from '../cargos';
 import { Icone } from '../icones';
 import { Explica } from '../explica';
 import { acompanhaCrianca } from '../../../backend/src/modules/identity/quem-acompanha.regra';
+import { isoNaInstituicao } from '../../../backend/src/kernel/common/tempo';
 
 /**
  * A ESCALA DE PLANTÃO (§5.12).
@@ -82,7 +83,7 @@ function somaMinutos(hhmm: string, delta: number): string {
 const diaBR = (iso: string) => iso.split('-').reverse().join('/');
 
 const diaSemana = (iso: string) =>
-  new Date(`${iso}T12:00:00-03:00`).toLocaleDateString('pt-BR', { weekday: 'short' });
+  new Date(isoNaInstituicao(iso)).toLocaleDateString('pt-BR', { weekday: 'short' });
 const hhmm = (t: string | null) => (t ? String(t).slice(0, 5) : null);
 
 /** Hoje no fuso da instituição — nunca `toISOString()` cru, que é UTC. */
@@ -90,7 +91,7 @@ function hojeNaCasa(): string {
   return new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
 }
 function somaDias(iso: string, n: number): string {
-  const d = new Date(`${iso}T12:00:00-03:00`);
+  const d = new Date(isoNaInstituicao(iso));
   d.setDate(d.getDate() + n);
   return d.toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
 }

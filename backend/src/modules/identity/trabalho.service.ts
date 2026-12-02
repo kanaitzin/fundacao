@@ -3,7 +3,7 @@ import { DatabaseService } from '../../kernel/database/database.service';
 import { AuthenticatedUser } from '../../kernel/contracts';
 import { VOCABULARIO_DA_AUDITORIA } from '../../kernel/audit/vocabulario';
 import { SETORES } from './staff.service';
-import { hojeNaInstituicao } from '../../kernel/common/tempo';
+import { hojeNaInstituicao, isoNaInstituicao } from '../../kernel/common/tempo';
 
 /**
  * ============================================================================
@@ -316,7 +316,7 @@ export class TrabalhoService {
 
   /** Data ISO `dias` antes de `ate`, sem depender do fuso do servidor. */
   private diasAntes(ate: string, dias: number) {
-    const d = new Date(`${ate}T12:00:00-03:00`);
+    const d = new Date(isoNaInstituicao(ate));
     d.setUTCDate(d.getUTCDate() - dias);
     return d.toISOString().slice(0, 10);
   }

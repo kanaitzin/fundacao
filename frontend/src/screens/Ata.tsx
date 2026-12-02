@@ -14,6 +14,7 @@ import { Explica } from '../explica';
 import { AnexosDaMensagem, Escolhido, FolhaArquivo, paraEnviar } from '../anexos';
 import { recusaDosAnexos } from '../../../backend/src/kernel/arquivos/anexos-da-mensagem.regra';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
+import { isoDoCampo } from '../../../backend/src/kernel/common/tempo';
 
 /**
  * ATAS — a da casa e a Geral Noturna.
@@ -2029,7 +2030,7 @@ function FolhaEpisodio({ acolhidos, classificacoes, onFechar, onEnviar }: {
           <button className="btn sec grow" onClick={onFechar}>Cancelar</button>
           <button className="btn grow" disabled={!pode} onClick={() => onEnviar({
             acolhidoId, classificacao, relato: relato.trim(),
-            happenedAt: quando ? new Date(quando).toISOString() : undefined,
+            happenedAt: quando ? isoDoCampo(quando) : undefined,
           })}>
             Registrar episódio
           </button>

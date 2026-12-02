@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Explica } from '../explica';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
+import { isoNaInstituicao } from '../../../backend/src/kernel/common/tempo';
 
 /**
  * A ROTINA DA CASA (§8.1).
@@ -61,7 +62,7 @@ const TOM: Record<string, string> = {
 };
 
 const data = (iso: string | null) => (iso
-  ? new Date(`${String(iso).slice(0, 10)}T12:00:00-03:00`).toLocaleDateString('pt-BR',
+  ? new Date(isoNaInstituicao(String(iso).slice(0, 10))).toLocaleDateString('pt-BR',
       { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/Sao_Paulo' })
   : '—');
 

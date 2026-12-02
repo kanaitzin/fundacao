@@ -9,6 +9,7 @@ import type { AoEnfileirar } from '../fila-offline';
 import { FolhaDose } from './Saude';
 import type { Dose } from './Saude';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
+import { isoDoCampo } from '../../../backend/src/kernel/common/tempo';
 import { EscolherAnexo, base64De } from '../anexos';
 import type { Escolhido } from '../anexos';
 import { OQueFalta } from '../o-que-falta';
@@ -1513,7 +1514,7 @@ function FolhaUrgente({ houseId, onFechar, onCriar }: {
         <div className="row rodape">
           <button className="btn sec grow" onClick={onFechar}>Cancelar</button>
           <button className="btn grow" disabled={!pode} onClick={() => onCriar({
-            title: titulo.trim(), scheduledAt: new Date(quando).toISOString(),
+            title: titulo.trim(), scheduledAt: isoDoCampo(quando),
             reason: motivo.trim(), personId: pessoa || undefined,
             instructions: instrucoes.trim() || undefined,
           })}>

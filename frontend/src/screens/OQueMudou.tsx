@@ -2,6 +2,7 @@ import { quantos } from '../../../backend/src/kernel/common/quantos';
 import { useEffect, useState } from 'react';
 import { QUEM_LE_O_QUE_MUDOU } from '../../../backend/src/modules/reports/o-que-mudou.regra';
 import { api } from '../api';
+import { isoNaInstituicao } from '../../../backend/src/kernel/common/tempo';
 
 /**
  * O QUE MUDOU DESDE O MEU ÚLTIMO PLANTÃO (fase 186, ideia 1 de 30/09; o que
@@ -184,7 +185,7 @@ export function OQueMudou({ pessoa, papel, houseId, irPara, alcanca }: {
           : (
             <>
               <p style={{ margin: 0 }}>
-                {new Date(`${r.ata.data}T12:00:00-03:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
+                {new Date(isoNaInstituicao(r.ata.data)).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
                 {' · '}{r.ata.turno === 'noturno' ? 'noturno' : 'diurno'} · {r.ata.situacao}
                 {r.ata.fechadaPor && <>, por {r.ata.fechadaPor}</>} · {r.ata.linhas} {r.ata.linhas === 1 ? 'linha' : 'linhas'} da equipe
               </p>

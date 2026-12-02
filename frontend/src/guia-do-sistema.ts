@@ -155,6 +155,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 339, dia: '02/12/2026',
+    texto: 'Toda hora que você digita numa caixa de data e hora vale como hora de Porto Alegre, em qualquer aparelho, e a hora que a tela mostra também. Se o horário de verão voltar, nada precisa mudar: o sistema acompanha sozinho.' },
   { fase: 338, dia: '02/12/2026',
     texto: 'Quando alguma coisa falha, o registro técnico do sistema guarda o caminho e o código do erro, e nunca mais o nome ou o CPF que você escreveu no formulário. Para você, nada muda na tela.' },
   { fase: 337, dia: '02/12/2026',

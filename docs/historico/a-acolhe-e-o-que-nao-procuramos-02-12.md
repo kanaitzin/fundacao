@@ -111,6 +111,8 @@ Medido em 01 e 02/12, cada um com o que se viu.
 4. **O fuso escrito à mão.** `-03:00` aparece em 84 lugares de 19 arquivos. Se o horário de verão
    voltar, as horas digitadas e mostradas erram uma hora. Não é urgente; a proposta é um lugar só
    para a conta do fuso, como a regra do turno.
+   **Feito na 339:** a conta mora no `tempo.ts`, medida pelo fuso, e as doze caixas de data e
+   hora leem e escrevem por ela; cinco liam pelo fuso do aparelho.
 5. **O peso no celular.** Para abrir, a tela baixa 371 KB de código e 114 KB de estilo
    (comprimidos), e a instalação guarda o desenho de PDF (514 KB); a leitura do papel (1,5 MB) fica
    de fora até ser usada. Não foi medido numa rede lenta de verdade.

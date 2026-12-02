@@ -1,4 +1,5 @@
 import { rotuloDaProfissao } from '../../backend/src/modules/identity/profissao.regra';
+import { isoNaInstituicao } from '../../backend/src/kernel/common/tempo';
 /**
  * ROTULOS DE CARGO.
  *
@@ -100,7 +101,7 @@ function instanteDoDia(iso: string): Date {
   const texto = String(iso);
   /* Dez caracteres é dia puro; mais do que isso já é instante, e instante já
      traz o próprio fuso. */
-  return new Date(texto.length <= 10 ? `${texto}T12:00:00-03:00` : texto);
+  return new Date(texto.length <= 10 ? isoNaInstituicao(texto) : texto);
 }
 
 /**

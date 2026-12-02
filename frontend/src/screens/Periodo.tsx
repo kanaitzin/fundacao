@@ -7,6 +7,7 @@ import { dia } from '../rotulos';
 import { Icone } from '../icones';
 import { Explica } from '../explica';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
+import { isoNaInstituicao } from '../../../backend/src/kernel/common/tempo';
 
 /**
  * ============================================================================
@@ -99,7 +100,7 @@ function hoje() {
   return new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
 }
 function diasAntes(ate: string, n: number) {
-  const d = new Date(`${ate}T12:00:00-03:00`);
+  const d = new Date(isoNaInstituicao(ate));
   d.setUTCDate(d.getUTCDate() - n);
   return d.toISOString().slice(0, 10);
 }

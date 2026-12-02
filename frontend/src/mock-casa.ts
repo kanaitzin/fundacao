@@ -90,6 +90,7 @@ import { FRASE_DA_SENHA, senhaAceita, senhaInicialSorteada } from '../../backend
 import { PROFISSOES, ehProfissao } from '../../backend/src/modules/identity/profissao.regra';
 import { idDoPrototipo, sorteioDoPrototipo, sorteioFixo } from './prototipo-guardado';
 import { FRASE_NAO_ACOMPANHA, acompanhaCrianca } from '../../backend/src/modules/identity/quem-acompanha.regra';
+import { isoNaInstituicao } from '../../backend/src/kernel/common/tempo';
 
 /** A senha inicial do protótipo, sorteada como no servidor (fase 291). */
 function senhaInicialDoPrototipo(): string {
@@ -142,15 +143,15 @@ const HOJE = new Intl.DateTimeFormat('en-CA',
  * próprio texto da data.
  */
 const emHoras = (h: number, m = 0) =>
-  new Date(`${HOJE}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00-03:00`)
+  new Date(isoNaInstituicao(HOJE, `${h}:${m}`))
     .toISOString();
 /** O mesmo, `d` dias atrás — para a história que a tela de presença olha. */
 const emDias = (d: number, h = 12, m = 0) =>
-  new Date(new Date(`${HOJE}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00-03:00`)
+  new Date(new Date(isoNaInstituicao(HOJE, `${h}:${m}`))
     .getTime() + d * 86400_000).toISOString();
 /** N dias ANTES de uma data qualquer — e não de hoje (fase 121). */
 const diasAntesDe = (dia: string, n: number) =>
-  new Date(new Date(`${dia}T12:00:00-03:00`).getTime() - n * 86400_000)
+  new Date(new Date(isoNaInstituicao(dia)).getTime() - n * 86400_000)
     .toISOString().slice(0, 10);
 /**
  * Relógio RELATIVO. Suspender um esquema tira da grade a dose que AINDA NÃO
@@ -243,7 +244,7 @@ const ACOLHIMENTOS: Record<string, {
     chegada: 'Chegou às 23h40 com a roupa do corpo e uma mochila da escola. '
       + 'Estava com fome e aceitou comer antes de subir.',
     acimaDoLimite: false, justificativaLimite: null,
-    cadastradoPor: 'Equipe técnica', cadastradoEm: '2026-02-28T23:55:00-03:00',
+    cadastradoPor: 'Equipe técnica', cadastradoEm: isoNaInstituicao('2026-02-28', '23:55'),
   },
   p11: {
     ingressoEm: '2026-06-12', conduzidoPor: 'Brigada Militar',
@@ -256,13 +257,13 @@ const ACOLHIMENTOS: Record<string, {
        gravado em coluna nenhuma até a migração 1250. */
     motivoProvisorio: 'Entrou sem CPF e sem certidão. A mãe ficou de trazer os documentos, '
       + 'e a busca no CadÚnico não achou registro com o nome informado.',
-    cadastradoPor: 'Carla Menezes', cadastradoEm: '2026-06-12T04:20:00-03:00',
+    cadastradoPor: 'Carla Menezes', cadastradoEm: isoNaInstituicao('2026-06-12', '04:20'),
   },
 };
 
 /** Um nascimento que cai daqui a `dias`, de quem tem `idade` hoje. */
 function aniversarioDaquiA(dias: number, idade: number) {
-  const d = new Date(`${HOJE}T12:00:00-03:00`);
+  const d = new Date(isoNaInstituicao(HOJE));
   d.setUTCDate(d.getUTCDate() + dias);
   const ano = d.getUTCFullYear() - (idade + 1);
   return `${ano}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
@@ -462,7 +463,7 @@ const TODAS_AS_CASAS = new Set<string>(['u0', 'u13']);
  * dele) e com a Joana (com ciência), e o Marcelo, Coordenação Geral, com a Carla.
  */
 const diaAntes = (dias: number) => {
-  const d = new Date(`${HOJE}T12:00:00-03:00`); d.setDate(d.getDate() - dias);
+  const d = new Date(isoNaInstituicao(HOJE)); d.setDate(d.getDate() - dias);
   return d.toISOString().slice(0, 10);
 };
 /** O funcionário do mês (fase 324): as escolhas desta casa e, na casa-modelo, as da Fundação. */
@@ -478,18 +479,18 @@ const ENCONTROS: {
     positivos: 'Acolhe as crianças com calma na hora de dormir, e a passagem de plantão dela é clara e completa.',
     melhorar: 'Registrar a linha da ATA antes de sair do turno, para a noite não começar sem ela.',
     combinados: 'Escrever a linha da ATA até as 19h45 e conversar de novo no mês que vem.',
-    proximo: diaAntes(-24), em: `${diaAntes(6)}T15:30:00-03:00`, ciencia: null, adendos: [] },
+    proximo: diaAntes(-24), em: isoNaInstituicao(diaAntes(6), '15:30'), ciencia: null, adendos: [] },
   { id: 'enc2', pessoaId: 'u6', porId: 'u4', casa: cfg.casa.code, periodicidade: 'mensal', dia: diaAntes(34),
     positivos: 'Conduziu a roda de conversa de sábado com cuidado, e os adolescentes participaram.',
     melhorar: null, combinados: 'Levar a ideia da roda para a reunião de equipe.',
-    proximo: diaAntes(-4), em: `${diaAntes(34)}T16:00:00-03:00`,
-    ciencia: { em: `${diaAntes(33)}T08:10:00-03:00`, comentario: 'Obrigado. Levo a roda para a reunião.' },
+    proximo: diaAntes(-4), em: isoNaInstituicao(diaAntes(34), '16:00'),
+    ciencia: { em: isoNaInstituicao(diaAntes(33), '08:10'), comentario: 'Obrigado. Levo a roda para a reunião.' },
     adendos: [] },
   { id: 'enc3', pessoaId: 'u4', porId: 'u0', casa: cfg.casa.code, periodicidade: 'trimestral', dia: diaAntes(40),
     positivos: 'A casa fechou as ATAs no prazo o trimestre inteiro, e a equipe nova foi bem recebida.',
     melhorar: 'Organizar a escala do mês com uma semana de antecedência.',
     combinados: 'Conversar de novo no fim do próximo trimestre.',
-    proximo: diaAntes(-50), em: `${diaAntes(40)}T10:00:00-03:00`, ciencia: null, adendos: [] },
+    proximo: diaAntes(-50), em: isoNaInstituicao(diaAntes(40), '10:00'), ciencia: null, adendos: [] },
 ];
 /* O e-mail que veio da casa, na conta promovida para todas as casas (identity/1685):
    até o Gestor Geral ou a Coordenação Geral confirmar, o esqueci e o convite esperam. */
@@ -809,7 +810,7 @@ const SUGESTOES: { id: string; texto: string; tela: string | null; criadaEm: str
 const CIENTES: Record<string, { por: string; em: string }> = {};
 
 function aniversariantes(dias: number) {
-  const hoje = new Date(`${HOJE}T12:00:00-03:00`);
+  const hoje = new Date(isoNaInstituicao(HOJE));
   return todosKids().map((k) => {
     const [, m, d] = String(k.nascimento).split('-').map(Number);
     /* 29/02 em ano comum cai em 28/02, como a função do banco. */
@@ -1559,7 +1560,7 @@ function diaIsoDaSemana(d: string): number {
 function marcaMock(dia: string, situacao: string, motivo: string | null, por: string): MarcaDeFrequenciaMock {
   return { id: `fm-${dia}-${situacao}-${por.length}`, dia, situacao, rotulo: ROTULO_FREQ_MOCK[situacao], motivo,
     comprovante: null, corrigida: false, corrigeUmaAnterior: false, motivoDaCorrecao: null,
-    em: `${dia}T13:30:00-03:00`, por };
+    em: isoNaInstituicao(dia, '13:30'), por };
 }
 const FREQUENCIA_EDU: Record<string, MarcaDeFrequenciaMock[]> = {};
 const COMPROVANTES_EDU: Record<string, string> = {};
@@ -1718,7 +1719,7 @@ const ONTEM_SP = (() => {
 })();
 /** Um horário numa data, na hora de Porto Alegre. */
 const naData = (data: string, h: number, m = 0) =>
-  new Date(`${data}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00-03:00`).toISOString();
+  new Date(isoNaInstituicao(data, `${h}:${m}`)).toISOString();
 /** O instante, mas nunca depois de agora menos `folga` minutos, nem antes de `minimo`. */
 const atePassado = (iso: string, minimo: string, folga = 5) => {
   const teto = Date.now() - folga * 60e3;
@@ -1781,13 +1782,13 @@ let PLANTOES: Plantao[] = [
    * e a fecha; sem ela aqui, a lista nasceria invisível no protótipo (§6.19).
    */
   { id: 's-sabado', turno: 'diurno', status: 'aberto', data: SABADO_PASSADO,
-    abertoEm: new Date(`${SABADO_PASSADO}T08:00:00-03:00`).toISOString(), fechadoEm: null,
+    abertoEm: new Date(isoNaInstituicao(SABADO_PASSADO, '08:00')).toISOString(), fechadoEm: null,
     passagens: [
       { id: 'h-sab', quem: 'Tainá Souza', cargo: 'educador', userId: 'u7',
         contribuicoes: 'Sábado de pátio e piscina de plástico; almoço com a avó da Alice na visita.',
         pendencias: 'Nenhuma.', orientacoes: 'Seguir a rotina de domingo.', medicacao: null,
-        assinadaEm: new Date(`${SABADO_PASSADO}T19:05:00-03:00`).toISOString(),
-        horarioReal: new Date(`${SABADO_PASSADO}T19:05:00-03:00`).toISOString(),
+        assinadaEm: new Date(isoNaInstituicao(SABADO_PASSADO, '19:05')).toISOString(),
+        horarioReal: new Date(isoNaInstituicao(SABADO_PASSADO, '19:05')).toISOString(),
         complementoTardio: false, offline: false, complementos: [] },
     ],
     recebimentos: [],
@@ -2176,14 +2177,14 @@ const CONVIVENCIAS: { id: string; personId: string; quem: string; comQuem: strin
  * diferentes às 8h e às 22h (armadilha 2 do §6).
  */
 function foraDeSemente() {
-  const base = new Date(`${HOJE}T12:00:00-03:00`).getTime();
+  const base = new Date(isoNaInstituicao(HOJE)).getTime();
   const dia = (d: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo',
     year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(base + d * 86400_000));
   return [{
     id: 'fs-semente-2', personId: 'p06', quem: 'Felipe',
     comQuem: familiaDe('p06').mae, vinculo: 'genitora',
-    saiuEm: new Date(`${dia(-2)}T16:00:00-03:00`).toISOString(),
-    retornoPrevisto: new Date(`${dia(2)}T18:00:00-03:00`).toISOString(),
+    saiuEm: new Date(isoNaInstituicao(dia(-2), '16:00')).toISOString(),
+    retornoPrevisto: new Date(isoNaInstituicao(dia(2), '18:00')).toISOString(),
     finalidade: 'Visita estendida à mãe.',
     status: 'em_andamento' as const,
   }];
@@ -2191,10 +2192,10 @@ function foraDeSemente() {
 
 function retornoDeSemente() {
   const naInstituicao = (dias: number, hh: string) => {
-    const base = new Date(`${HOJE}T12:00:00-03:00`).getTime() + dias * 86400_000;
+    const base = new Date(isoNaInstituicao(HOJE)).getTime() + dias * 86400_000;
     const dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo',
       year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(base));
-    return new Date(`${dia}T${hh}:00-03:00`).toISOString();
+    return new Date(isoNaInstituicao(dia, hh)).toISOString();
   };
   /* A chegada cai no turno de AGORA, pela regra de 25/09 (fase 157), uns
      quarenta minutos antes da hora: a passagem e a ATA do turno mostram a volta.
@@ -2308,21 +2309,21 @@ const ESQUEMAS: EsquemaMock[] = [
     prescritaEm: '2026-05-29',
     inicio: '2026-06-01', fim: null,
     horarios: ['07:30', '19:30'], assinadaPor: 'Clara Bittencourt',
-    assinadaEm: '2026-06-01T10:00:00-03:00', motivoDaSuspensao: null,
+    assinadaEm: isoNaInstituicao('2026-06-01', '10:00'), motivoDaSuspensao: null,
     soEnfermagem: false, motivoSoEnfermagem: null },
   { id: 'esq2', medicamento: 'Amoxicilina 250 mg/5 mL', dose: '5 mL',
     via: 'oral', tipo: 'tratamento', status: 'ativa', rotulo: 'Na grade',
     acolhido: { id: 'p02', nome: 'Bruno' }, condicaoUso: null,
     prescritor: 'Pediatria — UBS do Bairro', inicio: '2026-08-28', fim: '2026-09-04',
     horarios: ['08:00', '16:00', '00:00'], assinadaPor: 'Clara Bittencourt',
-    assinadaEm: '2026-08-28T09:20:00-03:00', motivoDaSuspensao: null,
+    assinadaEm: isoNaInstituicao('2026-08-28', '09:20'), motivoDaSuspensao: null,
     soEnfermagem: false, motivoSoEnfermagem: null },
   { id: 'esq3', medicamento: 'Anti-histamínico', dose: '1 comprimido',
     via: 'oral', tipo: 'uso_continuo', status: 'suspensa', rotulo: 'Suspenso',
     acolhido: { id: 'p01', nome: 'Alice' }, condicaoUso: null,
     prescritor: 'Alergologia — Clínica do Bairro', inicio: '2026-04-10', fim: null,
     horarios: ['20:00'], assinadaPor: 'Clara Bittencourt',
-    assinadaEm: '2026-04-10T11:00:00-03:00',
+    assinadaEm: isoNaInstituicao('2026-04-10', '11:00'),
     motivoDaSuspensao: 'Consulta de retorno em 12/08 na Clínica do Bairro: a alergologista '
       + 'suspendeu o uso contínuo e manterá só o inalador em crise.',
     soEnfermagem: false, motivoSoEnfermagem: null },
@@ -2336,7 +2337,7 @@ const ESQUEMAS: EsquemaMock[] = [
     acolhido: { id: 'p07', nome: 'Gabi' }, condicaoUso: null,
     prescritor: 'Endocrinologia — Ambulatório de Referência', inicio: '2026-07-15', fim: null,
     horarios: ['07:00', '22:00'], assinadaPor: 'Clara Bittencourt',
-    assinadaEm: '2026-07-15T08:40:00-03:00', motivoDaSuspensao: null,
+    assinadaEm: isoNaInstituicao('2026-07-15', '08:40'), motivoDaSuspensao: null,
     soEnfermagem: true,
     motivoSoEnfermagem: 'Aplicação subcutânea com ajuste de dose pela glicemia; a Enfermagem '
       + 'orientou que a aplicação seja feita por ela, conforme a consulta de 15/07.' },
@@ -2355,7 +2356,7 @@ const ESQUEMAS: EsquemaMock[] = [
       + 'de 6 horas.',
     prescritor: 'Pediatria — UBS do Bairro', inicio: '2026-09-01', fim: null,
     horarios: [], assinadaPor: 'Clara Bittencourt',
-    assinadaEm: '2026-09-01T09:10:00-03:00', motivoDaSuspensao: null,
+    assinadaEm: isoNaInstituicao('2026-09-01', '09:10'), motivoDaSuspensao: null,
     soEnfermagem: false, motivoSoEnfermagem: null },
   /* Um remédio que a Enfermagem ativou no turno anterior (fase 310): é ele que o cartão do
      que mudou mostra, lido daqui, e não uma linha escrita à mão. "Se necessário", para não
@@ -2379,7 +2380,7 @@ interface AutorizacaoMock {
 const PROTOCOLO: { periodo: string; enfermagem: boolean; educadorAutorizado: boolean;
                    nota: string | null; definidoEm: string | null }[] = [
   { periodo: 'diurno', enfermagem: true, educadorAutorizado: false,
-    nota: 'Enfermagem presente das 7h às 19h.', definidoEm: '2026-03-02T10:00:00-03:00' },
+    nota: 'Enfermagem presente das 7h às 19h.', definidoEm: isoNaInstituicao('2026-03-02', '10:00') },
 ];
 
 const AUTORIZACOES: AutorizacaoMock[] = [];
@@ -2425,12 +2426,12 @@ const APARELHOS: {
   motivoRevogacao: string | null; ultimoUso: string | null;
 }[] = [
   { id: 'ap1', rotulo: 'Tablet da sala da coordenação', ativo: true, escopo: 'casa',
-    registradoEm: '2026-03-02T09:00:00-03:00', revogadoEm: null, motivoRevogacao: null,
+    registradoEm: isoNaInstituicao('2026-03-02', '09:00'), revogadoEm: null, motivoRevogacao: null,
     ultimoUso: emHoras(8, 5) },
   { id: 'ap2', rotulo: 'Celular do plantão noturno (antigo)', ativo: false, escopo: 'casa',
-    registradoEm: '2025-11-10T10:00:00-03:00', revogadoEm: '2026-06-18T14:20:00-03:00',
+    registradoEm: isoNaInstituicao('2025-11-10', '10:00'), revogadoEm: isoNaInstituicao('2026-06-18', '14:20'),
     motivoRevogacao: 'Aparelho devolvido à administração na troca dos equipamentos da casa.',
-    ultimoUso: '2026-06-17T21:40:00-03:00' },
+    ultimoUso: isoNaInstituicao('2026-06-17', '21:40') },
 ];
 
 /** Cada decisão sobre quem pode administrar, com o que valia antes (0860). */
@@ -2536,7 +2537,7 @@ interface EscalaMock {
 }
 
 function diaRelativo(n: number): string {
-  const d = new Date(`${HOJE}T12:00:00-03:00`);
+  const d = new Date(isoNaInstituicao(HOJE));
   d.setDate(d.getDate() + n);
   return d.toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
 }
@@ -2747,7 +2748,7 @@ function linhasDaAta(ataId: string, papel: string, quemId = '') {
 /** O período com os dois turnos de TODOS os dias, como o servidor devolve. */
 function escalaDoPeriodo(de: string, ate: string) {
   const dias: any[] = [];
-  for (let d = new Date(`${de}T12:00:00-03:00`);
+  for (let d = new Date(isoNaInstituicao(de));
        d.toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }) <= ate;
        d.setDate(d.getDate() + 1)) {
     const data = d.toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
@@ -2866,7 +2867,7 @@ function janelaDoTurno(turno: string): [number, number] {
      `em(0, 7)` — a busca pela hora escrita não a achou; achou o ensaio. */
   const agora = horaDaTurnoNaInstituicao(new Date());
   const em = (dias: number, hhmm: string) =>
-    new Date(`${HOJE}T${hhmm}:00-03:00`).getTime() + dias * 86400_000;
+    new Date(isoNaInstituicao(HOJE, hhmm)).getTime() + dias * 86400_000;
   const madrugada = agora < INICIO_DO_DIURNO;
   if (turno === 'diurno') {
     return madrugada ? [em(-1, INICIO_DO_DIURNO), em(-1, INICIO_DO_NOTURNO)]
@@ -2958,8 +2959,8 @@ function metricasDoArmario() {
     for (const m of MOVIMENTOS[i.id] ?? []) t[m.tipo] = (t[m.tipo] ?? 0) + Math.abs(m.quantidade);
     por.set(i.medicamento, t);
   }
-  const hojeMs = new Date(`${HOJE}T12:00:00-03:00`).getTime();
-  const diasAte = (v: string | null) => (v ? (new Date(`${v}T12:00:00-03:00`).getTime() - hojeMs) / 86_400_000 : null);
+  const hojeMs = new Date(isoNaInstituicao(HOJE)).getTime();
+  const diasAte = (v: string | null) => (v ? (new Date(isoNaInstituicao(v)).getTime() - hojeMs) / 86_400_000 : null);
   return {
     doses: { administradas: 38, comAtraso: 3, recusadas: 2, naoAdministradas: 1, aguardando: 0 },
     armario: { itens: ESTOQUE.length, negativos: ESTOQUE.filter((i) => i.quantidade < 0).length,
@@ -3071,7 +3072,7 @@ interface Triagem {
 const SIGILO_SAUDE: { atId: string | null; evId: string | null; sigiloso: boolean; motivo: string | null;
                       por: string; em: string }[] = [
   { atId: 'at-sig-1', evId: null, sigiloso: true, motivo: 'Pedido da equipe técnica.',
-    por: 'Clara Bittencourt', em: `${diasAtras(12)}T15:00:00-03:00` },
+    por: 'Clara Bittencourt', em: isoNaInstituicao(diasAtras(12), '15:00') },
 ];
 let TRIAGENS: Triagem[] = [
   { id: 't1', personId: 'p08', tipo: 'Consulta de pediatria', enviadaPor: 'Mário Silva',
@@ -3116,30 +3117,30 @@ const ATENDIMENTOS: {
 }[] = [
   /* Uma consulta sigilosa da Alice (fase 287), marcada pela Enfermagem: quem não lê o
      sigilo vê só que existe, o dia e quem registrou. */
-  { id: 'at-sig-1', personId: 'p01', tipo: 'consulta', quando: `${diasAtras(12)}T10:00:00-03:00`,
+  { id: 'at-sig-1', personId: 'p01', tipo: 'consulta', quando: isoNaInstituicao(diasAtras(12), '10:00'),
     local: 'Ambulatório de especialidades', especialidade: 'Psiquiatria da infância',
     profissional: 'Dra. Helena Duarte (CRM 00000)', motivo: 'Primeira consulta de acompanhamento.',
     desfecho: 'Acompanhamento mensal combinado com a equipe técnica.',
     status: 'concluido', retornoEm: null, sigiloso: true, autor: 'Clara Bittencourt' },
-  { id: 'at1', personId: 'p08', tipo: 'consulta', quando: `${diasAtras(21)}T09:30:00-03:00`,
+  { id: 'at1', personId: 'p08', tipo: 'consulta', quando: isoNaInstituicao(diasAtras(21), '09:30'),
     local: 'UBS Centro', especialidade: 'Pediatria',
     profissional: 'Dra. Lívia Prates (CRM 00000)',
     motivo: 'Consulta de rotina do acolhimento.',
     desfecho: 'Solicitado exame de sangue; retorno marcado.',
     // Retorno que JÁ PASSOU: é a pendência que some quando ninguém a escreve.
     status: 'retorno_pendente', retornoEm: diasAtras(4) },
-  { id: 'at2', personId: 'p08', tipo: 'exame', quando: `${diasAtras(9)}T08:00:00-03:00`,
+  { id: 'at2', personId: 'p08', tipo: 'exame', quando: isoNaInstituicao(diasAtras(9), '08:00'),
     local: 'Laboratório de análises', especialidade: null, profissional: null,
     motivo: 'Hemograma pedido na consulta de pediatria.',
     desfecho: 'Coleta realizada; resultado ainda não retirado.',
     status: 'concluido', retornoEm: null },
-  { id: 'at3', personId: 'p15', tipo: 'retorno', quando: `${diasAtras(6)}T14:00:00-03:00`,
+  { id: 'at3', personId: 'p15', tipo: 'retorno', quando: isoNaInstituicao(diasAtras(6), '14:00'),
     local: 'Ambulatório de especialidades', especialidade: 'Endocrinologia',
     profissional: 'Dr. Paulo Mendes (CRM 00000)',
     motivo: 'Retorno para ajuste de dose.',
     desfecho: 'Dose ajustada conforme laudo; nova avaliação em 60 dias.',
     status: 'retorno_pendente', retornoEm: diasAtras(-54) },
-  { id: 'at4', personId: 'p09', tipo: 'urgencia', quando: `${diasAtras(1)}T19:20:00-03:00`,
+  { id: 'at4', personId: 'p09', tipo: 'urgencia', quando: isoNaInstituicao(diasAtras(1), '19:20'),
     local: 'Pronto-atendimento da região', especialidade: 'Odontologia',
     profissional: 'Equipe do plantão', motivo: 'Dor de dente referida depois do almoço.',
     desfecho: 'Prescrito antibiótico por 7 dias; orientado retorno se piorar.',
@@ -3153,10 +3154,10 @@ const RESUMOS: { id: string; personId: string; finalidade: string;
   // Gerado e nunca retirado: o papel que ninguém pegou não chegou a lugar
   // nenhum, e é por isso que ele continua aparecendo na lista.
   { id: 'res1', personId: 'p08', finalidade: 'consulta',
-    por: 'Clara Bittencourt', em: `${diasAtras(22)}T08:10:00-03:00`, baixadoEm: null },
+    por: 'Clara Bittencourt', em: isoNaInstituicao(diasAtras(22), '08:10'), baixadoEm: null },
   { id: 'res2', personId: 'p15', finalidade: 'exame',
-    por: 'Clara Bittencourt', em: `${diasAtras(30)}T11:00:00-03:00`,
-    baixadoEm: `${diasAtras(30)}T11:05:00-03:00` },
+    por: 'Clara Bittencourt', em: isoNaInstituicao(diasAtras(30), '11:00'),
+    baixadoEm: isoNaInstituicao(diasAtras(30), '11:05') },
 ];
 
 /**
@@ -3697,7 +3698,7 @@ function gerarLivroDaCasa(): AtaArquivada[] {
     const hora = (base: string, h: number, m: number) => {
       const [y, mo, d] = base.split('-').map(Number);
       const dia = new Date(Date.UTC(y, mo - 1, d) + (h >= 24 ? 86_400_000 : 0)).toISOString().slice(0, 10);
-      return new Date(`${dia}T${String(h % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}:00-03:00`).toISOString();
+      return new Date(isoNaInstituicao(dia, `${h % 24}:${m}`)).toISOString();
     };
     /* A primeira semana do livro só tem o diurno: a casa começou pelo dia,
        como a Casa 03 começou o piloto. É o que o calendário mostra vazio. */
@@ -3782,7 +3783,7 @@ function diaDaCrianca(data: string, pid: string, nome: string) {
   const r = sorteioDoDia(`${data}:${pid}`);
   const semana = new Date(`${data}T12:00:00Z`).getUTCDay();
   const util = semana !== 0 && semana !== 6;
-  const em = (h: number, m: number) => new Date(`${data}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00-03:00`).toISOString();
+  const em = (h: number, m: number) => new Date(isoNaInstituicao(data, `${h}:${m}`)).toISOString();
   const ev = (id: string, at: string, kind: string, title: string, state: string, responsible: string | null) => ({
     id: `dia:${data}:${pid}:${id}`, source: 'prototipo', at, kind, title, personId: pid, personName: nome,
     houseId: CASA.id, state, severity: 'normal', responsible, actions: [], note: null });
@@ -3923,14 +3924,14 @@ const REUNIOES: ReuniaoMock[] = [
     notas: 'A escola mudou o horário da saída da tarde. A equipe combinou dois ajustes, '
       + 'registrados abaixo, e a coordenação ficou de avisar a Enfermagem sobre o novo '
       + 'horário da medicação da volta.',
-    por: 'Tatiane Moraes', registradaEm: `${diasAtras(3)}T16:40:00-03:00` },
+    por: 'Tatiane Moraes', registradaEm: isoNaInstituicao(diasAtras(3), '16:40') },
   { id: 'rn2', data: diasAtras(24), tipo: 'tecnica',
     titulo: 'Revisão dos PIAs do trimestre',
     participantes: 'Tatiane Moraes e Carla Menezes.',
     pauta: 'Prazos de revisão e o que falta de documento em cada dossiê.',
     notas: 'Combinado que o dossiê é conferido junto com o PIA, para não descobrir '
       + 'documento vencido na véspera da audiência.',
-    por: 'Tatiane Moraes', registradaEm: `${diasAtras(24)}T15:10:00-03:00` },
+    por: 'Tatiane Moraes', registradaEm: isoNaInstituicao(diasAtras(24), '15:10') },
 ];
 let COMBINADOS: CombinadoMock[] = [
   { id: 'cb1', reuniaoId: 'rn1',
@@ -3938,21 +3939,21 @@ let COMBINADOS: CombinadoMock[] = [
       + 'e não mais com quem estiver de folga entrando mais cedo.',
     responsavel: 'Turno da tarde', prazo: null, situacao: 'vigente',
     motivoDaSituacao: null, mudadoPor: null, mudadoEm: null,
-    por: 'Tatiane Moraes', criadoEm: `${diasAtras(3)}T16:45:00-03:00`,
+    por: 'Tatiane Moraes', criadoEm: isoNaInstituicao(diasAtras(3), '16:45'),
     historico: [] },
   { id: 'cb2', reuniaoId: 'rn1',
     texto: 'Ninguém entra no quarto do Bruno sem bater e esperar resposta — inclusive na '
       + 'ronda da noite, que passa a bater antes de abrir.',
     responsavel: 'Todos os turnos', prazo: null, situacao: 'vigente',
     motivoDaSituacao: null, mudadoPor: null, mudadoEm: null,
-    por: 'Carla Menezes', criadoEm: `${diasAtras(3)}T16:52:00-03:00`,
+    por: 'Carla Menezes', criadoEm: isoNaInstituicao(diasAtras(3), '16:52'),
     historico: [] },
   { id: 'cb3', reuniaoId: 'rn2',
     texto: 'O dossiê é conferido junto com a revisão do PIA, e o que estiver vencido entra '
       + 'na pauta da reunião seguinte.',
     responsavel: 'Equipe técnica', prazo: diasAtras(-45), situacao: 'vigente',
     motivoDaSituacao: null, mudadoPor: null, mudadoEm: null,
-    por: 'Tatiane Moraes', criadoEm: `${diasAtras(24)}T15:20:00-03:00`,
+    por: 'Tatiane Moraes', criadoEm: isoNaInstituicao(diasAtras(24), '15:20'),
     historico: [] },
   // O encerrado NÃO some: ele fica, com o motivo, porque a equipe cumpriu ele
   // durante semanas e precisa entender por que parou.
@@ -3962,12 +3963,12 @@ let COMBINADOS: CombinadoMock[] = [
     responsavel: 'Enfermagem', prazo: null, situacao: 'revogado',
     motivoDaSituacao: 'A Enfermagem passou a vir às terças. A conferência foi para a terça, '
       + 'e o combinado novo está registrado.',
-    mudadoPor: 'Carla Menezes', mudadoEm: `${diasAtras(10)}T11:00:00-03:00`,
-    por: 'Tatiane Moraes', criadoEm: `${diasAtras(24)}T15:25:00-03:00`,
+    mudadoPor: 'Carla Menezes', mudadoEm: isoNaInstituicao(diasAtras(10), '11:00'),
+    por: 'Tatiane Moraes', criadoEm: isoNaInstituicao(diasAtras(24), '15:25'),
     historico: [{ de: 'Vigente', para: 'Revogado',
       motivo: 'A Enfermagem passou a vir às terças. A conferência foi para a terça, e o '
         + 'combinado novo está registrado.',
-      quem: 'Carla Menezes', quando: `${diasAtras(10)}T11:00:00-03:00` }] },
+      quem: 'Carla Menezes', quando: isoNaInstituicao(diasAtras(10), '11:00') }] },
 ];
 
 /** A reautenticação vale enquanto a página estiver aberta. */
@@ -4744,7 +4745,7 @@ function semearAtendimentos() {
     id: 'atend-alice-1', personId: 'p01', area: 'psicologia', areaOutra: null, dia: diasAtras(6), hora: '14:30',
     relato: 'Desenho livre com o tema da casa. Alice desenhou a família e os colegas do quarto, falou com '
       + 'calma sobre a visita da avó. Fica para o próximo encontro retomar o desenho.',
-    registradoEm: `${diasAtras(6)}T15:20:00-03:00`, por: 'Tatiane Moraes',
+    registradoEm: isoNaInstituicao(diasAtras(6), '15:20'), por: 'Tatiane Moraes',
     ondeFoi: 'interno', local: 'Sala de atendimento da casa', profissional: null,
     anexos: [{ id: 'atend-alice-1-a', nome: 'desenho.jpg', tipo: 'image/jpeg', tamanho: 48_000,
                legenda: 'O desenho da sessão', conteudo: jpegFicticio('Desenho da sessão') }],
@@ -4770,7 +4771,7 @@ function semearAtendimentos() {
     /* A hora de cada atendimento (fase 275), e o registro feito no fim da tarde do mesmo dia. */
     const hora = ['09:00', '10:30', '14:00', '15:30'][d % 4];
     ATENDIMENTOS_TECNICOS.push({ id: `atend-alice-${d}`, personId: 'p01', area, areaOutra: null, dia: diasAtras(d),
-      hora, relato, registradoEm: `${diasAtras(d)}T17:${String(10 + (d % 40)).padStart(2, '0')}:00-03:00`, por, anexos: [],
+      hora, relato, registradoEm: isoNaInstituicao(diasAtras(d), `17:${10 + (d % 40)}`), por, anexos: [],
       ondeFoi: area === 'servico_social' ? 'externo' : 'interno',
       local: area === 'servico_social' ? 'Casa da avó, no bairro Partenon' : area === 'psicopedagogia'
         ? 'Sala de estudos da casa' : area === 'comportamental' ? 'Sala da coordenação' : 'Sala de atendimento da casa',
@@ -5454,7 +5455,7 @@ function foraDoCombinado(c: { ativo: boolean; autorizadoAVisitar: boolean;
   if (!v?.dias?.length) {
     return 'Este visitante não tem dias de visita combinados. A equipe técnica precisa combinar.';
   }
-  const dow = new Date(`${HOJE}T12:00:00-03:00`).getUTCDay();
+  const dow = new Date(isoNaInstituicao(HOJE)).getUTCDay();
   if (!v.dias.includes(dow)) return 'Hoje não é dia de visita combinado para este visitante.';
   const agora = hhmmDe(new Date().toISOString());
   if (agora < v.de) return `Ainda não é o horário de visita deste visitante (a partir das ${v.de}).`;
@@ -5816,7 +5817,7 @@ function responderPeriodo(
     if (de > ate) {
       return new Recusa(400, 'A data inicial vem depois da final. Confira o período.');
     }
-    const diaN = (s: string) => Math.round(new Date(`${s}T12:00:00-03:00`).getTime() / 86400_000);
+    const diaN = (s: string) => Math.round(new Date(isoNaInstituicao(s)).getTime() / 86400_000);
     const dias = diaN(ate) - diaN(de) + 1;
     if (dias > 184) {
       return new Recusa(400,
@@ -6396,7 +6397,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       return new Recusa(400, 'O diurno precisa começar depois da meia-noite e terminar antes das 23:59, '
         + 'e o início vem antes do fim. O noturno é o resto do dia.');
     }
-    const desde = new Date(new Date(`${HOJE}T12:00:00-03:00`).getTime() + 86400_000)
+    const desde = new Date(new Date(isoNaInstituicao(HOJE)).getTime() + 86400_000)
       .toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
     HORARIOS_DA_CASA.unshift({ diurno: { de, ate }, desde,
       motivo: String(b.motivo ?? '').trim() || null, autor: eu.fullName, em: new Date().toISOString() });
@@ -9406,7 +9407,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       }
       if (aberto(mes)) return new Recusa(400, 'Já existe um rascunho aberto para este mês. Publique ou descarte o anterior.');
       const somar = (iso: string, n: number) => {
-        const d = new Date(`${iso}T12:00:00-03:00`); d.setDate(d.getDate() + n);
+        const d = new Date(isoNaInstituicao(iso)); d.setDate(d.getDate() + n);
         return d.toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
       };
       const r: RascunhoMock = { id: uid(), mes, criadoPor: eu.fullName, criadoEm: new Date().toISOString(),
@@ -9503,7 +9504,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
         criadas++;
       }
       if (!passo || !b.ate) break;
-      const d = new Date(`${data}T12:00:00-03:00`);
+      const d = new Date(isoNaInstituicao(data));
       d.setDate(d.getDate() + passo);
       data = d.toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
       if (data > String(b.ate)) break;
@@ -9725,7 +9726,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
         }
         return {
           id: c.plantaoId, casaId: CASA.id, data: d.data, turno, status: 'fechado',
-          abertoEm: new Date(`${d.data}T${noite ? '20:01' : '08:00'}:00-03:00`).toISOString(),
+          abertoEm: new Date(isoNaInstituicao(d.data, noite ? '20:01' : '08:00')).toISOString(),
           fechadoEm: c.fechadaEm,
           ata: { id: c.ataId, status: c.status, versao: 1, pendencias: c.pendencias,
                  assinaturasFaltantes: c.assinaturasFaltantes, fechadaEm: c.fechadaEm,
@@ -9737,7 +9738,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
           passagens: [{ id: `${c.plantaoId}-p`, quem: noite ? 'Nélio Fontes' : 'Tainá Souza',
                         cargo: noite ? 'lider_noturno_geral' : 'educador', userId: noite ? 'u8' : 'u7',
                         contribuicoes: 'Turno registrado na ATA.', pendencias: null, orientacoes: null,
-                        medicacao: null, assinadaEm: c.fechadaEm ?? new Date(`${d.data}T19:00:00-03:00`).toISOString(),
+                        medicacao: null, assinadaEm: c.fechadaEm ?? new Date(isoNaInstituicao(d.data, '19:00')).toISOString(),
                         horarioReal: null, complementoTardio: false, offline: false, complementos: [],
                         propria: false }],
           assinaturasPendentes: [], escalaLancada: true, nenhumaPassagemAssinada: false,
@@ -9751,7 +9752,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
                       cargo: noite ? 'lider_noturno_geral' : 'educador',
                       /* Sem o autor, a tela da ATA quebrava ao pintar a borda (fase 206). */
                       autorId: noite ? 'u8' : 'u7', corAutor: null,
-                      quando: new Date(`${d.data}T${noite ? '23:10' : '15:30'}:00-03:00`).toISOString(),
+                      quando: new Date(isoNaInstituicao(d.data, noite ? '23:10' : '15:30')).toISOString(),
                       restrita: false, cor: null }],
                     restritas: 0, podeEscreverRestrita: false },
           episodios: [],
@@ -10293,7 +10294,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     }
     let volta: string | null = null;
     if (b.volta) {
-      const t = Date.parse(`${HOJE}T${b.volta}:00-03:00`);
+      const t = Date.parse(isoNaInstituicao(HOJE, b.volta));
       volta = new Date(t < Date.now() ? t + 86400_000 : t).toISOString();
     }
     const id = uid();
@@ -12456,10 +12457,10 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
 
   /** `GET /medications/stock?houseId=` — o armário, sem mínimo calculado. */
   if (rota === '/medications/stock' && metodo === 'GET') {
-    const hoje = new Date(`${HOJE}T12:00:00-03:00`).getTime();
+    const hoje = new Date(isoNaInstituicao(HOJE)).getTime();
     return ESTOQUE.map((i) => {
       const dias = i.validade
-        ? Math.ceil((new Date(`${i.validade}T12:00:00-03:00`).getTime() - hoje) / 86_400_000) : null;
+        ? Math.ceil((new Date(isoNaInstituicao(i.validade)).getTime() - hoje) / 86_400_000) : null;
       return {
         id: i.id, medicamento: i.medicamento, quantidade: i.quantidade, unidade: i.unidade,
         individual: i.personId != null,
@@ -15041,7 +15042,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
 function folhaDaCozinha(qual: string, eu: { fullName: string; role: string }) {
   const autor = { nome: eu.fullName, cargo: cargoNoDocumento(eu.role) };
   const casa = `${CASA.code} · ${CASA.name}`;
-  const diaBR = (iso: string) => new Date(`${iso}T12:00:00-03:00`)
+  const diaBR = (iso: string) => new Date(isoNaInstituicao(iso))
     .toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
   const hoje = diaBR(new Date().toISOString().slice(0, 10));
 
@@ -15356,7 +15357,7 @@ function resumoDaCozinha() {
     }
 
     /* Os acompanhamentos mensais dos meses fechados, aprovados pela coordenação. */
-    const hoje = new Date(`${HOJE}T12:00:00-03:00`);
+    const hoje = new Date(isoNaInstituicao(HOJE));
     for (let m = 6; m >= 1; m--) {
       const ref = new Date(hoje.getFullYear(), hoje.getMonth() - m, 15);
       const periodo = `${MESES[ref.getMonth()]} de ${ref.getFullYear()}`;
@@ -15465,7 +15466,7 @@ function resumoDaCozinha() {
        motivo escrito, e a linha dela continua legível no passado. */
     const passado = ESCALA.filter((e) => String(e.id).startsWith('esc-h-'));
     const mesPassado = (() => {
-      const d = new Date(`${HOJE}T12:00:00-03:00`);
+      const d = new Date(isoNaInstituicao(HOJE));
       return new Date(d.getFullYear(), d.getMonth() - 1, 15).toISOString().slice(0, 7);
     })();
     for (let j = 0, total = r.entre(3, 8); j < total && passado.length; j++) {
@@ -15475,7 +15476,7 @@ function resumoDaCozinha() {
       if (e.revogadaEm) continue;
       const quem = r.um(educadores.filter((x) => x !== e.quem));
       const membro = EQUIPE_CASA.find((m) => m.nome === quem);
-      e.revogadaEm = `${e.data}T07:${String(r.entre(10, 50))}:00-03:00`;
+      e.revogadaEm = isoNaInstituicao(e.data, `07:${r.entre(10, 50)}`);
       e.motivoRevogacao = r.um(['Atestado médico entregue pela manhã.', 'Troca combinada com a colega, aprovada pela coordenação.',
         'Falecimento na família; dispensa de dois dias.', 'Consulta marcada sem outro horário possível.']);
       e.revogadaPor = coordenacao;

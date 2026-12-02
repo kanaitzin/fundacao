@@ -140,12 +140,63 @@ export function inicioDoDiaNaInstituicao(data: string): Date {
   return instante;
 }
 
+/**
+ * O DIA E A HORA DE PORTO ALEGRE, COMO INSTANTE (fase 339; o item 4 do relato da 332).
+ *
+ * O `-03:00` estava escrito à mão 101 vezes, no servidor, na tela e no protótipo: a hora
+ * digitada num campo, o meio-dia de uma data, o horário de demonstração. Hoje vale, porque o
+ * Brasil não tem horário de verão desde 2019; se voltar, cada um desses lugares erraria uma
+ * hora. A conta mora aqui, medida pelo fuso, e nenhum outro arquivo escreve o deslocamento
+ * (o `o-fuso-num-lugar-so.spec.ts` reprova).
+ *
+ * `isoNaInstituicao('2026-12-02', '23:04')` devolve `2026-12-02T23:04:00-03:00`, o mesmo texto
+ * que estava escrito à mão, com o deslocamento que valia NAQUELE dia. Sem hora, é o meio-dia:
+ * a hora que nenhuma virada de horário alcança, para quem só quer o dia.
+ */
+export function isoNaInstituicao(dia: string, hora = '12:00'): string {
+  const d = String(dia).slice(0, 10);
+  const [h = '12', m = '00', s = '00'] = String(hora).split(':');
+  const ingenuo = Date.parse(`${d}T${h.padStart(2, '0')}:${m.padStart(2, '0')}:${s.slice(0, 2).padStart(2, '0')}Z`);
+  if (Number.isNaN(ingenuo)) return `${d}T${hora}`;
+  let instante = new Date(ingenuo);
+  for (let i = 0; i < 2; i++) instante = new Date(ingenuo - deslocamentoEmMinutos(instante) * 60_000);
+  const min = deslocamentoEmMinutos(instante);
+  const abs = Math.abs(min);
+  const desl = `${min < 0 ? '-' : '+'}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
+  return `${d}T${h.padStart(2, '0')}:${m.padStart(2, '0')}:${s.slice(0, 2).padStart(2, '0')}${desl}`;
+}
+
+/** O mesmo, como `Date`. */
+export function instanteNaInstituicao(dia: string, hora = '12:00'): Date {
+  return new Date(isoNaInstituicao(dia, hora));
+}
+
+/**
+ * O valor de um campo de data e hora (`AAAA-MM-DDTHH:MM`, o `datetime-local`), lido como hora
+ * de Porto Alegre. Vazio continua vazio.
+ */
+export function isoDoCampo(valor: string): string {
+  if (!valor) return '';
+  return isoNaInstituicao(valor.slice(0, 10), valor.slice(11, 19) || '00:00');
+}
+
+/**
+ * E de volta: o instante como a caixa de data e hora o escreve (`AAAA-MM-DDTHH:MM`), no relógio
+ * de Porto Alegre, e não no do aparelho. Com `isoDoCampo`, a caixa diz e lê a mesma hora.
+ */
+export function campoDoInstante(instante: Date | string = new Date()): string {
+  const p = Object.fromEntries(PARTES_NO_FUSO.formatToParts(new Date(instante)).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${String(Number(p.hour) % 24).padStart(2, '0')}:${p.minute}`;
+}
+
+const PARTES_NO_FUSO = new Intl.DateTimeFormat('en-CA', {
+  timeZone: FUSO_INSTITUICAO, year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+});
+
 /** Deslocamento do fuso da instituição, em minutos, no instante dado. */
 function deslocamentoEmMinutos(instante: Date): number {
-  const partes = new Intl.DateTimeFormat('en-CA', {
-    timeZone: FUSO_INSTITUICAO, year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
-  }).formatToParts(instante);
+  const partes = PARTES_NO_FUSO.formatToParts(instante);
   const p = (t: string) => Number(partes.find((x) => x.type === t)!.value);
   const comoSeFosseUtc = Date.UTC(
     p('year'), p('month') - 1, p('day'), p('hour') % 24, p('minute'), p('second'));

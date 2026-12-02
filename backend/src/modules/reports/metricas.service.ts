@@ -2,7 +2,7 @@ import { BadRequestException, ForbiddenException, Inject, Injectable } from '@ne
 import { DatabaseService } from '../../kernel/database/database.service';
 import { AuditService } from '../../kernel/audit/audit.service';
 import { AuthenticatedUser } from '../../kernel/contracts';
-import { hojeNaInstituicao } from '../../kernel/common/tempo';
+import { hojeNaInstituicao, isoNaInstituicao } from '../../kernel/common/tempo';
 import { quantos } from '../../kernel/common/quantos';
 
 /**
@@ -199,13 +199,13 @@ export class MetricasService {
   }
 
   private diasAntes(ate: string, dias: number) {
-    const d = new Date(`${ate}T12:00:00-03:00`);
+    const d = new Date(isoNaInstituicao(ate));
     d.setUTCDate(d.getUTCDate() - dias);
     return d.toISOString().slice(0, 10);
   }
 
   private diasEntre(de: string, ate: string) {
-    return Math.round((new Date(`${ate}T12:00:00-03:00`).getTime()
-      - new Date(`${de}T12:00:00-03:00`).getTime()) / 86_400_000);
+    return Math.round((new Date(isoNaInstituicao(ate)).getTime()
+      - new Date(isoNaInstituicao(de)).getTime()) / 86_400_000);
   }
 }

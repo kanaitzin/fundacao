@@ -2,7 +2,7 @@ import { BadRequestException, ForbiddenException, Inject, Injectable } from '@ne
 import { DatabaseService } from '../../kernel/database/database.service';
 import { AuditService } from '../../kernel/audit/audit.service';
 import { AuthenticatedUser } from '../../kernel/contracts';
-import { hojeNaInstituicao } from '../../kernel/common/tempo';
+import { hojeNaInstituicao, isoNaInstituicao } from '../../kernel/common/tempo';
 import { DataDoDia } from '../../kernel/common/data-do-dia.pipe';
 import {
   AVISO_DO_RANKING, FINALIDADE_MAXIMA, FINALIDADE_MINIMA, FRASE_QUEM_VE_O_RANKING, GRUPOS_DO_RANKING, RANKING_JANELA_MAXIMA_DIAS,
@@ -25,12 +25,12 @@ export class RankingService {
 
   private periodo(de?: string, ate?: string) {
     const fim = ate || hojeNaInstituicao();
-    const d = new Date(`${fim}T12:00:00-03:00`);
+    const d = new Date(isoNaInstituicao(fim));
     d.setUTCDate(d.getUTCDate() - 29);
     const inicio = de || d.toISOString().slice(0, 10);
     if (inicio > fim) throw new BadRequestException('A data inicial vem depois da final. Confira o período.');
-    const dias = Math.round((new Date(`${fim}T12:00:00-03:00`).getTime()
-      - new Date(`${inicio}T12:00:00-03:00`).getTime()) / 86_400_000);
+    const dias = Math.round((new Date(isoNaInstituicao(fim)).getTime()
+      - new Date(isoNaInstituicao(inicio)).getTime()) / 86_400_000);
     if (dias > RANKING_JANELA_MAXIMA_DIAS) throw new BadRequestException('O período vai até um ano.');
     return { inicio, fim };
   }

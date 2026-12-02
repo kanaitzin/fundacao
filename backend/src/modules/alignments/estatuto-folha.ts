@@ -1,4 +1,5 @@
 import { Folha, AutorDaFolha, diaBR } from '../../kernel/documentos/folha';
+import { isoNaInstituicao } from '../../kernel/common/tempo';
 
 export interface RegraDaFolha {
   texto: string;
@@ -55,7 +56,7 @@ export function folhaDoEstatuto(
         itens: daFolha.map((r) => [
           r.texto,
           r.daInstituicao ? 'norma da Fundação' : null,
-          `em vigor desde ${diaBR(new Date(`${String(r.desde).slice(0, 10)}T12:00:00-03:00`))}`,
+          `em vigor desde ${diaBR(new Date(isoNaInstituicao(String(r.desde).slice(0, 10))))}`,
         ].filter(Boolean).join(' · ')),
         procedencia: 'Estatuto da casa. Regras revogadas ou substituídas ficam registradas '
           + 'no histórico, com a data e o motivo.',

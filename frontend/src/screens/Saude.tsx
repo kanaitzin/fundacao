@@ -11,6 +11,7 @@ import { Avatar, useComFoto } from '../avatar';
 import { Explica } from '../explica';
 import { OQueFalta } from '../o-que-falta';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
+import { isoNaInstituicao } from '../../../backend/src/kernel/common/tempo';
 
 /**
  * COMO ELA ESTAVA, nas quatro opções do papel (1460).
@@ -727,7 +728,7 @@ export function Saude({ houseId, casaLabel, papel }: {
                   </span>
                 </div>
                 <div className="mutetxt">
-                  {new Date(`${c.em}T12:00:00-03:00`).toLocaleDateString('pt-BR')}
+                  {new Date(isoNaInstituicao(c.em)).toLocaleDateString('pt-BR')}
                   {c.fornecedor ? ` · ${c.fornecedor}` : ''}
                   {c.totalCentavos != null
                     ? ` · ${(c.totalCentavos / 100).toLocaleString('pt-BR',
@@ -2494,7 +2495,7 @@ export function FolhaReceitas({ esquema, papel, onFechar }: {
             <div className="card" key={r.id}>
               <b className="ff">{r.nome}</b>
               <div className="mutetxt">
-                {r.em ? new Date(`${r.em}T12:00:00-03:00`).toLocaleDateString('pt-BR') : 'sem data'}
+                {r.em ? new Date(isoNaInstituicao(r.em)).toLocaleDateString('pt-BR') : 'sem data'}
                 {r.prescritor ? ` · ${r.prescritor}` : ''}
               </div>
               <div className="row">

@@ -10,6 +10,7 @@ import { diaCurto as dia, diaEHora } from '../rotulos';
 import { Icone } from '../icones';
 import { Explica } from '../explica';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
+import { campoDoInstante, isoDoCampo } from '../../../backend/src/kernel/common/tempo';
 
 /**
  * OCORRÊNCIAS (§13).
@@ -1049,9 +1050,7 @@ function FolhaNova({ categorias, pessoas, onFechar, onAbrir }: {
   const [medidas, setMedidas] = useState('');
   const [fala, setFala] = useState('');
   /* A hora do FATO (fase 310): já vem com a de agora, para corrigir quando se registra depois. */
-  const agoraSP = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo',
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-    .format(new Date()).replace(' ', 'T');
+  const agoraSP = () => campoDoInstante();
   const [quandoFato, setQuandoFato] = useState(agoraSP);
   const [presentes, setPresentes] = useState('');
   const [contatos, setContatos] = useState('');
@@ -1154,7 +1153,7 @@ function FolhaNova({ categorias, pessoas, onFechar, onAbrir }: {
                   onClick={() => onAbrir({
                     categoria,
                     // O servidor guarda a hora do FATO, não a do registro (fase 310: a pessoa diz qual foi).
-                    quando: quandoFato ? new Date(`${quandoFato}:00-03:00`).toISOString() : new Date().toISOString(),
+                    quando: quandoFato ? new Date(isoDoCampo(quandoFato)).toISOString() : new Date().toISOString(),
                     presentes: presentes.trim() || undefined,
                     contatos: contatos.trim() || undefined,
                     pendencias: pendencias.trim() || undefined,

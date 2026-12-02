@@ -4,9 +4,9 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-02T06:30-03:00
-- **Situação:** fase 338 fechada: o log não guarda o que a pessoa escreveu (`backend/src/kernel/common/sem-conteudo-no-log.ts`, a suíte `zz-c-o-log-nao-guarda-o-que-a-pessoa-escreveu`). Nada em andamento.
-- **Fase:** 338 fechada. A próxima livre é a 339.
+- **Atualizado em:** 2026-12-02T06:10-03:00
+- **Situação:** fase 339 fechada: o fuso num lugar só (`backend/src/kernel/common/tempo.ts`, com `isoNaInstituicao`, `isoDoCampo` e `campoDoInstante`; a suíte `o-fuso-num-lugar-so`). Nada em andamento.
+- **Fase:** 339 fechada. A próxima livre é a 340.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
