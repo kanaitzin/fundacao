@@ -525,7 +525,7 @@ for (const conta of CONTAS) {
      lista das crianças e o relatório da casa sem a casa, e o servidor recusava os dois. */
   const abrirPorta = async (nome) => {
     await pg.keyboard.press('Escape');
-    const b = pg.locator('nav.portas-lateral button', { hasText: new RegExp(`^${nome}`) }).first();
+    const b = pg.locator('nav.portas-lateral button', { has: pg.locator('.rotulo', { hasText: new RegExp(`^\\s*${nome}\\s*$`) }) }).first();
     if (!(await b.count())) return false;
     await b.click({ timeout: 8000 }).catch(() => {});
     await pg.waitForTimeout(1500);
