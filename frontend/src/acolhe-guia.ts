@@ -27,6 +27,8 @@ export type RespostaDoGuia = {
   /** Pediu o relato para montar o relatório aqui no chat (fase 311): a tela não abre perfil, e a
       próxima mensagem da pessoa vira o rascunho, mesmo curta. */
   pedeORelato?: boolean;
+  /** Não entendeu o pedido (fase 334): a tela oferece mandá-lo como sugestão, sem os nomes. */
+  naoEntendi?: boolean;
 };
 
 /** As telas onde um texto escrito pela equipe costuma ficar, na ordem em que a casa mais usa. */
@@ -583,11 +585,13 @@ export function responderPeloGuia(texto: string, telas: TelaDoGuia[], primeira: 
     const naoAchei = QUER_SABER.test(t) || OI.test(t) ? '' : 'Esse pedido eu não reconheci. ';
     const algumas = telas.slice(0, 6).map((x) => `[${x.titulo}](tela:${x.chave})`).join('  ');
     return {
+      naoEntendi: !!naoAchei,
       texto: `${naoAchei}Eu sou a Acolhe+AI, a colega de plantão que mora aqui no sistema, e vejo só o que você vê. Posso explicar o que cada tela faz, levar você até ela ("me leva para a chamada"), abrir o formulário ("quero marcar um compromisso"), fazer contas ("quanto é 12,50 + 7,90"), montar o rascunho de um relatório com o que você me contar, ler a resposta em voz alta e conversar por voz quando as mãos estão ocupadas. Quem confere e salva é sempre você.\n\nAlgumas telas suas: ${algumas}`,
     };
   }
   return {
-    texto: 'Não achei essa tela nas que você alcança. Tente com o nome da tela ("abrir a escala"), ou diga o que quer fazer. Se for algo que o sistema não faz, posso anotar como sugestão.',
+    naoEntendi: true,
+    texto: 'Não achei essa tela nas que você alcança. Tente com o nome da tela ("abrir a escala"), ou diga o que quer fazer.',
   };
 }
 

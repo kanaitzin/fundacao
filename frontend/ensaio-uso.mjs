@@ -4033,7 +4033,24 @@ console.log('\n💬 A Acolhe+AI (fase 192)');
   cobrar('e o pedido de cadastrar continua indo ao formulário, e não à resposta',
     rCadastrar !== rAlergia && !/No perfil de Alice está registrado/.test(rCadastrar), rCadastrar.slice(0, 160));
   const recusarMexer = painel.getByRole('button', { name: 'Prefiro eu fazer' });
-  if (await recusarMexer.isVisible().catch(() => false)) { await recusarMexer.click(); await pg.waitForTimeout(300); }
+  /* A licença chega depois do perfil aberto: espera por ela antes de seguir a conversa. */
+  for (let i = 0; i < 40 && !(await recusarMexer.isVisible().catch(() => false)); i++) await pg.waitForTimeout(200);
+  cobrar('e ela pede licença para abrir o formulário', await recusarMexer.isVisible().catch(() => false));
+  await recusarMexer.click().catch(() => undefined);
+  await pg.waitForTimeout(400);
+  /* POR QUE NÃO CONSIGO, E O QUE ELA NÃO ENTENDEU (fase 334). */
+  await perguntar('por que não consigo abrir o cofre?');
+  const rPorque = await ultima();
+  cobrar('"por que não consigo abrir o cofre?" diz os cargos que abrem, pela regra do alcance',
+    /Cofre de acessos abre para estes cargos/.test(rPorque) && /Coordenação/.test(rPorque), rPorque.slice(0, 200));
+  await perguntar('xyzzy plim plom da Alice');
+  const cartaoNao = painel.locator('.acolhe-proposta').last();
+  const txtNao = await cartaoNao.innerText();
+  cobrar('o pedido que ela não entendeu vira sugestão para conferir, sem o nome da criança',
+    /não entendeu este pedido/.test(txtNao) && !/Alice/.test(txtNao)
+    && (await cartaoNao.getByRole('button', { name: 'Não fazer' }).count()) === 1, txtNao.slice(0, 200));
+  await cartaoNao.getByRole('button', { name: 'Não fazer' }).click();
+  await pg.waitForTimeout(300);
   await perguntar('me leva para a chamada');
   await painel.getByRole('button', { name: 'Minimizar a Acolhe+AI' }).click();
   await pg.waitForTimeout(500);
@@ -6067,7 +6084,9 @@ console.log('\n🪪 O cadastro com os documentos, e o que falta para completar (
   await pgC.locator('#cns').fill('700 0000 0000 0001');
   await pgC.locator('#fil').fill('Joana do Ensaio');
   await pgC.getByRole('button', { name: 'Continuar' }).click(); await esp(500);
-  await pgC.locator('#dt').fill(new Date().toISOString().slice(0, 10));
+  /* O dia de Porto Alegre, e não o de Greenwich: depois das 21h o de Greenwich já é amanhã,
+     e a tela recusa (com razão) o acolhimento no futuro (achado na 333). */
+  await pgC.locator('#dt').fill(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date()));
   await pgC.getByRole('button', { name: 'Continuar' }).click(); await esp(500);
   await pgC.locator('#mot').selectOption({ index: 1 }); await pgC.locator('#org').selectOption({ index: 1 });
   await pgC.getByRole('button', { name: 'Continuar' }).click(); await esp(500);

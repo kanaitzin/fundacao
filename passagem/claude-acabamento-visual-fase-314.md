@@ -4,23 +4,23 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-02T23:30-03:00
-- **Situação:** fase 333 fechando: a Acolhe+AI responde lendo o sistema, sem modelo (`frontend/src/acolhe-que-le.ts`, suíte `a-acolhe-le-o-sistema`), pedido do dono em 02/12 (*faz tudo o que apontou*). Próximas do mesmo pedido: o não entendido virando sugestão e o *por que não consigo*; o bloqueio do tablet com o atalho *Ir para o conteúdo*; o aviso da criança citada no registro de outra; o passo a passo na tela.
-- **Fase:** 333. A próxima livre é a 334.
+- **Atualizado em:** 2026-12-01T22:41-03:00
+- **Situação:** fases 333 e 334 fechadas juntas: a Acolhe+AI responde lendo o sistema (`acolhe-que-le.ts`), diz por que não consigo (`acolhe-por-que.ts`) e oferece mandar o pedido não entendido como sugestão, sem nomes. Próxima do mesmo pedido: a 335 (o bloqueio do tablet por tempo parado e o atalho *Ir para o conteúdo*).
+- **Fase:** 334 fechada. A próxima livre é a 335.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
 
-A 333 (as respostas que leem, sem modelo), pedida pelo dono em 02/12: *faz tudo o que apontou* no relato da 332.
+Nada: as 333 e 334 fecharam. O pedido do dono de 02/12 (*faz tudo o que apontou*) continua.
 
 ## Onde parou, e o próximo passo
 
-1. Fechar a 333 com a suíte nas duas condições e o `ensaio:uso` sem reprovação.
-2. Do mesmo pedido, nesta ordem: o não entendido virando sugestão e o *por que não consigo*; o bloqueio do tablet por tempo parado com o atalho *Ir para o conteúdo*; o aviso da criança citada no registro de outra; o passo a passo na tela.
+1. A 335: o bloqueio do tablet por tempo parado (o `/auth/reauth`, quinze minutos até a Fundação dizer, F54d) e o atalho *Ir para o conteúdo*.
+2. Depois: o aviso da criança citada no registro de outra (F54c) e o passo a passo na tela.
 
 ## Arquivos desta frente
 
-`frontend/src/acolhe-que-le.ts`, `frontend/src/acolhe.tsx`, `frontend/src/acolhe-guia.ts`, `frontend/src/acolhe-boas-vindas.ts`, `backend/test/a-acolhe-le-o-sistema.e2e.spec.ts`.
+Nenhum reservado agora.
 
 ## O que rodou e o que não rodou
 

@@ -11,6 +11,7 @@ import { notaDoMomento } from '../../backend/src/modules/assistente/momento';
 import { INICIO_DO_DIURNO, horaNaInstituicao, turnoAgora } from './turno';
 import { PRECISA_DA_CRIANCA, TELAS_DA_PERGUNTA, criancaDaPergunta, perguntaQueLe, respostaQueLe, rotasDaPergunta } from './acolhe-que-le';
 import type { ContextoQueLe, Lido, PerguntaQueLe } from './acolhe-que-le';
+import { porQueNaoConsigo, sugestaoDoNaoEntendido } from './acolhe-por-que';
 import { palavrasEnsinadas } from '../../backend/src/modules/assistente/palavras-da-casa';
 import type { PalavraDaCasa } from '../../backend/src/modules/assistente/palavras-da-casa';
 import { CriancaDaCasa, DESTINOS_DE_TEXTO, criancasNoPedido, ehPergunta, pedeAcao, pedeFormulario, responderPeloGuia, TelaDoGuia } from './acolhe-guia';
@@ -410,6 +411,13 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
     /* AS RESPOSTAS QUE LEEM (fase 333): "tem dose atrasada?", "quem está de plantão?",
        "a Alice tem alergia?". Sem modelo, ela lê pelas rotas que a tela usa, com a sessão
        de quem pergunta, e diz o que o registro diz. */
+    /* POR QUE NÃO CONSIGO (fase 334): quem abre a tela, pela regra do alcance. */
+    /* Vem antes do rascunho: "por que não consigo abrir o cofre?" é pergunta, não relato. Só o
+       cuidado vem antes. */
+    if (!r.cuidado) {
+      const porque = porQueNaoConsigo(t, papel, telas.map((x) => x.chave));
+      if (porque) { dizer(porque); return; }
+    }
     if (!r.rascunho && !r.sugestao && !r.conta && !r.cuidado && !r.pedeORelato) {
       const pq = perguntaQueLe(t);
       if (pq && (await responderLendo(pq, t))) return;
@@ -437,6 +445,14 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
       }
     }
     dizer(r.texto);
+    /* O QUE ELA NÃO ENTENDEU CHEGA À EQUIPE (fase 334): só se a pessoa confirmar, e sem o nome
+       das crianças. É assim que o piloto ensina a Acolhe+AI a falar como a casa. */
+    if (r.naoEntendi && t.trim().length >= 6) {
+      const titulo = telas.find((x) => x.chave === telaAtual)?.titulo;
+      dizer('Se quiser, mando este pedido para quem cuida do sistema, para eu aprender a entender. Tirei os nomes das crianças; confira antes.');
+      acrescentar({ quem: 'acolhe', texto: DESCRICAO.propor_sugestao,
+        proposta: { tipo: 'propor_sugestao', texto: sugestaoDoNaoEntendido(t, await criancasDaCasa(), titulo), tela: telaAtual, estado: 'aberta' } });
+    }
     if (r.conta) void executar('calcular', { conta: r.conta, rotulo: 'A conta' }).then((x) => { if (x.erro) dizer(x.conteudo); });
     if (r.ir) navegar(r.ir);
     /* "O diário da internação da Alice": na tela de destino, entra primeiro no

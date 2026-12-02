@@ -125,6 +125,7 @@ export const ALTO_DO_PERFIL = 'No alto do perfil, sempre à vista, ficam a alerg
 export const A_ACOLHE_EM_TODA_TELA: string[] = [
   'A Acolhe+AI fica no botão do canto da tela, em todas as telas. Ela conversa por texto e pela voz, e vê só o que você vê: lê os dados com o seu acesso, pelas mesmas telas que você usa.',
   'Ela responde às perguntas de todo dia lendo o sistema: tem dose atrasada, quem está na casa e quem está fora, quem está de plantão, o que está pendente no turno, as alergias e os próximos compromissos de uma criança. Diz o que está registrado e põe o botão da tela onde está o resto, para você conferir antes de agir.',
+  'Se você não consegue abrir uma tela, pergunte por quê: ela diz que cargos abrem e a quem pedir. E o pedido que ela não entender pode ir como sugestão para quem cuida do sistema, sem os nomes das crianças, se você confirmar.',
   'Ela explica qualquer tela, leva você até ela e abre o formulário que você pedir. Na primeira vez ela pergunta se pode mexer na tela; depois escreve à vista, campo por campo, e no fim você confere e salva. Ela nunca salva sozinha.',
   'Ela redige relatório pela voz: você conta à vontade, ela organiza o texto na linguagem da equipe e mostra o rascunho para você editar, completar falando ou ilustrar com foto.',
   'Ao abrir, ela se apresenta e oferece frases prontas para começar e os documentos que monta com você: o rascunho da ATA, o relatório pela voz, o relatório do período, o de visitas, o das vivências, a trajetória, o da internação e a tabela que vira planilha. Um toque na frase é o mesmo que escrever.',
@@ -152,6 +153,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 334, dia: '02/12/2026',
+    texto: 'Pergunte à Acolhe+AI por que você não consegue abrir uma tela: ela diz que cargos abrem e a quem pedir. E quando ela não entende um pedido, oferece mandá-lo como sugestão para quem cuida do sistema, sem os nomes das crianças, e só vai se você confirmar.' },
   { fase: 333, dia: '02/12/2026',
     texto: 'A Acolhe+AI responde às perguntas de todo dia lendo o sistema, com o seu acesso: tem dose atrasada, quem está na casa e quem está fora, quem está de plantão, o que está pendente no turno, as alergias e os próximos compromissos de uma criança. Ela diz o que está registrado, com o nome da criança, e o botão da tela onde está o resto. E o oi, bom dia volta a ser cumprimento.' },
   { fase: 332, dia: '02/12/2026',
