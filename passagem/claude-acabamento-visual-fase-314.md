@@ -4,9 +4,9 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-02T01:40-03:00
-- **Situação:** fase 337 em andamento: o passo a passo na tela (`frontend/src/acolhe-passo-a-passo.ts`, `mostrarOCaminho` e `mostrarEEsperar` no `acolhe.tsx`, a suíte `a-acolhe-mostra-o-caminho`). Código, Guia, bloco do `ensaio:uso` e documentos feitos; rodando a suíte nas duas condições de relógio e o `ensaio:uso` inteiro antes do commit que fecha.
-- **Fase:** 337 em andamento (número tomado por esta frente).
+- **Atualizado em:** 2026-12-02T02:10-03:00
+- **Situação:** fase 337 fechada: o passo a passo na tela (`frontend/src/acolhe-passo-a-passo.ts`, `mostrarOCaminho` e `mostrarEEsperar` no `acolhe.tsx`). Com ela, o caminho da 332 está todo feito; o que sobra da F54 é da Fundação e do DPO.
+- **Fase:** 337 fechada. A próxima livre é a 338.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
