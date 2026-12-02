@@ -4,8 +4,8 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-02T16:25-03:00
-- **Situação:** fase 341 medida e registrada. Fase 342 pronta (medications/1753, `chave-da-nota.regra.ts`, `notas-da-casa.tsx`, suíte `a-nota-que-se-completa`, bloco no `ensaio:uso`, 1018 cobranças sem reprovação); a suíte inteira repetida nas duas condições depois de consertar as siglas DANFE e DACTE, o manifesto do módulo e duas horas escritas à mão no protótipo. Fechada: a suíte inteira verde nas duas condições (1723 de 1723). Depois: 343 (o Financeiro da casa, rascunho em scratchpad) e 344 (a prestação em Word, PDF e Excel).
+- **Atualizado em:** 2026-12-02T19:10-03:00
+- **Situação:** fases 341, 342 e 343 fechadas (a nota sem erro; a nota que se completa, se corrige e se retira, com os papéis; o Financeiro da casa, num menu próprio na Gestão, com os tipos de gasto e o fechamento no dia de cada casa). Próxima: 344, a prestação do mês em Word, PDF e Excel, timbrados; os rascunhos do PDF e do Excel sem biblioteca e da montagem da prestação estão no scratchpad (`344/`) e precisam ir para `backend/src/kernel/documentos/` e `backend/src/modules/medications/`.
 - **Fase:** 341 em andamento.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
