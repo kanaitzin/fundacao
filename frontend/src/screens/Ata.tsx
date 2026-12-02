@@ -799,9 +799,10 @@ export function Ata({ houseId, papel, casaLabel = 'Casa 03 (piloto)' }: {
                 {/* O ATALHO PARA ESCREVER (fase 316). A caixa da linha fica depois das passagens
                     e do livro: no celular do educador, a mais de uma tela do alto, e escrever
                     uma linha é o que ele veio fazer. O botão leva até ela e põe o cursor lá;
-                    nada muda de lugar. Só aparece para quem tem a caixa. */}
+                    nada muda de lugar. Só aparece para quem tem a caixa. Leva a marca de só levar
+                    (fase 337): no passo a passo, a Acolhe+AI o acende como um passo do caminho. */}
                 {papel !== SO_LE_A_ATA && !lendoAnterior && plantao.ata && ['rascunho', 'reaberta'].includes(plantao.ata.status) && (
-                  <button type="button" className="btn sm atalho-da-linha"
+                  <button type="button" data-acolhe-leva="" className="btn sm atalho-da-linha"
                           onClick={() => {
                             const caixa = document.getElementById('linha-ata');
                             const alvo = caixa ?? document.getElementById('escrever-na-ata');

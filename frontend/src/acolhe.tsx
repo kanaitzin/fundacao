@@ -12,6 +12,7 @@ import { INICIO_DO_DIURNO, horaNaInstituicao, turnoAgora } from './turno';
 import { PRECISA_DA_CRIANCA, TELAS_DA_PERGUNTA, criancaDaPergunta, perguntaQueLe, respostaQueLe, rotasDaPergunta } from './acolhe-que-le';
 import type { ContextoQueLe, Lido, PerguntaQueLe } from './acolhe-que-le';
 import { porQueNaoConsigo, sugestaoDoNaoEntendido } from './acolhe-por-que';
+import { FIM_DO_PASSO, Passo, fraseDoPasso, nomeDoBotao, oQueSeQuerFazer, botaoServeAoPedido, pedeOPassoAPasso } from './acolhe-passo-a-passo';
 import { palavrasEnsinadas } from '../../backend/src/modules/assistente/palavras-da-casa';
 import type { PalavraDaCasa } from '../../backend/src/modules/assistente/palavras-da-casa';
 import { CriancaDaCasa, DESTINOS_DE_TEXTO, criancasNoPedido, ehPergunta, pedeAcao, pedeFormulario, responderPeloGuia, TelaDoGuia } from './acolhe-guia';
@@ -134,6 +135,26 @@ const DESCRICAO: Record<Proposta['tipo'], string> = {
 const sem = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** No perfil, o verbo e as palavras de ligação não escolhem botão: o que escolhe é o assunto. */
 const GENERICAS = /^(quero|preciso|gostaria|registrar|registra|escrever|escreve|acrescentar|acrescenta|atualizar|atualiza|lancar|lanca|anotar|anota|cadastrar|incluir|abrir|abre|abra|perfil|ficha|dela|dele|sobre|para|crianca|fazer|nova|novo|uma|pode|leva|mostra|mostrar)$/;
+
+/* O PERFIL EM ABAS (fase 208; reorganizado na 221): o assunto do pedido escolhe a aba, como a
+   pessoa escolheria ("as visitas do Bruno" abre Família e visitas). Aba não grava. O passo a
+   passo (fase 337) lê a mesma lista para acender a aba. */
+  /** Os papéis da criança, que moram no dossiê dela (fase 205). */
+const DO_DOSSIE = /\b(vacina\w*|receita\w*|certidao|carteira de vacina\w*|documento\w*|rg|laudo\w*|declaracao)\b/;
+
+const ABA_DO_ASSUNTO: [RegExp, string][] = [
+    /* A saída com a história (fase 270) mora na aba Documentos, antes da regra das saídas. */
+    [/\b(livro da vida|folha de transicao|transicao)\b/, 'Documentos'],
+    [/\b(atendimento\w*|psicolog\w*|psicopedagog\w*|servico social|sessao|sessoes|desenho\w*)\b/, 'Atendimentos'],
+    [/\b(dia a dia|historico|o dia d[ea]l[ea]|refeic\w*|almoc\w*|janta\w*|chamada\w*|presenca)\b/, 'Dia a dia'],
+    [/\b(tudo sobre|quem e|dados d[ea]l[ea]|idade|quanto tempo|tempo de acolhimento|pia)\b/, 'Geral'],
+    [/\b(visita\w*|familia\w*|contato\w*|mae|pai|avo|tia|tio|madrinha|sair|saida\w*|portao|acompanhante)\b/, 'Família e visitas'],
+    [/\b(saude|alergi\w*|remedio\w*|doenca\w*|consulta\w*|internac\w*|restric\w*)\b/, 'Saúde'],
+    [/\b(escola\w*|educac\w*|estud\w*|bimestre|conceito|curso\w*)\b/, 'Educação'],
+    [/\b(judic\w*|juiz\w*|juizo|processo\w*|oficio\w*|reavalia\w*|como (ela |ele )?chegou)\b/, 'Judiciário'],
+    [/\b(aniversari\w*|conquista\w*|foto\w*|memoria\w*|vivencia\w*)\b/, 'Vivências'],
+    [/\b(documento\w*|cadastro|correc\w*|quem mexeu|certidao|rg|cpf)\b/, 'Documentos'],
+  ];
 
 export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, papel }: {
   casa: { id: string; nome: string } | null;
@@ -418,6 +439,9 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
       const porque = porQueNaoConsigo(t, papel, telas.map((x) => x.chave));
       if (porque) { dizer(porque); return; }
     }
+    /* O PASSO A PASSO (fase 337): "me mostra como registrar uma visita". Ela leva à tela e
+       acende cada botão do caminho; quem toca é a pessoa. Só o cuidado vem antes. */
+    if (!r.cuidado && pedeOPassoAPasso(t) && (await mostrarOCaminho(t))) return;
     if (!r.rascunho && !r.sugestao && !r.conta && !r.cuidado && !r.pedeORelato) {
       const pq = perguntaQueLe(t);
       if (pq && (await responderLendo(pq, t))) return;
@@ -438,8 +462,10 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
     /* Pedido sem nome de tela ("quero registrar um complemento", com o plantão
        aberto): vale para a tela em que a pessoa está, se ela tem esse formulário. */
     if (!r.ir && !r.rascunho && !r.sugestao && !r.conta && !r.cuidado && !daCrianca && pedeAcao(t)) {
-      const aqui = telas.find((x) => x.chave === telaAtual);
-      if (await abrirOFormulario(t, true, { tela: aqui?.titulo, chave: telaAtual })) {
+      /* `telaAtual` é o título; a chave sai da lista (achado na fase 337: comparava o título
+         com a chave, e a procura nos registros da tela navegava para um título). */
+      const aqui = telas.find((x) => x.titulo === telaAtual);
+      if (await abrirOFormulario(t, true, { tela: aqui?.titulo, chave: aqui?.chave })) {
         dizer('Abri o formulário aqui nesta tela. Preencha e salve quando estiver certo.');
         return;
       }
@@ -448,7 +474,8 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
     /* O QUE ELA NÃO ENTENDEU CHEGA À EQUIPE (fase 334): só se a pessoa confirmar, e sem o nome
        das crianças. É assim que o piloto ensina a Acolhe+AI a falar como a casa. */
     if (r.naoEntendi && t.trim().length >= 6) {
-      const titulo = telas.find((x) => x.chave === telaAtual)?.titulo;
+      /* `telaAtual` já é o título da tela aberta. */
+      const titulo = telaAtual || undefined;
       dizer('Se quiser, mando este pedido para quem cuida do sistema, para eu aprender a entender. Tirei os nomes das crianças; confira antes.');
       acrescentar({ quem: 'acolhe', texto: DESCRICAO.propor_sugestao,
         proposta: { tipo: 'propor_sugestao', texto: sugestaoDoNaoEntendido(t, await criancasDaCasa(), titulo), tela: telaAtual, estado: 'aberta' } });
@@ -506,6 +533,90 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
   }
 
   /**
+   * O passo a passo (fase 337). Devolve falso quando o pedido não cabe aqui (o cuidado, o
+   * rascunho, duas crianças com o mesmo nome): o caminho de sempre segue.
+   */
+  async function mostrarOCaminho(t: string): Promise<boolean> {
+    const quer = oQueSeQuerFazer(t);
+    const r = responderPeloGuia(quer, telas, false, ensinadas, false);
+    if (r.cuidado || r.rascunho || r.sugestao || r.conta) return false;
+    /* "como registro uma visita da Alice": o pedido já disse que quer, e o nome basta. */
+    const achadas = criancasNoPedido(`ver ${quer}`, await criancasDaCasa());
+    if (achadas.length > 1) return false;
+    const c = achadas[0];
+    /* `telaAtual` é o título da tela aberta; a chave sai da lista. */
+    const destino = c ? 'acolhidos' : r.ir ?? telas.find((x) => x.titulo === telaAtual)?.chave;
+    const tela = telas.find((x) => x.chave === destino);
+    if (!tela) return false;
+    if (c) {
+      dizer(`Vou mostrar o caminho no perfil de ${c.nome}. Eu acendo cada botão e você toca; eu não aperto nada.`);
+      abrirCrianca(c.id);
+      const primeiro = sem(c.nome).split(/[^a-z0-9]+/)[0];
+      for (let i = 0; i < 30; i++) {
+        const h = document.querySelector<HTMLElement>('main.conteudo h2');
+        if (h && sem(h.innerText).includes(primeiro)) break;
+        await new Promise((ok) => setTimeout(ok, 150));
+      }
+    } else {
+      dizer(`Vou mostrar o caminho em ${tela.titulo}. Eu acendo cada botão e você toca; eu não aperto nada.`);
+      if (tela.titulo !== telaAtual) navegar(tela.chave);
+    }
+    /* No perfil, a aba do assunto vem primeiro, pela mesma lista que a Acolhe+AI usa para
+       abrir ("alergia" é da aba Saúde, que não tem a palavra no nome). */
+    let passoInicial = 0;
+    /* Os papéis da criança (a receita, a vacina, o laudo) moram no dossiê, na aba Documentos,
+       como no pedido de abrir (fase 205). */
+    const doDossie = !!c && DO_DOSSIE.test(sem(quer));
+    const daAba = c ? (doDossie ? 'Documentos' : ABA_DO_ASSUNTO.find(([re]) => re.test(sem(quer)))?.[1]) : undefined;
+    const aba = daAba ? Array.from(document.querySelectorAll<HTMLElement>('main.conteudo nav.abas-perfil [role=tab]'))
+      .find((el) => el.innerText.trim() === daAba) : undefined;
+    if (aba && aba.getAttribute('aria-selected') !== 'true') {
+      const r1 = await mostrarEEsperar(aba, { nome: daAba!, numero: 1, ehOFim: false, ehAba: true });
+      if (r1 !== 'tocou') { setFaixa(FIM_DO_PASSO[r1]); dizer(FIM_DO_PASSO[r1]); return true; }
+      passoInicial = 1;
+      await new Promise((ok) => setTimeout(ok, 450));
+    }
+    const opcoes = c
+      ? { ignorar: sem(c.nome).split(/[^a-z0-9]+/), entrar: true, nomeDaCrianca: c.nome, mostrar: true, passoInicial }
+      : { tela: tela.titulo, chave: destino, mostrar: true };
+    if (!(await abrirOFormulario(doDossie ? `${quer} dossie` : quer, false, opcoes))) dizer(FIM_DO_PASSO.semCaminho);
+    return true;
+  }
+
+  /**
+   * Acende o botão e espera a pessoa tocar (fase 337). Não aperta: só observa o toque. Termina
+   * no toque, quando o botão sai da tela, quando a pessoa pede para parar, ou em dois minutos.
+   */
+  function mostrarEEsperar(el: HTMLElement, passo: Passo): Promise<'tocou' | 'esperou' | 'saiu' | 'parou'> {
+    setRecolhida(true);
+    setFaixa(fraseDoPasso(passo));
+    el.classList.add('acolhe-mostra');
+    const calmo = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ block: 'center', behavior: calmo ? 'auto' : 'smooth' });
+    const inicio = Date.now();
+    return new Promise((ok) => {
+      let fim = false;
+      const terminar = (x: 'tocou' | 'esperou' | 'saiu' | 'parou') => {
+        if (fim) return;
+        fim = true;
+        el.removeEventListener('click', tocou, true);
+        el.removeEventListener('focus', tocou, true);
+        clearInterval(relogio);
+        el.classList.remove('acolhe-mostra');
+        ok(x);
+      };
+      const tocou = () => terminar('tocou');
+      el.addEventListener('click', tocou, true);
+      el.addEventListener('focus', tocou, true);
+      const relogio = setInterval(() => {
+        if (parar.current) terminar('parou');
+        else if (!el.isConnected || !el.getClientRects().length) terminar('saiu');
+        else if (Date.now() - inicio > 120_000) terminar('esperou');
+      }, 200);
+    });
+  }
+
+  /**
    * Abre o perfil da criança e, se o pedido nomeia um formulário dele, abre o
    * formulário (ou entra no dossiê e abre o de lá). Devolve falso quando o pedido
    * era de outra tela ("a ocorrência da Alice"): aí o caminho de sempre segue.
@@ -519,23 +630,8 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
       await new Promise((ok) => setTimeout(ok, 150));
     }
     const ignorar = sem(c.nome).split(/[^a-z0-9]+/);
-    /* O PERFIL EM ABAS (fase 208; reorganizado na 221): o assunto do pedido escolhe a
-       aba, como a pessoa escolheria ("as visitas do Bruno" abre Família e visitas).
-       Atendimento é o da equipe técnica; o que a casa registrou no dia é o Dia a dia.
-       Aba não grava. */
-    const ABA_DO_ASSUNTO: [RegExp, string][] = [
-      /* A saída com a história (fase 270) mora na aba Documentos, antes da regra das saídas. */
-      [/\b(livro da vida|folha de transicao|transicao)\b/, 'Documentos'],
-      [/\b(atendimento\w*|psicolog\w*|psicopedagog\w*|servico social|sessao|sessoes|desenho\w*)\b/, 'Atendimentos'],
-      [/\b(dia a dia|historico|o dia d[ea]l[ea]|refeic\w*|almoc\w*|janta\w*|chamada\w*|presenca)\b/, 'Dia a dia'],
-      [/\b(tudo sobre|quem e|dados d[ea]l[ea]|idade|quanto tempo|tempo de acolhimento|pia)\b/, 'Geral'],
-      [/\b(visita\w*|familia\w*|contato\w*|mae|pai|avo|tia|tio|madrinha|sair|saida\w*|portao|acompanhante)\b/, 'Família e visitas'],
-      [/\b(saude|alergi\w*|remedio\w*|doenca\w*|consulta\w*|internac\w*|restric\w*)\b/, 'Saúde'],
-      [/\b(escola\w*|educac\w*|estud\w*|bimestre|conceito|curso\w*)\b/, 'Educação'],
-      [/\b(judic\w*|juiz\w*|juizo|processo\w*|oficio\w*|reavalia\w*|como (ela |ele )?chegou)\b/, 'Judiciário'],
-      [/\b(aniversari\w*|conquista\w*|foto\w*|memoria\w*|vivencia\w*)\b/, 'Vivências'],
-      [/\b(documento\w*|cadastro|correc\w*|quem mexeu|certidao|rg|cpf)\b/, 'Documentos'],
-    ];
+    /* O assunto escolhe a aba (ABA_DO_ASSUNTO, no alto). Atendimento é o da equipe técnica;
+       o que a casa registrou no dia é o Dia a dia. */
     const daAba = ABA_DO_ASSUNTO.find(([re]) => re.test(sem(t)))?.[1];
     if (daAba) {
       const aba = Array.from(document.querySelectorAll<HTMLElement>('main.conteudo nav.abas-perfil [role=tab]'))
@@ -547,7 +643,7 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
     }
     /* A vacina, a receita e os papéis da criança moram no dossiê dela, cada um no seu
        item (fase 205). Ela entra no dossiê e diz onde; anexar é da pessoa. */
-    if (/\b(vacina\w*|receita\w*|certidao|carteira de vacina\w*|documento\w*|rg|laudo\w*|declaracao)\b/.test(sem(t))) {
+    if (DO_DOSSIE.test(sem(t))) {
       const dossie = Array.from(document.querySelectorAll<HTMLElement>('main.conteudo [data-acolhe-entra]'))
         .find((el) => el.getClientRects().length > 0 && sem(el.innerText).includes('dossie'));
       if (dossie) {
@@ -586,7 +682,7 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
    * dossiê) antes do formulário de dentro dele.
    */
   async function abrirOFormulario(pedido: string, soSeCombinar = false,
-    { ignorar = [], entrar = false, nomeDaCrianca, tela, chave }: { ignorar?: string[]; entrar?: boolean; nomeDaCrianca?: string; tela?: string; chave?: string } = {}): Promise<boolean> {
+    { ignorar = [], entrar = false, nomeDaCrianca, tela, chave, mostrar = false, passoInicial = 0 }: { ignorar?: string[]; entrar?: boolean; nomeDaCrianca?: string; tela?: string; chave?: string; mostrar?: boolean; passoInicial?: number } = {}): Promise<boolean> {
     await new Promise((r) => setTimeout(r, 350));
     /* O nome da tela de destino já levou à tela: não escolhe aba nem cartão
        ("me leva para Internação hospitalar" não entra no Hospital Fictício). */
@@ -606,6 +702,7 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
        abrir uma chamada"); com ela, ou no perfil, uma basta. */
     const minimo = entrar ? 1 : 2;
     const jaApertados: HTMLElement[] = [];
+    let esperas = 0;
     const abasOlhadas: string[] = [];
     /* O caminho pode passar por uma entrada (o dossiê, o acervo, o plantão) e por
        uma aba (Vivências, Compras) antes do formulário: até três passos, mais as
@@ -637,10 +734,12 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
       /* Pediu para criar sem dizer o quê ("quero registrar na Cozinha"): o primeiro
          formulário da tela. Com assunto que não casa com nenhum botão, nenhum: "preciso
          cadastrar a vacina do Bruno" abria o Registrar compra da Saúde (fase 205). */
-      else if (form && !soSeCombinar && nivel === 0 && (assunto.length === 0 || pf >= 1)) alvo = form;
+      else if (form && !soSeCombinar && nivel === 0 && (assunto.length === 0 || pf >= 1) && (!mostrar || pf >= 1)) alvo = form;
       /* Nada casa, mas a tela tem abas que ela ainda não olhou: olha a próxima
          (aba só mostra; o formulário pedido pode estar atrás dela). */
-      if (!alvo && !(form && pf >= 1) && assunto.length >= (soSeCombinar ? 2 : 1)) {
+      /* No passo a passo (fase 337) ela não olha aba por aba nem entra nos registros para
+         procurar: isso seria apertar. Acende só o que casa com o pedido. */
+      if (!mostrar && !alvo && !(form && pf >= 1) && assunto.length >= (soSeCombinar ? 2 : 1)) {
         const aba = Array.from(document.querySelectorAll<HTMLElement>('main.conteudo [role="tab"]'))
           .find((el) => el.getClientRects().length > 0 && !abasOlhadas.includes(el.innerText.trim()) && el.getAttribute('aria-selected') !== 'true');
         if (aba) {
@@ -655,8 +754,73 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
       /* Nada casa e não há aba: o formulário pode morar dentro de um dos
          registros da tela (o complemento, no plantão em que a pessoa assinou).
          Ela entra em cada um, até quatro, e procura. */
-      if (!alvo && nivel === 0 && chave && !nomeDaCrianca && assunto.length >= (soSeCombinar ? 2 : 1)) {
+      if (!mostrar && !alvo && nivel === 0 && chave && !nomeDaCrianca && assunto.length >= (soSeCombinar ? 2 : 1)) {
         if (await procurarNasEntradas(chave, (t) => assunto.filter((w) => sem(t).includes(w.slice(0, 5))).length)) return true;
+      }
+      /* Escrever é num campo, e não num botão ("como escrevo na ATA?"): ela acende o campo. */
+      if (!alvo && mostrar && /\b(escrev|anot)\w*/.test(sem(pedido))) {
+        const campo = Array.from(document.querySelectorAll<HTMLElement>('main.conteudo textarea:not([disabled])')).find(visivel);
+        if (campo) {
+          const rotulo = nomeDoBotao(campo.getAttribute('aria-label')
+            || (campo.id && document.querySelector<HTMLElement>(`label[for="${campo.id}"]`)?.innerText)
+            || campo.closest('label')?.innerText || campo.getAttribute('placeholder') || 'o campo de texto');
+          const r = await mostrarEEsperar(campo, { nome: rotulo, numero: passoInicial + nivel + 1, ehOFim: true, ehAba: false, ehCampo: true });
+          const fim = r === 'tocou' ? FIM_DO_PASSO.noCampo : FIM_DO_PASSO[r];
+          setFaixa(fim); dizer(fim);
+          return true;
+        }
+      }
+      /* No passo a passo, o botão sem marca também pode ser o fim do caminho: ela não aperta,
+         só acende, e quem toca é a pessoa ("Registrar entrada", no cartão da Portaria). Como
+         não se sabe se ele grava, a frase avisa. Conta só o que o pedido diz além do nome da tela. */
+      let semMarca = false;
+      /* O atalho que só leva a outro lugar da tela ("Escrever na ATA", fase 316) é um passo do
+         caminho, e não o fim dele. */
+      if (!alvo && mostrar) {
+        alvo = Array.from(document.querySelectorAll<HTMLElement>('main.conteudo [data-acolhe-leva]'))
+          .find((el) => visivel(el) && botaoServeAoPedido(pedido, el.innerText, tela ?? '', ignorar) > 0);
+      }
+      if (!alvo && mostrar) {
+        const nota = (el: HTMLElement) => {
+          const linha = el.closest('li, .card, .row');
+          return botaoServeAoPedido(pedido, el.getAttribute('aria-label') || el.innerText, tela ?? '', ignorar,
+            linha && linha !== el ? (linha as HTMLElement).innerText.slice(0, 200) : '');
+        };
+        const solto = Array.from(document.querySelectorAll<HTMLElement>('main.conteudo button:not([disabled]):not([role="tab"])'))
+          .filter(visivel)
+          .reduce<HTMLElement | undefined>((m, el) => (!m || nota(el) > nota(m) ? el : m), undefined);
+        if (solto && nota(solto) >= 1) { alvo = solto; semMarca = true; }
+        /* A lista recolhida ("Ver todos os autorizados", na Portaria sem visita combinada para
+           agora): o botão do caminho pode estar dentro dela. Abrir a lista só mostra. */
+        if (!alvo) {
+          alvo = Array.from(document.querySelectorAll<HTMLElement>('main.conteudo button[aria-expanded="false"]'))
+            .find((el) => visivel(el) && /^(ver|mostrar) tod/.test(sem(el.innerText.trim())));
+        }
+      }
+      /* O que vem depois do toque pode estar chegando (a aba lê do servidor): espera um pouco. */
+      if (!alvo && mostrar && esperas < 4) { esperas++; await new Promise((ok) => setTimeout(ok, 500)); continue; }
+      if (!alvo && mostrar) {
+        if (nivel + passoInicial > 0) dizer(FIM_DO_PASSO.semProximo);
+        return nivel + passoInicial > 0;
+      }
+      if (mostrar && alvo) {
+        const ehOFim = semMarca || alvo.hasAttribute('data-acolhe-abre');
+        const nomeDele = nomeDoBotao(alvo.getAttribute('aria-label') || alvo.innerText);
+        const iguais = semMarca ? Array.from(document.querySelectorAll<HTMLElement>('main.conteudo button'))
+          .filter((el) => visivel(el) && nomeDoBotao(el.getAttribute('aria-label') || el.innerText) === nomeDele).length : 1;
+        const r = await mostrarEEsperar(alvo, {
+          nome: nomeDele, numero: passoInicial + nivel + 1, ehOFim, ehAba: alvo.getAttribute('role') === 'tab', semMarca, repetido: iguais > 1,
+        });
+        if (r !== 'tocou') { setFaixa(FIM_DO_PASSO[r]); dizer(FIM_DO_PASSO[r]); return true; }
+        if (ehOFim) {
+          const fim = semMarca ? FIM_DO_PASSO.tocouSemMarca : FIM_DO_PASSO.abriu;
+          setFaixa(fim); dizer(fim); return true;
+        }
+        jaApertados.push(alvo);
+        nivel++;
+        esperas = 0;
+        await new Promise((ok) => setTimeout(ok, 450));
+        continue;
       }
       if (!alvo) {
         if (nivel > 0) return true;

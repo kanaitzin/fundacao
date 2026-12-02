@@ -3251,3 +3251,12 @@ main.conteudo:focus { outline: none; }
 }
 .trava-cartao h2 { margin: 0; }
 .trava-cartao .campo { display: grid; gap: 6px; }
+
+/* O PASSO A PASSO (fase 337): o botão que a Acolhe+AI acende para a pessoa tocar. É contorno
+   na cor do título, como o "foi aqui", e respira enquanto espera; com Reduzir movimento,
+   fica parado e aceso. Nunca a cor de estado. */
+.acolhe-mostra{ outline:3px solid var(--titulo) !important; outline-offset:3px; position:relative; z-index:2 }
+@keyframes mov-mostra{ 50%{ outline-offset:6px } }
+@media (prefers-reduced-motion: no-preference){
+  .acolhe-mostra{ animation:mov-mostra 1.4s var(--curva-padrao) infinite }
+}

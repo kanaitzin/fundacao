@@ -4,9 +4,9 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-01T23:25-03:00
-- **Situação:** fase 336 fechada: o aviso da criança citada no registro de outra (`crianca-citada.ts`, no `CuidadoComAsPalavras`). Próxima do mesmo pedido: o passo a passo na tela.
-- **Fase:** 336 fechada. A próxima livre é a 337.
+- **Atualizado em:** 2026-12-02T01:40-03:00
+- **Situação:** fase 337 em andamento: o passo a passo na tela (`frontend/src/acolhe-passo-a-passo.ts`, `mostrarOCaminho` e `mostrarEEsperar` no `acolhe.tsx`, a suíte `a-acolhe-mostra-o-caminho`). Código feito e provado por sonda no protótipo; falta o bloco do `ensaio:uso`, o Guia, os documentos e as duas rodadas da suíte.
+- **Fase:** 337 em andamento (número tomado por esta frente).
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
