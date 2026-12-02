@@ -4,9 +4,9 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-02T05:40-03:00
-- **Situação:** fase 338 em andamento: o log não guarda o que a pessoa escreveu (`backend/src/kernel/common/sem-conteudo-no-log.ts`, a suíte `zz-c-o-log-nao-guarda-o-que-a-pessoa-escreveu`). Código e documentos feitos; falta a suíte inteira nas duas condições antes do commit sem `[skip ci]`.
-- **Fase:** 338 em andamento (número tomado por esta frente).
+- **Atualizado em:** 2026-12-02T06:30-03:00
+- **Situação:** fase 338 fechada: o log não guarda o que a pessoa escreveu (`backend/src/kernel/common/sem-conteudo-no-log.ts`, a suíte `zz-c-o-log-nao-guarda-o-que-a-pessoa-escreveu`). Nada em andamento.
+- **Fase:** 338 fechada. A próxima livre é a 339.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
