@@ -1920,7 +1920,15 @@ novo.
   **Endereço fixo, sempre na última versão** (pedido de 05/11, para a reunião no Pão):
   `https://kanaitzin.github.io/fundacao/`, publicado pelo workflow
   `.github/workflows/prototipo-no-ar.yml` a cada protótipo novo neste branch; só o arquivo
-  do protótipo sai, com `noindex`. **Ligado em 05/11** pela conta kanaitzin (*Settings →
+  do protótipo sai, com `noindex`.
+  **O site publica só do `main` e do `claude/work-system-code-ready-0e3hh2`** (o `branches` do
+  workflow e a regra do ambiente `github-pages`). O trabalho das fases 327 a 343 foi feito no
+  `claude/acabamento-visual-fase-314`, e o site ficou na 326 até 02/12, quando o dono procurou o
+  Financeiro e não achou. **Para publicar, no commit que fecha a fase (sem `[skip ci]`):**
+  `git push origin HEAD:claude/acabamento-visual-fase-314 HEAD:claude/work-system-code-ready-0e3hh2`
+  (os dois branches estão no mesmo commit desde a junção `0571a378`, que manteve a fase 326 na
+  história sem mudar arquivo). Se o passo *deploy-pages* falhar com *No artifacts named github-pages*,
+  é falha passageira do GitHub: `gh run rerun <id> --repo kanaitzin/fundacao`. **Ligado em 05/11** pela conta kanaitzin (*Settings →
   Pages → Source: GitHub Actions*; só ela vê a aba *Settings*). Primeira publicação no ar
   no mesmo dia. A rodada do workflow aparece pelas ferramentas do GitHub desta sessão,
   que também a disparam (*run_workflow*); o `github.io` não abre daqui.
