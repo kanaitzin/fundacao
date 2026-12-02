@@ -4,9 +4,9 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-01T16:20-03:00
-- **Situação:** fase 331 fechada. Rodando o que ela deixou sem medir: a simulação da Casa 03 em trinta dias contra o servidor (o `ensaio-servidor` ganhou o destino da transferência e o Gerar relatório), o `ensaio:cabe` da coordenação e da técnica; depois o `ensaio:vazio`, o `ensaio:por-cima` e o `ensaio:acolhe`. Próxima: a resposta do dono ao F50 a F53; publicar 327 a 331 quando ele pedir.
-- **Fase:** 331 fechada. A próxima livre é a 332.
+- **Atualizado em:** 2026-12-02T00:40-03:00
+- **Situação:** fase 332 fechada, sem mudança nas telas: a análise da Acolhe+AI e do que ainda não procurávamos (`docs/historico/a-acolhe-e-o-que-nao-procuramos-02-12.md`, pauta F54), e o conserto da 331 provado contra o servidor de verdade. Próxima: a resposta do dono à F50 a F54; com a F54a, a 333 (as respostas que leem, sem modelo).
+- **Fase:** 332 fechada. A próxima livre é a 333.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora

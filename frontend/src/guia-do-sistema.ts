@@ -151,6 +151,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 332, dia: '02/12/2026',
+    texto: 'Sem mudança nas telas: olhamos a Acolhe+AI e o que ainda não tínhamos procurado no sistema, e o caminho para ela ajudar mais, a começar por responder às perguntas de todo dia (quem está na casa, as doses da próxima hora, o que está pendente no turno), foi para a conversa com a Fundação.' },
   { fase: 331, dia: '01/12/2026',
     texto: 'Na transferência, a casa de destino aparece com o código e o nome, sem a sua própria casa, e cancelar o pedido pede o motivo num campo à vista. Nos Acompanhamentos, Gerar relatório volta a funcionar, e Revisar e aprovar abre o texto antes de aprovar. A escala de madrugada abre na noite em curso, e Mês passado mostra só o mês passado. A internação pergunta desde quando a criança está no hospital e quando terminou, e as folhas começam sem ninguém escolhido. O histórico da rotina mostra o que cada versão tinha, e a resposta a um encontro de quem saiu da Fundação chega à coordenação.' },
   { fase: 330, dia: '01/12/2026',
