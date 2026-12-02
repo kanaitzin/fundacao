@@ -16,7 +16,7 @@ Nada: as 333 e 334 fecharam. O pedido do dono de 02/12 (*faz tudo o que apontou*
 ## Onde parou, e o próximo passo
 
 1. A 337: o passo a passo na tela (a Acolhe+AI acende os botões do caminho, sem apertar).
-2. Conferir o fim do `ensaio:uso` sobre o protótipo da 336 e escrever o número no bloco da 336 do CLAUDE.md (está como MEDIDO_USO_336 se não deu tempo).
+2. Nada pendente das 333 a 336: o `ensaio:uso` inteiro passou (976 cobranças).
 
 ## Arquivos desta frente
 
