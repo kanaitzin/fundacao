@@ -3530,6 +3530,21 @@ cobrar('nenhuma exceção no armário', erros.length === 0, erros[0]);
   cobrar('a técnica lança a nota e não escolhe o dia nem fecha',
     (await pg.getByRole('button', { name: /Registrar nota/ }).count()) > 0
       && (await pg.getByRole('button', { name: 'Dia do fechamento' }).count()) === 0);
+  /* A prestação do mês (fase 344): os três formatos saem, e o arquivo é o que diz ser. */
+  for (const [nome, inicio, cobra] of [['PDF', '%PDF', 'Prestação de contas do mês'], ['Excel', 'PK', null], ['Word', 'PK', null]]) {
+    await pg.getByRole('button', { name: /Baixar a prestação/ }).click(); await pg.waitForTimeout(300);
+    const pc = pg.locator('.overlay .sheet');
+    await pc.getByRole('button', { name: nome, exact: true }).click();
+    const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 15000 }).catch(() => null),
+      pc.getByRole('button', { name: `Baixar em ${nome}` }).click()]);
+    const caminho = dl ? await dl.path() : null;
+    const bytes = caminho ? (await import('node:fs')).readFileSync(caminho) : Buffer.alloc(0);
+    const texto = bytes.toString('latin1');
+    cobrar(`a prestação sai em ${nome}, e o arquivo é ${nome}`, bytes.length > 500 && texto.startsWith(inicio)
+      && (!cobra || /Presta/.test(texto)), dl ? `${dl.suggestedFilename()} ${bytes.length} bytes` : 'nenhum arquivo baixado');
+    await pg.waitForTimeout(600);
+  }
+  cobrar('baixar a prestação deixa o recado do registro', /Exportação registrada/.test(await tela()));
   cobrar('nenhuma exceção no financeiro', erros.length === 0, erros[0]);
 }
 

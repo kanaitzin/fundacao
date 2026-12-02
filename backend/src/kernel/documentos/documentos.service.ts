@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
-import { pdfDaFolha, type MaosDoPdf } from './pdf-da-folha';
+import { larguraDasColunas, pdfDaFolha, type MaosDoPdf } from './pdf-da-folha';
 import { xlsxDaFolha } from './xlsx-da-folha';
 import {
   Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType,
@@ -291,7 +291,7 @@ export class DocumentosService {
 
     /* A numeração progressiva (NBR 6024): a identificação é a seção 1, quando existe. */
     const primeira = f.identificacao.length ? 2 : 1;
-    f.secoes.forEach((s, i) => filhos.push(...this.secao(s, primeira + i)));
+    f.secoes.forEach((s, i) => filhos.push(...this.secao(s, primeira + i, !!f.paisagem)));
 
     if (f.ressalva) {
       filhos.push(new Paragraph({
@@ -391,7 +391,7 @@ export class DocumentosService {
     });
   }
 
-  private secao(s: SecaoDaFolha, n: number): (Paragraph | Table)[] {
+  private secao(s: SecaoDaFolha, n: number, paisagem = false): (Paragraph | Table)[] {
     const saida: (Paragraph | Table)[] = [this.tituloDaSecao(n, s.titulo, !!s.quebraAntes)];
 
     for (const p of s.paragrafos ?? []) {
@@ -421,13 +421,22 @@ export class DocumentosService {
     }
 
     if (s.tabela && s.tabela.linhas.length) {
+      /* A largura de cada coluna pelo texto, como no PDF (fase 344): com as colunas iguais, o Word
+         partia a data, o valor e a palavra no meio. O quadro com foto 3×4 segue com as colunas iguais. */
+      const larguras = s.tabela.fotos?.length ? null
+        : larguraDasColunas(s.tabela.cabecalho, s.tabela.linhas, paisagem ? 700 : 453.5, 9, 3.5).map((x) => Math.floor(x * 20));
       saida.push(new Table({
-        width: { size: 100, type: WidthType.PERCENTAGE },
+        /* A margem da célula é a do PDF (3 pt): com a do Word (5,4 pt), a conta não fechava. */
+        ...(larguras
+          ? { width: { size: larguras.reduce((a, b) => a + b, 0), type: WidthType.DXA }, columnWidths: larguras, layout: TableLayoutType.FIXED,
+              margins: { left: 60, right: 60, marginUnitType: WidthType.DXA } }
+          : { width: { size: 100, type: WidthType.PERCENTAGE } }),
         borders: BORDAS_DO_QUADRO,
         rows: [
           new TableRow({
             tableHeader: true,
-            children: s.tabela.cabecalho.map((c) => new TableCell({
+            children: s.tabela.cabecalho.map((c, k) => new TableCell({
+              ...(larguras ? { width: { size: larguras[k], type: WidthType.DXA } } : {}),
               shading: { fill: FUNDO_DO_CABECALHO },
               children: [new Paragraph({ children: [new TextRun({ text: c, bold: true, size: 18 })] })],
             })),
@@ -443,6 +452,7 @@ export class DocumentosService {
                */
               const tipo = foto?.tipo === 'image/jpeg' ? 'jpg' : foto?.tipo === 'image/png' ? 'png' : null;
               return new TableCell({
+                ...(larguras ? { width: { size: larguras[j], type: WidthType.DXA } } : {}),
                 children: [new Paragraph({
                   children: foto && tipo
                     ? [new ImageRun({ type: tipo, data: foto.dados, transformation: { width: 75, height: 100 } })]

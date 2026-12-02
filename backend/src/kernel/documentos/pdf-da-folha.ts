@@ -100,6 +100,42 @@ function quebrar(texto: string, largura: number, tam: number, negrito = false): 
   return linhas;
 }
 
+/** O valor que é número (com ou sem o R$): não se parte, e no quadro vai à direita. */
+const ehNumero = (v: string) => /^(R\$\s?)?-?[\d.]+(,\d+)?$/.test(v.trim());
+
+/**
+ * A largura de cada coluna de um quadro, em pontos, pelo texto (fase 344). O mínimo de cada coluna é
+ * a palavra mais larga dela: a data, o CNPJ, o número da nota e o valor (inteiro, com o R$) nunca se
+ * partem no meio. O que sobra vai a quem tem texto longo. As larguras são as da Helvetica, que são as
+ * da Arial: o Word do servidor e o do protótipo usam a mesma conta.
+ */
+export function larguraDasColunas(cabecalho: string[], linhas: string[][], larguraUtil: number, tam = 9, pad = 3): number[] {
+  const cols = cabecalho.length;
+  const t = { cabecalho, linhas };
+  const natural = t.cabecalho.map((c, k) => Math.max(
+    larguraDe(c, tam, true),
+    ...t.linhas.map((l) => Math.min(larguraDe(String(l[k] ?? ''), tam), 220)),
+  ) + pad * 2);
+  /* O mínimo de cada coluna é a palavra mais larga dela: a data, o CNPJ, o número da nota e o
+     valor (inteiro, com o R$) nunca se partem no meio. O que sobra vai a quem tem texto longo. */
+  const palavras = (v: string) => ehNumero(v) ? [v.trim()] : v.split(/\s+/);
+  const minimo = t.cabecalho.map((c, k) => Math.min(140, Math.max(18,
+    ...palavras(c).map((w) => larguraDe(w, tam, true)),
+    ...t.linhas.flatMap((l) => palavras(String(l[k] ?? '')).map((w) => larguraDe(w, tam))),
+  )) + pad * 2);
+  const somaMin = minimo.reduce((a, b) => a + b, 0);
+  let larg: number[];
+  if (somaMin >= larguraUtil) {
+    larg = minimo.map((x) => x * larguraUtil / somaMin);
+  } else {
+    const desejo = natural.map((x, k) => Math.max(0, x - minimo[k]));
+    const somaDesejo = desejo.reduce((a, b) => a + b, 0);
+    const sobra = larguraUtil - somaMin;
+    larg = minimo.map((x, k) => x + (somaDesejo ? sobra * desejo[k] / somaDesejo : sobra / cols));
+  }
+  return larg;
+}
+
 interface ImagemPdf { nome: string; jpeg: Uint8Array; largura: number; altura: number; cores: number }
 
 /** Os bytes de um texto em latin1 (o PDF por dentro). */
@@ -261,28 +297,7 @@ export async function pdfDaFolha(f: Folha, timbre: Uint8Array | null, quando: st
     const t = s.tabela!;
     const cols = t.cabecalho.length;
     const tam = 9, pad = 3;
-    const natural = t.cabecalho.map((c, k) => Math.max(
-      larguraDe(c, tam, true),
-      ...t.linhas.map((l) => Math.min(larguraDe(String(l[k] ?? ''), tam), 220)),
-    ) + pad * 2);
-    const ehNumero = (v: string) => /^(R\$\s?)?-?[\d.]+(,\d+)?$/.test(v.trim());
-    /* O mínimo de cada coluna é a palavra mais larga dela: a data, o CNPJ, o número da nota e o
-       valor (inteiro, com o R$) nunca se partem no meio. O que sobra vai a quem tem texto longo. */
-    const palavras = (v: string) => ehNumero(v) ? [v.trim()] : v.split(/\s+/);
-    const minimo = t.cabecalho.map((c, k) => Math.min(140, Math.max(18,
-      ...palavras(c).map((w) => larguraDe(w, tam, true)),
-      ...t.linhas.flatMap((l) => palavras(String(l[k] ?? '')).map((w) => larguraDe(w, tam))),
-    )) + pad * 2);
-    const somaMin = minimo.reduce((a, b) => a + b, 0);
-    let larg: number[];
-    if (somaMin >= larguraUtil) {
-      larg = minimo.map((x) => x * larguraUtil / somaMin);
-    } else {
-      const desejo = natural.map((x, k) => Math.max(0, x - minimo[k]));
-      const somaDesejo = desejo.reduce((a, b) => a + b, 0);
-      const sobra = larguraUtil - somaMin;
-      larg = minimo.map((x, k) => x + (somaDesejo ? sobra * desejo[k] / somaDesejo : sobra / cols));
-    }
+    const larg = larguraDasColunas(t.cabecalho, t.linhas, larguraUtil, tam, pad);
     const celulas = (valores: string[], negrito: boolean) => valores.map((v, k) => quebrar(String(v ?? ''), larg[k] - pad * 2, tam, negrito));
     const desenharLinha = (valores: string[], negrito: boolean, fundo: boolean) => {
       const cs = celulas(valores, negrito);

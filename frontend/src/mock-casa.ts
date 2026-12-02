@@ -51,6 +51,9 @@ import { quantos } from '../../backend/src/kernel/common/quantos';
 import { cnpjConfere, formatarCnpj, normalizarCnpj } from '../../backend/src/kernel/common/cnpj';
 import { formatarChave, normalizarChave, numeroDaNota as numeroDaNotaRegra, partesDaChave } from '../../backend/src/kernel/common/chave-da-nota.regra';
 import { valorDoItem } from '../../backend/src/kernel/common/dinheiro.regra';
+import { folhaDaPrestacao, type NotaNaPrestacao } from '../../backend/src/modules/medications/prestacao-folha';
+import { pdfDaFolha } from '../../backend/src/kernel/documentos/pdf-da-folha';
+import { xlsxDaFolha } from '../../backend/src/kernel/documentos/xlsx-da-folha';
 import { textoDaChamadaAberta, textoDoQueFaltaNaChamada } from '../../backend/src/modules/checks/chamada-no-dia.regra';
 import { ESCREVEM_ADENDO } from '../../backend/src/modules/checks/adendo.regra';
 import { bytesDoBase64, recusaDosAnexos } from '../../backend/src/kernel/arquivos/anexos-da-mensagem.regra';
@@ -10353,6 +10356,71 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       }
       t.arquivado = true;
       return { ok: true };
+    }
+    /* A prestação do mês (fase 344): a mesma folha do servidor (`folhaDaPrestacao`) e os mesmos
+       escritores do PDF e do Excel, para o arquivo do protótipo ser o do sistema. */
+    if (parte === 'prestacao' && metodo === 'POST') {
+      const formato = ['docx', 'pdf', 'xlsx'].includes(String(b.formato)) ? String(b.formato) as 'docx' | 'pdf' | 'xlsx' : null;
+      if (!formato) return new Recusa(400, 'Escolha o formato: Word, PDF ou Excel.');
+      if (String(b.finalidade ?? '').trim().length < 10) {
+        return new Recusa(400, 'Descreva a finalidade da exportação (mínimo 10 caracteres).');
+      }
+      const p = periodo(String(b.dia || HOJE));
+      const resumo = resumoDe(p.de, p.ate);
+      const nomeDoTipo = (c: NotaMock) => TIPOS_DE_GASTO.find((t) => t.id === tipoDaNota(c))?.nome ?? null;
+      const bytesDe = (x: string) => Uint8Array.from(atob(x.replace(/^data:[^,]*,/, '')), (ch) => ch.charCodeAt(0));
+      const notas: NotaNaPrestacao[] = COMPRAS_MED.filter((c) => c.em >= p.de && c.em <= p.ate).map((c) => {
+        const comValor = (c.itensDaNota ?? []).filter((i) => i.valorUnitarioCentavos != null);
+        const soma = comValor.length ? comValor.reduce((n, i) => n + valorDoItem(i.quantidade, i.valorUnitarioCentavos!), 0) : null;
+        return {
+          em: c.em, tipo: nomeDoTipo(c), fornecedor: c.fornecedor, cnpj: c.cnpj ?? null, nota: c.nota, chave: c.chave ?? null,
+          totalCentavos: c.totalCentavos, itens: c.itens, compradoPor: c.compradoPor,
+          itensDaNota: (c.itensDaNota ?? []).map((i) => ({ medicamento: i.medicamento, quantidade: i.quantidade,
+            unidade: i.unidade, valorUnitarioCentavos: i.valorUnitarioCentavos })),
+          somaDosItensCentavos: soma, somaDiferenteDoTotal: soma != null && c.totalCentavos != null && soma !== c.totalCentavos,
+          temAnexo: !!c.temAnexo, temComprovante: !!c.temComprovante,
+          retirada: c.retirada ? { em: c.retirada.em, por: c.retirada.por, motivo: c.retirada.motivo } : null,
+          mudancas: (c.mudancas ?? []).map((m) => ({ tipo: m.tipo, em: m.em.slice(0, 10), por: m.por, motivo: m.motivo,
+            campos: Object.keys(m.depois ?? {}) })),
+          papeis: c.retirada ? [] : papeisQueValem(c).map((pp) => ({ tipo: pp.tipo, nome: pp.nome,
+            foto: formato !== 'xlsx' && /^image\/(png|jpeg)$/.test(pp.mime) ? { tipo: pp.mime, dados: bytesDe(pp.conteudo) } : null,
+            ...(formato !== 'xlsx' && !/^image\//.test(pp.mime) ? { semFoto: 'O arquivo está no registro, em PDF.' } : {}) })),
+        };
+      });
+      const fechado = FECHAMENTOS.find((f) => !f.reaberto && f.de <= p.ate && f.ate >= p.de) ?? null;
+      const crua = folhaDaPrestacao({
+        casa: `${CASA.code} · ${CASA.name}`, de: p.de, ate: p.ate,
+        fechamento: fechado ? { em: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(fechado.em)), por: fechado.por } : null,
+        porTipo: resumo.porTipo, notas, geradoPor: eu.fullName, cargo: cargoNoDocumento(eu.role),
+      });
+      const folha = (cfg.casa.id === CASA_MODELO ? crua : comOsNomesDaCasa(crua)) as typeof crua;
+      if (formato === 'docx') {
+        return { nomeArquivo: nomeDaFolha(folha.titulo), conteudoBase64: gerarDocx(folha as any, timbreEmBytes()),
+          tipo: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          aviso: 'Documento gerado em Word, com timbre. Exportação registrada com o seu nome, a finalidade e o horário.' };
+      }
+      const quando = `${new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })} às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}`;
+      const emBase64 = (u: Uint8Array) => { let bin = ''; for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(bin); };
+      const base = nomeDaFolha(folha.titulo).replace(/\.docx$/, '');
+      if (formato === 'xlsx') {
+        return { nomeArquivo: `${base}.xlsx`, conteudoBase64: emBase64(xlsxDaFolha(folha, timbreEmBytes(), quando)),
+          tipo: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          aviso: 'Planilha gerada para o Excel, com timbre. Exportação registrada com o seu nome, a finalidade e o horário.' };
+      }
+      /* O PNG vira JPEG pelo próprio navegador, como o servidor faz pelo canvas dele. */
+      const paraJpeg = async (tipo: string, dados: Uint8Array) => {
+        try {
+          const img = await createImageBitmap(new Blob([dados as BlobPart], { type: tipo }));
+          const tela = document.createElement('canvas');
+          tela.width = img.width; tela.height = img.height;
+          const g = tela.getContext('2d')!;
+          g.fillStyle = '#ffffff'; g.fillRect(0, 0, img.width, img.height); g.drawImage(img, 0, 0);
+          return { jpeg: bytesDe(tela.toDataURL('image/jpeg', 0.85)), largura: img.width, altura: img.height };
+        } catch { return null; }
+      };
+      return pdfDaFolha(folha, timbreEmBytes(), quando, { paraJpeg }).then((pdf) => ({
+        nomeArquivo: `${base}.pdf`, conteudoBase64: emBase64(pdf), tipo: 'application/pdf',
+        aviso: 'Documento gerado em PDF, com timbre. Exportação registrada com o seu nome, a finalidade e o horário.' }));
     }
     if (parte === 'periodo' && metodo === 'GET') return periodo(q.get('dia') || HOJE);
     if (parte === 'resumo' && metodo === 'GET') return resumoDe(q.get('de') || HOJE, q.get('ate') || HOJE);

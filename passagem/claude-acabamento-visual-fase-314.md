@@ -4,19 +4,19 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-02T19:30-03:00
-- **Situação:** fases 341 a 343 fechadas. Em andamento: 344, a prestação do mês em Word, PDF e Excel, timbrados. Já no repositório: os escritores do PDF e do Excel sem biblioteca (`kernel/documentos/pdf-da-folha.ts`, `xlsx-da-folha.ts`), o `exportarComo` do `DocumentosService`, a folha da prestação (`medications/prestacao-folha.ts`) e a rota `POST /medications/financeiro/prestacao`. Falta: a tela (o cartão Baixar a prestação no Financeiro), a rota no protótipo, a suíte `a-prestacao-do-mes`, conferir os arquivos abertos, a documentação e as duas rodadas da suíte.
-- **Fase:** 341 em andamento.
+- **Atualizado em:** 2026-12-02T19:45-03:00
+- **Situação:** fase 344 (a prestação do mês em Word, PDF e Excel) com o código pronto e conferido aberto; falta só a medida do fechamento: a suíte inteira nas duas condições de relógio, o `ensaio:uso` e o do celular, e depois o commit que fecha e a publicação no site. Retomada nesta conta em 02/12, a pedido do dono (*continue o que ficou pendente do outro acesso, lá acabou*).
+- **Fase:** 344 em fechamento.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
 
-Nada: as 333 e 334 fecharam. O pedido do dono de 02/12 (*faz tudo o que apontou*) continua.
+O fechamento da 344: a tela (*Baixar a prestação* no Financeiro), a rota no protótipo, o bloco no `ensaio:uso` e a largura das colunas de todo Word (servidor e protótipo, pela `larguraDasColunas` do PDF) estão escritos e conferidos abertos no LibreOffice.
 
 ## Onde parou, e o próximo passo
 
-1. A 337: o passo a passo na tela (a Acolhe+AI acende os botões do caminho, sem apertar).
-2. Nada pendente das 333 a 336: o `ensaio:uso` inteiro passou (976 cobranças).
+1. Rodar a suíte inteira nas duas condições, o `ensaio:uso` e o do celular; se verdes, o commit que fecha sem `[skip ci]` e o push para este branch e para o `claude/work-system-code-ready-0e3hh2` (publica o site).
+2. Depois da 344, o pedido de 15/11 sobre o print da tela espera a escolha do dono entre as medidas propostas (marca d'água com o nome e a hora, e as outras); nada foi feito nele.
 
 ## Arquivos desta frente
 

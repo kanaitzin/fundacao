@@ -46,6 +46,7 @@ export type {
 } from '../../backend/src/kernel/documentos/folha';
 import type { Folha as DocumentoWord } from '../../backend/src/kernel/documentos/folha';
 import { PASSOS_DA_BARRA, dimensoesDaImagem, passosDaBarra } from '../../backend/src/kernel/documentos/folha';
+import { larguraDasColunas } from '../../backend/src/kernel/documentos/pdf-da-folha';
 
 
 // ---------------------------------------------------------------- utilidades
@@ -188,22 +189,29 @@ function parRotulado(rotulo: string, valor: string): string {
     + `<w:r><w:rPr>${rpr}</w:rPr><w:t xml:space="preserve">${esc(valor)}</w:t></w:r></w:p>`;
 }
 
-function tabela(cabecalho: string[], linhas: string[][]): string {
-  const rpr = `<w:rFonts w:ascii="${FONTE}" w:hAnsi="${FONTE}"/><w:sz w:val="${MENOR}"/>`;
-  const largura = Math.floor(9070 / Math.max(cabecalho.length, 1));
-  const celula = (t: string, negrito: boolean) =>
-    `<w:tc><w:tcPr><w:tcW w:w="${largura}" w:type="dxa"/>`
+function tabela(cabecalho: string[], linhas: string[][], paisagem = false): string {
+  /* A letra do quadro é 9 pt, como no Word do servidor: com 10 pt, as oito colunas da prestação
+     não cabiam na página em pé e a data se partia. */
+  const TAM_DO_QUADRO = 18;
+  const rpr = `<w:rFonts w:ascii="${FONTE}" w:hAnsi="${FONTE}"/><w:sz w:val="${TAM_DO_QUADRO}"/>`;
+  /* A largura de cada coluna pelo texto, a mesma conta do PDF e do Word do servidor (fase 344): com
+     as colunas iguais, a data e o valor se partiam no meio. */
+  const larguras = larguraDasColunas(cabecalho, linhas, paisagem ? 700 : 453.5, TAM_DO_QUADRO / 2, 3.5).map((x) => Math.floor(x * 20));
+  const celula = (t: string, negrito: boolean, k: number) =>
+    `<w:tc><w:tcPr><w:tcW w:w="${larguras[k]}" w:type="dxa"/>`
     + (negrito ? `<w:shd w:val="clear" w:fill="${FUNDO_DO_CABECALHO}"/>` : '')
     + '</w:tcPr><w:p><w:pPr><w:spacing w:before="20" w:after="20"/><w:jc w:val="left"/></w:pPr>'
     + `<w:r><w:rPr>${rpr}${negrito ? '<w:b/>' : ''}</w:rPr>`
     + `<w:t xml:space="preserve">${esc(t)}</w:t></w:r></w:p></w:tc>`;
   const linha = (cs: string[], negrito: boolean) =>
-    `<w:tr>${cs.map((c) => celula(c, negrito)).join('')}</w:tr>`;
+    `<w:tr>${cs.map((c, k) => celula(c, negrito, k)).join('')}</w:tr>`;
   return '<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/>'
-    + '<w:tblW w:w="0" w:type="auto"/><w:tblBorders>'
+    + `<w:tblW w:w="${larguras.reduce((a, b) => a + b, 0)}" w:type="dxa"/><w:tblLayout w:type="fixed"/>`
+    + '<w:tblCellMar><w:left w:w="60" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tblCellMar><w:tblBorders>'
     + ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']
       .map((b) => `<w:${b} w:val="single" w:sz="4" w:space="0" w:color="${FIO}"/>`).join('')
     + '</w:tblBorders></w:tblPr>'
+    + `<w:tblGrid>${larguras.map((w) => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>`
     + linha(cabecalho, true)
     + linhas.map((l) => linha(l, false)).join('')
     + '</w:tbl>' + par('', { espacoDepois: 60 });
@@ -230,7 +238,8 @@ function grafico(barras: { rotulo: string; valor: number }[]): string {
   }).join('');
   /* Largura fixa, com a grade escrita: sem ela o LibreOffice espreme o rótulo (achado na 236). */
   const grade = [3080, ...Array.from({ length: PASSOS_DA_BARRA }, () => 227), 1450];
-  return `<w:tbl><w:tblPr><w:tblW w:w="${grade.reduce((x, y) => x + y, 0)}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders>`
+  return `<w:tbl><w:tblPr><w:tblW w:w="${grade.reduce((x, y) => x + y, 0)}" w:type="dxa"/><w:tblLayout w:type="fixed"/>`
+    + '<w:tblBorders>'
     + ['top', 'left', 'bottom', 'right', 'insideV'].map((x) => `<w:${x} w:val="nil"/>`).join('')
     + '<w:insideH w:val="single" w:sz="6" w:space="0" w:color="FFFFFF"/></w:tblBorders></w:tblPr>'
     + `<w:tblGrid>${grade.map((g) => `<w:gridCol w:w="${g}"/>`).join('')}</w:tblGrid>`
@@ -287,7 +296,7 @@ function corpoDoDocumento(d: DocumentoWord, midia: Midia[]): string {
     for (const it of s.itens ?? []) {
       partes.push(par(`•  ${it}`, { alinhamento: 'left', espacoDepois: 40 }));
     }
-    if (s.tabela) partes.push(tabela(s.tabela.cabecalho, s.tabela.linhas));
+    if (s.tabela) partes.push(tabela(s.tabela.cabecalho, s.tabela.linhas, !!d.paisagem));
     if (s.grafico?.barras.length) partes.push(grafico(s.grafico.barras));
     /* A fotografia vai no papel, como no servidor (05/11: o livro da vida saía do
        protótipo só com as legendas). Cabe na largura útil sem deformar. */

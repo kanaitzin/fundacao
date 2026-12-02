@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 344, dia: '02/12/2026', aba: 'financeiro',
+    texto: 'No Financeiro, Baixar a prestação monta a prestação de contas do período num arquivo só, com o timbre da Fundação: em PDF ou Word, o gasto por tipo, o que está a conferir, as notas em ordem e, logo depois, os papéis de cada nota na mesma ordem (a nota, o DANFE, o DACTE e o comprovante); em Excel, os mesmos quadros, com o valor como número, para conferir e somar. Você diz para que é, e a saída fica registrada. Se o período ainda não foi fechado, a folha avisa que os valores podem mudar.' },
   { fase: 343, dia: '02/12/2026', aba: 'financeiro',
     texto: 'Chegou o Financeiro, um menu próprio na Gestão: o que a casa gastou no período, por tipo (remédio, despensa, limpeza, reparos e o resto, e os tipos que a técnica e a coordenação criam), com o que está a conferir e as notas de todo tipo, que a técnica, o Líder Diurno e a coordenação lançam. A coordenação escolhe o dia em que a casa fecha o mês e fecha o período; fechado, nada entra nem muda nele, e reabrir pede o motivo. O ranking das casas passa a mostrar o gasto de cada casa, sem dividir por acolhido.' },
   { fase: 342, dia: '02/12/2026',

@@ -41,6 +41,9 @@ const SIGLAS = new Set(['CPF', 'CNPJ', 'DANFE', 'DACTE', 'RG', 'ATA', 'ATAS', 'S
 
 /* Arquivos cujo texto inteiro vai para documento (as ressalvas do período moram no serviço). */
 const ARQUIVOS_INTEIROS = /(-folha\.ts|reports[\\/](conteudo|periodo)\.service\.ts)$/;
+/* O PDF e o Excel de uma folha (fase 344) são impressoras, como o documentos.service.ts e o docx.ts:
+   o texto deles é XML e a estrutura do PDF, e o que vai ao papel é a folha que recebem. */
+const IMPRESSORAS = /(pdf|xlsx)-da-folha\.ts$/;
 
 function arquivos(dir: string, saida: string[] = []): string[] {
   for (const n of readdirSync(dir)) {
@@ -92,7 +95,7 @@ function textosDeDocumento(): { onde: string; texto: string }[] {
   const saida: { onde: string; texto: string }[] = [];
   for (const pasta of PASTAS) {
     for (const f of arquivos(pasta)) {
-      const inteiro = ARQUIVOS_INTEIROS.test(f);
+      const inteiro = ARQUIVOS_INTEIROS.test(f) && !IMPRESSORAS.test(f);
       const servidor = f.startsWith(PASTAS[0]);
       const cod = readFileSync(f, 'utf8');
       if (!inteiro && !servidor && !/secoes/.test(cod)) continue;

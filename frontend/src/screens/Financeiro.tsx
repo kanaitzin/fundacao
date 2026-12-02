@@ -21,6 +21,7 @@ import {
   CartaoDaNota, FolhaCompra, reaisDe, type Compras, type TipoDeGasto,
 } from '../notas-da-casa';
 import { FolhaDocumentoGuardado } from './Saude';
+import { baixarArquivo } from '../documentos';
 
 interface Fechamento {
   id: string; de: string; ate: string; em: string; por: string | null;
@@ -60,7 +61,7 @@ export function Financeiro({ houseId, casaLabel, papel }: { houseId: string; cas
   const [tipos, setTipos] = useState<TipoDeGasto[]>([]);
   const [filtroTipo, setFiltroTipo] = useState<string | null>(null);
   const [filtroConferir, setFiltroConferir] = useState<Conferir | null>(null);
-  const [folha, setFolha] = useState<null | 'nota' | 'tipos' | 'dia' | 'fechar' | 'reabrir'>(null);
+  const [folha, setFolha] = useState<null | 'nota' | 'tipos' | 'dia' | 'fechar' | 'reabrir' | 'prestacao'>(null);
   const [vendo, setVendo] = useState<{ rota: string; nome: string } | null>(null);
   const [aviso, setAviso] = useState('');
   const [erro, setErro] = useState('');
@@ -195,6 +196,11 @@ export function Financeiro({ houseId, casaLabel, papel }: { houseId: string; cas
         {CRIA_TIPO.includes(papel) && (
           <button data-acolhe-abre="" type="button" className="btn sec" onClick={() => setFolha('tipos')}>Tipos de gasto</button>
         )}
+        {periodo && (
+          <button data-acolhe-abre="" type="button" className="btn sec" onClick={() => setFolha('prestacao')}>
+            <Icone nome="baixar" /> Baixar a prestação
+          </button>
+        )}
       </div>
       {fechado && LANCA_TODAS.includes(papel) && (
         <div className="mutetxt">Com o período fechado, as notas dele não mudam. Para mudar, a coordenação reabre, com o motivo.</div>
@@ -233,6 +239,10 @@ export function Financeiro({ houseId, casaLabel, papel }: { houseId: string; cas
       )}
       {folha === 'fechar' && periodo && resumo && (
         <FolhaFechar houseId={houseId} periodo={periodo} resumo={resumo} onFechar={() => setFolha(null)} onPronto={pronto} />
+      )}
+      {folha === 'prestacao' && periodo && (
+        <FolhaPrestacao houseId={houseId} periodo={periodo} conferir={conferir ?? null}
+                        onFechar={() => setFolha(null)} onPronto={(msg) => { setFolha(null); setAviso(msg); }} />
       )}
       {folha === 'reabrir' && periodo?.fechamento && (
         <FolhaReabrir fechamento={periodo.fechamento} onFechar={() => setFolha(null)} onPronto={pronto} />
@@ -372,6 +382,73 @@ function FolhaReabrir({ fechamento, onFechar, onPronto }: { fechamento: Fechamen
             try { await api(`/medications/financeiro/fechamentos/${fechamento.id}/reabrir`, { method: 'POST', body: JSON.stringify({ motivo: motivo.trim() }) }); onPronto('Período reaberto.'); }
             catch (e) { setErro(e instanceof Error ? e.message : 'Não foi possível reabrir.'); }
           }}>Reabrir</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const FORMATOS: { cod: 'pdf' | 'docx' | 'xlsx'; nome: string; diz: string }[] = [
+  { cod: 'pdf', nome: 'PDF', diz: 'para enviar e imprimir, com as fotos dos papéis' },
+  { cod: 'docx', nome: 'Word', diz: 'para completar antes de enviar, com as fotos dos papéis' },
+  { cod: 'xlsx', nome: 'Excel', diz: 'para conferir as contas, com a lista dos papéis sem as fotos' },
+];
+
+/**
+ * A PRESTAÇÃO DO MÊS (fase 344; pedido do dono em 02/12: *baixar em Excel, em PDF ou Word, tudo
+ * timbrado como Pão, em ordem linear e com os números corretos, confira e sinalize se algo estiver
+ * irregular*). O período é o da tela; o arquivo sai do servidor com a finalidade registrada.
+ */
+function FolhaPrestacao({ houseId, periodo, conferir, onFechar, onPronto }: {
+  houseId: string; periodo: Periodo; conferir: Resumo['aConferir'] | null;
+  onFechar: () => void; onPronto: (msg: string) => void;
+}) {
+  const [formato, setFormato] = useState<'pdf' | 'docx' | 'xlsx'>('pdf');
+  const [finalidade, setFinalidade] = useState('Prestação de contas do mês à Fundação.');
+  const [erro, setErro] = useState('');
+  const [gerando, setGerando] = useState(false);
+  const curta = finalidade.trim().length < 10;
+  const aConferir = conferir ? conferir.semValor + conferir.semNota + conferir.semComprovante + conferir.somaDiferente : 0;
+  return (
+    <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="t-prestacao"
+         onClick={(e) => { if (e.target === e.currentTarget) onFechar(); }}>
+      <div className="sheet">
+        <h3 id="t-prestacao">Baixar a prestação</h3>
+        <p className="mutetxt">
+          De {dia(periodo.de)} a {dia(periodo.ate)}: o gasto por tipo, o que está a conferir, as notas numeradas em
+          ordem de data, os itens, as correções e as retiradas, e os papéis de cada nota na mesma ordem.
+        </p>
+        {!periodo.fechamento && (
+          <div className="notice c-info" role="status">O período ainda não está fechado: o papel sai dizendo que os valores podem mudar até o fechamento.</div>
+        )}
+        {aConferir > 0 && (
+          <div className="notice c-warn" role="status">Há notas a conferir neste período. Elas saem no papel, nota por nota, com o que falta.</div>
+        )}
+        {erro && <div className="notice c-crit" role="alert">{erro}</div>}
+        <label className="f">Formato</label>
+        <div className="opts">
+          {FORMATOS.map((f) => (
+            <button key={f.cod} type="button" className="opt c-info" aria-pressed={formato === f.cod}
+                    onClick={() => setFormato(f.cod)}>{f.nome}</button>
+          ))}
+        </div>
+        <p className="mutetxt" style={{ marginTop: 4 }}>{FORMATOS.find((f) => f.cod === formato)!.nome}: {FORMATOS.find((f) => f.cod === formato)!.diz}.</p>
+        <label className="f" htmlFor="pc-finalidade">Finalidade</label>
+        <textarea id="pc-finalidade" rows={2} value={finalidade} onChange={(e) => setFinalidade(e.target.value)} />
+        <OQueFalta itens={[curta && 'escrever a finalidade, com pelo menos 10 letras']} />
+        <div className="row rodape" style={{ gap: 8, marginTop: 16 }}>
+          <button type="button" className="btn sec grow" onClick={onFechar}>Cancelar</button>
+          <button type="button" className="btn grow" disabled={curta || gerando} onClick={async () => {
+            setErro(''); setGerando(true);
+            try {
+              const r = await api<{ nomeArquivo: string; conteudoBase64: string; tipo: string; aviso: string }>(
+                '/medications/financeiro/prestacao',
+                { method: 'POST', body: JSON.stringify({ houseId, dia: periodo.de, formato, finalidade: finalidade.trim() }) });
+              baixarArquivo(r.nomeArquivo, r.tipo, r.conteudoBase64);
+              onPronto(r.aviso);
+            } catch (e) { setErro(e instanceof Error ? e.message : 'Não foi possível gerar a prestação.'); }
+            finally { setGerando(false); }
+          }}>{gerando ? 'Gerando…' : `Baixar em ${FORMATOS.find((f) => f.cod === formato)!.nome}`}</button>
         </div>
       </div>
     </div>
