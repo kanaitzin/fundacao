@@ -48,6 +48,8 @@ import { QUEM_LE_O_ULTIMO_CONTATO, VINCULO_QUE_NAO_CONTA, ultimoContato }
 import { QUEM_PREPARA_A_SAIDA, ROTULO_DA_VIVENCIA, folhaDeTransicao, folhaDoLivroDaVida }
   from '../../backend/src/modules/reports/saida-folha';
 import { quantos } from '../../backend/src/kernel/common/quantos';
+import { cnpjConfere, formatarCnpj, normalizarCnpj } from '../../backend/src/kernel/common/cnpj';
+import { valorDoItem } from '../../backend/src/kernel/common/dinheiro.regra';
 import { textoDaChamadaAberta, textoDoQueFaltaNaChamada } from '../../backend/src/modules/checks/chamada-no-dia.regra';
 import { ESCREVEM_ADENDO } from '../../backend/src/modules/checks/adendo.regra';
 import { bytesDoBase64, recusaDosAnexos } from '../../backend/src/kernel/arquivos/anexos-da-mensagem.regra';
@@ -2942,15 +2944,12 @@ const SAIDAS_MOCK: Record<string, string> = {
   devolucao: 'Devolução (à farmácia, à família ou ao hospital)',
 };
 const reaisMock = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-function cnpjConfereMock(c: string) {
-  if (c.length !== 14 || /^(\d)\1{13}$/.test(c)) return false;
-  const dv = (n: number) => {
-    const pesos = n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-    const r = pesos.reduce((t, p, i) => t + p * Number(c[i]), 0) % 11;
-    return r < 2 ? 0 : 11 - r;
-  };
-  return dv(12) === Number(c[12]) && dv(13) === Number(c[13]);
-}
+/* A conta do CNPJ é a do servidor, com as letras de julho de 2026 (fase 341). */
+const cnpjConfereMock = (c: string) => cnpjConfere(c);
+/* O número da nota para comparar, como o `app_numero_da_nota` do banco (fase 341). */
+const numeroDaNota = (n: string | null | undefined) =>
+  String(n ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '')
+    .replace(/^(NFCE|NFE|NF|NUMERO|NRO|NO|N)(?=[0-9])/, '').replace(/^0+/, '') || null;
 /** As métricas do armário, na forma de `medications.service.ts#metricas`. */
 function metricasDoArmario() {
   const por = new Map<string, Record<string, number>>();
@@ -10041,10 +10040,23 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
           'gestor_geral'].includes(eu.role)) {
       throw new ErroApi(403, 'Sem acesso às compras de medicamento.');
     }
+    /* O período pedido, como o servidor (fase 341): a lista devolvia todas as notas, e o
+       gasto do mês no protótipo não era o do mês. */
+    const ateC = q.get('ate') || HOJE;
+    const deC = q.get('de') || `${ateC.slice(0, 7)}-01`;
+    const linhas = COMPRAS_MED.filter((c) => c.em >= deC && c.em <= ateC).map((c) => {
+      const comValor = (c.itensDaNota ?? []).filter((i) => i.valorUnitarioCentavos != null);
+      const somaDosItensCentavos = comValor.length
+        ? comValor.reduce((n, i) => n + valorDoItem(i.quantidade, i.valorUnitarioCentavos!), 0) : null;
+      return { ...c, somaDosItensCentavos,
+        somaDiferenteDoTotal: somaDosItensCentavos != null && c.totalCentavos != null && somaDosItensCentavos !== c.totalCentavos };
+    });
     return {
-      linhas: COMPRAS_MED,
-      gastoCentavos: COMPRAS_MED.reduce((n, c) => n + (c.totalCentavos ?? 0), 0),
-      semAnexo: COMPRAS_MED.filter((c) => !c.temAnexo).length,
+      linhas,
+      gastoCentavos: linhas.reduce((n, c) => n + (c.totalCentavos ?? 0), 0),
+      semAnexo: linhas.filter((c) => !c.temAnexo).length,
+      semValor: linhas.filter((c) => c.totalCentavos == null).length,
+      somaDiferente: linhas.filter((c) => c.somaDiferenteDoTotal).length,
     };
   }
   if (rota === '/medications/purchases' && metodo === 'POST') {
@@ -10058,14 +10070,20 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       throw new ErroApi(400, 'Escreva o que foi comprado. Uma nota sem itens não presta '
         + 'contas de nada.');
     }
-    const cnpj = String(b.cnpj ?? '').replace(/\D/g, '');
+    const cnpj = normalizarCnpj(String(b.cnpj ?? ''));
     if (cnpj && !cnpjConfereMock(cnpj)) {
       throw new ErroApi(400, 'Este CNPJ não confere. Os dígitos verificadores não batem. Confira na nota.');
     }
-    const cnpjFmt = cnpj ? `${cnpj.slice(0, 2)}.${cnpj.slice(2, 5)}.${cnpj.slice(5, 8)}/${cnpj.slice(8, 12)}-${cnpj.slice(12)}` : null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(b.em ?? ''))) {
+      throw new ErroApi(400, 'Diga a data da nota, como está no papel.');
+    }
+    if (String(b.em) > HOJE) {
+      throw new ErroApi(400, 'A data da nota está no futuro. Confira o dia que está no papel.');
+    }
+    const cnpjFmt = cnpj ? formatarCnpj(cnpj) : null;
     const numero = String(b.nota ?? '').trim();
-    const repetida = cnpjFmt && numero
-      ? COMPRAS_MED.find((c) => c.cnpj === cnpjFmt && (c.nota ?? '').toUpperCase() === numero.toUpperCase()) : null;
+    const repetida = cnpjFmt && numeroDaNota(numero)
+      ? COMPRAS_MED.find((c) => c.cnpj === cnpjFmt && numeroDaNota(c.nota) === numeroDaNota(numero)) : null;
     if (repetida) {
       throw new ErroApi(409, `Nota repetida: esta nota já foi lançada por ${repetida.compradoPor}. `
         + 'Uma nota com o mesmo CNPJ e o mesmo número já está registrada.');
@@ -10083,7 +10101,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
         || itensNf.map((i) => `${i.quantidade} × ${i.medicamento}`).join('; '),
       fornecedor: b.fornecedor || null,
       totalCentavos: b.totalCentavos ?? (temValor ? soma : null),
-      nota: b.nota || null, observacao: null,
+      nota: numero || null, observacao: null,
       temAnexo: !!(b.anexoRef || b.conteudo), nomeDoAnexo: b.anexoNome ?? null,
       arquivo: String(b.conteudo ?? '').trim() || null,
       mime: b.conteudo ? 'image/png' : null,
@@ -12624,16 +12642,53 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       ressalva: 'Números referentes à unidade no período, sem identificação de acolhido ou de '
         + 'profissional. Itens com saldo negativo indicam medicação administrada sem entrada '
         + 'correspondente e devem ser conferidos no armário.',
-    } : {
-      titulo: 'Notas de compra de medicamentos', subtitulo: `${CASA.code} · ${CASA.name}`,
-      identificacao: [{ rotulo: 'Notas', valor: String(COMPRAS_MED.length) }],
-      secoes: [{ titulo: 'Notas fiscais', tabela: {
-        cabecalho: ['Data', 'Fornecedor', 'CNPJ', 'Número', 'Total'],
-        linhas: COMPRAS_MED.map((c) => [c.em.split('-').reverse().join('/'), c.fornecedor ?? '—',
-          c.cnpj ?? '—', c.nota ?? '—', c.totalCentavos != null ? reaisMock(c.totalCentavos) : '—']) } }],
-      geradoPor: eu.fullName, cargo: cargoNoDocumento(eu.role), assinatura: true,
-      ressalva: 'Valores referentes às compras da unidade no período.',
-    };
+    } : (() => {
+      /* As mesmas linhas e contas do servidor (`exportarCompras`, fase 341): o período, o gasto
+         das notas com valor, as notas sem valor, a soma dos itens e o valor de cada item. */
+      const ateW = String(b.ate || HOJE);
+      const deW = String(b.de || `${ateW.slice(0, 7)}-01`);
+      const br = (d: string) => d.split('-').reverse().join('/');
+      const notas = COMPRAS_MED.filter((c) => c.em >= deW && c.em <= ateW).map((c) => {
+        const comValor = (c.itensDaNota ?? []).filter((i) => i.valorUnitarioCentavos != null);
+        const soma = comValor.length
+          ? comValor.reduce((n, i) => n + valorDoItem(i.quantidade, i.valorUnitarioCentavos!), 0) : null;
+        return { ...c, soma, diferente: soma != null && c.totalCentavos != null && soma !== c.totalCentavos };
+      });
+      const gasto = notas.reduce((n, c) => n + (c.totalCentavos ?? 0), 0);
+      const semValor = notas.filter((c) => c.totalCentavos == null).length;
+      const diferentes = notas.filter((c) => c.diferente).length;
+      const semAnexo = notas.filter((c) => !c.temAnexo).length;
+      return {
+        titulo: 'Notas de compra de medicamentos', subtitulo: `${CASA.code} · ${CASA.name}`,
+        identificacao: [
+          { rotulo: 'Período', valor: `${br(deW)} a ${br(ateW)}` },
+          { rotulo: 'Notas', valor: String(notas.length) },
+          { rotulo: semValor ? 'Gasto das notas com valor' : 'Gasto no período', valor: reaisMock(gasto) },
+          ...(semValor ? [{ rotulo: 'Notas sem valor lançado', valor: String(semValor) }] : []),
+          ...(diferentes ? [{ rotulo: 'Notas com a soma dos itens diferente do total', valor: String(diferentes) }] : []),
+          ...(semAnexo ? [{ rotulo: 'Notas sem documento anexado', valor: String(semAnexo) }] : []),
+        ],
+        secoes: [
+          { titulo: 'Notas fiscais', tabela: {
+            cabecalho: ['Data', 'Fornecedor', 'CNPJ', 'Número', 'Total', 'Soma dos itens', 'Lançada por'],
+            linhas: notas.map((c) => [br(c.em), c.fornecedor ?? '—', c.cnpj ?? '—', c.nota ?? '—',
+              c.totalCentavos != null ? reaisMock(c.totalCentavos) : 'sem valor lançado',
+              c.soma != null ? `${reaisMock(c.soma)}${c.diferente ? ' (diferente do total)' : ''}` : '—',
+              c.compradoPor ?? '—']) } },
+          { titulo: 'Itens das notas', tabela: {
+            cabecalho: ['Nota', 'Medicamento', 'Qtd.', 'Valor unit.', 'Valor do item', 'Lote', 'Validade'],
+            linhas: notas.flatMap((c) => (c.itensDaNota ?? []).map((i) => [c.nota ?? '—', i.medicamento,
+              `${Number(i.quantidade).toLocaleString('pt-BR')} ${i.unidade}`,
+              i.valorUnitarioCentavos != null ? reaisMock(i.valorUnitarioCentavos) : '—',
+              i.valorUnitarioCentavos != null ? reaisMock(valorDoItem(i.quantidade, i.valorUnitarioCentavos)) : '—',
+              i.lote ?? '—', i.validade ? br(i.validade) : '—'])) } },
+        ],
+        geradoPor: eu.fullName, cargo: cargoNoDocumento(eu.role), assinatura: true,
+        ressalva: semValor
+          ? 'Valores referentes às compras da unidade no período. O gasto soma apenas as notas com valor lançado.'
+          : 'Valores referentes às compras da unidade no período.',
+      };
+    })();
     return { nomeArquivo: nomeDaFolha(f.titulo), conteudoBase64: gerarDocx(f as any, timbreEmBytes()),
              aviso: 'Documento gerado em Word, com timbre. Exportação registrada com o seu nome, a finalidade '
                + 'e o horário. (No protótipo a imagem da nota não entra no arquivo.)' };

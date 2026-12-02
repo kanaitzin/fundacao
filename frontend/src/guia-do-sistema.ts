@@ -155,6 +155,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 341, dia: '02/12/2026',
+    texto: 'Na folha da nota de compra, o valor aparece logo abaixo do campo como foi lido, para você conferir com o papel: 45.90 ou 45,90 vão como R$ 45,90, e 1.234 sem vírgula pede a vírgula em vez de adivinhar. O CNPJ com letras, que a Receita dá desde julho, é aceito. A mesma nota escrita de outro jeito (Nº 000.123 ou 123) é recusada, a data no futuro também, e a lista do mês e o Word dizem as notas sem valor e a soma dos itens que não bate com o total.' },
   { fase: 340, dia: '02/12/2026',
     texto: 'Quem imprime a tela pelo navegador leva só o que importa: sem a barra das abas, sem o botão da Acolhe+AI e com as cores do tema claro, mesmo que a sua tela esteja escura. Com uma folha aberta, sai a folha; com a tela travada, sai só a trava.' },
   { fase: 339, dia: '02/12/2026',

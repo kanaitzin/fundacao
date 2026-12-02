@@ -3354,6 +3354,28 @@ await folhaNota.locator('#cpi-med-0').fill('Dipirona (fictícia)');
 await folhaNota.locator('#cpi-val-0').fill('12,50');
 await folhaNota.locator('#cp-cnpj').fill('11.222.333/0001-81');
 await folhaNota.locator('#cp-nota').fill('00123');
+/* O DINHEIRO LIDO COMO ESTÁ NA NOTA (fase 341): 45.90 virava R$ 4.590,00 e 2,5 tirava o item. */
+{
+  const registrar = folhaNota.getByRole('button', { name: /^Registrar$/ });
+  await folhaNota.locator('#cp-valor').fill('45.90'); await pg.waitForTimeout(150);
+  cobrar('o total escrito 45.90 vai como R$ 45,90, à vista (fase 341)',
+    /Vai como R\$\s?45,90/.test(await folhaNota.innerText()));
+  await folhaNota.locator('#cp-valor').fill('1.234'); await pg.waitForTimeout(150);
+  cobrar('1.234 sem vírgula não é adivinhado: a folha pede a vírgula e o Registrar espera',
+    /Escreva os centavos depois da vírgula/.test(await folhaNota.innerText())
+      && /Falta corrigir o valor total/.test(await folhaNota.innerText()) && await registrar.isDisabled());
+  await folhaNota.locator('#cpi-qtd-0').fill('2,5'); await pg.waitForTimeout(150);
+  cobrar('a quantidade 2,5 fica no item, com o valor do item à vista',
+    /R\$\s?31,25 no item/.test(await folhaNota.innerText()));
+  await folhaNota.locator('#cp-cnpj').fill('12.ABC.345/01DE-35'); await pg.waitForTimeout(150);
+  cobrar('o CNPJ com letras de julho de 2026 é aceito pela folha', !/não bate com os dígitos/.test(await folhaNota.innerText()));
+  await folhaNota.locator('#cp-cnpj').fill('12.ABC.345/01DE-36'); await pg.waitForTimeout(150);
+  cobrar('e o de dígito errado é apontado na hora', /não bate com os dígitos/.test(await folhaNota.innerText()));
+  await folhaNota.locator('#cp-valor').fill('');
+  await folhaNota.locator('#cpi-qtd-0').fill('1');
+  await folhaNota.locator('#cp-cnpj').fill('11.222.333/0001-81');
+  await pg.waitForTimeout(150);
+}
 await folhaNota.getByRole('button', { name: /^Registrar$/ }).click();
 await pg.waitForTimeout(800);
 cobrar('a nota repetida é recusada, dizendo quem já lançou',

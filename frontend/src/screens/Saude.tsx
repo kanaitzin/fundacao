@@ -12,6 +12,8 @@ import { Explica } from '../explica';
 import { OQueFalta } from '../o-que-falta';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
 import { isoNaInstituicao } from '../../../backend/src/kernel/common/tempo';
+import { lerQuantidade, lerValor, reais as reaisLidos, valorDoItem } from '../../../backend/src/kernel/common/dinheiro.regra';
+import { cnpjConfere } from '../../../backend/src/kernel/common/cnpj';
 
 /**
  * COMO ELA ESTAVA, nas quatro opções do papel (1460).
@@ -281,8 +283,13 @@ interface Compra {
   cnpj?: string | null;
   itensDaNota?: { medicamento: string; quantidade: number; unidade: string;
                   valorUnitarioCentavos: number | null; lote: string | null; validade: string | null }[];
+  somaDosItensCentavos?: number | null; somaDiferenteDoTotal?: boolean;
 }
-interface Compras { linhas: Compra[]; gastoCentavos: number; semAnexo: number }
+interface Compras {
+  linhas: Compra[]; gastoCentavos: number; semAnexo: number;
+  /* Fase 341: as notas sem valor e as que a soma dos itens não bate com o total. */
+  semValor?: number; somaDiferente?: number;
+}
 
 /**
  * Quem vê as compras.
@@ -700,6 +707,13 @@ export function Saude({ houseId, casaLabel, papel }: {
                     <div className="mutetxt">sem a nota anexada</div>
                   </div>
                 )}
+                {/* O gasto acima não soma as notas sem valor (fase 341): dito ao lado dele. */}
+                {(compras.semValor ?? 0) > 0 && (
+                  <div className="tile c-warn">
+                    <b>{compras.semValor}</b>
+                    <div className="mutetxt">sem valor lançado, fora do gasto</div>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -732,8 +746,14 @@ export function Saude({ houseId, casaLabel, papel }: {
                   {c.fornecedor ? ` · ${c.fornecedor}` : ''}
                   {c.totalCentavos != null
                     ? ` · ${(c.totalCentavos / 100).toLocaleString('pt-BR',
-                        { style: 'currency', currency: 'BRL' })}` : ''}
+                        { style: 'currency', currency: 'BRL' })}` : ' · sem valor lançado'}
                 </div>
+                {c.somaDiferenteDoTotal && c.somaDosItensCentavos != null && c.totalCentavos != null && (
+                  <div className="mutetxt c-warn">
+                    A soma dos itens dá {reaisDe(c.somaDosItensCentavos)} e o total da nota é {reaisDe(c.totalCentavos)}.
+                    Se há frete ou desconto, está certo; senão, confira a nota.
+                  </div>
+                )}
                 {(c.nota || c.cnpj) && (
                   <div className="mutetxt">
                     {c.nota ? `Nota ${c.nota}` : 'Nota sem número'}{c.cnpj ? ` · CNPJ ${c.cnpj}` : ''}
@@ -2129,10 +2149,29 @@ function FolhaCompra({ houseId, onFechar, onPronto }: {
    */
   const [linhas, setLinhas] = useState<{ medicamento: string; quantidade: string; unidade: string;
     valor: string; lote: string; validade: string }[]>([]);
-  const centavos = (v: string) => (v.trim()
-    ? Math.round(Number(v.replace(/\./g, '').replace(',', '.')) * 100) : null);
-  const itensValidos = linhas.filter((l) => l.medicamento.trim().length >= 2 && Number(l.quantidade) > 0);
-  const soma = itensValidos.reduce((n, l) => n + (centavos(l.valor) ?? 0) * Number(l.quantidade), 0);
+  /* O DINHEIRO LIDO DE UM JEITO SÓ (fase 341, `dinheiro.regra.ts`): 45.90 virava R$ 4.590,00,
+     R$ 45,90 virava nota sem valor, e a quantidade 2,5 tirava o item da nota, sem aviso. */
+  const lido = (v: string) => lerValor(v);
+  const centavos = (v: string) => { const x = lido(v); return x && 'centavos' in x ? x.centavos : null; };
+  const erroDoValor = (v: string) => { const x = lido(v); return x && 'erro' in x ? x.erro : null; };
+  const itensValidos = linhas.filter((l) => l.medicamento.trim().length >= 2 && lerQuantidade(l.quantidade) != null);
+  const soma = itensValidos.reduce((n, l) => {
+    const u = centavos(l.valor);
+    return u == null ? n : n + valorDoItem(lerQuantidade(l.quantidade)!, u);
+  }, 0);
+  const cnpjErrado = cnpj.trim() !== '' && !cnpjConfere(cnpj);
+  const noFuturo = !em || em > hoje;
+  const itensComErro = linhas.some((l) => l.medicamento.trim() !== '' || l.valor.trim() !== '')
+    && linhas.some((l) => (l.medicamento.trim().length > 0 && lerQuantidade(l.quantidade) == null)
+      || erroDoValor(l.valor) != null);
+  const falta = [
+    itens.trim().length < 3 && itensValidos.length === 0 && 'escrever o que foi comprado ou acrescentar um item da nota',
+    noFuturo && 'corrigir a data da nota, que não pode estar no futuro',
+    erroDoValor(valor) != null && 'corrigir o valor total, escrito com a vírgula nos centavos',
+    itensComErro && 'corrigir a quantidade ou o valor de um item',
+    cnpjErrado && 'conferir o CNPJ, que não bate com os dígitos',
+  ];
+  const pode = !falta.some(Boolean);
   const muda = (k: number, campo: string, v: string) =>
     setLinhas(linhas.map((l, x) => (x === k ? { ...l, [campo]: v } : l)));
 
@@ -2143,11 +2182,11 @@ function FolhaCompra({ houseId, onFechar, onPronto }: {
         method: 'POST',
         body: JSON.stringify({
           houseId, em, itens: itens.trim(),
-          fornecedor: fornecedor.trim(), cnpj: cnpj.trim() || undefined,
+          fornecedor: fornecedor.trim(), cnpj: cnpj.trim().toUpperCase() || undefined,
           totalCentavos: centavos(valor),
           nota: nota.trim(),
           itensDaNota: itensValidos.map((l) => ({
-            medicamento: l.medicamento.trim(), quantidade: Number(l.quantidade),
+            medicamento: l.medicamento.trim(), quantidade: lerQuantidade(l.quantidade),
             unidade: l.unidade.trim() || undefined, valorUnitarioCentavos: centavos(l.valor),
             lote: l.lote.trim() || undefined, validade: l.validade || undefined })),
           /* As duas formas, e nenhuma delas é obrigatória: a compra pode ser
@@ -2171,7 +2210,7 @@ function FolhaCompra({ houseId, onFechar, onPronto }: {
         {erro && <div className="notice c-crit" role="alert">{erro}</div>}
 
         <label className="f" htmlFor="cp-em">Comprado em</label>
-        <input id="cp-em" type="date" value={em} onChange={(e) => setEm(e.target.value)} />
+        <input id="cp-em" type="date" value={em} max={hoje} onChange={(e) => setEm(e.target.value)} />
 
         <div className="eyebrow">Os itens da nota</div>
         {linhas.map((l, k) => (
@@ -2196,6 +2235,7 @@ function FolhaCompra({ houseId, onFechar, onPronto }: {
                        onChange={(e) => muda(k, 'valor', e.target.value)} />
               </span>
             </div>
+            <ValorLido texto={l.valor} quantidade={l.quantidade} />
             <div className="row">
               <span className="grow">
                 <label className="f" htmlFor={`cpi-lote-${k}`}>Lote</label>
@@ -2238,12 +2278,15 @@ function FolhaCompra({ houseId, onFechar, onPronto }: {
         <label className="f" htmlFor="cp-cnpj">
           CNPJ do fornecedor <small>— com o número da nota, impede lançar a mesma nota duas vezes</small>
         </label>
-        <input id="cp-cnpj" inputMode="numeric" value={cnpj} maxLength={18}
+        {/* Desde julho de 2026 o CNPJ pode ter letras (fase 341): o teclado é o de texto. */}
+        <input id="cp-cnpj" value={cnpj} maxLength={18} autoCapitalize="characters" spellCheck={false}
                onChange={(e) => setCnpj(e.target.value)} placeholder="00.000.000/0000-00" />
+        {cnpjErrado && <div className="mutetxt c-warn">Este CNPJ não bate com os dígitos verificadores. Confira na nota.</div>}
 
         <label className="f" htmlFor="cp-valor">Valor total da nota (opcional)</label>
         <input id="cp-valor" inputMode="decimal" value={valor}
                onChange={(e) => setValor(e.target.value)} placeholder="0,00" />
+        <ValorLido texto={valor} />
 
         <label className="f" htmlFor="cp-nota">Número da nota (opcional)</label>
         <input id="cp-nota" value={nota} maxLength={40}
@@ -2266,13 +2309,32 @@ function FolhaCompra({ houseId, onFechar, onPronto }: {
           estão sem o papel, porque no fim do mês ninguém lembra qual foi.
         </div>
 
-        <div className="row" style={{ gap: 8, marginTop: 16 }}>
+        <OQueFalta itens={falta} />
+        <div className="row rodape" style={{ gap: 8, marginTop: 16 }}>
           <button type="button" className="btn sec grow" onClick={onFechar}>Cancelar</button>
-          <button type="button" className="btn grow"
-                  disabled={itens.trim().length < 3 && itensValidos.length === 0}
+          <button type="button" className="btn grow" disabled={!pode}
                   onClick={salvar}>Registrar</button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * O VALOR COMO FOI LIDO (fase 341), logo abaixo do campo: quem lança confere com o papel
+ * antes de gravar. O que não dá para ler com certeza vem como frase, e o botão espera.
+ */
+function ValorLido({ texto, quantidade }: { texto: string; quantidade?: string }) {
+  const x = lerValor(texto);
+  if (!x) return null;
+  if ('erro' in x) return <div className="mutetxt c-warn" role="status">{x.erro}</div>;
+  const q = quantidade == null ? null : lerQuantidade(quantidade);
+  return (
+    <div className="mutetxt" role="status">
+      Vai como <b>{reaisLidos(x.centavos)}</b>
+      {quantidade != null && (q == null
+        ? <>; escreva a quantidade, por exemplo 2 ou 2,5.</>
+        : q !== 1 ? <> cada, {reaisLidos(valorDoItem(q, x.centavos))} no item.</> : <>.</>)}
     </div>
   );
 }

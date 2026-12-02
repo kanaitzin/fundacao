@@ -90,10 +90,10 @@ discordavam entre si.
 | Quanto | De onde sai |
 |---|---|
 | **19 partições** isoladas | pastas em `backend/src/modules/` |
-| **291 migrações** | `.sql` dentro das partições |
+| **292 migrações** | `.sql` dentro das partições |
 | **161 tabelas** | `CREATE TABLE` nas migrações |
-| **194 suítes** | `backend/test/*.spec.ts` |
-| **1698 testes** | `it(` / `test(` nas suítes |
+| **195 suítes** | `backend/test/*.spec.ts` |
+| **1704 testes** | `it(` / `test(` nas suítes |
 | **42 telas React** | `frontend/src/screens/*.tsx` |
 | **10 rotas sem porta** de tela | lista de exceções do `rotas-sem-porta.spec.ts` |
 | **15 ensaios de navegador** | scripts `ensaio*` do `frontend/package.json` |
@@ -551,6 +551,7 @@ arqueologia.
 | 338 | **O log não guarda o que a pessoa escreveu** (o item 3 do relato da 332). A regra do §5, *log nunca copia conteúdo sensível*, só tinha teste no envio do e-mail, e a simulação contra o servidor só passou pelo caminho sem erro. Medido passando um nome e um CPF fictícios em cada campo, na consulta e no lugar dos identificadores, por todas as 238 rotas de escrita: **24 deixavam os dois no log do servidor**, porque o filtro das falhas anotava o endereço com a consulta inteira e a mensagem do banco, que repete o valor que recusa (*invalid input syntax for type uuid: "…"*). Hoje o que vai ao log passa pelo `kernel/common/sem-conteudo-no-log.ts`: o caminho com as chaves da consulta e sem os valores, sem o trecho que traz texto escrito, e a mensagem do banco com o tipo, a regra e o nome da restrição, sem o valor; a recusa escrita numa função guarda só a etiqueta; e o CPF sai de qualquer lugar. O barramento, a linha do dia e o relógio passam pela mesma regra. E três rotas que levavam o identificador ao banco sem conferir o formato (desmarcar e remarcar o compromisso, a cor da linha) passaram a conferir na porta. Suíte `zz-c-o-log-nao-guarda-o-que-a-pessoa-escreveu`, que roda depois das sondagens; a descoberta das rotas de escrita passou para `test/setup/as-rotas-de-escrita.ts`, lida também pela sondagem de escrita |
 | 339 | **O fuso num lugar só** (o item 4 do relato da 332). O `-03:00` estava escrito à mão 101 vezes em 19 arquivos, no servidor (relatórios, a escala, as folhas), nas telas (a hora digitada na Portaria, na internação e na ocorrência) e no protótipo: hoje é verdade, e se o horário de verão voltar por decreto cada um erraria uma hora. E das doze caixas de data e hora, cinco liam a hora pelo fuso do aparelho (o episódio da ATA, a urgência do Dia, a passagem, a consulta de saúde e a saída com a família) e as outras pelo `-03:00`: no tablet da casa dava o mesmo, no aparelho com o fuso trocado a hora ia errada. Hoje a conta mora no `kernel/common/tempo.ts`, medida pelo fuso, como o começo do dia já era: `isoNaInstituicao` (o dia e a hora de Porto Alegre, com o deslocamento daquele dia), `isoDoCampo` (o que a pessoa digitou) e `campoDoInstante` (o que a caixa mostra), lidos pelo servidor, pela tela e pelo protótipo. A suíte `o-fuso-num-lugar-so` prova a conta num dia de horário de verão (1º de dezembro de 2018, -02:00, onde o `-03:00` erraria uma hora), e reprova o deslocamento escrito à mão no sistema, a caixa de data e hora sem o `isoDoCampo` e a tela que pergunta o fuso ao aparelho. As suítes e a simulação seguem com datas fixas de 2026 escritas com `-03:00`: ali é o dado do teste |
 | 340 | **A tela no papel** (o item 6 do relato da 332). Os documentos saem pelo Word, e ninguém tinha olhado o que sai quando alguém imprime a tela pelo navegador. Medido imprimindo em A4 o Dia, os Acolhidos, o perfil, a ATA, a Escala e uma folha aberta: a barra das abas, fixa, saía em cima do conteúdo no pé de cada página, o botão da Acolhe+AI cobria o texto, o Ver como e os botões do topo iam junto, e com o tema escuro a letra clara saía em papel branco (o navegador não imprime o fundo), com os nomes das crianças em cinza-claro. **E com a tela travada por tempo parado (fase 335), o papel levava tudo o que a trava esconde, inclusive o que a educadora tinha deixado escrito.** Hoje o bloco *A tela no papel* do `styles.css` tira a moldura, não parte o cartão entre páginas, imprime a folha aberta no lugar da tela e, com a trava, só a trava; e enquanto o navegador imprime vale o tema claro (`imprimirNoClaro`, no `tema.ts`, pelo `beforeprint` e o `afterprint`). A suíte `a-tela-no-papel` lê os dois, e o `ensaio:uso` imprime de verdade com o tema escuro e com a tela travada. **Para a Fundação e o DPO** (PARA-A-REUNIAO F55): imprimir a tela não passa pela finalidade nem pela auditoria do Word |
+| 341 | **A nota sem erro** (a conferência do financeiro pedida em 02/12: *é muito importante e não pode ter nenhum erro*). Na nota de compra de remédio, a única porta de dinheiro do sistema: **a folha lia *45.90* como R$ 4.590,00** (tirava todo ponto), ***R$ 45,90* virava nota sem valor** e **a quantidade *2,5* tirava o item da nota**, sem aviso; **o CNPJ com letras, que a Receita dá desde julho de 2026, era recusado** como *não confere*; **a nota 000.123 e a nota 123 do mesmo fornecedor entravam as duas** e o gasto contava a mesma nota duas vezes; a data no futuro passava; e **o gasto do mês somava só as notas com valor sem dizer no papel** quantas ficavam de fora. No protótipo, **a lista das notas ignorava o período** e o Word não tinha o gasto nem os itens. Hoje o dinheiro digitado é lido por uma regra só (`kernel/common/dinheiro.regra.ts`, servidor, tela, protótipo e suíte), que mostra o valor lido abaixo do campo e devolve como frase o que não dá para ler com certeza (*1.234* sem vírgula); o CNPJ segue a conta da Receita com letras (`kernel/common/cnpj.ts`); o número da nota se compara sem o *Nº*, os pontos e os zeros à esquerda, na trava e no índice único (`app_numero_da_nota`, medications/1752); a data no futuro é recusada no servidor e no banco; a folha diz o que falta acima do *Registrar*; e a lista e o Word dizem as notas sem valor, a soma dos itens ao lado do total e o valor de cada item. Suíte `a-nota-sem-erro` e bloco no `ensaio:uso`. **Decidido em 02/12, para as fases seguintes:** completar e corrigir a nota com o motivo (342), a chave do DANFE e o aviso da nota noutra casa (342), e as notas de toda a casa por tipo, com o gasto total de cada casa e a prestação do mês em ordem (343) |
 
 ---
 
@@ -598,7 +599,7 @@ cd frontend && npm run prototipo
 ```
 
 O `globalSetup` do Jest derruba e recria o schema a cada rodada, roda as
-291 migrações em ordem e aplica os seeds (`seed.ts`, `seed-fase2.ts`, `seed-fase4.ts`).
+292 migrações em ordem e aplica os seeds (`seed.ts`, `seed-fase2.ts`, `seed-fase4.ts`).
 
 ### Os ensaios — e por que cada um existe
 
@@ -665,7 +666,7 @@ rede-acolher/
 │   │   │   ├── documentos/     o contrato da folha e o gerador de .docx
 │   │   │   └── common/         CPF, criptografia, segredo, fuso da instituição
 │   │   └── modules/       19 partições, cada uma dona das próprias migrações
-│   ├── test/              194 suítes (e2e contra PostgreSQL real + estáticas)
+│   ├── test/              195 suítes (e2e contra PostgreSQL real + estáticas)
 │   ├── scripts/           ensaio-carga.ts, migrador compilado
 │   └── assets/timbre.png  a marca da Fundação, usada no documento em Word
 ├── frontend/
@@ -3135,7 +3136,7 @@ crescimento. Vídeo não entra no álbum: um minuto de vídeo de celular pesa co
 npm run ensaio:producao
 ```
 
-Constrói, cria um banco virgem, aplica as 291 migrações **pelo binário
+Constrói, cria um banco virgem, aplica as 292 migrações **pelo binário
 compilado**, sobe o serviço e confere `/health`. Não publica nada e não toca no
 banco de trabalho.
 

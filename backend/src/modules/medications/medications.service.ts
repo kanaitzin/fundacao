@@ -12,6 +12,7 @@ import { Folha, diaBR, cargoNoDocumento } from '../../kernel/documentos/folha';
 import { ArquivosService } from '../../kernel/arquivos/arquivos.service';
 import { folhaDaGrade } from './grade-folha';
 import { cnpjConfere, formatarCnpj, normalizarCnpj } from '../../kernel/common/cnpj';
+import { valorDoItem } from '../../kernel/common/dinheiro.regra';
 
 /** De onde veio o remédio que entrou no armário (fase 161). */
 export const ORIGENS_DO_REMEDIO: Record<string, string> = {
@@ -1255,20 +1256,34 @@ export class MedicationsService {
     return this.db.asUser(user.id, async (c) => {
       const { rows } = await c.query(
         `SELECT * FROM app_compras_de_medicamento($1,$2::date,$3::date)`, [houseId, de, ate]);
-      const linhas = rows.map((r) => ({
+      const linhas = rows.map((r) => {
+        const itensDaNota = (r.itens_nf ?? []).map((i: any) => ({
+          medicamento: i.medicamento, quantidade: Number(i.quantidade), unidade: i.unidade,
+          valorUnitarioCentavos: i.valorUnitarioCentavos, lote: i.lote, validade: i.validade,
+        }));
+        /* A soma dos itens com valor (fase 341), ao lado do total: quando as duas não batem,
+           a prestação mostra, e quem confere decide se é frete, desconto ou engano. */
+        const comValor = itensDaNota.filter((i: any) => i.valorUnitarioCentavos != null);
+        const somaDosItensCentavos = comValor.length
+          ? comValor.reduce((n: number, i: any) => n + valorDoItem(i.quantidade, i.valorUnitarioCentavos), 0) : null;
+        return {
         id: r.id, em: r.em, itens: r.itens, fornecedor: r.fornecedor,
         totalCentavos: r.total_cents, nota: r.nota, observacao: r.observacao,
         temAnexo: r.tem_anexo === true, nomeDoAnexo: r.nome_do_anexo,
         compradoPor: r.comprado_por,
         cnpj: r.cnpj ? formatarCnpj(r.cnpj) : null,
-        itensDaNota: (r.itens_nf ?? []).map((i: any) => ({
-          medicamento: i.medicamento, quantidade: Number(i.quantidade), unidade: i.unidade,
-          valorUnitarioCentavos: i.valorUnitarioCentavos, lote: i.lote, validade: i.validade,
-        })),
-      }));
+        itensDaNota,
+        somaDosItensCentavos,
+        somaDiferenteDoTotal: somaDosItensCentavos != null && r.total_cents != null && somaDosItensCentavos !== r.total_cents,
+      };
+      });
       return {
         linhas,
         gastoCentavos: linhas.reduce((n, l) => n + (l.totalCentavos ?? 0), 0),
+        /* As notas sem valor lançado (fase 341): o gasto acima não as soma, e quem lê o total
+           precisa saber que ele é menor do que o gasto de verdade até elas terem valor. */
+        semValor: linhas.filter((l) => l.totalCentavos == null).length,
+        somaDiferente: linhas.filter((l) => l.somaDiferenteDoTotal).length,
         /* Quantas linhas ainda estão sem o papel. A prestação de contas para
            por causa delas, e no fim do mês ninguém lembra qual foi. */
         semAnexo: linhas.filter((l) => !l.temAnexo).length,
@@ -1297,6 +1312,13 @@ export class MedicationsService {
       if (!cnpjConfere(cnpj)) {
         throw new BadRequestException('Este CNPJ não confere. Os dígitos verificadores não batem. Confira na nota.');
       }
+    }
+    /* A data da nota (fase 341): uma data trocada leva a nota para outro mês da prestação. */
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(input.em ?? '')) || Number.isNaN(Date.parse(`${input.em}T12:00:00Z`))) {
+      throw new BadRequestException('Diga a data da nota, como está no papel.');
+    }
+    if (String(input.em) > hojeNaInstituicao()) {
+      throw new BadRequestException('A data da nota está no futuro. Confira o dia que está no papel.');
     }
     if (input.totalCentavos != null
         && (!Number.isInteger(Number(input.totalCentavos)) || Number(input.totalCentavos) < 0)) {
@@ -1360,6 +1382,9 @@ export class MedicationsService {
       }
       if (e?.code === '23505' && m.includes('uq_nota_da_casa')) {
         throw new ConflictException('Nota repetida: o mesmo CNPJ e o mesmo número já foram lançados nesta casa.');
+      }
+      if (m.includes('compra_no_futuro')) {
+        throw new BadRequestException('A data da nota está no futuro. Confira o dia que está no papel.');
       }
       if (m.includes('itens_obrigatorios')) {
         throw new BadRequestException(
@@ -1581,31 +1606,40 @@ export class MedicationsService {
       identificacao: [
         { rotulo: 'Período', valor: `${diaBR(de)} a ${diaBR(ate)}` },
         { rotulo: 'Notas', valor: String(d.linhas.length) },
-        { rotulo: 'Gasto no período', valor: reais(d.gastoCentavos) },
+        { rotulo: d.semValor ? 'Gasto das notas com valor' : 'Gasto no período', valor: reais(d.gastoCentavos) },
+        ...(d.semValor ? [{ rotulo: 'Notas sem valor lançado', valor: String(d.semValor) }] : []),
+        ...(d.somaDiferente ? [{ rotulo: 'Notas com a soma dos itens diferente do total', valor: String(d.somaDiferente) }] : []),
         ...(d.semAnexo ? [{ rotulo: 'Notas sem documento anexado', valor: String(d.semAnexo) }] : []),
       ],
       secoes: [
         {
           titulo: 'Notas fiscais',
           tabela: {
-            cabecalho: ['Data', 'Fornecedor', 'CNPJ', 'Número', 'Total', 'Lançada por'],
+            cabecalho: ['Data', 'Fornecedor', 'CNPJ', 'Número', 'Total', 'Soma dos itens', 'Lançada por'],
             linhas: d.linhas.map((l) => [diaBR(String(l.em).slice(0, 10)), l.fornecedor ?? '—', l.cnpj ?? '—',
-              l.nota ?? '—', l.totalCentavos != null ? reais(l.totalCentavos) : '—', l.compradoPor ?? '—']),
+              l.nota ?? '—', l.totalCentavos != null ? reais(l.totalCentavos) : 'sem valor lançado',
+              l.somaDosItensCentavos != null
+                ? `${reais(l.somaDosItensCentavos)}${l.somaDiferenteDoTotal ? ' (diferente do total)' : ''}` : '—',
+              l.compradoPor ?? '—']),
           },
         },
         {
           titulo: 'Itens das notas',
           tabela: {
-            cabecalho: ['Nota', 'Medicamento', 'Qtd.', 'Valor unit.', 'Lote', 'Validade'],
+            cabecalho: ['Nota', 'Medicamento', 'Qtd.', 'Valor unit.', 'Valor do item', 'Lote', 'Validade'],
             linhas: d.linhas.flatMap((l) => l.itensDaNota.map((i: any) => [l.nota ?? '—', i.medicamento,
-              `${i.quantidade} ${i.unidade}`, i.valorUnitarioCentavos != null ? reais(i.valorUnitarioCentavos) : '—',
+              `${Number(i.quantidade).toLocaleString('pt-BR')} ${i.unidade}`,
+              i.valorUnitarioCentavos != null ? reais(i.valorUnitarioCentavos) : '—',
+              i.valorUnitarioCentavos != null ? reais(valorDoItem(i.quantidade, i.valorUnitarioCentavos)) : '—',
               i.lote ?? '—', i.validade ? diaBR(i.validade) : '—'])),
           },
         },
         ...(imagens.length ? [{ titulo: 'Notas digitalizadas', imagens }] : []),
       ],
       geradoPor: user.fullName, cargo: cargoNoDocumento(user.role), assinatura: true,
-      ressalva: 'Valores referentes às compras da unidade no período.',
+      ressalva: d.semValor
+        ? 'Valores referentes às compras da unidade no período. O gasto soma apenas as notas com valor lançado.'
+        : 'Valores referentes às compras da unidade no período.',
     };
     return this.documentos.exportar(user, folha, {
       entidade: 'medication_purchase_report', houseId, finalidade: input.finalidade ?? '',

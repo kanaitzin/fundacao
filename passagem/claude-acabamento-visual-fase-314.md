@@ -4,9 +4,9 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-02T12:40-03:00
-- **Situação:** fase 340 fechada: a tela no papel (o bloco *A tela no papel* do `styles.css`, o `imprimirNoClaro` do `tema.ts`, a suíte `a-tela-no-papel`). Nada em andamento.
-- **Fase:** 340 fechada. A próxima livre é a 341.
+- **Atualizado em:** 2026-12-02T13:20-03:00
+- **Situação:** fase 341 em andamento: a nota sem erro (`kernel/common/dinheiro.regra.ts`, `cnpj.ts` com letras, medications/1752, a suíte `a-nota-sem-erro`). Depois: 342 (completar e corrigir a nota, a chave do DANFE, a nota noutra casa) e 343 (as notas de toda a casa por tipo e a prestação do mês), decididas pelo dono em 02/12 e escritas no CLAUDE.md.
+- **Fase:** 341 em andamento.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
