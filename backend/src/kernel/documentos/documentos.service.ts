@@ -1,6 +1,10 @@
 import { Inject, Injectable, BadRequestException } from '@nestjs/common';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { deflateSync } from 'node:zlib';
+import { createCanvas, loadImage } from '@napi-rs/canvas';
+import { pdfDaFolha, type MaosDoPdf } from './pdf-da-folha';
+import { xlsxDaFolha } from './xlsx-da-folha';
 import {
   Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType,
   Header, Footer, ImageRun, PageNumber, PageOrientation, BorderStyle, Table, TableRow, TableCell,
@@ -144,6 +148,41 @@ export class DocumentosService {
       tipo: 'text/csv',
       aviso: 'Planilha gerada, para abrir no Excel. Exportação registrada com o seu nome, a finalidade e o horário.',
     };
+  }
+
+  /**
+   * A MESMA FOLHA EM WORD, PDF OU EXCEL (fase 344; pedido do dono em 02/12: *baixar em Excel
+   * planilha, em PDF ou Word, tudo timbrado como Pão*), com o mesmo registro de saída: quem, para
+   * quê, quando e em que formato.
+   */
+  async exportarComo(user: AuthenticatedUser, folha: Folha, ctx: {
+    entidade: string; entidadeId?: string; houseId?: string | null; finalidade: string;
+  }, formato: 'docx' | 'pdf' | 'xlsx'): Promise<{ nomeArquivo: string; conteudoBase64: string; tipo: string; aviso: string }> {
+    if (formato === 'docx') {
+      const r = await this.exportar(user, folha, ctx);
+      return { ...r, tipo: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
+    }
+    const finalidade = (ctx.finalidade ?? '').trim();
+    if (finalidade.length < 10) {
+      throw new BadRequestException('Descreva a finalidade da exportação (mínimo 10 caracteres).');
+    }
+    await this.audit.log({
+      action: 'documento.export', actorId: user.id, institutionId: user.institutionId,
+      houseId: ctx.houseId ?? null, entity: ctx.entidade, entityId: ctx.entidadeId, purpose: finalidade,
+      detail: { titulo: folha.titulo, secoes: folha.secoes.length, formato },
+    });
+    const timbre = this.timbre();
+    const quando = `${diaBR(new Date())} às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}`;
+    const base = nomeDoArquivo(folha.titulo).replace(/\.docx$/, '');
+    if (formato === 'pdf') {
+      const pdf = await pdfDaFolha(folha, timbre ? new Uint8Array(timbre) : null, quando, MAOS_DO_SERVIDOR);
+      return { nomeArquivo: `${base}.pdf`, conteudoBase64: Buffer.from(pdf).toString('base64'), tipo: 'application/pdf',
+        aviso: 'Documento gerado em PDF, com timbre. Exportação registrada com o seu nome, a finalidade e o horário.' };
+    }
+    const xlsx = xlsxDaFolha(folha, timbre ? new Uint8Array(timbre) : null, quando);
+    return { nomeArquivo: `${base}.xlsx`, conteudoBase64: Buffer.from(xlsx).toString('base64'),
+      tipo: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      aviso: 'Planilha gerada para o Excel, com timbre. Exportação registrada com o seu nome, a finalidade e o horário.' };
   }
 
   /** A folha virando .docx. Sem efeito nenhum: não lê banco, não registra. */
@@ -506,3 +545,17 @@ export class DocumentosService {
 
 /* A medida da imagem mora na folha (`folha.ts`), que o protótipo também lê (05/11). */
 export { dimensoesDaImagem };
+
+/** O PDF no servidor: a imagem que não é JPEG passa pelo canvas, com o fundo branco, e a página vai comprimida. */
+const MAOS_DO_SERVIDOR: MaosDoPdf = {
+  comprimir: (b) => new Uint8Array(deflateSync(b)),
+  paraJpeg: async (_tipo, dados) => {
+    const img = await loadImage(Buffer.from(dados));
+    const c = createCanvas(img.width, img.height);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, img.width, img.height);
+    ctx.drawImage(img, 0, 0);
+    return { jpeg: new Uint8Array(await c.encode('jpeg', 88)), largura: img.width, altura: img.height };
+  },
+};

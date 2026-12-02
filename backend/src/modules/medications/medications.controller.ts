@@ -230,6 +230,12 @@ export class MedicationsController {
     return this.meds.fecharPeriodo(user, body ?? {});
   }
 
+  /* A prestação do mês em Word, PDF ou Excel (fase 344). */
+  @Post('financeiro/prestacao')
+  prestacao(@CurrentUser() user: AuthenticatedUser, @Body(CorpoConferido) body: any) {
+    return this.meds.prestacao(user, body ?? {});
+  }
+
   @Post('financeiro/fechamentos/:fechamentoId/reabrir')
   reabrirPeriodo(@CurrentUser() user: AuthenticatedUser, @Param('fechamentoId', ParseUUIDPipe) fechamentoId: string,
                  @Body(CorpoConferido) body: any) {

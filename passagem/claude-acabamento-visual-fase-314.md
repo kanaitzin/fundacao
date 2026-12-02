@@ -4,8 +4,8 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-02T19:10-03:00
-- **Situação:** fases 341, 342 e 343 fechadas (a nota sem erro; a nota que se completa, se corrige e se retira, com os papéis; o Financeiro da casa, num menu próprio na Gestão, com os tipos de gasto e o fechamento no dia de cada casa). Próxima: 344, a prestação do mês em Word, PDF e Excel, timbrados; os rascunhos do PDF e do Excel sem biblioteca e da montagem da prestação estão no scratchpad (`344/`) e precisam ir para `backend/src/kernel/documentos/` e `backend/src/modules/medications/`.
+- **Atualizado em:** 2026-12-02T19:30-03:00
+- **Situação:** fases 341 a 343 fechadas. Em andamento: 344, a prestação do mês em Word, PDF e Excel, timbrados. Já no repositório: os escritores do PDF e do Excel sem biblioteca (`kernel/documentos/pdf-da-folha.ts`, `xlsx-da-folha.ts`), o `exportarComo` do `DocumentosService`, a folha da prestação (`medications/prestacao-folha.ts`) e a rota `POST /medications/financeiro/prestacao`. Falta: a tela (o cartão Baixar a prestação no Financeiro), a rota no protótipo, a suíte `a-prestacao-do-mes`, conferir os arquivos abertos, a documentação e as duas rodadas da suíte.
 - **Fase:** 341 em andamento.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 

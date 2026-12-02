@@ -11,6 +11,8 @@ import { DocumentosService } from '../../kernel/documentos/documentos.service';
 import { Folha, diaBR, cargoNoDocumento } from '../../kernel/documentos/folha';
 import { ArquivosService } from '../../kernel/arquivos/arquivos.service';
 import { folhaDaGrade } from './grade-folha';
+import { folhaDaPrestacao, type NotaNaPrestacao, type PapelNaPrestacao } from './prestacao-folha';
+import { paginasDoPdf } from '../../kernel/documentos/paginas-do-pdf';
 import { cnpjConfere, formatarCnpj, normalizarCnpj } from '../../kernel/common/cnpj';
 import { valorDoItem } from '../../kernel/common/dinheiro.regra';
 import { formatarChave, normalizarChave, numeroDaNota, partesDaChave } from '../../kernel/common/chave-da-nota.regra';
@@ -1529,6 +1531,73 @@ export class MedicationsService {
       if (m.includes('fechamento_inexistente')) throw new NotFoundException('Este fechamento não foi encontrado, ou já foi reaberto.');
       throw e;
     }
+  }
+
+  /**
+   * A PRESTAÇÃO DE CONTAS DO MÊS (fase 344; pedido do dono em 02/12): o período que contém o dia,
+   * em Word, PDF ou Excel, com o timbre; as notas em ordem e, no Word e no PDF, os papéis de cada
+   * uma, na mesma ordem. Os papéis saem pela função que abre e registra a abertura, como na tela; o
+   * PDF de nota escaneada entra com as páginas desenhadas.
+   */
+  async prestacao(user: AuthenticatedUser, input: { houseId?: string; dia?: string; formato?: string; finalidade?: string }) {
+    if (typeof input?.houseId !== 'string' || !/^[0-9a-f-]{36}$/i.test(input.houseId)) {
+      throw new BadRequestException('Diga de que casa é a prestação.');
+    }
+    const formato = input.formato === 'pdf' || input.formato === 'xlsx' || input.formato === 'docx' ? input.formato : null;
+    if (!formato) throw new BadRequestException('Escolha o formato: Word, PDF ou Excel.');
+    if (input.dia != null && !/^\d{4}-\d{2}-\d{2}$/.test(String(input.dia))) {
+      throw new BadRequestException('Diga um dia do período, como 2026-12-02.');
+    }
+    if (String(input.finalidade ?? '').trim().length < 10) {
+      throw new BadRequestException('Descreva a finalidade da exportação (mínimo 10 caracteres).');
+    }
+    const p = await this.periodoDaCasa(user, input.houseId, input.dia);
+    const casa = await this.rotuloDaCasa(user, input.houseId);
+    const lista = await this.compras(user, input.houseId, p.de, p.ate);
+    const resumo = await this.resumoDoGasto(user, input.houseId, p.de, p.ate);
+    const NOME: Record<string, string> = { nota: 'Nota fiscal', danfe: 'DANFE', dacte: 'DACTE', comprovante: 'Comprovante de pagamento' };
+    const notas: NotaNaPrestacao[] = [];
+    for (const l of lista.linhas) {
+      const papeis: PapelNaPrestacao[] = [];
+      if (formato !== 'xlsx' && !l.retirada) {
+        for (const papel of l.papeis) {
+          const a: any = await this.db.asUser(user.id, async (c) => {
+            const { rows: [row] } = await c.query(`SELECT * FROM app_abrir_papel_da_nota($1)`, [papel.id]);
+            return row;
+          });
+          const bytes = a?.out_key ? await this.arquivos.ler(a.out_key) : null;
+          if (!bytes) { papeis.push({ tipo: papel.tipo, nome: papel.nome, foto: null, semFoto: 'O arquivo não está no acervo.' }); continue; }
+          if (/^image\/(png|jpeg)$/.test(a.out_mime ?? '')) {
+            papeis.push({ tipo: papel.tipo, nome: papel.nome, foto: { tipo: a.out_mime, dados: new Uint8Array(bytes) } });
+          } else if (a.out_mime === 'application/pdf') {
+            const r = await paginasDoPdf(bytes);
+            if (r.falhou || !r.paginas.length) papeis.push({ tipo: papel.tipo, nome: papel.nome, foto: null, semFoto: 'O PDF não pôde ser reproduzido no papel; o arquivo está no registro.' });
+            r.paginas.forEach((pg, k) => papeis.push({ tipo: papel.tipo, nome: r.paginas.length > 1 ? `${papel.nome}, página ${k + 1}` : papel.nome,
+              foto: { tipo: 'image/png', dados: new Uint8Array(pg) } }));
+          } else {
+            papeis.push({ tipo: papel.tipo, nome: papel.nome, foto: null, semFoto: `O ${NOME[papel.tipo] ?? 'papel'} está no registro em outro formato.` });
+          }
+        }
+      }
+      notas.push({
+        em: String(l.em).slice(0, 10), tipo: l.tipo, fornecedor: l.fornecedor, cnpj: l.cnpj, nota: l.nota, chave: l.chave,
+        totalCentavos: l.totalCentavos, itens: l.itens, compradoPor: l.compradoPor,
+        itensDaNota: l.itensDaNota, somaDosItensCentavos: l.somaDosItensCentavos, somaDiferenteDoTotal: l.somaDiferenteDoTotal,
+        temAnexo: l.temAnexo, temComprovante: l.temComprovante,
+        retirada: l.retirada ? { em: String(l.retirada.em), por: l.retirada.por, motivo: l.retirada.motivo } : null,
+        mudancas: l.mudancas.map((m: any) => ({ tipo: m.tipo, em: hojeNaInstituicao(new Date(m.em)), por: m.por, motivo: m.motivo,
+          campos: Object.keys(m.depois ?? {}) })),
+        papeis,
+      });
+    }
+    const folha = folhaDaPrestacao({
+      casa, de: p.de, ate: p.ate,
+      fechamento: p.fechamento ? { em: hojeNaInstituicao(new Date(p.fechamento.em)), por: p.fechamento.por } : null,
+      porTipo: resumo.porTipo, notas, geradoPor: user.fullName, cargo: cargoNoDocumento(user.role),
+    });
+    return this.documentos.exportarComo(user, folha, {
+      entidade: 'house_finance_report', houseId: input.houseId, finalidade: String(input.finalidade).trim(),
+    }, formato);
   }
 
   /** A data da nota, conferida (fase 341). */
