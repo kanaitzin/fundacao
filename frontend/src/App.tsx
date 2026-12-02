@@ -28,6 +28,7 @@ import { Encontros } from './screens/Encontros';
 import { Periodo } from './screens/Periodo';
 import { Metricas } from './screens/Metricas';
 import { Ranking } from './screens/Ranking';
+import { Financeiro } from './screens/Financeiro';
 import { Dia } from './screens/Dia';
 import { PainelPlantao } from './screens/PainelPlantao';
 import { DiaDasUnidades } from './screens/DiaDasUnidades';
@@ -506,7 +507,7 @@ export function App() {
     'dia' | 'chamada' | 'passagem' | 'acolhidos' | 'agenda' | 'casas' | 'equipe'
     | 'saude' | 'internacao' | 'impacto' | 'ocorrencias' | 'ata' | 'cofre' | 'transferencias'
     | 'acompanhamentos' | 'arquivo' | 'plantao' | 'unidades' | 'setores' | 'cozinha' | 'portaria' | 'campos_do_perfil'
-    | 'trabalho' | 'encontros' | 'periodo' | 'metricas' | 'ranking'
+    | 'trabalho' | 'encontros' | 'periodo' | 'metricas' | 'ranking' | 'financeiro'
     | 'alinhamentos' | 'painel' | 'sincronizacao' | 'implantacao' | 'sugestoes'
     | 'rotina' | 'escala' | 'avisos' | 'guia' | null>(null);
   /* Vale para UMA abertura: saindo dos Acolhidos, a escolha some. Sem isto,
@@ -1447,6 +1448,9 @@ export function App() {
 
         {abaEfetiva === 'metricas' && ve('metricas') && <Metricas />}
         {abaEfetiva === 'ranking' && ve('ranking') && <Ranking />}
+        {abaEfetiva === 'financeiro' && ve('financeiro') && casaAtual && (
+          <Financeiro houseId={casaAtual.id} casaLabel={`${casaAtual.code} · ${casaAtual.name}`} papel={me.role} />
+        )}
         {abaEfetiva === 'trabalho' && ve('trabalho') && <Trabalho />}
         {abaEfetiva === 'periodo' && ve('periodo') && (
           <Periodo casaId={casaAtual?.id ?? null} />

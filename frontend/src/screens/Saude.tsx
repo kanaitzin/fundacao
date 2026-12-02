@@ -303,7 +303,7 @@ export function Saude({ houseId, casaLabel, papel }: {
 
   async function carregarCompras() {
     setCompras(await api<Compras>(
-      `/medications/purchases?houseId=${houseId}&de=${inicioDoMes}&ate=${hoje}`)
+      `/medications/purchases?houseId=${houseId}&de=${inicioDoMes}&ate=${hoje}&tipo=medicamentos`)
       .catch(() => null));
   }
   useEffect(() => { if (aba === 'compras') carregarCompras(); }, [aba, houseId]);
@@ -2382,7 +2382,7 @@ interface DocumentoOuCaminho {
   arquivo: { nome: string; tipo: string; conteudo: string } | null;
   referencia: string | null;
 }
-function FolhaDocumentoGuardado({ titulo, legenda, carregar, onFechar }: {
+export function FolhaDocumentoGuardado({ titulo, legenda, carregar, onFechar }: {
   titulo: string; legenda: string;
   carregar: () => Promise<DocumentoOuCaminho>; onFechar: () => void;
 }) {

@@ -106,7 +106,8 @@ export function notaDoGrupo(ind: Indicador[], grupo: GrupoDoRanking): number | n
 export interface CasaNoRanking extends ContagensDaCasa {
   indicadores: Indicador[];
   notas: Record<GrupoDoRanking | 'geral', number | null>;
-  gastoPorAcolhidoCentavos: number | null;
+  /** O gasto da casa no período, todas as notas que valem (fase 343: o gasto é da casa, e não por criança). */
+  gastoCentavos: number;
 }
 
 /** As casas com os indicadores e as notas. A nota geral é a média dos três grupos. */
@@ -121,7 +122,7 @@ export function montarRanking(casas: ContagensDaCasa[]): CasaNoRanking[] {
         documentos: grupos[0], cuidado: grupos[1], uso: grupos[2],
         geral: comNota.length ? Math.round(comNota.reduce((t, x) => t + x, 0) / comNota.length) : null,
       },
-      gastoPorAcolhidoCentavos: c.acolhidos > 0 ? Math.round(c.notasCentavos / c.acolhidos) : null,
+      gastoCentavos: c.notasCentavos,
     };
   });
 }
@@ -137,9 +138,12 @@ export function emOrdem(casas: CasaNoRanking[], por: GrupoDoRanking | 'geral'): 
   });
 }
 
-/** O gasto em ordem: o maior por acolhido em cima. Gasto não é nota: só a ordem. */
+/**
+ * O gasto em ordem: o maior em cima. Gasto não é nota: só a ordem. Decidido pelo dono em 02/12
+ * (fase 343): o gasto é da casa, a soma de tudo o que ela gasta, e não dividido por criança.
+ */
 export function gastoEmOrdem(casas: CasaNoRanking[]): CasaNoRanking[] {
-  return casas.slice().sort((a, b) => (b.gastoPorAcolhidoCentavos ?? -1) - (a.gastoPorAcolhidoCentavos ?? -1)
+  return casas.slice().sort((a, b) => b.gastoCentavos - a.gastoCentavos
     || a.codigo.localeCompare(b.codigo));
 }
 

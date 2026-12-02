@@ -30,6 +30,11 @@ export const NOME_DO_PAPEL: Record<TipoDePapel, string> = {
   nota: 'Nota fiscal', danfe: 'DANFE', dacte: 'DACTE', comprovante: 'Comprovante de pagamento',
 };
 
+/** O rótulo curto do olho, para caber no celular. */
+const VER_O_PAPEL: Record<TipoDePapel, string> = {
+  nota: 'Ver a nota', danfe: 'Ver o DANFE', dacte: 'Ver o DACTE', comprovante: 'Ver o comprovante',
+};
+
 export interface PapelDaNota { id: string; tipo: TipoDePapel; nome: string; mime: string; em: string; por: string | null }
 export interface MudancaDaNota {
   tipo: 'corrigida' | 'completada' | 'retirada' | 'devolvida' | 'papel_tirado';
@@ -40,6 +45,9 @@ export interface ItemDaNota {
   medicamento: string; quantidade: number; unidade: string;
   valorUnitarioCentavos: number | null; lote: string | null; validade: string | null;
 }
+/** Um tipo de gasto (fase 343): os oito da Fundação e os da casa. */
+export interface TipoDeGasto { id: string; codigo: string | null; nome: string; daFundacao: boolean }
+
 export interface Compra {
   id: string; em: string; itens: string; fornecedor: string | null;
   totalCentavos: number | null; nota: string | null; observacao: string | null;
@@ -49,6 +57,8 @@ export interface Compra {
   somaDosItensCentavos?: number | null; somaDiferenteDoTotal?: boolean;
   papeis?: PapelDaNota[]; temComprovante?: boolean; mudancas?: MudancaDaNota[];
   retirada?: { em: string; por: string | null; motivo: string | null } | null;
+  /* Fase 343: o tipo de gasto da nota. */
+  tipoId?: string | null; tipo?: string | null;
 }
 export interface Compras {
   linhas: Compra[]; gastoCentavos: number; semAnexo: number;
@@ -131,8 +141,8 @@ const centavosEmTexto = (c: number | null | undefined) =>
   c == null ? '' : (c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** OS ITENS DA NOTA, um por linha (fase 161): o mesmo editor no lançamento e na correção. */
-function ItensDaNotaEditor({ linhas, onMudar, prefixo }: {
-  linhas: LinhaDoItem[]; onMudar: (l: LinhaDoItem[]) => void; prefixo: string;
+function ItensDaNotaEditor({ linhas, onMudar, prefixo, deRemedio = true }: {
+  linhas: LinhaDoItem[]; onMudar: (l: LinhaDoItem[]) => void; prefixo: string; deRemedio?: boolean;
 }) {
   const muda = (k: number, campo: keyof LinhaDoItem, v: string) =>
     onMudar(linhas.map((l, x) => (x === k ? { ...l, [campo]: v } : l)));
@@ -141,9 +151,9 @@ function ItensDaNotaEditor({ linhas, onMudar, prefixo }: {
     <>
       {linhas.map((l, k) => (
         <div key={k} className="card stack">
-          <label className="f" htmlFor={`${prefixo}-med-${k}`}>Remédio</label>
+          <label className="f" htmlFor={`${prefixo}-med-${k}`}>{deRemedio ? 'Remédio' : 'Item'}</label>
           <input id={`${prefixo}-med-${k}`} value={l.medicamento} onChange={(e) => muda(k, 'medicamento', e.target.value)}
-                 placeholder="Ex.: Dipirona 500mg" />
+                 placeholder={deRemedio ? 'Ex.: Dipirona 500mg' : 'Ex.: Arroz, 5 kg'} />
           <div className="row">
             <span className="grow">
               <label className="f" htmlFor={`${prefixo}-qtd-${k}`}>Quantidade</label>
@@ -251,10 +261,15 @@ const JUNTO_COM_A_NOTA = 12 * 1024 * 1024;
  * A nota é SEPARADA do armário (decisão de 26/09): lançar a nota não dá entrada em nada; quem
  * guarda a caixa lança a entrada.
  */
-export function FolhaCompra({ houseId, onFechar, onPronto }: {
+export function FolhaCompra({ houseId, onFechar, onPronto, tipos, tipoInicial }: {
   houseId: string; onFechar: () => void; onPronto: (aviso?: string | null) => void;
+  /* Fase 343: no Financeiro, a folha pergunta o tipo do gasto; na Saúde, é sempre remédio. */
+  tipos?: TipoDeGasto[]; tipoInicial?: string | null;
 }) {
   const hoje = hojeAqui();
+  const [tipoId, setTipoId] = useState<string>(tipoInicial ?? '');
+  const tipoEscolhido = tipos?.find((t) => t.id === tipoId) ?? null;
+  const deRemedio = !tipos || tipoEscolhido?.codigo === 'medicamentos';
   const [em, setEm] = useState(hoje);
   const [itens, setItens] = useState('');
   const [fornecedor, setFornecedor] = useState('');
@@ -277,6 +292,7 @@ export function FolhaCompra({ houseId, onFechar, onPronto }: {
     itensComErroEm(linhas) && 'corrigir a quantidade ou o valor de um item',
     cnpjErrado && 'conferir o CNPJ, que não bate com os dígitos',
     chaveComProblema(chave, cnpj, nota) && 'conferir a chave de acesso, que não bate',
+    !!tipos && !tipoEscolhido && 'escolher o tipo do gasto',
   ];
   const pode = !falta.some(Boolean);
 
@@ -296,6 +312,7 @@ export function FolhaCompra({ houseId, onFechar, onPronto }: {
           anexoRef: anexo.trim() || undefined,
           anexoNome: anexo.trim() ? 'Nota fiscal' : undefined,
           mesmoNoutraCasa,
+          tipoId: tipoEscolhido?.id,
         }),
       });
       const falharam = junto ? [] : await enviarPapeis(r.id, papeis);
@@ -312,14 +329,24 @@ export function FolhaCompra({ houseId, onFechar, onPronto }: {
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="t-compra"
          onClick={(e) => { if (e.target === e.currentTarget) onFechar(); }}>
       <div className="sheet">
-        <h3 id="t-compra">Registrar compra</h3>
+        <h3 id="t-compra">{tipos ? 'Registrar nota da casa' : 'Registrar compra'}</h3>
         {erro && <div className="notice c-crit" role="alert">{erro}</div>}
+
+        {tipos && (
+          <>
+            <label className="f" htmlFor="cp-tipo">Tipo do gasto</label>
+            <select id="cp-tipo" value={tipoId} onChange={(e) => setTipoId(e.target.value)}>
+              <option value="">Escolha…</option>
+              {tipos.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
+            </select>
+          </>
+        )}
 
         <label className="f" htmlFor="cp-em">Comprado em</label>
         <input id="cp-em" type="date" value={em} max={hoje} onChange={(e) => setEm(e.target.value)} />
 
         <div className="eyebrow">Os itens da nota</div>
-        <ItensDaNotaEditor linhas={linhas} onMudar={setLinhas} prefixo="cpi" />
+        <ItensDaNotaEditor linhas={linhas} onMudar={setLinhas} prefixo="cpi" deRemedio={deRemedio} />
 
         <label className="f" htmlFor="cp-itens">
           {linhas.length ? 'Observação sobre os itens' : 'O que foi comprado'}
@@ -328,9 +355,11 @@ export function FolhaCompra({ houseId, onFechar, onPronto }: {
         <textarea id="cp-itens" rows={2} value={itens}
                   onChange={(e) => setItens(e.target.value)}
                   placeholder="Ex.: Dipirona 500mg, 2 caixas; Amoxicilina suspensão, 1 frasco." />
-        <div className="mutetxt">
-          A nota NÃO dá entrada no armário: quem guarda a caixa lança a entrada, em "Chegou remédio".
-        </div>
+        {deRemedio && (
+          <div className="mutetxt">
+            A nota NÃO dá entrada no armário: quem guarda a caixa lança a entrada, em "Chegou remédio".
+          </div>
+        )}
 
         <label className="f" htmlFor="cp-forn">Onde (opcional)</label>
         <input id="cp-forn" value={fornecedor} maxLength={80}
@@ -400,8 +429,11 @@ export function FolhaCompra({ houseId, onFechar, onPronto }: {
  * COMPLETAR OU CORRIGIR A NOTA (fase 342). A folha abre com o que está lançado; o que estava em
  * branco se completa sem motivo, e o que tinha valor só se troca com o motivo.
  */
-function FolhaCorrigirNota({ c, onFechar, onPronto }: { c: Compra; onFechar: () => void; onPronto: (aviso: string) => void }) {
+function FolhaCorrigirNota({ c, onFechar, onPronto, tipos }: {
+  c: Compra; onFechar: () => void; onPronto: (aviso: string) => void; tipos?: TipoDeGasto[];
+}) {
   const hoje = hojeAqui();
+  const [tipoId, setTipoId] = useState(c.tipoId ?? '');
   const inicio = {
     em: String(c.em).slice(0, 10), fornecedor: c.fornecedor ?? '', cnpj: c.cnpj ?? '', nota: c.nota ?? '',
     chave: c.chave ?? '', valor: centavosEmTexto(c.totalCentavos), observacao: c.observacao ?? '',
@@ -431,6 +463,10 @@ function FolhaCorrigirNota({ c, onFechar, onPronto }: { c: Compra; onFechar: () 
   marcar('chave', 'a chave', inicio.chave, normalizarChave(v.chave), normalizarChave(v.chave) !== normalizarChave(inicio.chave));
   marcar('totalCentavos', 'o valor total', inicio.valor, centavosDe(v.valor), centavosDe(v.valor) !== (c.totalCentavos ?? null));
   marcar('observacao', 'a observação', inicio.observacao, v.observacao.trim(), v.observacao.trim() !== inicio.observacao);
+  if (tipos && tipoId && tipoId !== (c.tipoId ?? '')) {
+    campos.tipoId = tipoId;
+    if (c.tipoId) trocas.push('o tipo do gasto');
+  }
   const itensMudaram = JSON.stringify(itensParaEnviar(linhas)) !== JSON.stringify(itensParaEnviar(linhasDeAntes));
   if (itensMudaram) { campos.itensDaNota = itensParaEnviar(linhas); if (linhasDeAntes.length) trocas.push('os itens'); }
   const apagou = (['em', 'fornecedor', 'cnpj', 'nota', 'chave', 'observacao'] as const)
@@ -466,6 +502,14 @@ function FolhaCorrigirNota({ c, onFechar, onPronto }: { c: Compra; onFechar: () 
         <h3 id="t-corrigir-nota">Completar ou corrigir a nota</h3>
         <p className="mutetxt">O que estava em branco se completa. O que já tinha valor se troca com o motivo, e o de antes fica guardado.</p>
         {erro && <div className="notice c-crit" role="alert">{erro}</div>}
+        {tipos && (
+          <>
+            <label className="f" htmlFor="cn-tipo">Tipo do gasto</label>
+            <select id="cn-tipo" value={tipoId} onChange={(e) => setTipoId(e.target.value)}>
+              {tipos.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
+            </select>
+          </>
+        )}
         <label className="f" htmlFor="cn-em">Data da nota</label>
         <input id="cn-em" type="date" value={v.em} max={hoje} onChange={(e) => muda('em', e.target.value)} />
         <label className="f" htmlFor="cn-forn">Onde</label>
@@ -483,7 +527,8 @@ function FolhaCorrigirNota({ c, onFechar, onPronto }: { c: Compra; onFechar: () 
         <input id="cn-valor" inputMode="decimal" value={v.valor} placeholder="0,00" onChange={(e) => muda('valor', e.target.value)} />
         <ValorLido texto={v.valor} />
         <div className="eyebrow">Os itens da nota</div>
-        <ItensDaNotaEditor linhas={linhas} onMudar={setLinhas} prefixo="cni" />
+        <ItensDaNotaEditor linhas={linhas} onMudar={setLinhas} prefixo="cni"
+                           deRemedio={!tipos || tipos.find((t) => t.id === tipoId)?.codigo === 'medicamentos'} />
         <label className="f" htmlFor="cn-obs">Observação</label>
         <textarea id="cn-obs" rows={2} value={v.observacao} onChange={(e) => muda('observacao', e.target.value)} />
         {trocas.length > 0 && (
@@ -574,7 +619,7 @@ function FolhaJuntarPapel({ c, onFechar, onPronto }: { c: Compra; onFechar: () =
 }
 
 const NOME_DO_CAMPO: Record<string, string> = {
-  em: 'data', fornecedor: 'fornecedor', cnpj: 'CNPJ', nota: 'número', chave: 'chave',
+  tipo: 'tipo do gasto', em: 'data', fornecedor: 'fornecedor', cnpj: 'CNPJ', nota: 'número', chave: 'chave',
   totalCentavos: 'valor total', observacao: 'observação', itens: 'itens',
 };
 const valorNaHistoria = (k: string, x: unknown) =>
@@ -588,15 +633,18 @@ function frasesDaMudanca(m: MudancaDaNota) {
   if (m.tipo === 'retirada') return 'Retirada da conta';
   if (m.tipo === 'devolvida') return 'Devolvida à conta';
   if (m.tipo === 'papel_tirado') return `Papel tirado: ${String((m.antes as any).papel ?? '')}`;
-  return Object.keys(m.depois).map((k) => `${NOME_DO_CAMPO[k] ?? k}: ${valorNaHistoria(k, m.antes[k])} para ${valorNaHistoria(k, m.depois[k])}`).join('; ');
+  return Object.keys(m.depois).map((k) => k === 'tipo' ? 'tipo do gasto trocado'
+    : `${NOME_DO_CAMPO[k] ?? k}: ${valorNaHistoria(k, m.antes[k])} para ${valorNaHistoria(k, m.depois[k])}`).join('; ');
 }
 
 /**
  * O CARTÃO DA NOTA, com o que se faz com ela. `onVer` abre um papel pela rota que registra a
  * abertura; `podeMexer` diz se quem olha lança notas.
  */
-export function CartaoDaNota({ c, podeMexer, onVer, onMudou }: {
+export function CartaoDaNota({ c, podeMexer, onVer, onMudou, tipos }: {
   c: Compra; podeMexer: boolean;
+  /* No Financeiro (fase 343): o cartão diz o tipo, e a correção deixa trocá-lo. */
+  tipos?: TipoDeGasto[];
   onVer: (rota: string, nome: string) => void;
   onMudou: (aviso: string) => void;
 }) {
@@ -614,6 +662,7 @@ export function CartaoDaNota({ c, podeMexer, onVer, onMudou }: {
           : <span className={`pill ${c.temAnexo ? 'c-ok' : 'c-warn'}`}>{c.temAnexo ? 'com nota' : 'sem nota'}</span>}
         {!retirada && !c.temComprovante && <span className="pill c-mute">sem comprovante</span>}
       </div>
+      {tipos && c.tipo && <div className="mutetxt tipo-da-nota">{c.tipo}</div>}
       <div className="mutetxt">
         {new Date(isoNaInstituicao(String(c.em).slice(0, 10))).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}
         {c.fornecedor ? ` · ${c.fornecedor}` : ''}
@@ -651,14 +700,16 @@ export function CartaoDaNota({ c, podeMexer, onVer, onMudou }: {
       {papeis.length > 0 && (
         <ul className="lista papeis-da-nota" aria-label="Os papéis da nota">
           {papeis.map((p) => (
-            <li key={p.id} className="row" style={{ gap: 6 }}>
-              <span className="grow">{NOME_DO_PAPEL[p.tipo]}<span className="mutetxt"> · {p.nome}</span></span>
-              <BotaoOlho rotulo={`Ver ${NOME_DO_PAPEL[p.tipo]}`}
-                         onClick={() => onVer(`/medications/purchases/papeis/${p.id}/file`, `${NOME_DO_PAPEL[p.tipo]} · ${p.nome}`)} />
-              {podeMexer && !retirada && (
-                <button type="button" className="btn sm ghost" aria-label={`Tirar ${NOME_DO_PAPEL[p.tipo]} ${p.nome}`}
-                        onClick={() => setFolha({ tirar: p })}>Tirar</button>
-              )}
+            <li key={p.id} className="papel-da-nota">
+              <div><b>{NOME_DO_PAPEL[p.tipo]}</b><span className="mutetxt"> · {p.nome}</span></div>
+              <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                <BotaoOlho rotulo={VER_O_PAPEL[p.tipo]} titulo={`${NOME_DO_PAPEL[p.tipo]}: ${p.nome}`}
+                           onClick={() => onVer(`/medications/purchases/papeis/${p.id}/file`, `${NOME_DO_PAPEL[p.tipo]} · ${p.nome}`)} />
+                {podeMexer && !retirada && (
+                  <button type="button" className="btn sm ghost" aria-label={`Tirar ${NOME_DO_PAPEL[p.tipo]} ${p.nome}`}
+                          onClick={() => setFolha({ tirar: p })}>Tirar</button>
+                )}
+              </div>
             </li>
           ))}
         </ul>
@@ -692,7 +743,7 @@ export function CartaoDaNota({ c, podeMexer, onVer, onMudou }: {
             : <button type="button" className="btn sm ghost" onClick={() => setFolha('devolver')}>Devolver à conta</button>}
         </div>
       )}
-      {folha === 'corrigir' && <FolhaCorrigirNota c={c} onFechar={fechar} onPronto={pronto} />}
+      {folha === 'corrigir' && <FolhaCorrigirNota c={c} onFechar={fechar} onPronto={pronto} tipos={tipos} />}
       {folha === 'juntar' && <FolhaJuntarPapel c={c} onFechar={fechar} onPronto={pronto} />}
       {(folha === 'retirar' || folha === 'devolver') && (
         <FolhaDoMotivo id={folha === 'retirar' ? 'retirar-nota' : 'devolver-nota'}

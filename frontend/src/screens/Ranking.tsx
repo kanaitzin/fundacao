@@ -15,7 +15,7 @@ import {
  * O RANKING DAS CASAS E DA EQUIPE (fase 323, pedido e decidido pelo dono em 14/11).
  *
  * Só o Gestor Geral e a Coordenação Geral chegam aqui. As casas em ordem pela organização
- * documental, pelo cuidado registrado e pelo uso do sistema; o gasto por acolhido; e, ao
+ * documental, pelo cuidado registrado e pelo uso do sistema; o gasto da casa; e, ao
  * abrir uma casa, o que cada pessoa da equipe registrou. **Nenhuma criança aparece**: a
  * proibição de ranking protege as crianças (§5 regra 3).
  *
@@ -170,12 +170,12 @@ export function Ranking() {
                 </div>
                 <b className="ranking-nota">
                   {recorte === 'gasto'
-                    ? (c.gastoPorAcolhidoCentavos == null ? 'sem acolhidos' : `${reais(c.gastoPorAcolhidoCentavos)} por acolhido`)
+                    ? reais(c.gastoCentavos)
                     : nota == null ? 'sem o que medir' : `${nota} de 100`}
                 </b>
               </div>
               {recorte === 'gasto'
-                ? <p className="mutetxt" style={{ margin: '4px 0 0' }}>Total no período: {reais(c.notasCentavos)}{c.notasSemValor > 0 ? `, e ${quantos(c.notasSemValor, 'nota', 'notas')} sem valor` : ''}.</p>
+                ? <p className="mutetxt" style={{ margin: '4px 0 0' }}>Tudo o que a casa gastou no período, por todas as notas que valem{c.notasSemValor > 0 ? `, fora ${quantos(c.notasSemValor, 'nota', 'notas')} sem valor lançado` : ''}.</p>
                 : <Barra valor={nota} rotulo={`${c.nome}: ${nota == null ? 'sem o que medir' : `${nota} de 100`}`} />}
               <button className="btn ghost" aria-expanded={abertaAqui}
                       onClick={() => setAberta(abertaAqui ? null : c.houseId)}>

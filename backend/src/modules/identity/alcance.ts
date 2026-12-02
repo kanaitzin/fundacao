@@ -87,6 +87,7 @@ export const AREAS = {
   periodo: 'O período da casa',
   metricas: 'As oito casas, em números',
   ranking: 'Ranking das casas',
+  financeiro: 'O financeiro da casa',
   casas: 'Unidades',
   sugestoes: 'Sugestões de melhoria',
   guia: 'Guia do sistema',
@@ -200,6 +201,12 @@ export const ALCANCE_POR_CARGO: Alcance[] = [
     transversal: false,
     resumo: 'Conduz o turno diurno da casa: o que o educador alcança, mais o fechamento.',
     areas: [
+      { area: 'financeiro', titulo: AREAS.financeiro,
+        faz: 'Lança as notas da casa de todo tipo, com a nota, o DANFE, o DACTE e o comprovante, completa, corrige com o '
+          + 'motivo e retira a lançada por engano. Vê o gasto do período por tipo e o que está a conferir.',
+        servidor: 'Decidido pelo dono em 02/12: o gasto é da casa, e não por criança; os oito tipos da '
+          + 'Fundação e os da casa; o fechamento no dia que a casa escolhe trava o período. Nada se apaga: a '
+          + 'correção guarda o antes, a nota retirada fica na lista, e reabrir pede o motivo.' },
       { area: 'encontros', titulo: AREAS.encontros,
         faz: 'Lê o funcionário do mês da casa e o da Fundação, com o porquê, e o registro dos próprios encontros de alinhamento com a coordenação, dá ciência e pode comentar.',
         servidor: 'Lê só os encontros registrados com ele. Quem registra é a coordenação da casa e a Coordenação Geral.' },
@@ -277,6 +284,12 @@ export const ALCANCE_POR_CARGO: Alcance[] = [
     transversal: false,
     resumo: 'Psicologia e serviço social da casa: o caso, não o turno.',
     areas: [
+      { area: 'financeiro', titulo: AREAS.financeiro,
+        faz: 'Lança as notas da casa de todo tipo, com a nota, o DANFE, o DACTE e o comprovante, completa, corrige com o '
+          + 'motivo e retira a lançada por engano. Cria os tipos de gasto da casa. Vê o gasto do período por tipo.',
+        servidor: 'Decidido pelo dono em 02/12: o gasto é da casa, e não por criança; os oito tipos da '
+          + 'Fundação e os da casa; o fechamento no dia que a casa escolhe trava o período. Nada se apaga: a '
+          + 'correção guarda o antes, a nota retirada fica na lista, e reabrir pede o motivo.' },
       { area: 'encontros', titulo: AREAS.encontros,
         faz: 'Lê o funcionário do mês da casa e o da Fundação, com o porquê, e o registro dos próprios encontros de alinhamento com a coordenação, dá ciência e pode comentar.',
         servidor: 'Lê só os encontros registrados com ele. Quem registra é a coordenação da casa e a Coordenação Geral.' },
@@ -524,9 +537,15 @@ export const ALCANCE_POR_CARGO: Alcance[] = [
     transversal: false,
     resumo: 'Responde pela casa: equipe, aprovações, transferências e o cofre.',
     areas: [
+      { area: 'financeiro', titulo: AREAS.financeiro,
+        faz: 'Lança e corrige as notas da casa, cria os tipos de gasto, escolhe o dia em que a casa fecha o mês, fecha '
+          + 'o período e o reabre com o motivo. Vê o gasto do período por tipo e o que está a conferir.',
+        servidor: 'Decidido pelo dono em 02/12: o gasto é da casa, e não por criança; os oito tipos da '
+          + 'Fundação e os da casa; o fechamento no dia que a casa escolhe trava o período. Nada se apaga: a '
+          + 'correção guarda o antes, a nota retirada fica na lista, e reabrir pede o motivo.' },
       { area: 'ranking', titulo: AREAS.ranking,
         faz: 'Só a Coordenação Geral: as casas em ordem pela organização documental, pelo cuidado registrado e pelo uso do '
-          + 'sistema, o gasto por acolhido e, dentro de cada casa, o que cada pessoa registrou.',
+          + 'sistema, o gasto de cada casa e, dentro de cada casa, o que cada pessoa registrou.',
         servidor: 'Decisão do dono em 14/11: o ranking das casas e da equipe é do Gestor Geral e da '
           + 'Coordenação Geral. Mede o registro, não o cuidado, e a tela diz isso. Nenhuma criança '
           + 'aparece, nem contagem por criança. Abrir fica registrado.' },
@@ -646,9 +665,14 @@ export const ALCANCE_POR_CARGO: Alcance[] = [
     transversal: true,
     resumo: 'Escopo institucional. Abre UMA casa por vez, e cada abertura fica registrada.',
     areas: [
+      { area: 'financeiro', titulo: AREAS.financeiro,
+        faz: 'Vê o financeiro de cada casa: o gasto por tipo, as notas e os fechamentos. Lança a nota de remédio.',
+        servidor: 'Decidido pelo dono em 02/12: o gasto é da casa, e não por criança; os oito tipos da '
+          + 'Fundação e os da casa; o fechamento no dia que a casa escolhe trava o período. Nada se apaga: a '
+          + 'correção guarda o antes, a nota retirada fica na lista, e reabrir pede o motivo.' },
       { area: 'ranking', titulo: AREAS.ranking,
         faz: 'As casas em ordem pela organização documental, pelo cuidado registrado e pelo uso do '
-          + 'sistema, o gasto por acolhido e, dentro de cada casa, o que cada pessoa registrou, '
+          + 'sistema, o gasto de cada casa e, dentro de cada casa, o que cada pessoa registrou, '
           + 'com a finalidade escrita. E lê o funcionário do mês da Fundação e o de cada casa.',
         servidor: 'Decisão do dono em 14/11: o ranking das casas e da equipe é do Gestor Geral e da '
           + 'Coordenação Geral. Mede o registro, não o cuidado, e a tela diz isso. Nenhuma criança '

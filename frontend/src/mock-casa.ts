@@ -2005,6 +2005,8 @@ const COMPRAS_MED: {
   mudancas?: { tipo: string; em: string; por: string; motivo: string | null;
                antes: Record<string, unknown>; depois: Record<string, unknown> }[];
   retirada?: { em: string; por: string; motivo: string } | null;
+  /* Fase 343: o tipo de gasto; sem ele, a nota é de remédio. */
+  tipoId?: string;
 }[] = [
   /* Dentro do mês corrente (fase 341): a lista da Saúde pede o mês, e no começo do mês a nota
      de seis dias atrás caía no mês passado e a demonstração ficava sem a nota com papel. */
@@ -2035,7 +2037,59 @@ const COMPRAS_MED: {
     fornecedor: null, totalCentavos: 2400, nota: null,
     observacao: null, temAnexo: false, nomeDoAnexo: null,
     compradoPor: 'Beatriz Nunes' },
+  /* As notas da casa de outros tipos (fase 343): a despensa, a limpeza e um reparo, para o
+     Financeiro mostrar o gasto por tipo e o que está a conferir. */
+  { id: 'cm3', em: noMesCorrente(5), tipoId: 'tg-alimentacao',
+    itens: 'Arroz, feijão, óleo e café, despensa da semana.',
+    fornecedor: 'Supermercado do Bairro', totalCentavos: 412_37, nota: '5521', cnpj: '11.222.333/0001-81',
+    observacao: null, temAnexo: true, nomeDoAnexo: 'cupom-5521.png', temComprovante: true,
+    papeis: [
+      { id: 'pp-cm3-nota', tipo: 'nota', nome: 'cupom-5521.png', mime: 'image/png',
+        em: isoNaInstituicao(noMesCorrente(5), '10:20'), por: 'Clara Bittencourt', conteudo: FOLHA_FICTICIA },
+      { id: 'pp-cm3-pix', tipo: 'comprovante', nome: 'pix-supermercado.png', mime: 'image/png',
+        em: isoNaInstituicao(noMesCorrente(5), '10:21'), por: 'Clara Bittencourt', conteudo: FOLHA_FICTICIA },
+    ],
+    compradoPor: 'Clara Bittencourt' },
+  { id: 'cm4', em: noMesCorrente(3), tipoId: 'tg-limpeza',
+    itens: 'Detergente, água sanitária e sabão em pó.',
+    fornecedor: 'Supermercado do Bairro', totalCentavos: 98_60, nota: '5598', cnpj: '11.222.333/0001-81',
+    observacao: null, temAnexo: false, nomeDoAnexo: null,
+    compradoPor: 'Clara Bittencourt' },
+  { id: 'cm5', em: noMesCorrente(1), tipoId: 'tg-reparos',
+    itens: 'Troca da resistência do chuveiro do banheiro dos meninos.',
+    fornecedor: 'Elétrica Central', totalCentavos: null, nota: null,
+    observacao: 'O eletricista manda a nota amanhã.', temAnexo: false, nomeDoAnexo: null,
+    compradoPor: 'Fernanda Alves' },
 ];
+
+/* O FINANCEIRO DA CASA (fase 343), como o servidor: os oito tipos da Fundação e os da casa, o
+   dia do fechamento e os fechamentos. */
+const TIPOS_DE_GASTO: { id: string; codigo: string | null; nome: string; daFundacao: boolean; arquivado?: boolean }[] = [
+  ['medicamentos', 'Medicamentos e farmácia'], ['alimentacao', 'Alimentação e despensa'], ['limpeza', 'Limpeza e higiene'],
+  ['reparos', 'Reparos e manutenção'], ['escolar', 'Material escolar e pedagógico'], ['vestuario', 'Vestuário e enxoval'],
+  ['transporte', 'Transporte'], ['outros', 'Outros'],
+].map(([codigo, nome]) => ({ id: `tg-${codigo}`, codigo, nome, daFundacao: true }));
+let DIA_DO_FECHAMENTO = 0;
+const FECHAMENTOS: { id: string; de: string; ate: string; em: string; por: string; resumo: unknown;
+  reaberto: { em: string; por: string; motivo: string } | null }[] = [];
+const tipoDaNota = (c: { tipoId?: string }) => c.tipoId ?? 'tg-medicamentos';
+/** O período que contém o dia, pelo dia do fechamento: a mesma conta do `app_periodo_da_casa`. */
+function periodoDaCasaMock(d: string): { de: string; ate: string } {
+  const [a, m, dd] = d.split('-').map(Number);
+  const iso = (x: Date) => x.toISOString().slice(0, 10);
+  if (DIA_DO_FECHAMENTO === 0) {
+    return { de: iso(new Date(Date.UTC(a, m - 1, 1))), ate: iso(new Date(Date.UTC(a, m, 0))) };
+  }
+  const ate = dd <= DIA_DO_FECHAMENTO ? new Date(Date.UTC(a, m - 1, DIA_DO_FECHAMENTO)) : new Date(Date.UTC(a, m, DIA_DO_FECHAMENTO));
+  const antes = new Date(Date.UTC(ate.getUTCFullYear(), ate.getUTCMonth() - 1, DIA_DO_FECHAMENTO + 1));
+  return { de: iso(antes), ate: iso(ate) };
+}
+const diaFechadoMock = (d: string) => FECHAMENTOS.some((f) => !f.reaberto && d >= f.de && d <= f.ate);
+const RECUSA_PERIODO_FECHADO = 'O mês desta nota já foi fechado. Para mudar, a coordenação reabre o período, com o motivo.';
+const RECUSA_TIPO_DO_CARGO = 'A Enfermagem e o Gestor Geral lançam as notas de remédio. As outras são da técnica, do Líder Diurno e da coordenação.';
+const mexeNoTipo = (role: string, tipoId: string) =>
+  ['equipe_tecnica', 'lider_diurno', 'coordenador'].includes(role)
+  || (['enfermagem', 'gestor_geral'].includes(role) && tipoId === 'tg-medicamentos');
 
 /* AS NOTAS QUE SE CORRIGEM, SE RETIRAM E TÊM PAPÉIS (fase 342), como o servidor. */
 const instanteAgora = () => new Date().toISOString();
@@ -10122,6 +10176,14 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       return new Recusa(404, 'Esta nota não foi encontrada, ou está fora do seu alcance.');
     }
     const agora = instanteAgora();
+    /* O período fechado e o tipo do cargo valem para todo caminho (fase 343). */
+    const daNota = seg[2] === 'papeis'
+      ? COMPRAS_MED.find((x) => (x.papeis ?? []).some((pp) => pp.id === seg[3]))
+      : COMPRAS_MED.find((x) => x.id === seg[2]);
+    if (daNota && !(seg[4] === 'file' && metodo === 'GET')) {
+      if (diaFechadoMock(daNota.em)) return new Recusa(409, RECUSA_PERIODO_FECHADO);
+      if (!mexeNoTipo(eu.role, tipoDaNota(daNota))) return new Recusa(403, RECUSA_TIPO_DO_CARGO);
+    }
     if (seg[2] === 'papeis') {
       const c = COMPRAS_MED.find((x) => (x.papeis ?? []).some((pp) => pp.id === seg[3]));
       const papel = c?.papeis?.find((pp) => pp.id === seg[3]);
@@ -10182,12 +10244,19 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     }
     for (const k of ['fornecedor', 'observacao']) if (k in entrada) novos[k] = entrada[k] == null ? null : String(entrada[k]).trim();
     if ('totalCentavos' in entrada) novos.totalCentavos = entrada.totalCentavos;
+    if ('tipoId' in entrada) {
+      const t = TIPOS_DE_GASTO.find((x) => x.id === entrada.tipoId && !x.arquivado);
+      if (!t) return new Recusa(400, 'Escolha o tipo do gasto na lista desta casa.');
+      if (!mexeNoTipo(eu.role, t.id)) return new Recusa(403, RECUSA_TIPO_DO_CARGO);
+      novos.tipo = t.id;
+    }
+    if ('em' in novos && diaFechadoMock(String(novos.em))) return new Recusa(409, RECUSA_PERIODO_FECHADO);
     if ('itensDaNota' in entrada) novos.itens = (entrada.itensDaNota as any[] ?? []).map((i) => ({
       medicamento: String(i.medicamento), quantidade: Number(i.quantidade), unidade: i.unidade ?? 'unidade',
       valorUnitarioCentavos: i.valorUnitarioCentavos ?? null, lote: i.lote ?? null, validade: i.validade ?? null }));
     const atual: Record<string, unknown> = { em: c.em, fornecedor: c.fornecedor, cnpj: c.cnpj ? normalizarCnpj(c.cnpj) : null,
       nota: c.nota, chave: c.chave ?? null, totalCentavos: c.totalCentavos, observacao: c.observacao,
-      itens: c.itensDaNota ?? [] };
+      itens: c.itensDaNota ?? [], tipo: tipoDaNota(c) };
     const antes: Record<string, unknown> = {}, depois: Record<string, unknown> = {};
     let troca = false;
     for (const [k, v] of Object.entries(novos)) {
@@ -10216,6 +10285,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     if ('chave' in depois) c.chave = String(depois.chave);
     if ('totalCentavos' in depois) c.totalCentavos = Number(depois.totalCentavos);
     if ('observacao' in depois) c.observacao = String(depois.observacao);
+    if ('tipo' in depois) c.tipoId = String(depois.tipo);
     if ('itens' in depois) {
       c.itensDaNota = depois.itens as any;
       c.itens = (depois.itens as any[]).map((i) => `${i.quantidade} × ${i.medicamento}`).join('; ');
@@ -10228,6 +10298,89 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
         ? comValor.reduce((n, i) => n + valorDoItem(i.quantidade, i.valorUnitarioCentavos!), 0) : null };
   }
 
+  /* O FINANCEIRO DA CASA (fase 343), como o servidor. */
+  if (rota.startsWith('/medications/financeiro/')) {
+    if (!LANCAM_NOTA.includes(eu.role)) return new Recusa(404, 'Unidade não encontrada, ou fora do seu alcance.');
+    const parte = seg[2];
+    const resumoDe = (de: string, ate: string) => {
+      const doPeriodo = COMPRAS_MED.filter((c) => c.em >= de && c.em <= ate);
+      const valem = doPeriodo.filter((c) => !c.retirada);
+      const soma = (c: NotaMock) => {
+        const comValor = (c.itensDaNota ?? []).filter((i) => i.valorUnitarioCentavos != null);
+        return comValor.length ? comValor.reduce((n, i) => n + valorDoItem(i.quantidade, i.valorUnitarioCentavos!), 0) : null;
+      };
+      return {
+        de, ate, gastoCentavos: valem.reduce((n, c) => n + (c.totalCentavos ?? 0), 0), notas: valem.length,
+        porTipo: TIPOS_DE_GASTO.filter((t) => !t.arquivado || valem.some((c) => tipoDaNota(c) === t.id)).map((t) => {
+          const dele = valem.filter((c) => tipoDaNota(c) === t.id);
+          return { tipoId: t.id, tipo: t.nome, daFundacao: t.daFundacao, notas: dele.length,
+            totalCentavos: dele.reduce((n, c) => n + (c.totalCentavos ?? 0), 0),
+            semValor: dele.filter((c) => c.totalCentavos == null).length };
+        }),
+        aConferir: {
+          semValor: valem.filter((c) => c.totalCentavos == null).length,
+          semNota: valem.filter((c) => !c.temAnexo).length,
+          semComprovante: valem.filter((c) => !c.temComprovante).length,
+          somaDiferente: valem.filter((c) => { const x = soma(c); return x != null && c.totalCentavos != null && x !== c.totalCentavos; }).length,
+          retiradas: doPeriodo.length - valem.length,
+        },
+      };
+    };
+    const periodo = (d: string) => {
+      const p = periodoDaCasaMock(d);
+      const fechamento = FECHAMENTOS.find((f) => !f.reaberto && f.de <= p.ate && f.ate >= p.de) ?? null;
+      return { ...p, diaDoFechamento: DIA_DO_FECHAMENTO, fechamento,
+        fechamentos: FECHAMENTOS.slice().sort((x, y) => y.ate.localeCompare(x.ate)) };
+    };
+    if (parte === 'tipos' && metodo === 'GET') {
+      return TIPOS_DE_GASTO.filter((t) => !t.arquivado).map(({ arquivado: _a, ...t }) => ({ ...t, criadoPor: null }));
+    }
+    if (parte === 'tipos' && metodo === 'POST' && !seg[3]) {
+      if (!['equipe_tecnica', 'coordenador'].includes(eu.role)) return new Recusa(403, 'Os tipos da casa são criados pela técnica e pela coordenação.');
+      const nome = String(b.nome ?? '').trim().replace(/\s+/g, ' ');
+      if (nome.length < 3 || nome.length > 60) return new Recusa(400, 'Escreva o nome do tipo, de 3 a 60 letras.');
+      if (TIPOS_DE_GASTO.some((t) => !t.arquivado && t.nome.toLowerCase() === nome.toLowerCase())) {
+        return new Recusa(409, 'Esta casa já tem um tipo com este nome.');
+      }
+      const id = uid();
+      TIPOS_DE_GASTO.push({ id, codigo: null, nome, daFundacao: false });
+      return { id };
+    }
+    if (parte === 'tipos' && seg[4] === 'arquivar' && metodo === 'POST') {
+      const t = TIPOS_DE_GASTO.find((x) => x.id === seg[3] && !x.arquivado && !x.daFundacao);
+      if (!t || !['equipe_tecnica', 'coordenador'].includes(eu.role)) {
+        return new Recusa(404, 'Este tipo não foi encontrado. Os oito tipos da Fundação não se arquivam.');
+      }
+      t.arquivado = true;
+      return { ok: true };
+    }
+    if (parte === 'periodo' && metodo === 'GET') return periodo(q.get('dia') || HOJE);
+    if (parte === 'resumo' && metodo === 'GET') return resumoDe(q.get('de') || HOJE, q.get('ate') || HOJE);
+    if (parte === 'dia-do-fechamento' && metodo === 'POST') {
+      if (eu.role !== 'coordenador') return new Recusa(403, 'O dia do fechamento é escolhido pela coordenação da casa.');
+      const d = Number(b.diaDoMes);
+      if (!Number.isInteger(d) || d < 0 || d > 28) return new Recusa(400, 'Escolha o dia do fechamento: de 1 a 28, ou o último dia do mês.');
+      DIA_DO_FECHAMENTO = d;
+      return { ok: true };
+    }
+    if (parte === 'fechar' && metodo === 'POST') {
+      if (eu.role !== 'coordenador') return new Recusa(403, 'O mês é fechado pela coordenação da casa.');
+      const p = periodoDaCasaMock(String(b.dia || HOJE));
+      if (p.ate > HOJE) return new Recusa(400, `O período vai até ${p.ate.split('-').reverse().join('/')}. Ele fecha a partir desse dia.`);
+      if (FECHAMENTOS.some((f) => !f.reaberto && f.de <= p.ate && f.ate >= p.de)) return new Recusa(409, 'Este período já está fechado.');
+      const id = uid();
+      const resumo = resumoDe(p.de, p.ate);
+      FECHAMENTOS.push({ id, ...p, em: instanteAgora(), por: eu.fullName, resumo, reaberto: null });
+      return { id, ...p, resumo };
+    }
+    if (parte === 'fechamentos' && seg[4] === 'reabrir' && metodo === 'POST') {
+      const f = FECHAMENTOS.find((x) => x.id === seg[3] && !x.reaberto);
+      if (!f || eu.role !== 'coordenador') return new Recusa(404, 'Este fechamento não foi encontrado, ou já foi reaberto.');
+      if (String(b.motivo ?? '').trim().length < 5) return new Recusa(400, 'Escreva o motivo de reabrir, com pelo menos 5 letras.');
+      f.reaberto = { em: instanteAgora(), por: eu.fullName, motivo: String(b.motivo).trim() };
+      return { ok: true };
+    }
+  }
   if (rota.startsWith('/medications/purchases') && metodo === 'GET') {
     if (!['enfermagem', 'equipe_tecnica', 'lider_diurno', 'coordenador',
           'gestor_geral'].includes(eu.role)) {
@@ -10237,7 +10390,9 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
        gasto do mês no protótipo não era o do mês. */
     const ateC = q.get('ate') || HOJE;
     const deC = q.get('de') || `${ateC.slice(0, 7)}-01`;
-    const linhas = COMPRAS_MED.filter((c) => c.em >= deC && c.em <= ateC).map((c) => {
+    const tipoPedido = q.get('tipo');
+    const idDoTipo = tipoPedido ? (TIPOS_DE_GASTO.find((t) => t.id === tipoPedido || t.codigo === tipoPedido)?.id ?? '-') : null;
+    const linhas = COMPRAS_MED.filter((c) => c.em >= deC && c.em <= ateC && (!idDoTipo || tipoDaNota(c) === idDoTipo)).map((c) => {
       const comValor = (c.itensDaNota ?? []).filter((i) => i.valorUnitarioCentavos != null);
       const somaDosItensCentavos = comValor.length
         ? comValor.reduce((n, i) => n + valorDoItem(i.quantidade, i.valorUnitarioCentavos!), 0) : null;
@@ -10247,6 +10402,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
         papeis: papeisQueValem(c).map(({ conteudo: _c, tirado: _t, ...pp }) => pp),
         temComprovante: papeisQueValem(c).some((pp) => pp.tipo === 'comprovante'),
         mudancas: c.mudancas ?? [], retirada: c.retirada ?? null,
+        tipoId: tipoDaNota(c), tipo: TIPOS_DE_GASTO.find((t) => t.id === tipoDaNota(c))?.nome ?? null,
         somaDiferenteDoTotal: somaDosItensCentavos != null && c.totalCentavos != null && somaDosItensCentavos !== c.totalCentavos };
     });
     const valem = linhas.filter((c) => !c.retirada);
@@ -10267,6 +10423,10 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
         + 'e a coordenação.');
     }
     const itensNf = Array.isArray(b.itensDaNota) ? (b.itensDaNota as any[]) : [];
+    const tipoNovo = b.tipoId ? TIPOS_DE_GASTO.find((t) => t.id === b.tipoId && !t.arquivado) : TIPOS_DE_GASTO[0];
+    if (!tipoNovo) throw new ErroApi(400, 'Escolha o tipo do gasto na lista desta casa.');
+    if (!mexeNoTipo(eu.role, tipoNovo.id)) throw new ErroApi(403, RECUSA_TIPO_DO_CARGO);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(b.em ?? '')) && diaFechadoMock(String(b.em))) throw new ErroApi(409, RECUSA_PERIODO_FECHADO);
     if (String(b.itens ?? '').trim().length < 3 && itensNf.length === 0) {
       throw new ErroApi(400, 'Escreva o que foi comprado. Uma nota sem itens não presta '
         + 'contas de nada.');
@@ -10302,7 +10462,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       itensDaNota: itensNf.map((i) => ({ medicamento: String(i.medicamento), quantidade: Number(i.quantidade),
         unidade: i.unidade ?? 'unidade', valorUnitarioCentavos: i.valorUnitarioCentavos ?? null,
         lote: i.lote ?? null, validade: i.validade ?? null })),
-      id: idDaNota, em: b.em, chave: lido.chave, retirada: null, mudancas: [],
+      id: idDaNota, em: b.em, chave: lido.chave, retirada: null, mudancas: [], tipoId: tipoNovo.id,
       itens: String(b.itens ?? '').trim()
         || itensNf.map((i) => `${i.quantidade} × ${i.medicamento}`).join('; '),
       fornecedor: b.fornecedor || null,

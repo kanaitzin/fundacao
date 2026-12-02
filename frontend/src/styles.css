@@ -3306,3 +3306,16 @@ main.conteudo:focus { outline: none; }
 .papeis-da-nota li { align-items: center; }
 .papeis-da-nota li .grow { min-width: 0; overflow-wrap: anywhere; }
 .historia-da-nota summary { cursor: pointer; }
+
+/* O FINANCEIRO DA CASA (fase 343): o gasto por tipo é uma lista de botões que filtram as notas. */
+.gasto-por-tipo { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.gasto-por-tipo .linha-do-tipo { display: grid; gap: 4px; width: 100%; text-align: left; background: transparent;
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; color: inherit; font: inherit; cursor: pointer; min-height: 44px; }
+.gasto-por-tipo .linha-do-tipo.escolhida { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
+.a-conferir .linha-a-conferir { text-align: left; white-space: normal; }
+.gasto-por-tipo .ranking-barra { display: block; margin: 0; }
+.gasto-por-tipo .ranking-barra > span { display: block; height: 100%; background: var(--gr-tinta); border-radius: 6px; }
+.papeis-da-nota .papel-da-nota { display: grid; gap: 4px; padding: 6px 0; border-top: 1px solid var(--line); }
+.papeis-da-nota .papel-da-nota:first-child { border-top: 0; }
+.papeis-da-nota .papel-da-nota > div:first-child { overflow-wrap: anywhere; }
+.a-conferir .linha-a-conferir { justify-content: flex-start; }

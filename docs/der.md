@@ -1045,7 +1045,7 @@ ensinou, quem decide e a TI; **a palavra aprovada**, todos, porque é ela que a 
 de todos entende. Nada se apaga nem se reescreve: aprovar e recusar só o que espera,
 retirar só o aprovado (gatilho `app_ordem_da_decisao_da_palavra`).
 
-## Inventário — 163 tabelas por partição
+## Inventário — 166 tabelas por partição
 
 | Partição | Tabelas |
 |---|---|
@@ -1053,7 +1053,7 @@ retirar só o aprovado (gatilho `app_ordem_da_decisao_da_palavra`).
 | people (40) | person, care_episode, house_stay, profile_detail, health_condition, food_restriction, document, document_version, benefit_record, memory_record, memory_photo, transfer_request, transfer_message, admission_record, judicial_record, person_credential, person_correction, profile_detail_change, person_contact, family_stay, family_stay_note, outing_permission, kitchen_request, house_field_permission, birthday_ack, contact_visit_change, visit, visit_correction, kitchen_request_change, pia_aviso, document_due_notice, child_outing, memory_photo_person, person_contact_change, technical_session, technical_session_attachment, document_text, reavaliacao_aviso, photo_change, cadastro_nao_se_aplica |
 | shifts (16) | shift, handover, handover_receipt, handover_note, ata, ata_note, ata_note_attachment, ata_addendum, ata_episode, ata_episode_ack, general_night_ata, general_night_house_entry, general_night_house_amendment, ata_read_request, ata_write_request, shift_fim_aviso |
 | incidents (7) | incident, incident_person, incident_protected, incident_restraint, incident_synthesis, external_communication, incident_attachment |
-| medications (15) | prescription, medication_schedule, medication_administration, medication_stock, medication_stock_movement, medication_protocol, medication_authorization, medication_protocol_change, prescription_restriction_change, medication_purchase, medication_purchase_item, medication_purchase_change, medication_purchase_document, prescription_document, family_stay_medication |
+| medications (18) | prescription, medication_schedule, medication_administration, medication_stock, medication_stock_movement, medication_protocol, medication_authorization, medication_protocol_change, prescription_restriction_change, medication_purchase, medication_purchase_item, medication_purchase_change, medication_purchase_document, house_expense_kind, house_closing_day, house_closing, prescription_document, family_stay_medication |
 | activities (8) | activity, activity_assignment, activity_acknowledgement, activity_execution, substitution_request, commitment, commitment_exception, activity_bulk |
 | nursing (18) | health_encounter, health_evolution, health_confidential_change, nursing_triage, health_summary_issue, education_support, education_evolution, education_concept, education_link, education_link_change, education_grade, education_link_notice, education_attendance, hospitalization, hospitalization_note, hospitalization_note_attachment, hospitalization_medication, hospitalization_companion |
 | reports (7) | followup, followup_source, report_document, report_delivery, export_log, life_milestone, followup_return |
@@ -1285,6 +1285,30 @@ Na mesma migração:
   `added_at` (a ordem do papel).
 * A mesma nota noutra casa da instituição avisa e não trava (`app_nota_noutra_casa`): a pessoa
   confirma que a compra foi dividida e segue. O aviso não diz nada da outra casa.
+
+### `house_expense_kind`, `house_closing_day` e `house_closing` — o financeiro da casa
+Decidido pelo dono em 02/12 (fase 343, medications/1754): *o gasto não é por criança, é a soma de
+todo o coletivo da casa*; os oito tipos da Fundação e mais os da casa, *cada um com sua realidade*;
+o fechamento mensal *nas datas que cada casa quiser*.
+
+`house_expense_kind` — os tipos de gasto: os oito da Fundação (`house_id` nulo, `code`:
+`medicamentos`, `alimentacao`, `limpeza`, `reparos`, `escolar`, `vestuario`, `transporte`, `outros`)
+e os da casa, criados pela técnica e pela coordenação (`created_by`). O da casa se arquiva
+(`archived_at`, `archived_by`) e o que já foi lançado nele continua nele; o da Fundação não se
+arquiva. `medication_purchase.kind_id` diz o tipo de cada nota: a tabela é a nota da casa, e o nome
+vem de quando só havia remédio.
+
+`house_closing_day` — o dia em que a casa fecha o mês: 0 é o último dia do mês, de 1 a 28 aquele
+dia. Vale o último escolhido (`set_by`, `set_at`); só cresce. O período que contém um dia sai de
+`app_periodo_da_casa`.
+
+`house_closing` — o fechamento: `period_start`, `period_end`, `closed_by`, `closed_at` e o `summary`
+(o resumo daquele instante: o gasto por tipo e o que estava a conferir). Fechado, o período não
+recebe nota nova, correção, retirada nem papel: a trava é o gatilho `app_trava_da_nota`, na nota,
+nos itens e nos papéis, e vale para todo caminho. Reabrir é da coordenação, com o motivo
+(`reopened_at`, `reopened_by`, `reopen_reason`); a linha fica, e o fechamento seguinte é outra. O
+mesmo gatilho diz quem mexe em que nota: a técnica, o Líder Diurno e a coordenação em todas; a
+Enfermagem e o Gestor Geral, só na de remédio.
 
 ### `visit` e `visit_correction`
 QUEM VISITOU, e não só quem podia (fase 160, people/1592). Até aqui o sistema

@@ -46,6 +46,7 @@ export const COM_A_ACOLHE: Record<string, string> = {
   guia: 'Pergunte a ela como se faz qualquer coisa do sistema. Ela explica o passo a passo e leva você até a tela certa.',
   avisos: 'Ela lê os seus avisos e diz o que cada um pede, e leva você à tela de onde o aviso veio.',
   metricas: 'Ela lê os números das casas e monta tabela com as contas feitas, que você baixa como planilha. Aqui ela mostra cada casa no seu contexto; as casas em ordem ficam no Ranking das casas, do Gestor Geral e da Coordenação Geral.',
+  financeiro: 'Ela abre a folha de registrar a nota e explica o que cada aviso do Para conferir quer dizer. Ela não decide se um gasto está certo: quem confere é a coordenação, no fechamento.',
   ranking: 'Ela explica como cada nota é feita e leva você à tela. Ela não diz por que uma casa ficou acima de outra: o ranking mede o registro, e a conversa sobre o porquê é com a casa.',
   dia: 'Ela lê o dia da casa e diz o que ainda espera alguém. Para o que apareceu agora no turno, abre o formulário de atividade urgente e preenche com você.',
   chamada: 'Ela abre uma chamada nova da casa e preenche o formulário com você. Quem marca a presença é você, criança por criança.',

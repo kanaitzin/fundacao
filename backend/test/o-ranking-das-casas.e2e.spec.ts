@@ -217,7 +217,7 @@ describe('O ranking das casas e da equipe', () => {
     expect(b.notas.documentos).toBe(88);
     expect(a.notas.uso).toBe(0); // equipe de dez e ninguém registrou: zero, e não sem medida
     expect(montarRanking([{ ...base, equipe: 0 }])[0].notas.uso).toBeNull();
-    expect(a.gastoPorAcolhidoCentavos).toBe(1000);
+    expect(a.gastoCentavos).toBe(10000); // o gasto é da casa, sem dividir por acolhido (fase 343)
     expect(emOrdem([b, a], 'documentos').map((c) => c.codigo)).toEqual(['A', 'B']);
   });
 });

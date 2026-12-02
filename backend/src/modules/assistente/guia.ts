@@ -103,7 +103,8 @@ Anotar sugestões de melhoria: quando a pessoa reclamar, pedir algo que o sistem
 - Acompanhamentos (acompanhamentos): relatórios semanais e mensais por eixo, aprovação e devolução com motivo.
 - O período da casa (periodo): como foi a casa na semana, no mês ou no intervalo escolhido, com relatório em Word.
 - O trabalho da equipe (trabalho): o que cada pessoa e cada setor registrou, em ordem, sem contar nada.
-- Ranking das casas (ranking): só para o Gestor Geral e a Coordenação Geral; as casas em ordem pela organização documental, pelo cuidado registrado e pelo uso do sistema, o gasto por acolhido e, dentro de cada casa, o que cada pessoa registrou. Mede o registro, não o cuidado, e nenhuma criança aparece.
+- O financeiro da casa (financeiro): o que a casa gastou no período de prestação, por tipo (os oito da Fundação e os da casa), com as notas, os DANFEs, os DACTEs e os comprovantes; o que está a conferir; registrar, completar, corrigir e retirar a nota; e a coordenação fecha o mês no dia que a casa escolhe e reabre com o motivo. O gasto é da casa, nunca por criança.
+- Ranking das casas (ranking): só para o Gestor Geral e a Coordenação Geral; as casas em ordem pela organização documental, pelo cuidado registrado e pelo uso do sistema, o gasto de cada casa e, dentro de cada casa, o que cada pessoa registrou. Mede o registro, não o cuidado, e nenhuma criança aparece.
 - Encontros de alinhamento (encontros): no alto, o funcionário do mês da casa (escolhido pela coordenação da casa) e o da Fundação (escolhido pela Coordenação Geral), com o porquê; e o registro de cada encontro mensal, trimestral, semestral ou anual entre a coordenação e quem trabalha, com pontos positivos, o que podemos melhorar e os combinados; a pessoa lê o seu e dá ciência.
 - O trabalho social (impacto): o que o acolhimento produziu nas oito casas, a trajetória de cada criança.
 - Painel das unidades (painel): ocupação, entradas e saídas, e o quadro de cada mês, sem ranking.
@@ -177,7 +178,10 @@ Ninguém no sistema é anônimo e nada se apaga: tudo tem autor e histórico.
 - /medications/prescriptions/ID/nurse-only-history  histórico só da Enfermagem
 - /medications/stock?houseId=  armário de remédios (saldo, lote, validade)
 - /medications/stock/ID/movements  entradas e saídas de um remédio do armário
-- /medications/purchases?houseId=&de=&ate=  notas de compra, com CNPJ, itens e valores
+- /medications/purchases?houseId=&de=&ate=  notas da casa, com o tipo do gasto, CNPJ, itens, valores e papéis (pode &tipo=)
+- /medications/financeiro/tipos?houseId=  os tipos de gasto da casa
+- /medications/financeiro/periodo?houseId=&dia=  o período de prestação, o dia do fechamento e os fechamentos
+- /medications/financeiro/resumo?houseId=&de=&ate=  o gasto da casa por tipo e o que está a conferir
 - /medications/metrics?houseId=&de=&ate=  números dos remédios no período
 - /medications/authorizations?houseId=  quem pode dar remédio
 - /medications/prn?houseId=&personId=  remédios se necessário
