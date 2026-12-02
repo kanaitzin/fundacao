@@ -2025,9 +2025,9 @@ const COMPRAS_MED: {
     arquivo: FOLHA_FICTICIA, mime: 'image/png', referencia: null, temComprovante: true,
     papeis: [
       { id: 'pp-cm1-nota', tipo: 'nota', nome: 'nota-00123.png', mime: 'image/png',
-        em: `${noMesCorrente(6)}T15:10:00-03:00`, por: 'Fernanda Alves', conteudo: FOLHA_FICTICIA },
+        em: isoNaInstituicao(noMesCorrente(6), "15:10"), por: 'Fernanda Alves', conteudo: FOLHA_FICTICIA },
       { id: 'pp-cm1-pix', tipo: 'comprovante', nome: 'comprovante-pix.png', mime: 'image/png',
-        em: `${noMesCorrente(6)}T15:11:00-03:00`, por: 'Fernanda Alves', conteudo: FOLHA_FICTICIA },
+        em: isoNaInstituicao(noMesCorrente(6), "15:11"), por: 'Fernanda Alves', conteudo: FOLHA_FICTICIA },
     ],
     compradoPor: 'Fernanda Alves' },
   { id: 'cm2', em: noMesCorrente(2),

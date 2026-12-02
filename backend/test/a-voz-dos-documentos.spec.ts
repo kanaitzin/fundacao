@@ -33,7 +33,7 @@ const RAIZ = join(__dirname, '..', '..');
 const PASTAS = [join(RAIZ, 'backend', 'src'), join(RAIZ, 'frontend', 'src')];
 
 /** Siglas e nomes que se escrevem em maiúsculas por natureza. */
-const SIGLAS = new Set(['CPF', 'CNPJ', 'RG', 'ATA', 'ATAS', 'SUS', 'UBS', 'PIA', 'ECA', 'CRAS', 'CREAS',
+const SIGLAS = new Set(['CPF', 'CNPJ', 'DANFE', 'DACTE', 'RG', 'ATA', 'ATAS', 'SUS', 'UBS', 'PIA', 'ECA', 'CRAS', 'CREAS',
   'NIS', 'CID', 'AI3', 'AI4', 'CAPS', 'UPA', 'SAMU', 'EJA', 'ENEM', 'CEP', 'CNH', 'OAB', 'CRM', 'COREN',
   'CRP', 'CRESS', 'LGPD', 'DPO', 'MP', 'TJ', 'RS', 'PDF', 'DOCX', 'SMS', 'FASC', 'PAEFI',
   /* métodos HTTP, que aparecem no servidor de mentira ao lado das folhas */

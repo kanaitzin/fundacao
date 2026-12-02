@@ -24,6 +24,8 @@
     "medication_authorization",
     "medication_purchase",
     "medication_purchase_item",
+    "medication_purchase_change",
+    "medication_purchase_document",
     "prescription_document",
     "family_stay_medication",
     "medication_protocol_change",
