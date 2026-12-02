@@ -4626,8 +4626,9 @@ console.log('\n📷 A câmera do sistema e o documento digitalizado (fase 194)')
     await compra.first().click();
     await pgC.waitForTimeout(600);
   }
+  /* Desde a fase 342 a nota recebe quantos papéis forem: a câmera tira em sequência. */
   cobrar('o formulário da nota de compra tem a câmera e o Digitalizar documento',
-    (await pgC.getByRole('button', { name: 'Abrir a câmera' }).count()) > 0
+    (await pgC.getByRole('button', { name: 'Tirar fotos' }).count()) > 0
     && (await pgC.getByRole('button', { name: 'Digitalizar documento' }).count()) > 0);
   cobrar('nenhuma exceção com a câmera do sistema', errosC.length === 0, errosC[0]);
   await pgC.close();
