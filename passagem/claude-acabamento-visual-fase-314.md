@@ -4,9 +4,9 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-01T23:12-03:00
-- **Situação:** fase 335 fechada: a tela parada se trava e pede a senha (`tempo-parado.tsx`), e o *Ir para o conteúdo*. Próxima do mesmo pedido: a 336, o aviso da criança citada no registro de outra (`frontend/src/crianca-citada.ts`, ainda sem commit).
-- **Fase:** 335 fechada. A próxima livre é a 336.
+- **Atualizado em:** 2026-12-01T23:25-03:00
+- **Situação:** fase 336 fechada: o aviso da criança citada no registro de outra (`crianca-citada.ts`, no `CuidadoComAsPalavras`). Próxima do mesmo pedido: o passo a passo na tela.
+- **Fase:** 336 fechada. A próxima livre é a 337.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
@@ -15,8 +15,8 @@ Nada: as 333 e 334 fecharam. O pedido do dono de 02/12 (*faz tudo o que apontou*
 
 ## Onde parou, e o próximo passo
 
-1. A 336: ligar o `crianca-citada.ts` ao `CuidadoComAsPalavras`, com o perfil aberto marcado (`data-crianca-aberta`).
-2. Depois: o passo a passo na tela. E repetir o `ensaio:uso` inteiro, que um reinício cortou na 335.
+1. A 337: o passo a passo na tela (a Acolhe+AI acende os botões do caminho, sem apertar).
+2. Conferir o fim do `ensaio:uso` sobre o protótipo da 336 e escrever o número no bloco da 336 do CLAUDE.md (está como MEDIDO_USO_336 se não deu tempo).
 
 ## Arquivos desta frente
 

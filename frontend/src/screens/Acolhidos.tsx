@@ -916,7 +916,8 @@ function Perfil({ personId, houseId, papel, onVoltar }: {
 
   return (
     <>
-      <div className="diahead perfil-topo" data-chegou-aqui>
+      {/* O perfil aberto, para o aviso da criança citada no registro de outra (fase 336). */}
+      <div className="diahead perfil-topo" data-chegou-aqui data-crianca-aberta={personId} data-crianca-nome={p.nome}>
         <div className="row" style={{ gap: 16, alignItems: 'flex-start' }}>
           {/*
             * A FOTO DE IDENTIFICAÇÃO.

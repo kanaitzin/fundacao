@@ -154,6 +154,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 336, dia: '02/12/2026',
+    texto: 'No perfil de uma criança, quando o texto que você escreve cita o nome de outra criança da casa, aparece embaixo do campo a sugestão de escrever outro acolhido e de registrar o que é da outra no perfil dela. É só um aviso: o Entendi fecha, e nada muda no seu texto.' },
   { fase: 335, dia: '02/12/2026',
     texto: 'Depois de quinze minutos sem uso, a tela se cobre e pede a senha de quem está entrado, porque o tablet é da casa: digite a sua e tudo continua como estava, inclusive o que estava escrito; se não for você, toque em Não sou, que sai. E quem usa o teclado tem, no primeiro Tab, o Ir para o conteúdo.' },
   { fase: 334, dia: '02/12/2026',

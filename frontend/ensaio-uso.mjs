@@ -6148,6 +6148,32 @@ console.log('\n🔒 A tela parada se trava, e o teclado pula para o conteúdo (f
   await pgT.close();
 }
 
+console.log('\n👧 A criança citada no registro de outra (fase 336)');
+{
+  const pgC = await navegador.newPage({ viewport: { width: 390, height: 844 } });
+  const errosC = [];
+  pgC.on('pageerror', (e) => errosC.push(e.message));
+  await pgC.goto(`file://${ARQUIVO}`); await pgC.waitForTimeout(700);
+  await pgC.getByRole('button', { name: 'Marcelo Barbosa', exact: true }).click();
+  await pgC.getByRole('button', { name: /Entrar no sistema/i }).click(); await pgC.waitForTimeout(1200);
+  await pgC.locator('select.troca-cargo-sel').selectOption('equipe_tecnica'); await pgC.waitForTimeout(1000);
+  await pgC.locator('nav.tabbar button', { hasText: 'Acolhidos' }).first().click(); await pgC.waitForTimeout(800);
+  await pgC.locator('main.conteudo').getByText('Alice', { exact: false }).first().click(); await pgC.waitForTimeout(1200);
+  await pgC.locator('.acoes-do-perfil button', { hasText: 'Registrar atendimento' }).first().click(); await pgC.waitForTimeout(1000);
+  const campoC = pgC.locator('textarea:visible').first();
+  await campoC.click(); await campoC.fill('A Alice brigou com o Bruno no lanche.'); await pgC.waitForTimeout(1500);
+  const avisoC = await pgC.locator('[data-crianca-citada]').innerText().catch(() => '');
+  cobrar('no perfil da Alice, o texto que cita o Bruno ganha o aviso de escrever outro acolhido',
+    /perfil de Alice e cita Bruno/.test(avisoC) && /outro acolhido/.test(avisoC), avisoC.slice(0, 160));
+  await pgC.locator('[data-crianca-citada] button', { hasText: 'Entendi' }).click(); await pgC.waitForTimeout(300);
+  cobrar('o Entendi fecha o aviso', (await pgC.locator('[data-crianca-citada]').count()) === 0);
+  cobrar('e o texto continua como a pessoa escreveu', (await campoC.inputValue()) === 'A Alice brigou com o Bruno no lanche.');
+  await campoC.fill('A Alice dormiu bem.'); await pgC.waitForTimeout(1200);
+  cobrar('o texto que só fala da Alice não tem aviso', (await pgC.locator('[data-crianca-citada]').count()) === 0);
+  cobrar('nenhuma exceção no aviso da criança citada', errosC.length === 0, errosC[0]);
+  await pgC.close();
+}
+
 console.log('\n✔️  O botão que grava (fase 265)');
 {
   const pgB = await navegador.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
