@@ -4,8 +4,8 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-02T02:10-03:00
-- **Situação:** fase 337 fechada: o passo a passo na tela (`frontend/src/acolhe-passo-a-passo.ts`, `mostrarOCaminho` e `mostrarEEsperar` no `acolhe.tsx`). Com ela, o caminho da 332 está todo feito; o que sobra da F54 é da Fundação e do DPO. Em 02/12, a conferência do que as 333 a 337 não rodaram achou o Parar que ficava de pé sem modelo (consertado no `acolhe.tsx`); a simulação, o `ensaio:acolhe` e o do celular passaram; falta o de acessibilidade e a suíte nas duas condições antes do commit sem `[skip ci]`.
+- **Atualizado em:** 2026-12-02T04:30-03:00
+- **Situação:** fase 337 fechada: o passo a passo na tela (`frontend/src/acolhe-passo-a-passo.ts`, `mostrarOCaminho` e `mostrarEEsperar` no `acolhe.tsx`). Com ela, o caminho da 332 está todo feito; o que sobra da F54 é da Fundação e do DPO. Em 02/12, a conferência do que as 333 a 337 não rodaram achou o Parar que ficava de pé sem modelo (consertado no `acolhe.tsx`); a simulação, o `ensaio:acolhe`, o do celular, o de acessibilidade e a suíte nas duas condições passaram. Nada em andamento.
 - **Fase:** 337 fechada. A próxima livre é a 338.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
