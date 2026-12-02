@@ -32,6 +32,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { Client } from 'pg';
 import { AppModule } from '../src/app.module';
+import { hojeNaInstituicao } from '../src/kernel/common/tempo';
 
 const SENHA = 'senha-dev-123';
 const adminUrl = process.env.DATABASE_URL
@@ -257,7 +258,7 @@ describe('O que é da criança chega ao dossiê dela', () => {
     const antes = (await dossie()).length;
     const r = await request(http).post('/api/v1/medications/purchases')
       .set(auth(tokens.enfermagem))
-      .send({ houseId: ids.casa, em: new Date().toISOString().slice(0, 10),
+      .send({ houseId: ids.casa, em: hojeNaInstituicao(),
               itens: 'Amoxicilina 250mg — 2 frascos', fornecedor: 'Farmácia do ensaio',
               totalCents: 4200, conteudo: PDF, nomeArquivo: 'nota.pdf' });
     expect(r.status).toBe(201);
