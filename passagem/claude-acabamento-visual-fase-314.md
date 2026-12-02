@@ -5,7 +5,7 @@
 
 - **Branch:** `claude/acabamento-visual-fase-314`
 - **Atualizado em:** 2026-12-02T16:25-03:00
-- **Situação:** fase 341 medida e registrada. Fase 342 pronta (medications/1753, `chave-da-nota.regra.ts`, `notas-da-casa.tsx`, suíte `a-nota-que-se-completa`, bloco no `ensaio:uso`, 1018 cobranças sem reprovação); a suíte inteira repetida nas duas condições depois de consertar as siglas DANFE e DACTE, o manifesto do módulo e duas horas escritas à mão no protótipo. Falta só o commit de fechamento sem `[skip ci]` quando ela passar. Depois: 343 (o Financeiro da casa, rascunho em scratchpad) e 344 (a prestação em Word, PDF e Excel).
+- **Situação:** fase 341 medida e registrada. Fase 342 pronta (medications/1753, `chave-da-nota.regra.ts`, `notas-da-casa.tsx`, suíte `a-nota-que-se-completa`, bloco no `ensaio:uso`, 1018 cobranças sem reprovação); a suíte inteira repetida nas duas condições depois de consertar as siglas DANFE e DACTE, o manifesto do módulo e duas horas escritas à mão no protótipo. Fechada: a suíte inteira verde nas duas condições (1723 de 1723). Depois: 343 (o Financeiro da casa, rascunho em scratchpad) e 344 (a prestação em Word, PDF e Excel).
 - **Fase:** 341 em andamento.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
