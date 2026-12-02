@@ -189,6 +189,41 @@ for (const conta of CONTAS) {
     await pg.waitForTimeout(1200);
     const conversa = await pg.locator('.acolhe-painel').innerText().catch(() => '');
     if (/modo guia/i.test(conversa) || !/\S/.test(conversa)) anota(conta.quem, onde, `sem a chave, a Acolhe+AI falou em modo guia ou não respondeu: ${conversa.slice(0, 160).replace(/\s+/g, ' ')}`);
+    /* AS RESPOSTAS QUE LEEM E O PASSO A PASSO, CONTRA O SERVIDOR (fases 333 a 337): a suíte
+       passou as respostas do servidor pela frase com o banco de teste; aqui elas leem trinta
+       dias de casa, pela tela e pela sessão de cada cargo. Quem não abre a tela recebe o
+       caminho de sempre, e ninguém recebe frase quebrada nem o "Não consegui ler". */
+    const ocupadaA = () => pg.locator('.acolhe-painel[data-ocupada], .acolhe-faixa[data-ocupada]').count();
+    for (const pergunta of ['tem dose atrasada?', 'quem está de plantão?', 'o que está pendente?', 'quem está na casa?',
+      'por que não consigo abrir o cofre?', 'me mostra como registrar uma ocorrência']) {
+      const ver = pg.locator('.acolhe-faixa').getByRole('button', { name: 'Ver a conversa' });
+      if (await ver.isVisible().catch(() => false)) { await ver.click(); await pg.waitForTimeout(200); }
+      if (!(await pg.locator('#acolhe-pergunta').isVisible().catch(() => false))) {
+        await pg.getByRole('button', { name: /^Abrir a Acolhe\+AI/ }).click().catch(() => {});
+        await pg.waitForTimeout(400);
+      }
+      await pg.locator('#acolhe-pergunta').fill(pergunta);
+      await pg.locator('.acolhe-painel').getByRole('button', { name: 'Enviar' }).click().catch(() => {});
+      for (let i = 0; i < 40; i++) {
+        if (await pg.locator('.acolhe-mostra').count()) break;
+        if (!(await ocupadaA())) break;
+        await pg.waitForTimeout(200);
+      }
+      if (await pg.locator('.acolhe-mostra').count()) {
+        /* O passo a passo acendeu um botão: ela não aperta; o Parar apaga. */
+        await pg.locator('.acolhe-faixa').getByRole('button', { name: 'Parar' }).click().catch(() => {});
+        await pg.waitForTimeout(500);
+        if (await pg.locator('.acolhe-mostra').count()) anota(conta.quem, onde, `o Parar não apagou o botão aceso em: ${pergunta}`);
+        if (await pg.locator('.sheet').count()) anota(conta.quem, onde, `uma folha abriu sem o toque da pessoa em: ${pergunta}`);
+        continue;
+      }
+      await pg.waitForTimeout(300);
+      const ver2 = pg.locator('.acolhe-faixa').getByRole('button', { name: 'Ver a conversa' });
+      if (await ver2.isVisible().catch(() => false)) { await ver2.click(); await pg.waitForTimeout(200); }
+      const resp = (await pg.locator('.acolhe-painel .acolhe-linha.acolhe').last().innerText().catch(() => '')).replace(/\s+/g, ' ');
+      if (!resp || /undefined|NaN|\[object|Não consegui ler/.test(resp)) anota(conta.quem, onde, `a resposta a "${pergunta}" veio assim: ${resp.slice(0, 160)}`);
+      await pg.keyboard.press('Escape').catch(() => {});
+    }
     await pg.getByRole('button', { name: 'Minimizar a Acolhe+AI' }).click().catch(() => {});
     await pg.waitForTimeout(300);
     telas.push(onde);

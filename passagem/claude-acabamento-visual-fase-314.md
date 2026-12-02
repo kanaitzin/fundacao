@@ -5,7 +5,7 @@
 
 - **Branch:** `claude/acabamento-visual-fase-314`
 - **Atualizado em:** 2026-12-02T02:10-03:00
-- **Situação:** fase 337 fechada: o passo a passo na tela (`frontend/src/acolhe-passo-a-passo.ts`, `mostrarOCaminho` e `mostrarEEsperar` no `acolhe.tsx`). Com ela, o caminho da 332 está todo feito; o que sobra da F54 é da Fundação e do DPO.
+- **Situação:** fase 337 fechada: o passo a passo na tela (`frontend/src/acolhe-passo-a-passo.ts`, `mostrarOCaminho` e `mostrarEEsperar` no `acolhe.tsx`). Com ela, o caminho da 332 está todo feito; o que sobra da F54 é da Fundação e do DPO. Em 02/12, rodando o que as 333 a 337 não rodaram: a simulação contra o servidor (passou), o `ensaio-servidor` com as perguntas que leem e o passo a passo, o `ensaio:acolhe`, o do celular e o de acessibilidade.
 - **Fase:** 337 fechada. A próxima livre é a 338.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
