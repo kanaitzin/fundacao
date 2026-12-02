@@ -81,12 +81,24 @@ export function eNoiteNaInstituicao(agora = new Date()): boolean {
   return h >= 20 || h < 8;
 }
 
+/*
+ * A TELA NO PAPEL (fase 340; o item 6 do relato da 332): o navegador imprime sem o
+ * fundo, e com o tema escuro a letra clara saía em papel branco (os nomes das crianças
+ * em cinza-claro, as pílulas quase sumindo). Enquanto o navegador imprime, vale o
+ * claro, qualquer que seja a cor escolhida ou a hora; depois, volta o que estava.
+ */
+let imprimindo = false;
+export function imprimirNoClaro(ligar: boolean) {
+  imprimindo = ligar;
+  pintar();
+}
+
 /** Põe na tela o que vale agora: o escuro da noite, a cor escolhida, ou a do sistema. */
 export function pintar() {
   if (typeof document === 'undefined') return;
   const escolhido = temaEscolhidoNestaAba ?? temaGuardado();
   const noite = (noiteNestaAba ?? escuroANoiteLigado()) && eNoiteNaInstituicao();
-  const vale = noite ? 'dark' : escolhido;
+  const vale = imprimindo ? 'light' : noite ? 'dark' : escolhido;
   if (vale) document.documentElement.setAttribute('data-theme', vale);
   else document.documentElement.removeAttribute('data-theme');
 }
@@ -127,4 +139,7 @@ if (typeof document !== 'undefined') {
   const l = letraGuardada();
   if (l !== 'normal') document.documentElement.setAttribute('data-letra', l);
   setInterval(pintar, 60_000);
+  /* O Ctrl+P e o Imprimir do navegador avisam antes e depois de imprimir. */
+  window.addEventListener('beforeprint', () => imprimirNoClaro(true));
+  window.addEventListener('afterprint', () => imprimirNoClaro(false));
 }

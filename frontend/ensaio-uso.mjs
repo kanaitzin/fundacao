@@ -6150,6 +6150,52 @@ console.log('\n🔒 A tela parada se trava, e o teclado pula para o conteúdo (f
   await pgT.close();
 }
 
+console.log('\n🖨️  A tela no papel (fase 340)');
+{
+  /* O Ctrl+P do navegador: as cores do claro mesmo com o tema escuro, nada da moldura no
+     papel, e a tela travada sai travada. O navegador avisa antes de imprimir (beforeprint);
+     o ensaio faz o mesmo e liga a mídia de impressão. */
+  const pgP = await navegador.newPage({ viewport: { width: 1366, height: 900 } });
+  const errosP = [];
+  pgP.on('pageerror', (e) => errosP.push(e.message));
+  await pgP.addInitScript(() => {
+    localStorage.setItem('rede-acolher.tema', 'dark');
+    localStorage.setItem('rede-acolher.trava-no-ensaio', '0.05');
+  });
+  await pgP.goto(`file://${ARQUIVO}`); await pgP.waitForTimeout(700);
+  await pgP.getByRole('button', { name: 'Marcelo Barbosa', exact: true }).click();
+  await pgP.getByRole('button', { name: /Entrar no sistema/i }).click(); await pgP.waitForTimeout(1200);
+  await pgP.locator('select.troca-cargo-sel').selectOption('educador'); await pgP.waitForTimeout(1000);
+  await pgP.locator('nav.portas-lateral button', { hasText: 'ATA' }).first().click(); await pgP.waitForTimeout(800);
+  await pgP.locator('main.conteudo textarea').first().fill('o que ficou escrito na tela');
+  const noPapel = async () => {
+    await pgP.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    await pgP.emulateMedia({ media: 'print' });
+    const r = await pgP.evaluate(() => {
+      const some = (q) => [...document.querySelectorAll(q)].every((e) => getComputedStyle(e).display === 'none');
+      const main = document.querySelector('main.conteudo');
+      return { tema: document.documentElement.getAttribute('data-theme'),
+        moldura: some('.navegacao') && some('.acolhe-botao') && some('.troca-cargo'),
+        conteudo: !!main && getComputedStyle(main).display !== 'none' && main.getBoundingClientRect().height > 0,
+        trava: [...document.querySelectorAll('.trava-tempo')].some((e) => getComputedStyle(e).display !== 'none') };
+    });
+    await pgP.emulateMedia({ media: 'screen' });
+    await pgP.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    return r;
+  };
+  const p1 = await noPapel();
+  cobrar('com o tema escuro, o papel sai com as cores do claro', p1.tema === 'light', p1.tema);
+  cobrar('e a tela volta ao escuro depois de imprimir',
+    (await pgP.evaluate(() => document.documentElement.getAttribute('data-theme'))) === 'dark');
+  cobrar('a barra das abas, a Acolhe+AI e o Ver como ficam fora do papel', p1.moldura);
+  cobrar('e a tela sai inteira', p1.conteudo);
+  for (let i = 0; i < 60 && !(await pgP.locator('.trava-tempo').isVisible().catch(() => false)); i++) await pgP.waitForTimeout(250);
+  const p2 = await noPapel();
+  cobrar('com a tela travada, sai só a trava: o que ela esconde não vai ao papel', p2.trava && !p2.conteudo, JSON.stringify(p2));
+  cobrar('nenhuma exceção na impressão', errosP.length === 0, errosP[0]);
+  await pgP.close();
+}
+
 console.log('\n👧 A criança citada no registro de outra (fase 336)');
 {
   const pgC = await navegador.newPage({ viewport: { width: 390, height: 844 } });

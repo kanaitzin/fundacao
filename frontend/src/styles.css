@@ -3260,3 +3260,42 @@ main.conteudo:focus { outline: none; }
 @media (prefers-reduced-motion: no-preference){
   .acolhe-mostra{ animation:mov-mostra 1.4s var(--curva-padrao) infinite }
 }
+
+/* ============================================================
+   A TELA NO PAPEL (fase 340; o item 6 do relato da 332)
+
+   Quem imprime a tela pelo navegador (Ctrl+P) leva o que está nela, e só isso:
+   a barra das abas, o botão da Acolhe+AI, o Ver como e os botões do topo ficam
+   fora do papel; o topo continua, com o nome, a casa e a data e a hora. O cartão
+   não se parte entre duas páginas. Com uma folha aberta, sai a folha, e não a
+   tela de baixo. Com a tela travada por tempo parado (fase 335), sai só a trava:
+   o que ela esconde na tela não pode aparecer no papel. As cores são as do tema
+   claro (`imprimirNoClaro`, em `tema.ts`).
+   ============================================================ */
+@page { size: A4; margin: 14mm 12mm; }
+@media print {
+  .navegacao, .acolhe-botao, .acolhe-painel, .acolhe-faixa, .acolhe-voz-modo,
+  .troca-cargo, .pular-para-o-conteudo, .recado-da-vez, .recusa-perto,
+  .appbar button, .topo-controles button, .topo-controles input,
+  nav.portas-lateral, nav.irmas { display: none !important; }
+  html, body { background: #fff !important; }
+  .app, .app.com-barra { padding: 0 !important; margin: 0 !important; display: block !important; }
+  main.conteudo { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  .appbar { position: static !important; box-shadow: none !important; border-bottom: 1px solid #999 !important; }
+  .card, .cartao-linha, li, tr, figure, .bloco, details { break-inside: avoid; }
+  h1, h2, h3, h4 { break-after: avoid; }
+  /* A folha aberta sai no lugar da tela. */
+  body:has(.overlay):not(:has(.trava-tempo)) #root *:not(:has(.overlay)):not(.overlay):not(.overlay *) { display: none !important; }
+  body:has(.overlay):not(:has(.trava-tempo)) #root *:has(.overlay) { padding: 0 !important; margin: 0 !important; border: 0 !important;
+    box-shadow: none !important; background: none !important; }
+  .overlay { position: static !important; background: none !important; padding: 0 !important; display: block !important; }
+  .overlay .sheet { position: static !important; max-height: none !important; overflow: visible !important;
+    box-shadow: none !important; transform: none !important; width: auto !important; max-width: none !important; }
+  .overlay .sheet .rodape { position: static !important; }
+  /* A tela travada sai travada. */
+  body:has(.trava-tempo) #root *:not(:has(.trava-tempo)):not(.trava-tempo):not(.trava-tempo *) { display: none !important; }
+  body:has(.trava-tempo) #root *:has(.trava-tempo) { padding: 0 !important; margin: 0 !important; border: 0 !important;
+    box-shadow: none !important; background: none !important; }
+  .trava-tempo { position: static !important; background: none !important; backdrop-filter: none !important; }
+  * { animation: none !important; transition: none !important; }
+}

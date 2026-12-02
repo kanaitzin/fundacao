@@ -118,6 +118,9 @@ Medido em 01 e 02/12, cada um com o que se viu.
    de fora até ser usada. Não foi medido numa rede lenta de verdade.
 6. **Imprimir pela tela** (o Ctrl+P do navegador) nunca foi olhado: os documentos saem pelo Word,
    mas alguém vai imprimir a tela.
+   **Feito na 340:** o papel sai sem a moldura e com as cores do claro; e com a tela travada, que
+   até aqui imprimia tudo o que a trava esconde, sai só a trava. A finalidade e a auditoria da
+   impressão da tela ficam para a Fundação e o DPO (PARA-A-REUNIAO F55).
 
 ## 5. O que foi medido junto, das fases 330 e 331
 

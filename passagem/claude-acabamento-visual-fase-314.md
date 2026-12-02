@@ -4,9 +4,9 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-02T07:00-03:00
-- **Situação:** fase 339 fechada: o fuso num lugar só (`backend/src/kernel/common/tempo.ts`, com `isoNaInstituicao`, `isoDoCampo` e `campoDoInstante`; a suíte `o-fuso-num-lugar-so`). Nada em andamento.
-- **Fase:** 339 fechada. A próxima livre é a 340.
+- **Atualizado em:** 2026-12-02T11:50-03:00
+- **Situação:** fase 340 em andamento: a tela no papel (o bloco *A tela no papel* do `styles.css`, o `imprimirNoClaro` do `tema.ts`, a suíte `a-tela-no-papel`). Falta rodar o `ensaio:uso` e a suíte nas duas condições.
+- **Fase:** 340 em andamento.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
