@@ -930,6 +930,8 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
   async function levar(l: Linha) {
     const r = l.rascunho!;
     if (!r.tela) return;
+    /* Tocar em Levar para a tela é a pessoa pedindo de novo: o Parar de antes não vale aqui. */
+    parar.current = false;
     navegar(r.tela);
     await new Promise((ok) => setTimeout(ok, 500));
     /* O rascunho da ATA vai para a LINHA do turno, com o nome de quem escreve (fase 205).
@@ -1006,6 +1008,10 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
     if (!forcado) { setTexto(''); setAnexosDaPergunta([]); setAnexando(false); setPelaCamera(false); }
     const veja = meus.length > 1 ? 'Veja estes arquivos.' : 'Veja este arquivo.';
     acrescentar({ quem: 'pessoa', texto: t || veja, anexo: meus.length ? meus.map((a) => a.nome).join(', ') : undefined });
+    /* O Parar vale para a resposta em que foi apertado. Pedido novo é licença nova de mexer
+       na tela: sem modelo, a marca ficava de pé e recusava a próxima ação ("a pessoa pediu
+       para parar"), achado pelo ensaio contra o servidor depois do passo a passo (fase 337). */
+    parar.current = false;
     if (!ligada) {
       /* O guia também trabalha na tela (abre o perfil, o formulário): "Pensando…" enquanto isso. */
       setOcupada(true);

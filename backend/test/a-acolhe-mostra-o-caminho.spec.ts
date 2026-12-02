@@ -93,4 +93,14 @@ describe('A Acolhe+AI mostra o caminho, e não aperta', () => {
     expect(fonte).toMatch(/!mostrar && !alvo && nivel === 0 && chave/);
     expect(readFileSync(join(FRONT, 'styles.css'), 'utf8')).toMatch(/\.acolhe-mostra\{/);
   });
+
+  it('o Parar vale para a resposta em que foi apertado: pedido novo e o Levar para a tela começam sem ele', () => {
+    /* Sem modelo, a marca ficava de pé depois do Parar do passo a passo, e a próxima ação na
+       tela era recusada como se a pessoa tivesse pedido para parar (achado pelo ensaio contra o
+       servidor de verdade, fase 337). */
+    const fonte = readFileSync(join(FRONT, 'acolhe.tsx'), 'utf8');
+    expect(fonte).toMatch(/parar\.current = false;\s*\n\s*if \(!ligada\)/);
+    const levar = fonte.slice(fonte.indexOf('async function levar('), fonte.indexOf('async function levar(') + 400);
+    expect(levar).toMatch(/parar\.current = false;/);
+  });
 });

@@ -6216,6 +6216,19 @@ console.log('\n🧭 A Acolhe+AI mostra o caminho, e não aperta (fase 337)');
   cobrar('nenhuma folha abre sem o toque', (await pgP.locator('.sheet').count()) === 0);
   await pgP.locator('.acolhe-faixa').getByRole('button', { name: 'Parar' }).click(); await pgP.waitForTimeout(600);
   cobrar('o Parar apaga o botão aceso', (await pgP.locator('.acolhe-mostra').count()) === 0);
+  /* Depois do Parar, o pedido seguinte que mexe na tela vale: a marca de parar ficava de pé
+     sem modelo e recusava a próxima ação (achado pelo ensaio contra o servidor, fase 337). */
+  {
+    const ver = pgP.locator('.acolhe-faixa').getByRole('button', { name: 'Ver a conversa' });
+    if (await ver.isVisible().catch(() => false)) { await ver.click(); await pgP.waitForTimeout(200); }
+    await pgP.locator('#acolhe-pergunta').fill('quero marcar um compromisso');
+    await pgP.locator('.acolhe-painel').getByRole('button', { name: 'Enviar' }).click();
+    await pgP.waitForTimeout(900);
+    const pode = pgP.locator('.acolhe-painel').getByRole('button', { name: 'Pode mexer' });
+    if (await pode.isVisible().catch(() => false)) { await pode.click(); await pgP.waitForTimeout(1500); }
+    cobrar('depois do Parar, o pedido seguinte abre o formulário, sem a recusa de parar',
+      /Marcar compromisso/.test(await pgP.locator('.sheet').first().innerText().catch(() => '')));
+  }
   cobrar('nenhuma exceção no passo a passo', errosP.length === 0, errosP[0]);
   await pgP.close();
 }
