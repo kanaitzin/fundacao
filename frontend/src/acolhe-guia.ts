@@ -8,6 +8,8 @@
  *
  * As telas oferecidas são SÓ as que a pessoa alcança (a lista vem do menu).
  */
+import { MINUTOS_PARADO } from './tempo-parado.regra';
+
 export interface TelaDoGuia { chave: string; titulo: string; frase?: string }
 
 export type RespostaDoGuia = {
@@ -381,6 +383,12 @@ function primeiroOCuidado(t: string, telas: TelaDoGuia[]): string | null {
       + (link(telas, 'saude', 'Abrir a Saúde') || link(telas, 'dia', 'Ver as doses no Dia'));
   }
   if (OBRIGADO.test(t)) return 'De nada! Bom plantão, e estou por aqui quando precisar.';
+  /* A tela que se trava parada (fase 335): vem antes da senha, que a frase também cita. */
+  if (/\b(tela|sistema|tablet)\b.{0,25}\b(travou|trava|bloqueou|bloqueia|pediu (a )?senha|pede (a )?senha)\b/.test(t)) {
+    return `Depois de ${MINUTOS_PARADO} minutos sem uso, a tela se cobre e pede a senha de quem está entrado, porque o tablet é da casa. `
+      + 'Digite a sua senha e tudo continua como estava, inclusive o que você tinha escrito. '
+      + 'Se quem está entrado não é você, toque em Não sou, que sai da conta, e entre com a sua.';
+  }
   if (SENHA.test(t) && !/\b(cofre|acesso|credencia)/.test(t)) {
     return 'A sua senha se troca no botão da senha, no alto da tela; no celular, ele fica em Minha conta. '
       + 'Ela precisa de pelo menos 8 caracteres, com uma letra maiúscula e um símbolo. '

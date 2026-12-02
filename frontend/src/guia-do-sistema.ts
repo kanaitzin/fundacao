@@ -144,6 +144,7 @@ export const AS_DUAS_VISOES_NO_GUIA: string[] = [
 /** A conta e os avisos, que não são tela do menu. */
 export const MINHA_CONTA_NO_GUIA: string[] = [
   'Na Minha conta, no topo, você escolhe a cor e o tamanho da letra da tela, troca a senha, liga o aviso no celular ou no computador e sai do sistema.',
+  'Depois de quinze minutos sem uso, a tela pede a senha de quem está entrado, sem perder o que estava escrito. Se não for você, toque em Não sou, que sai da conta.',
   'O sino, no topo, guarda os avisos que pedem alguém: dose sem confirmação, ocorrência à espera de revisão, PIA, receita e vacinação chegando ao vencimento.',
 ];
 
@@ -153,6 +154,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 335, dia: '02/12/2026',
+    texto: 'Depois de quinze minutos sem uso, a tela se cobre e pede a senha de quem está entrado, porque o tablet é da casa: digite a sua e tudo continua como estava, inclusive o que estava escrito; se não for você, toque em Não sou, que sai. E quem usa o teclado tem, no primeiro Tab, o Ir para o conteúdo.' },
   { fase: 334, dia: '02/12/2026',
     texto: 'Pergunte à Acolhe+AI por que você não consegue abrir uma tela: ela diz que cargos abrem e a quem pedir. E quando ela não entende um pedido, oferece mandá-lo como sugestão para quem cuida do sistema, sem os nomes das crianças, e só vai se você confirmar.' },
   { fase: 333, dia: '02/12/2026',

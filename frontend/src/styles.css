@@ -3229,3 +3229,25 @@ label{ letter-spacing:-.005em }
 .completar-cadastro { margin-bottom: 12px }
 .completar-item { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap }
 .completar-item > span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere }
+
+/* IR PARA O CONTEÚDO E A TRAVA DA TELA PARADA (fase 335). O atalho fica fora da vista até
+   receber o foco do teclado; a trava cobre tudo, por cima até da Acolhe+AI. */
+.pular-para-o-conteudo {
+  position: absolute; left: 8px; top: -60px; z-index: 200;
+  background: var(--surface, #fff); color: var(--ink, #111); border: 2px solid var(--brand, #1F5E9E);
+  border-radius: 8px; padding: 10px 14px; font-weight: 600; text-decoration: none;
+}
+.pular-para-o-conteudo:focus { top: 8px; }
+main.conteudo:focus { outline: none; }
+.trava-tempo {
+  position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 16px;
+  background: color-mix(in srgb, var(--ground) 94%, transparent);
+  backdrop-filter: blur(6px);
+}
+.trava-cartao {
+  width: min(420px, 100%); background: var(--surface, #fff); color: var(--ink, #111);
+  border: 1px solid var(--line, #d0d7de); border-radius: 14px; padding: 20px;
+  display: grid; gap: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .12);
+}
+.trava-cartao h2 { margin: 0; }
+.trava-cartao .campo { display: grid; gap: 6px; }

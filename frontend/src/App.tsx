@@ -12,6 +12,7 @@ import { AvisoNoCelular, desligarAoSair } from './aviso-no-celular';
 import { CameraNesteAparelho } from './camera';
 import { DitadoNosCampos } from './ditado';
 import { CuidadoComAsPalavras } from './cuidado-com-as-palavras';
+import { TravaPorTempoParado } from './tempo-parado';
 import { AcolheAI } from './acolhe';
 import { Sugestoes } from './screens/Sugestoes';
 import { api, setToken, ligarFilaAoServidor, quandoASessaoTerminar, casaAbertaNaTela } from './api';
@@ -896,6 +897,10 @@ export function App() {
 
   return (
     <div className={`app${abasDoTurno.length + doMais.length > 1 ? ' com-barra' : ''}`}>
+      {/* IR PARA O CONTEÚDO (fase 335): o primeiro Tab da tela, para quem usa o teclado não
+          passar por cinquenta botões do menu antes da tela (WCAG 2.4.1). Só aparece com o foco. */}
+      <a className="pular-para-o-conteudo" href="#conteudo"
+        onClick={(e) => { e.preventDefault(); document.getElementById('conteudo')?.focus(); }}>Ir para o conteúdo</a>
       <header className="appbar">
         <div className="top">
           <span className="logochip"><img src={logo} alt="Fundação O Pão dos Pobres" /></span>
@@ -1290,7 +1295,7 @@ export function App() {
         * regra que vale é a mesma: resposta buscada sob um alcance não
         * sobrevive à mudança de alcance.
         */}
-      <main className="conteudo" data-tela={String(abaEfetiva)} key={`${me.role}:${casaAtual?.id ?? 'sem-casa'}`}>
+      <main id="conteudo" tabIndex={-1} className="conteudo" data-tela={String(abaEfetiva)} key={`${me.role}:${casaAtual?.id ?? 'sem-casa'}`}>
         {/* A BARREIRA DE ERRO (fase 315): a tela que não consegue se desenhar para
             aqui, com o menu e o topo de pé. A `key` a refaz a cada troca de tela,
             para o erro de uma não ficar preso na seguinte. */}
@@ -1579,6 +1584,8 @@ export function App() {
       {/* O DITADO (fase 195): o microfone junto de todo campo de texto longo. */}
       <DitadoNosCampos />
       <CuidadoComAsPalavras />
+      {/* A TELA SE TRAVA QUANDO FICA PARADA (fase 335): o tablet é da casa. */}
+      <TravaPorTempoParado nome={me.fullName} aoSair={() => void sair()} />
 
       {sessaoTerminou && (
         <FolhaSessaoTerminou email={me.email} onEntrou={() => setSessaoTerminou(false)}

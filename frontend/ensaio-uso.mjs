@@ -6109,6 +6109,45 @@ console.log('\n🪪 O cadastro com os documentos, e o que falta para completar (
  * com a rede lenta: a linha entra uma vez só, e o botão diz que gravou e a hora.
  * Antes, a mesma linha entrava duas vezes na ATA, e a linha da ATA não se apaga.
  */
+console.log('\n🔒 A tela parada se trava, e o teclado pula para o conteúdo (fase 335)');
+{
+  /* No monitor: a ATA está na coluna (no celular ela fica no Mais). */
+  const pgT = await navegador.newPage({ viewport: { width: 1366, height: 900 } });
+  const errosT = [];
+  pgT.on('pageerror', (e) => errosT.push(e.message));
+  /* Sob o ensaio a trava fica desligada; aqui ela liga, com três segundos. */
+  await pgT.addInitScript(() => localStorage.setItem('rede-acolher.trava-no-ensaio', '0.05'));
+  await pgT.goto(`file://${ARQUIVO}`); await pgT.waitForTimeout(700);
+  await pgT.getByRole('button', { name: 'Marcelo Barbosa', exact: true }).click();
+  await pgT.getByRole('button', { name: /Entrar no sistema/i }).click(); await pgT.waitForTimeout(1200);
+  await pgT.locator('select.troca-cargo-sel').selectOption('educador'); await pgT.waitForTimeout(1000);
+  await pgT.keyboard.press('Tab');
+  cobrar('o primeiro Tab é o Ir para o conteúdo',
+    (await pgT.evaluate(() => document.activeElement?.textContent?.trim())) === 'Ir para o conteúdo');
+  await pgT.keyboard.press('Enter'); await pgT.waitForTimeout(200);
+  cobrar('e ele leva o foco ao conteúdo', (await pgT.evaluate(() => document.activeElement?.id)) === 'conteudo');
+  await pgT.locator('nav.portas-lateral button', { hasText: 'ATA' }).first().click(); await pgT.waitForTimeout(800);
+  const campoT = pgT.locator('main.conteudo textarea').first();
+  await campoT.fill('o que a educadora escreveu antes de sair de perto');
+  for (let i = 0; i < 60 && !(await pgT.locator('.trava-tempo').isVisible().catch(() => false)); i++) await pgT.waitForTimeout(250);
+  cobrar('parada, a tela se cobre e pede a senha de quem está entrado',
+    await pgT.locator('.trava-tempo').isVisible() && /Para continuar como/.test(await pgT.locator('.trava-tempo').innerText()));
+  await pgT.locator('.trava-tempo input').fill('x');
+  await pgT.locator('.trava-tempo').getByRole('button', { name: 'Continuar' }).click(); await pgT.waitForTimeout(600);
+  cobrar('a senha errada não destrava', await pgT.locator('.trava-tempo').isVisible()
+    && /não confere/.test(await pgT.locator('.trava-tempo').innerText()));
+  await pgT.locator('.trava-tempo input').fill('senha-dev-123');
+  await pgT.locator('.trava-tempo').getByRole('button', { name: 'Continuar' }).click(); await pgT.waitForTimeout(800);
+  cobrar('a senha certa destrava, e o que estava escrito continua no campo',
+    !(await pgT.locator('.trava-tempo').isVisible()) && (await campoT.inputValue()) === 'o que a educadora escreveu antes de sair de perto');
+  for (let i = 0; i < 60 && !(await pgT.locator('.trava-tempo').isVisible().catch(() => false)); i++) await pgT.waitForTimeout(250);
+  await pgT.locator('.trava-tempo').getByRole('button', { name: /^Não sou / }).click(); await pgT.waitForTimeout(1000);
+  cobrar('quem não é a pessoa sai pelo Não sou, e volta à entrada',
+    (await pgT.getByRole('button', { name: /Entrar no sistema/i }).count()) > 0);
+  cobrar('nenhuma exceção na trava', errosT.length === 0, errosT[0]);
+  await pgT.close();
+}
+
 console.log('\n✔️  O botão que grava (fase 265)');
 {
   const pgB = await navegador.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
