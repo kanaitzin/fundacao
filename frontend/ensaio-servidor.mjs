@@ -224,6 +224,10 @@ for (const conta of CONTAS) {
       if (!resp || /undefined|NaN|\[object|Não consegui ler/.test(resp)) anota(conta.quem, onde, `a resposta a "${pergunta}" veio assim: ${resp.slice(0, 160)}`);
       await pg.keyboard.press('Escape').catch(() => {});
     }
+    /* Depois do passo a passo a faixa fica com a última frase até a pessoa fechar; no celular
+       ela mora no alto, por cima do topo, e o resto do ensaio precisa do topo. */
+    const fecharFaixa = pg.locator('.acolhe-faixa').getByRole('button', { name: 'Fechar a Acolhe+AI' });
+    if (await fecharFaixa.isVisible().catch(() => false)) await fecharFaixa.click().catch(() => {});
     await pg.getByRole('button', { name: 'Minimizar a Acolhe+AI' }).click().catch(() => {});
     await pg.waitForTimeout(300);
     telas.push(onde);
