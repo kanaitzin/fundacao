@@ -238,9 +238,13 @@ describe('O armário diz a verdade', () => {
     expect(r.body.message).toMatch(/já foi lançada em \d{2}\/\d{2}\/\d{4}/);
   });
 
-  it('o mesmo número noutra casa é outra nota', async () => {
+  it('o mesmo número noutra casa avisa, e entra quando a compra foi dividida', async () => {
+    /* Decidido pelo dono em 02/12 (fase 342): a mesma nota noutra casa avisa e não trava. */
+    const corpo = { houseId: ids.AI4, em: hoje, cnpj: CNPJ, nota: `N${rodada}`, itens: 'Compra da Casa 04.' };
+    const aviso = await request(http).post('/api/v1/medications/purchases').set(auth(tokens.coord4)).send(corpo);
+    expect([aviso.status, aviso.body.notaNoutraCasa]).toEqual([409, true]);
     const r = await request(http).post('/api/v1/medications/purchases').set(auth(tokens.coord4))
-      .send({ houseId: ids.AI4, em: hoje, cnpj: CNPJ, nota: `N${rodada}`, itens: 'Compra da Casa 04.' });
+      .send({ ...corpo, mesmoNoutraCasa: true });
     expect(r.status).toBe(201);
   });
 

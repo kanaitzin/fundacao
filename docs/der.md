@@ -1045,7 +1045,7 @@ ensinou, quem decide e a TI; **a palavra aprovada**, todos, porque é ela que a 
 de todos entende. Nada se apaga nem se reescreve: aprovar e recusar só o que espera,
 retirar só o aprovado (gatilho `app_ordem_da_decisao_da_palavra`).
 
-## Inventário — 161 tabelas por partição
+## Inventário — 163 tabelas por partição
 
 | Partição | Tabelas |
 |---|---|
@@ -1053,7 +1053,7 @@ retirar só o aprovado (gatilho `app_ordem_da_decisao_da_palavra`).
 | people (40) | person, care_episode, house_stay, profile_detail, health_condition, food_restriction, document, document_version, benefit_record, memory_record, memory_photo, transfer_request, transfer_message, admission_record, judicial_record, person_credential, person_correction, profile_detail_change, person_contact, family_stay, family_stay_note, outing_permission, kitchen_request, house_field_permission, birthday_ack, contact_visit_change, visit, visit_correction, kitchen_request_change, pia_aviso, document_due_notice, child_outing, memory_photo_person, person_contact_change, technical_session, technical_session_attachment, document_text, reavaliacao_aviso, photo_change, cadastro_nao_se_aplica |
 | shifts (16) | shift, handover, handover_receipt, handover_note, ata, ata_note, ata_note_attachment, ata_addendum, ata_episode, ata_episode_ack, general_night_ata, general_night_house_entry, general_night_house_amendment, ata_read_request, ata_write_request, shift_fim_aviso |
 | incidents (7) | incident, incident_person, incident_protected, incident_restraint, incident_synthesis, external_communication, incident_attachment |
-| medications (13) | prescription, medication_schedule, medication_administration, medication_stock, medication_stock_movement, medication_protocol, medication_authorization, medication_protocol_change, prescription_restriction_change, medication_purchase, medication_purchase_item, prescription_document, family_stay_medication |
+| medications (15) | prescription, medication_schedule, medication_administration, medication_stock, medication_stock_movement, medication_protocol, medication_authorization, medication_protocol_change, prescription_restriction_change, medication_purchase, medication_purchase_item, medication_purchase_change, medication_purchase_document, prescription_document, family_stay_medication |
 | activities (8) | activity, activity_assignment, activity_acknowledgement, activity_execution, substitution_request, commitment, commitment_exception, activity_bulk |
 | nursing (18) | health_encounter, health_evolution, health_confidential_change, nursing_triage, health_summary_issue, education_support, education_evolution, education_concept, education_link, education_link_change, education_grade, education_link_notice, education_attendance, hospitalization, hospitalization_note, hospitalization_note_attachment, hospitalization_medication, hospitalization_companion |
 | reports (7) | followup, followup_source, report_document, report_delivery, export_log, life_milestone, followup_return |
@@ -1252,6 +1252,39 @@ Na mesma migração:
 * As políticas `mov_insert` e `stock_update` eram `WITH CHECK (true)`: a chave
   estrangeira não confere alcance, e uma consulta direta escrevia movimento no
   armário de outra casa. As duas passam a conferir a casa.
+
+### `medication_purchase_change` e `medication_purchase_document` — a nota que se completa, se corrige e se retira
+Decidido pelo dono em 02/12 (fase 342, medications/1753): *quero que seja possível alterar,
+remover e adicionar novos custos*, e *quantas fotos quiserem das notas e comprovantes e DACTEs ou
+DANFEs*.
+
+`medication_purchase_change` — o que mudou numa nota: `purchase_id`, `house_id`, `changed_by`,
+`changed_at`, `kind` (`completada`, `corrigida`, `retirada`, `devolvida`, `papel_tirado`), `reason`
+(obrigatório quando um valor já lançado é trocado, na retirada, na devolução e no papel tirado),
+`before_data` e `after_data` (jsonb, só os campos que mudaram). Só cresce; a aplicação não escreve
+nela por fora das funções (`WITH CHECK (false)`).
+
+`medication_purchase_document` — os papéis da nota, quantos forem: `kind` (`nota`, `danfe`,
+`dacte`, `comprovante`), `display_name`, `storage_key` (não concedida ao `rede_app`: sai só pela
+`app_abrir_papel_da_nota`, que registra a abertura), `mime`, `size_bytes`, `sha256`, `added_by`,
+`added_at`, e `removed_at`, `removed_by`, `remove_reason` para o papel tirado por engano: ele sai da
+nota e da prestação, e o arquivo fica. O papel que estava guardado na própria nota
+(`medication_purchase.storage_key`) virou o primeiro papel dela na migração; a nota nova não
+grava mais papel na própria linha.
+
+Na mesma migração:
+* `medication_purchase.access_key` — a chave de acesso do DANFE ou do DACTE, 44 caracteres (as
+  posições do CNPJ podem ter letras), conferida pelo dígito no servidor
+  (`kernel/common/chave-da-nota.regra.ts`); opcional. Com ela, o CNPJ e o número escritos têm de
+  ser os que ela diz, e o que ficou em branco se completa por ela. `uq_chave_da_nota_na_casa`.
+* `medication_purchase.withdrawn_at`, `withdrawn_by`, `withdraw_reason` — a nota retirada por
+  engano: sai das somas (a lista, o Word, as métricas e o ranking das casas) e fica na lista.
+  `uq_nota_da_casa` e `uq_chave_da_nota_na_casa` valem só entre as que contam, para a certa
+  entrar depois da retirada; a devolução recusa a nota que já está lançada de novo.
+* `medication_purchase_item.replaced_at` (o item trocado numa correção fica, marcado) e
+  `added_at` (a ordem do papel).
+* A mesma nota noutra casa da instituição avisa e não trava (`app_nota_noutra_casa`): a pessoa
+  confirma que a compra foi dividida e segue. O aviso não diz nada da outra casa.
 
 ### `visit` e `visit_correction`
 QUEM VISITOU, e não só quem podia (fase 160, people/1592). Até aqui o sistema

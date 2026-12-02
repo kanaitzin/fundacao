@@ -3390,6 +3390,79 @@ await pg.waitForTimeout(300);
 cobrar('e sai com o Entendi', (await recusaPerto.count()) === 0);
 cobrar('nenhuma exceção no armário', erros.length === 0, erros[0]);
 
+/* A NOTA QUE SE COMPLETA, SE CORRIGE E SE RETIRA, E OS PAPÉIS DELA (fase 342). */
+{
+  await fechar();
+  console.log('\n🧾 A nota que se completa, se corrige e se retira (fase 342)');
+  erros.length = 0;
+  const pngNota = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/58BAwAI/AL+hc2rNAAAAABJRU5ErkJggg==', 'base64');
+  const reais = (t) => Number((/R\$\s?([\d.]+,\d{2})/.exec(t)?.[1] ?? '0').replace(/\./g, '').replace(',', '.'));
+  const gasto = async () => reais(await pg.locator('main.conteudo .tile.c-brand').first().innerText().catch(() => ''));
+  const cartaoSoro = () => pg.locator('main.conteudo .cartao-nota').filter({ hasText: 'Soro fisiológico' }).first();
+  cobrar('a nota com papel mostra a nota e o comprovante, cada um com o olho',
+    /Nota fiscal/.test(await pg.locator('main.conteudo .cartao-nota').first().innerText())
+      && /Comprovante de pagamento/.test(await pg.locator('main.conteudo .cartao-nota').first().innerText()));
+  const antes = await gasto();
+  /* Completar: o número que faltava, sem motivo. */
+  await cartaoSoro().getByRole('button', { name: 'Completar ou corrigir' }).click(); await pg.waitForTimeout(400);
+  const folhaC = pg.locator('.overlay .sheet');
+  await folhaC.locator('#cn-nota').fill('4321'); await pg.waitForTimeout(150);
+  cobrar('completar o que estava em branco não pede motivo', await folhaC.getByRole('button', { name: 'Completar a nota' }).isEnabled());
+  await folhaC.getByRole('button', { name: 'Completar a nota' }).click(); await pg.waitForTimeout(900);
+  cobrar('a nota completada diz o que mudou', /O que mudou na nota: 1 mudança/.test(await cartaoSoro().innerText()));
+  /* Corrigir: o valor que tinha valor pede o motivo. */
+  await cartaoSoro().getByRole('button', { name: 'Completar ou corrigir' }).click(); await pg.waitForTimeout(400);
+  await folhaC.locator('#cn-valor').fill('25,00'); await pg.waitForTimeout(150);
+  const corrigir = folhaC.getByRole('button', { name: 'Corrigir a nota' });
+  cobrar('trocar o valor já lançado pede o motivo, e o botão espera dizendo por quê',
+    await corrigir.isDisabled() && /escrever o motivo de trocar o valor total/.test(await folhaC.innerText()));
+  await folhaC.locator('#cn-motivo').fill('Digitei 24,00 e a nota diz 25,00.'); await pg.waitForTimeout(150);
+  await corrigir.click(); await pg.waitForTimeout(900);
+  cobrar('a correção entra, e o gasto soma o valor certo', (await gasto()) === antes + 1,
+    `antes ${antes}, depois ${await gasto()}`);
+  await cartaoSoro().locator('summary').click(); await pg.waitForTimeout(200);
+  cobrar('e a história guarda o valor de antes, com o motivo',
+    /valor total: R\$\s?24,00 para R\$\s?25,00\. Motivo: Digitei 24,00/.test(await cartaoSoro().innerText()));
+  /* Juntar papel: a nota e o comprovante, na mesma folha. */
+  await cartaoSoro().getByRole('button', { name: /Juntar papel/ }).click(); await pg.waitForTimeout(400);
+  const folhaJ = pg.locator('.overlay .sheet');
+  await folhaJ.locator('#jp-arq-arquivo').setInputFiles([
+    { name: 'nota-4321.png', mimeType: 'image/png', buffer: pngNota },
+    { name: 'pix.png', mimeType: 'image/png', buffer: pngNota }]);
+  await pg.waitForTimeout(1200);
+  const tipos = folhaJ.locator('select[aria-label^="O que é o papel"]');
+  cobrar('cada papel escolhido tem o seu tipo, a nota primeiro e o comprovante depois',
+    (await tipos.count()) === 2 && (await tipos.nth(0).inputValue()) === 'nota' && (await tipos.nth(1).inputValue()) === 'comprovante');
+  await folhaJ.getByRole('button', { name: /^Juntar$/ }).click(); await pg.waitForTimeout(1200);
+  const soro = await cartaoSoro().innerText();
+  cobrar('os dois papéis entram na nota, que passa a dizer com nota e sem o aviso do comprovante',
+    /com nota/.test(soro) && /Comprovante de pagamento/.test(soro) && !/sem comprovante/.test(soro), soro.slice(0, 300));
+  /* Retirar: sai do gasto e fica na lista. */
+  const antesDeRetirar = await gasto();
+  await cartaoSoro().getByRole('button', { name: 'Retirar a nota' }).click(); await pg.waitForTimeout(400);
+  const folhaR = pg.locator('.overlay .sheet');
+  cobrar('retirar sem motivo não grava', await folhaR.getByRole('button', { name: 'Retirar a nota' }).isDisabled());
+  await folhaR.locator('textarea').fill('Lancei a mesma nota duas vezes.'); await pg.waitForTimeout(150);
+  await folhaR.getByRole('button', { name: 'Retirar a nota' }).click(); await pg.waitForTimeout(900);
+  cobrar('a nota retirada sai do gasto', (await gasto()) === antesDeRetirar - 25, `antes ${antesDeRetirar}, depois ${await gasto()}`);
+  cobrar('e fica na lista, dizendo quem retirou e o motivo',
+    /retirada/.test(await cartaoSoro().innerText()) && /Lancei a mesma nota duas vezes/.test(await cartaoSoro().innerText()));
+  await cartaoSoro().getByRole('button', { name: 'Devolver à conta' }).click(); await pg.waitForTimeout(400);
+  await pg.locator('.overlay .sheet textarea').fill('Retirei a nota errada.'); await pg.waitForTimeout(150);
+  await pg.locator('.overlay .sheet').getByRole('button', { name: 'Devolver a nota' }).click(); await pg.waitForTimeout(900);
+  cobrar('a devolvida volta a somar', (await gasto()) === antesDeRetirar);
+  /* A chave do DANFE, conferida na folha. */
+  await clicar(/Registrar compra/);
+  const folhaK = pg.locator('.overlay .sheet');
+  await folhaK.locator('#cp-chave').fill('5206 0433 0099 1100 2506 5501 2000 0007 8002 6730 1615'); await pg.waitForTimeout(150);
+  cobrar('a chave do DANFE que confere diz o número da nota', /Chave conferida: nota número 780/.test(await folhaK.innerText()));
+  await folhaK.locator('#cp-chave').fill('5206 0433 0099 1100 2506 5501 2000 0007 8002 6730 1614'); await pg.waitForTimeout(150);
+  cobrar('e a que não confere é apontada, e o Registrar espera',
+    /não confere/.test(await folhaK.innerText()) && await folhaK.getByRole('button', { name: /^Registrar$/ }).isDisabled());
+  await fechar();
+  cobrar('nenhuma exceção na nota que se corrige', erros.length === 0, erros[0]);
+}
+
 // ====================================================== A cozinha recebe a lista (fase 162)
 /*
  * "SELECIONAR TODOS" GRAVA UM PEDIDO POR CRIANÇA, e o pedido se edita até o dia

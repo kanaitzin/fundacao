@@ -4,8 +4,8 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-02T13:20-03:00
-- **Situação:** fase 341 em andamento: a nota sem erro (`kernel/common/dinheiro.regra.ts`, `cnpj.ts` com letras, medications/1752, a suíte `a-nota-sem-erro`). Depois: 342 (completar e corrigir a nota, a chave do DANFE, a nota noutra casa) e 343 (as notas de toda a casa por tipo e a prestação do mês), decididas pelo dono em 02/12 e escritas no CLAUDE.md.
+- **Atualizado em:** 2026-12-02T14:10-03:00
+- **Situação:** fase 341 com a suíte verde nas duas condições (o teste do dossiê mandava a data de Greenwich; consertado) e o `ensaio:uso` rodando sobre o protótipo dela. Fase 342 em andamento: medications/1753 (a nota que se completa, se corrige e se retira; os papéis nota, DANFE, DACTE e comprovante; a chave; a nota noutra casa), `kernel/common/chave-da-nota.regra.ts`, `frontend/src/notas-da-casa.tsx` (o cartão e as folhas da nota, que a Saúde usa e o Financeiro da 343 vai usar), a suíte `a-nota-que-se-completa` e o bloco no `ensaio:uso`. Falta da 342: a suíte inteira nas duas condições, o `ensaio:uso` com o bloco novo e os documentos (§2, CLAUDE.md). Depois: 343 (o Financeiro da casa, rascunho em scratchpad) e 344 (a prestação em Word, PDF e Excel).
 - **Fase:** 341 em andamento.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 

@@ -49,6 +49,7 @@ import { QUEM_PREPARA_A_SAIDA, ROTULO_DA_VIVENCIA, folhaDeTransicao, folhaDoLivr
   from '../../backend/src/modules/reports/saida-folha';
 import { quantos } from '../../backend/src/kernel/common/quantos';
 import { cnpjConfere, formatarCnpj, normalizarCnpj } from '../../backend/src/kernel/common/cnpj';
+import { formatarChave, normalizarChave, numeroDaNota as numeroDaNotaRegra, partesDaChave } from '../../backend/src/kernel/common/chave-da-nota.regra';
 import { valorDoItem } from '../../backend/src/kernel/common/dinheiro.regra';
 import { textoDaChamadaAberta, textoDoQueFaltaNaChamada } from '../../backend/src/modules/checks/chamada-no-dia.regra';
 import { ESCREVEM_ADENDO } from '../../backend/src/modules/checks/adendo.regra';
@@ -109,6 +110,12 @@ function senhaInicialDoPrototipo(): string {
  * Casa 03 é a casa-modelo: as outras nascem dela, com os nomes trocados
  * (`casas-ficticias.ts`).
  */
+/**
+ * AS NOTAS DE TODAS AS CASAS (fase 342): a mesma nota noutra casa avisa, como no servidor. As
+ * cópias das casas moram neste módulo, e cada nota nova entra aqui com a casa dela.
+ */
+const NOTAS_DAS_CASAS: { casa: string; nota: { cnpj?: string | null; nota: string | null; chave?: string | null; retirada?: unknown } }[] = [];
+
 export function criarServidorDaCasa(cfg: ConfigDaCasa) {
 
 /*
@@ -1991,6 +1998,13 @@ const COMPRAS_MED: {
     valorUnitarioCentavos: number | null; lote: string | null; validade: string | null }[];
   /* As duas formas do papel (fase 108): guardado aqui, ou no Drive. */
   arquivo?: string | null; mime?: string | null; referencia?: string | null;
+  /* Fase 342: a chave do DANFE, os papéis, o que mudou e a retirada. */
+  chave?: string | null; temComprovante?: boolean;
+  papeis?: { id: string; tipo: string; nome: string; mime: string; em: string; por: string;
+             conteudo: string; tirado?: { em: string; por: string; motivo: string } }[];
+  mudancas?: { tipo: string; em: string; por: string; motivo: string | null;
+               antes: Record<string, unknown>; depois: Record<string, unknown> }[];
+  retirada?: { em: string; por: string; motivo: string } | null;
 }[] = [
   /* Dentro do mês corrente (fase 341): a lista da Saúde pede o mês, e no começo do mês a nota
      de seis dias atrás caía no mês passado e a demonstração ficava sem a nota com papel. */
@@ -2006,8 +2020,15 @@ const COMPRAS_MED: {
         valorUnitarioCentavos: 2500, lote: 'DP7710', validade: '2027-06-30' },
     ],
     observacao: null, temAnexo: true, nomeDoAnexo: 'nota-00123.png',
-    /* A primeira tem o papel GUARDADO: é ela que mostra o botão de olho. */
-    arquivo: FOLHA_FICTICIA, mime: 'image/png', referencia: null,
+    /* A primeira tem o papel GUARDADO: é ela que mostra o botão de olho. E o comprovante
+       (fase 342), para a demonstração mostrar os dois papéis. */
+    arquivo: FOLHA_FICTICIA, mime: 'image/png', referencia: null, temComprovante: true,
+    papeis: [
+      { id: 'pp-cm1-nota', tipo: 'nota', nome: 'nota-00123.png', mime: 'image/png',
+        em: `${noMesCorrente(6)}T15:10:00-03:00`, por: 'Fernanda Alves', conteudo: FOLHA_FICTICIA },
+      { id: 'pp-cm1-pix', tipo: 'comprovante', nome: 'comprovante-pix.png', mime: 'image/png',
+        em: `${noMesCorrente(6)}T15:11:00-03:00`, por: 'Fernanda Alves', conteudo: FOLHA_FICTICIA },
+    ],
     compradoPor: 'Fernanda Alves' },
   { id: 'cm2', em: noMesCorrente(2),
     itens: 'Soro fisiológico — 4 frascos.',
@@ -2015,6 +2036,57 @@ const COMPRAS_MED: {
     observacao: null, temAnexo: false, nomeDoAnexo: null,
     compradoPor: 'Beatriz Nunes' },
 ];
+
+/* AS NOTAS QUE SE CORRIGEM, SE RETIRAM E TÊM PAPÉIS (fase 342), como o servidor. */
+const instanteAgora = () => new Date().toISOString();
+const LANCAM_NOTA = ['enfermagem', 'equipe_tecnica', 'lider_diurno', 'coordenador', 'gestor_geral'];
+const TIPOS_DE_PAPEL_MOCK = ['nota', 'danfe', 'dacte', 'comprovante'];
+const NOME_DO_PAPEL_MOCK: Record<string, string> = { nota: 'Nota fiscal', danfe: 'DANFE', dacte: 'DACTE', comprovante: 'Comprovante de pagamento' };
+const RECUSA_NOUTRA_CASA = 'Esta nota já foi lançada noutra casa da Fundação. Se a compra foi dividida entre as casas, '
+  + 'confirme e siga; senão, confira com a outra casa antes de lançar.';
+type NotaMock = (typeof COMPRAS_MED)[number];
+const papeisQueValem = (c: NotaMock) => (c.papeis ?? []).filter((pp) => !pp.tirado);
+function recontarPapeis(c: NotaMock) {
+  c.temAnexo = !!c.referencia || papeisQueValem(c).some((pp) => pp.tipo === 'nota' || pp.tipo === 'danfe');
+  c.temComprovante = papeisQueValem(c).some((pp) => pp.tipo === 'comprovante');
+}
+const mimeDoConteudo = (x: string) => {
+  const m = /^data:([^;]+);/.exec(x);
+  if (m) return m[1];
+  return x.startsWith('JVBER') ? 'application/pdf' : x.startsWith('/9j/') ? 'image/jpeg' : 'image/png';
+};
+const mesmaNota = (x: { cnpj?: string | null; nota: string | null; chave?: string | null },
+                   cnpj: string | null, nota: string | null, chave: string | null) =>
+  (!!chave && x.chave === chave)
+  || (!!cnpj && !!numeroDaNotaRegra(nota) && x.cnpj === cnpj && numeroDaNotaRegra(x.nota) === numeroDaNotaRegra(nota));
+function notaJaLancada(cnpj: string | null, nota: string | null, chave: string | null, fora: string | null) {
+  return COMPRAS_MED.find((c) => c.id !== fora && !c.retirada && mesmaNota(c, cnpj, nota, chave)) ?? null;
+}
+function notaNoutraCasa(cnpj: string | null, nota: string | null, chave: string | null, fora: NotaMock | null) {
+  return NOTAS_DAS_CASAS.some((x) => x.casa !== CASA.code && x.nota !== fora && !x.nota.retirada
+    && mesmaNota(x.nota, cnpj, nota, chave));
+}
+/** O CNPJ, o número e a chave, conferidos juntos, com as frases do servidor. */
+function conferirCnpjENotaMock(e: Record<string, any>): { cnpj: string | null; nota: string | null; chave: string | null } | Recusa {
+  let cnpj: string | null = null;
+  if (e.cnpj != null && String(e.cnpj).trim() !== '') {
+    cnpj = normalizarCnpj(String(e.cnpj));
+    if (!cnpjConfereMock(cnpj)) return new Recusa(400, 'Este CNPJ não confere. Os dígitos verificadores não batem. Confira na nota.');
+  }
+  let nota: string | null = e.nota != null && String(e.nota).trim() !== '' ? String(e.nota).trim() : null;
+  let chave: string | null = null;
+  if (e.chave != null && String(e.chave).trim() !== '') {
+    chave = normalizarChave(String(e.chave));
+    if (chave.length !== 44) return new Recusa(400, `A chave de acesso tem 44 caracteres, e aqui há ${chave.length}. Confira no DANFE, acima do código de barras.`);
+    const partes = partesDaChave(chave);
+    if (!partes) return new Recusa(400, 'Esta chave de acesso não confere: o último dígito não bate com os outros. Confira no DANFE.');
+    if (cnpj && cnpj !== partes.cnpj) return new Recusa(400, `A chave diz o CNPJ ${formatarCnpj(partes.cnpj)}, e o CNPJ escrito é outro. Confira os dois na nota.`);
+    if (nota && numeroDaNotaRegra(nota) !== partes.numero) return new Recusa(400, `A chave diz a nota número ${partes.numero}, e o número escrito é outro. Confira os dois na nota.`);
+    cnpj = cnpj ?? partes.cnpj;
+    nota = nota ?? partes.numero;
+  }
+  return { cnpj, nota, chave };
+}
 
 /** Um dia de até `n` dias atrás, sem sair do mês corrente: no dia 2, volta o dia 1. */
 function noMesCorrente(n: number): string {
@@ -2955,9 +3027,7 @@ const reaisMock = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'cur
 /* A conta do CNPJ é a do servidor, com as letras de julho de 2026 (fase 341). */
 const cnpjConfereMock = (c: string) => cnpjConfere(c);
 /* O número da nota para comparar, como o `app_numero_da_nota` do banco (fase 341). */
-const numeroDaNota = (n: string | null | undefined) =>
-  String(n ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '')
-    .replace(/^(NFCE|NFE|NF|NUMERO|NRO|NO|N)(?=[0-9])/, '').replace(/^0+/, '') || null;
+const numeroDaNota = numeroDaNotaRegra;
 /** As métricas do armário, na forma de `medications.service.ts#metricas`. */
 function metricasDoArmario() {
   const por = new Map<string, Record<string, number>>();
@@ -2974,8 +3044,10 @@ function metricasDoArmario() {
                baixos: ESTOQUE.filter((i) => i.estoqueBaixo).length,
                vencidos: ESTOQUE.filter((i) => (diasAte(i.validade) ?? 1) < 0).length,
                vencendo: ESTOQUE.filter((i) => { const d = diasAte(i.validade); return d !== null && d >= 0 && d <= 30; }).length },
-    compras: { notas: COMPRAS_MED.length, totalCentavos: COMPRAS_MED.reduce((n, c) => n + (c.totalCentavos ?? 0), 0),
-               semPapel: COMPRAS_MED.filter((c) => !c.temAnexo).length },
+    /* A nota retirada não conta (fase 342). */
+    compras: { notas: COMPRAS_MED.filter((c) => !c.retirada).length,
+               totalCentavos: COMPRAS_MED.filter((c) => !c.retirada).reduce((n, c) => n + (c.totalCentavos ?? 0), 0),
+               semPapel: COMPRAS_MED.filter((c) => !c.retirada && !c.temAnexo).length },
     porRemedio: [...por.entries()].sort((a, z) => a[0].localeCompare(z[0], 'pt-BR')).map(([remedio, t]) => ({
       remedio, entrada: t.entrada ?? 0, consumo: t.consumo ?? 0, descarte: t.descarte ?? 0,
       perda: t.perda ?? 0, devolucao: t.devolucao ?? 0, saidaComAcolhido: t.saida_com_acolhido ?? 0 })),
@@ -7157,7 +7229,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
         esperada += 1; if (marcas.has(diaIso)) marcada += 1;
       }
     }
-    const compras = COMPRAS_MED.filter((c) => c.em >= deR && c.em <= ateR);
+    const compras = COMPRAS_MED.filter((c) => !c.retirada && c.em >= deR && c.em <= ateR);
     const linha: ContagensDaCasa = {
       houseId: CASA.id, codigo: CASA.code, nome: CASA.name,
       acolhidos: kids.length, equipe: equipe.length,
@@ -10037,10 +10109,123 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     }
     const c: any = COMPRAS_MED.find((x: any) => x.id === seg[2]);
     if (!c) return new Recusa(404, 'Esta nota fiscal não foi encontrada.');
-    return c.arquivo
-      ? { arquivo: { nome: c.nomeDoAnexo || 'Nota fiscal', tipo: c.mime ?? 'image/png',
-                     conteudo: c.arquivo }, referencia: null, nome: c.nomeDoAnexo ?? 'Nota fiscal' }
+    const papel = papeisQueValem(c).sort((x, y) => Number(['nota', 'danfe'].includes(y.tipo)) - Number(['nota', 'danfe'].includes(x.tipo)))[0];
+    return papel
+      ? { arquivo: { nome: papel.nome, tipo: papel.mime, conteudo: papel.conteudo }, referencia: null, nome: papel.nome }
       : { arquivo: null, referencia: c.referencia ?? null, nome: c.nomeDoAnexo ?? 'Nota fiscal' };
+  }
+
+  /* OS PAPÉIS E A NOTA QUE SE CORRIGE E SE RETIRA (fase 342), como o servidor. */
+  if (seg[0] === 'medications' && seg[1] === 'purchases' && seg.length >= 3
+      && (seg[2] === 'papeis' || ['corrigir', 'retirar', 'papeis'].includes(seg[3] ?? ''))) {
+    if (!LANCAM_NOTA.includes(eu.role)) {
+      return new Recusa(404, 'Esta nota não foi encontrada, ou está fora do seu alcance.');
+    }
+    const agora = instanteAgora();
+    if (seg[2] === 'papeis') {
+      const c = COMPRAS_MED.find((x) => (x.papeis ?? []).some((pp) => pp.id === seg[3]));
+      const papel = c?.papeis?.find((pp) => pp.id === seg[3]);
+      if (!c || !papel) return new Recusa(404, 'Esta nota fiscal não foi encontrada, ou está fora do seu alcance.');
+      if (seg[4] === 'file' && metodo === 'GET') {
+        return { arquivo: { nome: papel.nome, tipo: papel.mime, conteudo: papel.conteudo }, referencia: null, nome: papel.nome };
+      }
+      if (seg[4] === 'tirar' && metodo === 'POST') {
+        if (papel.tirado) return new Recusa(400, 'Nada mudou na nota: os valores escritos são os que já estavam.');
+        if (String(b.motivo ?? '').trim().length < 5) return new Recusa(400, 'Escreva o motivo, com pelo menos 5 letras: ele fica guardado junto do que mudou.');
+        papel.tirado = { em: agora, por: eu.fullName, motivo: String(b.motivo).trim() };
+        (c.mudancas ??= []).push({ tipo: 'papel_tirado', em: agora, por: eu.fullName, motivo: String(b.motivo).trim(),
+          antes: { papel: papel.nome, tipo: papel.tipo }, depois: {} });
+        recontarPapeis(c);
+        return { ok: true };
+      }
+    }
+    const c = COMPRAS_MED.find((x) => x.id === seg[2]);
+    if (!c || metodo !== 'POST') return new Recusa(404, 'Esta nota não foi encontrada, ou está fora do seu alcance.');
+    if (seg[3] === 'papeis') {
+      if (!TIPOS_DE_PAPEL_MOCK.includes(String(b.tipo))) return new Recusa(400, 'Papel 1: diga se é a nota, o DANFE, o DACTE ou o comprovante.');
+      if (String(b.conteudo ?? '').length < 8) return new Recusa(400, 'Papel 1: a foto ou o arquivo não chegou. Tire a foto de novo.');
+      const id = uid();
+      (c.papeis ??= []).push({ id, tipo: String(b.tipo), nome: String(b.nomeArquivo || NOME_DO_PAPEL_MOCK[String(b.tipo)]),
+        mime: mimeDoConteudo(String(b.conteudo)), em: agora, por: eu.fullName, conteudo: String(b.conteudo) });
+      recontarPapeis(c);
+      return { id };
+    }
+    if (seg[3] === 'retirar') {
+      if (typeof b.retirar !== 'boolean') return new Recusa(400, 'Diga se a nota sai da conta ou volta para ela.');
+      if (String(b.motivo ?? '').trim().length < 5) return new Recusa(400, 'Escreva o motivo, com pelo menos 5 letras: ele fica guardado junto do que mudou.');
+      if (b.retirar === !!c.retirada) return new Recusa(400, 'Nada mudou na nota: os valores escritos são os que já estavam.');
+      if (!b.retirar) {
+        const outra = notaJaLancada(c.cnpj ?? null, c.nota, c.chave ?? null, c.id);
+        if (outra) return new Recusa(409, `Nota repetida: esta nota já foi lançada por ${outra.compradoPor}. Uma nota com o mesmo CNPJ e o mesmo número, ou com a mesma chave, já está lançada nesta casa.`);
+      }
+      (c.mudancas ??= []).push({ tipo: b.retirar ? 'retirada' : 'devolvida', em: agora, por: eu.fullName,
+        motivo: String(b.motivo).trim(), antes: { retirada: !!c.retirada }, depois: { retirada: b.retirar } });
+      c.retirada = b.retirar ? { em: agora, por: eu.fullName, motivo: String(b.motivo).trim() } : null;
+      return { ok: true };
+    }
+    /* corrigir */
+    if (c.retirada) return new Recusa(400, 'Esta nota está retirada. Devolva a nota antes de corrigir.');
+    const entrada = b.campos && typeof b.campos === 'object' ? b.campos as Record<string, any> : {};
+    if (!Object.keys(entrada).length) return new Recusa(400, 'Diga o que muda na nota.');
+    const novos: Record<string, unknown> = {};
+    if ('em' in entrada) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(entrada.em ?? ''))) return new Recusa(400, 'Diga a data da nota, como está no papel.');
+      if (String(entrada.em) > HOJE) return new Recusa(400, 'A data da nota está no futuro. Confira o dia que está no papel.');
+      novos.em = String(entrada.em);
+    }
+    if ('cnpj' in entrada || 'nota' in entrada || 'chave' in entrada) {
+      const lido = conferirCnpjENotaMock(entrada);
+      if (lido instanceof Recusa) return lido;
+      if ('cnpj' in entrada || ('chave' in entrada && lido.cnpj)) novos.cnpj = lido.cnpj;
+      if ('nota' in entrada || ('chave' in entrada && lido.nota)) novos.nota = lido.nota;
+      if ('chave' in entrada) novos.chave = lido.chave;
+    }
+    for (const k of ['fornecedor', 'observacao']) if (k in entrada) novos[k] = entrada[k] == null ? null : String(entrada[k]).trim();
+    if ('totalCentavos' in entrada) novos.totalCentavos = entrada.totalCentavos;
+    if ('itensDaNota' in entrada) novos.itens = (entrada.itensDaNota as any[] ?? []).map((i) => ({
+      medicamento: String(i.medicamento), quantidade: Number(i.quantidade), unidade: i.unidade ?? 'unidade',
+      valorUnitarioCentavos: i.valorUnitarioCentavos ?? null, lote: i.lote ?? null, validade: i.validade ?? null }));
+    const atual: Record<string, unknown> = { em: c.em, fornecedor: c.fornecedor, cnpj: c.cnpj ? normalizarCnpj(c.cnpj) : null,
+      nota: c.nota, chave: c.chave ?? null, totalCentavos: c.totalCentavos, observacao: c.observacao,
+      itens: c.itensDaNota ?? [] };
+    const antes: Record<string, unknown> = {}, depois: Record<string, unknown> = {};
+    let troca = false;
+    for (const [k, v] of Object.entries(novos)) {
+      const vazio = v == null || v === '' || (Array.isArray(v) && v.length === 0);
+      if (vazio) return new Recusa(400, 'O que já está lançado só se troca por outro valor. Para tirar a nota da conta, use Retirar a nota.');
+      const velho = atual[k];
+      if (JSON.stringify(velho) === JSON.stringify(v)) continue;
+      const tinha = !(velho == null || velho === '' || (Array.isArray(velho) && velho.length === 0));
+      if (tinha) troca = true;
+      antes[k] = velho; depois[k] = v;
+    }
+    if (!Object.keys(depois).length) return new Recusa(400, 'Nada mudou na nota: os valores escritos são os que já estavam.');
+    if (troca && String(b.motivo ?? '').trim().length < 5) return new Recusa(400, 'Escreva o motivo, com pelo menos 5 letras: ele fica guardado junto do que mudou.');
+    if ('cnpj' in depois || 'nota' in depois || 'chave' in depois) {
+      const cnpjN = (depois.cnpj ?? atual.cnpj) as string | null;
+      const notaN = (depois.nota ?? atual.nota) as string | null;
+      const chaveN = (depois.chave ?? atual.chave) as string | null;
+      const outra = notaJaLancada(cnpjN ? formatarCnpj(cnpjN) : null, notaN, chaveN, c.id);
+      if (outra) return new Recusa(409, `Nota repetida: esta nota já foi lançada por ${outra.compradoPor}. Uma nota com o mesmo CNPJ e o mesmo número, ou com a mesma chave, já está lançada nesta casa.`);
+      if (!b.mesmoNoutraCasa && notaNoutraCasa(cnpjN ? formatarCnpj(cnpjN) : null, notaN, chaveN, c)) return new Recusa(409, RECUSA_NOUTRA_CASA);
+    }
+    if ('em' in depois) c.em = String(depois.em);
+    if ('fornecedor' in depois) c.fornecedor = String(depois.fornecedor);
+    if ('cnpj' in depois) c.cnpj = formatarCnpj(String(depois.cnpj));
+    if ('nota' in depois) c.nota = String(depois.nota);
+    if ('chave' in depois) c.chave = String(depois.chave);
+    if ('totalCentavos' in depois) c.totalCentavos = Number(depois.totalCentavos);
+    if ('observacao' in depois) c.observacao = String(depois.observacao);
+    if ('itens' in depois) {
+      c.itensDaNota = depois.itens as any;
+      c.itens = (depois.itens as any[]).map((i) => `${i.quantidade} × ${i.medicamento}`).join('; ');
+    }
+    (c.mudancas ??= []).push({ tipo: troca ? 'corrigida' : 'completada', em: agora, por: eu.fullName,
+      motivo: String(b.motivo ?? '').trim() || null, antes, depois });
+    const comValor = (c.itensDaNota ?? []).filter((i) => i.valorUnitarioCentavos != null);
+    return { ok: true, mudou: Object.keys(depois).length,
+      totalDosItensCentavos: 'itens' in depois && comValor.length
+        ? comValor.reduce((n, i) => n + valorDoItem(i.quantidade, i.valorUnitarioCentavos!), 0) : null };
   }
 
   if (rota.startsWith('/medications/purchases') && metodo === 'GET') {
@@ -10056,15 +10241,23 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       const comValor = (c.itensDaNota ?? []).filter((i) => i.valorUnitarioCentavos != null);
       const somaDosItensCentavos = comValor.length
         ? comValor.reduce((n, i) => n + valorDoItem(i.quantidade, i.valorUnitarioCentavos!), 0) : null;
-      return { ...c, somaDosItensCentavos,
+      const { arquivo: _a, papeis: _p, ...resto } = c;
+      return { ...resto, somaDosItensCentavos,
+        chave: c.chave ? formatarChave(c.chave) : null,
+        papeis: papeisQueValem(c).map(({ conteudo: _c, tirado: _t, ...pp }) => pp),
+        temComprovante: papeisQueValem(c).some((pp) => pp.tipo === 'comprovante'),
+        mudancas: c.mudancas ?? [], retirada: c.retirada ?? null,
         somaDiferenteDoTotal: somaDosItensCentavos != null && c.totalCentavos != null && somaDosItensCentavos !== c.totalCentavos };
     });
+    const valem = linhas.filter((c) => !c.retirada);
     return {
       linhas,
-      gastoCentavos: linhas.reduce((n, c) => n + (c.totalCentavos ?? 0), 0),
-      semAnexo: linhas.filter((c) => !c.temAnexo).length,
-      semValor: linhas.filter((c) => c.totalCentavos == null).length,
-      somaDiferente: linhas.filter((c) => c.somaDiferenteDoTotal).length,
+      gastoCentavos: valem.reduce((n, c) => n + (c.totalCentavos ?? 0), 0),
+      semAnexo: valem.filter((c) => !c.temAnexo).length,
+      semValor: valem.filter((c) => c.totalCentavos == null).length,
+      somaDiferente: valem.filter((c) => c.somaDiferenteDoTotal).length,
+      semComprovante: valem.filter((c) => !c.temComprovante).length,
+      retiradas: linhas.length - valem.length,
     };
   }
   if (rota === '/medications/purchases' && metodo === 'POST') {
@@ -10078,9 +10271,13 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       throw new ErroApi(400, 'Escreva o que foi comprado. Uma nota sem itens não presta '
         + 'contas de nada.');
     }
-    const cnpj = normalizarCnpj(String(b.cnpj ?? ''));
-    if (cnpj && !cnpjConfereMock(cnpj)) {
-      throw new ErroApi(400, 'Este CNPJ não confere. Os dígitos verificadores não batem. Confira na nota.');
+    const lido = conferirCnpjENotaMock(b);
+    if (lido instanceof Recusa) throw new ErroApi(lido.status, lido.message);
+    const cnpj = lido.cnpj ?? '';
+    const papeisNovos = Array.isArray(b.papeis) ? (b.papeis as any[]) : [];
+    for (const [n, pp] of papeisNovos.entries()) {
+      if (!TIPOS_DE_PAPEL_MOCK.includes(String(pp?.tipo))) throw new ErroApi(400, `Papel ${n + 1}: diga se é a nota, o DANFE, o DACTE ou o comprovante.`);
+      if (String(pp?.conteudo ?? '').length < 8) throw new ErroApi(400, `Papel ${n + 1}: a foto ou o arquivo não chegou. Tire a foto de novo.`);
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(b.em ?? ''))) {
       throw new ErroApi(400, 'Diga a data da nota, como está no papel.');
@@ -10089,13 +10286,14 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       throw new ErroApi(400, 'A data da nota está no futuro. Confira o dia que está no papel.');
     }
     const cnpjFmt = cnpj ? formatarCnpj(cnpj) : null;
-    const numero = String(b.nota ?? '').trim();
-    const repetida = cnpjFmt && numeroDaNota(numero)
-      ? COMPRAS_MED.find((c) => c.cnpj === cnpjFmt && numeroDaNota(c.nota) === numeroDaNota(numero)) : null;
+    const numero = lido.nota ?? '';
+    const repetida = notaJaLancada(cnpjFmt, numero, lido.chave, null);
     if (repetida) {
       throw new ErroApi(409, `Nota repetida: esta nota já foi lançada por ${repetida.compradoPor}. `
-        + 'Uma nota com o mesmo CNPJ e o mesmo número já está registrada.');
+        + 'Uma nota com o mesmo CNPJ e o mesmo número, ou com a mesma chave, já está lançada nesta casa.');
     }
+    if (!b.mesmoNoutraCasa && notaNoutraCasa(cnpjFmt, numero, lido.chave, null)) throw new ErroApi(409, RECUSA_NOUTRA_CASA);
+    const idDaNota = uid();
     const soma = itensNf.reduce((n, i) => n + (i.valorUnitarioCentavos != null
       ? Math.round(Number(i.quantidade) * Number(i.valorUnitarioCentavos)) : 0), 0);
     const temValor = itensNf.some((i) => i.valorUnitarioCentavos != null);
@@ -10104,20 +10302,23 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       itensDaNota: itensNf.map((i) => ({ medicamento: String(i.medicamento), quantidade: Number(i.quantidade),
         unidade: i.unidade ?? 'unidade', valorUnitarioCentavos: i.valorUnitarioCentavos ?? null,
         lote: i.lote ?? null, validade: i.validade ?? null })),
-      id: `cm${COMPRAS_MED.length + 1}`, em: b.em,
+      id: idDaNota, em: b.em, chave: lido.chave, retirada: null, mudancas: [],
       itens: String(b.itens ?? '').trim()
         || itensNf.map((i) => `${i.quantidade} × ${i.medicamento}`).join('; '),
       fornecedor: b.fornecedor || null,
       totalCentavos: b.totalCentavos ?? (temValor ? soma : null),
       nota: numero || null, observacao: null,
-      temAnexo: !!(b.anexoRef || b.conteudo), nomeDoAnexo: b.anexoNome ?? null,
-      arquivo: String(b.conteudo ?? '').trim() || null,
-      mime: b.conteudo ? 'image/png' : null,
-      referencia: b.conteudo ? null : (b.anexoRef ?? null),
+      temAnexo: false, nomeDoAnexo: b.anexoNome ?? null,
+      referencia: b.anexoRef ?? null,
+      papeis: [...(String(b.conteudo ?? '').trim() ? [{ tipo: 'nota', conteudo: String(b.conteudo), nomeArquivo: b.anexoNome }] : []), ...papeisNovos]
+        .map((pp) => ({ id: uid(), tipo: String(pp.tipo), nome: String(pp.nomeArquivo || NOME_DO_PAPEL_MOCK[String(pp.tipo)]),
+          mime: mimeDoConteudo(String(pp.conteudo)), em: instanteAgora(), por: eu.fullName, conteudo: String(pp.conteudo) })),
       compradoPor: eu.fullName,
     });
+    recontarPapeis(COMPRAS_MED[0]);
+    NOTAS_DAS_CASAS.push({ casa: CASA.code, nota: COMPRAS_MED[0] });
     const total = b.totalCentavos ?? null;
-    return { id: `cm${COMPRAS_MED.length}`, totalDosItensCentavos: temValor ? soma : null,
+    return { id: idDaNota, totalDosItensCentavos: temValor ? soma : null,
              aviso: temValor && total != null && soma !== total
                ? `A soma dos itens dá ${reaisMock(soma)} e o total da nota é ${reaisMock(total)}. Se há frete `
                  + 'ou desconto, está certo; senão, confira a nota.' : null };
@@ -12656,7 +12857,9 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       const ateW = String(b.ate || HOJE);
       const deW = String(b.de || `${ateW.slice(0, 7)}-01`);
       const br = (d: string) => d.split('-').reverse().join('/');
-      const notas = COMPRAS_MED.filter((c) => c.em >= deW && c.em <= ateW).map((c) => {
+      const doPeriodo = COMPRAS_MED.filter((c) => c.em >= deW && c.em <= ateW);
+      const retiradas = doPeriodo.filter((c) => c.retirada);
+      const notas = doPeriodo.filter((c) => !c.retirada).map((c) => {
         const comValor = (c.itensDaNota ?? []).filter((i) => i.valorUnitarioCentavos != null);
         const soma = comValor.length
           ? comValor.reduce((n, i) => n + valorDoItem(i.quantidade, i.valorUnitarioCentavos!), 0) : null;
@@ -12671,6 +12874,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
         identificacao: [
           { rotulo: 'Período', valor: `${br(deW)} a ${br(ateW)}` },
           { rotulo: 'Notas', valor: String(notas.length) },
+          ...(retiradas.length ? [{ rotulo: 'Notas retiradas, fora do gasto', valor: String(retiradas.length) }] : []),
           { rotulo: semValor ? 'Gasto das notas com valor' : 'Gasto no período', valor: reaisMock(gasto) },
           ...(semValor ? [{ rotulo: 'Notas sem valor lançado', valor: String(semValor) }] : []),
           ...(diferentes ? [{ rotulo: 'Notas com a soma dos itens diferente do total', valor: String(diferentes) }] : []),
@@ -12690,6 +12894,12 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
               i.valorUnitarioCentavos != null ? reaisMock(i.valorUnitarioCentavos) : '—',
               i.valorUnitarioCentavos != null ? reaisMock(valorDoItem(i.quantidade, i.valorUnitarioCentavos)) : '—',
               i.lote ?? '—', i.validade ? br(i.validade) : '—'])) } },
+          ...(retiradas.length ? [{ titulo: 'Notas retiradas', tabela: {
+            cabecalho: ['Data', 'Fornecedor', 'Número', 'Total', 'Retirada por', 'Motivo'],
+            linhas: retiradas.map((c) => [br(c.em), c.fornecedor ?? '—', c.nota ?? '—',
+              c.totalCentavos != null ? reaisMock(c.totalCentavos) : 'sem valor lançado',
+              `${c.retirada!.por}, ${br(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(c.retirada!.em)))}`,
+              c.retirada!.motivo]) } }] : []),
         ],
         geradoPor: eu.fullName, cargo: cargoNoDocumento(eu.role), assinatura: true,
         ressalva: semValor
@@ -15222,7 +15432,7 @@ function resumoDaCozinha() {
       .sort((x, y) => y.bimestre - x.bimestre)[0];
     const kids = todosKids();
     const pedidos = PEDIDOS_COZINHA.filter((p) => p.status !== 'cancelado' && p.em >= desdeDia);
-    const compras = COMPRAS_MED.filter((c) => c.em >= desdeDia);
+    const compras = COMPRAS_MED.filter((c) => !c.retirada && c.em >= desdeDia);
     /* Os quatro que eram escritos à mão até a revisão de 11/11, contados como o servidor
        (`1450_o_painel_conta_o_conceito`): o marco de passar de ano, o que saiu do armário,
        e as ATAs fechadas, com e sem pendência, do livro e das abertas no protótipo. */

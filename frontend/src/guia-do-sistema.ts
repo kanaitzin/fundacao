@@ -155,6 +155,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 342, dia: '02/12/2026',
+    texto: 'A nota de compra agora se completa e se corrige pelo cartão dela: o que estava em branco você completa, e o valor que já estava lançado você troca com o motivo, e o de antes fica guardado. A nota lançada por engano se retira com o motivo: sai do gasto e da prestação e continua na lista. E você junta quantos papéis quiser, a nota, o DANFE, o DACTE e o comprovante, na hora de lançar ou depois. A chave do DANFE, se você escrever, é conferida e completa o CNPJ e o número; e a mesma nota já lançada noutra casa avisa, para quem dividiu a compra confirmar.' },
   { fase: 341, dia: '02/12/2026',
     texto: 'Na folha da nota de compra, o valor aparece logo abaixo do campo como foi lido, para você conferir com o papel: 45.90 ou 45,90 vão como R$ 45,90, e 1.234 sem vírgula pede a vírgula em vez de adivinhar. O CNPJ com letras, que a Receita dá desde julho, é aceito. A mesma nota escrita de outro jeito (Nº 000.123 ou 123) é recusada, a data no futuro também, e a lista do mês e o Word dizem as notas sem valor e a soma dos itens que não bate com o total.' },
   { fase: 340, dia: '02/12/2026',

@@ -75,6 +75,9 @@ const REGRAS: Array<[RegExp, string, string]> = [
   [/^\/medications\/doses\/:id/, 'id', 'medication_administration'],
   [/^\/medications\/family-stays\/:id/, 'id', 'family_stay'],
   [/^\/medications\/prescriptions\/:id/, 'id', 'prescription'],
+  /* A nota que se corrige, se retira e tem papéis (fase 342). */
+  [/^\/medications\/purchases\/papeis\/:docId/, 'docId', 'medication_purchase_document'],
+  [/^\/medications\/purchases\/:compraId/, 'compraId', 'medication_purchase'],
   [/^\/medications\/stock\/:id/, 'id', 'medication_stock'],
   [/^\/nursing\/evolutions\/:id/, 'id', 'health_evolution'],
   [/^\/nursing\/hospitalizations\/:id/, 'id', 'hospitalization'],

@@ -402,6 +402,8 @@ describe('Estoque, nota fiscal e receita', () => {
       .get(`/api/v1/medications/purchases/${criada.body.id}/file`)
       .set(auth(tokens.educador)).expect(404);
 
+    /* O papel da nota mora nos papéis dela desde a fase 342: sai antes da nota. */
+    await admin.query(`DELETE FROM medication_purchase_document WHERE purchase_id = $1`, [criada.body.id]);
     await admin.query(`DELETE FROM medication_purchase WHERE id = $1`, [criada.body.id]);
   });
 });

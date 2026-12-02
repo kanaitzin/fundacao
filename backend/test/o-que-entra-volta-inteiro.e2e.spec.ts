@@ -342,7 +342,8 @@ describe('O que entra volta inteiro, e o que se baixa abre', () => {
       if (r.status !== 201) problemas.push(`nota fiscal: ${r.status} ${r.body?.message}`);
       else {
         const v = await request(http).get(`/api/v1/medications/purchases/${r.body.id}/file`).set(auth(tokens.coord));
-        const { rows: [k] } = await admin.query(`SELECT storage_key FROM medication_purchase WHERE id=$1`, [r.body.id]);
+        /* O papel da nota mora nos papéis dela desde a fase 342. */
+        const { rows: [k] } = await admin.query(`SELECT storage_key FROM medication_purchase_document WHERE purchase_id=$1`, [r.body.id]);
         conferir('nota fiscal', conteudoDa(v.body), foto, k?.storage_key ?? null);
       }
     }

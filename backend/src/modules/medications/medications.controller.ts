@@ -193,6 +193,42 @@ export class MedicationsController {
     return this.meds.registrarCompra(user, body);
   }
 
+  /*
+   * A NOTA QUE SE COMPLETA, SE CORRIGE E SE RETIRA, E OS PAPÉIS DELA (fase 342).
+   * O que estava em branco se completa; o que tinha valor se troca com o motivo; a nota lançada
+   * por engano sai da conta com o motivo e fica na lista; e a nota, o DANFE, o DACTE e o
+   * comprovante entram quantos forem. Nada se apaga.
+   */
+  @Post('purchases/:compraId/corrigir')
+  corrigirCompra(@CurrentUser() user: AuthenticatedUser,
+                 @Param('compraId', ParseUUIDPipe) compraId: string, @Body(CorpoConferido) body: any) {
+    return this.meds.corrigirCompra(user, compraId, body ?? {});
+  }
+
+  @Post('purchases/:compraId/retirar')
+  retirarCompra(@CurrentUser() user: AuthenticatedUser,
+                @Param('compraId', ParseUUIDPipe) compraId: string, @Body(CorpoConferido) body: any) {
+    return this.meds.retirarCompra(user, compraId, body ?? {});
+  }
+
+  @Post('purchases/:compraId/papeis')
+  anexarPapelDaCompra(@CurrentUser() user: AuthenticatedUser,
+                      @Param('compraId', ParseUUIDPipe) compraId: string, @Body(CorpoConferido) body: any) {
+    return this.meds.anexarPapelDaCompra(user, compraId, body ?? {});
+  }
+
+  @Post('purchases/papeis/:docId/tirar')
+  tirarPapelDaCompra(@CurrentUser() user: AuthenticatedUser,
+                     @Param('docId', ParseUUIDPipe) docId: string, @Body(CorpoConferido) body: any) {
+    return this.meds.tirarPapelDaCompra(user, docId, body ?? {});
+  }
+
+  @Get('purchases/papeis/:docId/file')
+  abrirPapelDaCompra(@CurrentUser() user: AuthenticatedUser,
+                     @Param('docId', ParseUUIDPipe) docId: string) {
+    return this.meds.abrirPapelDaCompra(user, docId);
+  }
+
   /* A receita digitalizada fica junto da prescrição que ela autoriza. */
   @RegistroDaRota('id', 'prescription')
   @Get('prescriptions/:id/documents')

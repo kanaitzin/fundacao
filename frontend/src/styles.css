@@ -3299,3 +3299,10 @@ main.conteudo:focus { outline: none; }
   .trava-tempo { position: static !important; background: none !important; backdrop-filter: none !important; }
   * { animation: none !important; transition: none !important; }
 }
+
+/* AS NOTAS DA CASA (fase 342): a nota retirada fica na lista, com a borda tracejada (sem tirar
+   o contraste da letra), e os papéis em linha com o olho e o Tirar. */
+.cartao-nota.nota-retirada { border-style: dashed; }
+.papeis-da-nota li { align-items: center; }
+.papeis-da-nota li .grow { min-width: 0; overflow-wrap: anywhere; }
+.historia-da-nota summary { cursor: pointer; }

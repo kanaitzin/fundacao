@@ -13,6 +13,10 @@ import { ArquivosService } from '../../kernel/arquivos/arquivos.service';
 import { folhaDaGrade } from './grade-folha';
 import { cnpjConfere, formatarCnpj, normalizarCnpj } from '../../kernel/common/cnpj';
 import { valorDoItem } from '../../kernel/common/dinheiro.regra';
+import { formatarChave, normalizarChave, numeroDaNota, partesDaChave } from '../../kernel/common/chave-da-nota.regra';
+
+/** Os papéis de uma nota (fase 342). */
+export const TIPOS_DE_PAPEL = ['nota', 'danfe', 'dacte', 'comprovante'];
 
 /** De onde veio o remédio que entrou no armário (fase 161). */
 export const ORIGENS_DO_REMEDIO: Record<string, string> = {
@@ -1272,40 +1276,50 @@ export class MedicationsService {
         temAnexo: r.tem_anexo === true, nomeDoAnexo: r.nome_do_anexo,
         compradoPor: r.comprado_por,
         cnpj: r.cnpj ? formatarCnpj(r.cnpj) : null,
+        /* A chave do DANFE em blocos de quatro, como está no papel (fase 342). */
+        chave: r.chave ? formatarChave(r.chave) : null,
+        referencia: r.referencia ?? null,
         itensDaNota,
         somaDosItensCentavos,
         somaDiferenteDoTotal: somaDosItensCentavos != null && r.total_cents != null && somaDosItensCentavos !== r.total_cents,
+        /* Os papéis da nota (fase 342): a nota, o DANFE, o DACTE e o comprovante, quantos forem. */
+        papeis: (r.papeis ?? []).map((d: any) => ({
+          id: d.id, tipo: d.tipo, nome: d.nome, mime: d.mime, em: d.em, por: d.por,
+        })),
+        temComprovante: (r.papeis ?? []).some((d: any) => d.tipo === 'comprovante'),
+        /* O que mudou na nota, com quem e o motivo: nada se apaga. */
+        mudancas: (r.mudancas ?? []).map((m: any) => ({
+          tipo: m.tipo, em: m.em, por: m.por, motivo: m.motivo, antes: m.antes, depois: m.depois,
+        })),
+        /* A nota retirada fica na lista e sai das somas. */
+        retirada: r.retirada_em
+          ? { em: r.retirada_em, por: r.retirada_por, motivo: r.motivo_da_retirada } : null,
       };
       });
+      /* As somas contam só as notas que valem: a retirada fica na lista, dita, e fora da conta. */
+      const valem = linhas.filter((l) => !l.retirada);
       return {
         linhas,
-        gastoCentavos: linhas.reduce((n, l) => n + (l.totalCentavos ?? 0), 0),
+        gastoCentavos: valem.reduce((n, l) => n + (l.totalCentavos ?? 0), 0),
         /* As notas sem valor lançado (fase 341): o gasto acima não as soma, e quem lê o total
            precisa saber que ele é menor do que o gasto de verdade até elas terem valor. */
-        semValor: linhas.filter((l) => l.totalCentavos == null).length,
-        somaDiferente: linhas.filter((l) => l.somaDiferenteDoTotal).length,
+        semValor: valem.filter((l) => l.totalCentavos == null).length,
+        somaDiferente: valem.filter((l) => l.somaDiferenteDoTotal).length,
         /* Quantas linhas ainda estão sem o papel. A prestação de contas para
            por causa delas, e no fim do mês ninguém lembra qual foi. */
-        semAnexo: linhas.filter((l) => !l.temAnexo).length,
+        semAnexo: valem.filter((l) => !l.temAnexo).length,
+        semComprovante: valem.filter((l) => !l.temComprovante).length,
+        retiradas: linhas.length - valem.length,
       };
     });
   }
 
   /**
-   * A nota entra digitalizada (`conteudo`), por referência no Drive
-   * (`anexoRef`), ou sem papel nenhum — este último é o caso que o resumo conta
-   * como pendente, e ele existe porque quem lança o gasto no fim do mês muitas
-   * vezes ainda vai atrás da nota.
+   * O que a pessoa digitou no CNPJ, no número e na chave, conferido junto (fases 341 e 342).
+   * Com a chave, o CNPJ e o número que ela diz valem: o que foi digitado diferente é recusado, e
+   * o que ficou em branco se completa por ela.
    */
-  async registrarCompra(user: AuthenticatedUser, input: {
-    houseId: string; em: string; itens?: string; fornecedor?: string; cnpj?: string;
-    totalCentavos?: number | null; nota?: string; observacao?: string;
-    anexoRef?: string; anexoNome?: string; conteudo?: string;
-    itensDaNota?: { medicamento?: string; quantidade?: number; unidade?: string;
-                    valorUnitarioCentavos?: number | null; lote?: string; validade?: string }[];
-  }) {
-    /* O CNPJ, conferido pelos dígitos: é ele que, com o número da nota, impede
-       a mesma nota de entrar duas vezes na prestação de contas. */
+  private conferirCnpjENota(input: { cnpj?: unknown; nota?: unknown; chave?: unknown }) {
     let cnpj: string | null = null;
     if (input.cnpj != null && String(input.cnpj).trim() !== '') {
       cnpj = normalizarCnpj(String(input.cnpj));
@@ -1313,22 +1327,46 @@ export class MedicationsService {
         throw new BadRequestException('Este CNPJ não confere. Os dígitos verificadores não batem. Confira na nota.');
       }
     }
-    /* A data da nota (fase 341): uma data trocada leva a nota para outro mês da prestação. */
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(input.em ?? '')) || Number.isNaN(Date.parse(`${input.em}T12:00:00Z`))) {
+    let nota: string | null = input.nota != null && String(input.nota).trim() !== '' ? String(input.nota).trim() : null;
+    let chave: string | null = null;
+    if (input.chave != null && String(input.chave).trim() !== '') {
+      chave = normalizarChave(String(input.chave));
+      if (chave.length !== 44) {
+        throw new BadRequestException(`A chave de acesso tem 44 caracteres, e aqui há ${chave.length}. Confira no DANFE, acima do código de barras.`);
+      }
+      const partes = partesDaChave(chave);
+      if (!partes) {
+        throw new BadRequestException('Esta chave de acesso não confere: o último dígito não bate com os outros. Confira no DANFE.');
+      }
+      if (cnpj && cnpj !== partes.cnpj) {
+        throw new BadRequestException(`A chave diz o CNPJ ${formatarCnpj(partes.cnpj)}, e o CNPJ escrito é outro. Confira os dois na nota.`);
+      }
+      if (nota && numeroDaNota(nota) !== partes.numero) {
+        throw new BadRequestException(`A chave diz a nota número ${partes.numero}, e o número escrito é outro. Confira os dois na nota.`);
+      }
+      cnpj = cnpj ?? partes.cnpj;
+      nota = nota ?? partes.numero;
+    }
+    return { cnpj, nota, chave };
+  }
+
+  /** A data da nota, conferida (fase 341). */
+  private conferirDataDaNota(em: unknown) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(em ?? '')) || Number.isNaN(Date.parse(`${em}T12:00:00Z`))) {
       throw new BadRequestException('Diga a data da nota, como está no papel.');
     }
-    if (String(input.em) > hojeNaInstituicao()) {
+    if (String(em) > hojeNaInstituicao()) {
       throw new BadRequestException('A data da nota está no futuro. Confira o dia que está no papel.');
     }
-    if (input.totalCentavos != null
-        && (!Number.isInteger(Number(input.totalCentavos)) || Number(input.totalCentavos) < 0)) {
-      throw new BadRequestException('O total da nota vem em centavos, sem sinal (ex.: 4590 para R$ 45,90).');
-    }
-    const itens = Array.isArray(input.itensDaNota) ? input.itensDaNota : [];
+  }
+
+  /** Os itens da nota, conferidos. */
+  private conferirItensDaNota(lista: unknown) {
+    const itens = Array.isArray(lista) ? lista as any[] : [];
     for (const [n, it] of itens.entries()) {
       const onde = `Item ${n + 1} da nota`;
       if (String(it?.medicamento ?? '').trim().length < 2) {
-        throw new BadRequestException(`${onde}: escreva o nome do remédio.`);
+        throw new BadRequestException(`${onde}: escreva o nome do que foi comprado.`);
       }
       if (!(Number(it.quantidade) > 0)) throw new BadRequestException(`${onde}: a quantidade é maior que zero.`);
       if (it.valorUnitarioCentavos != null
@@ -1339,29 +1377,127 @@ export class MedicationsService {
         throw new BadRequestException(`${onde}: a validade precisa vir como 2026-09-26.`);
       }
     }
+    return itens.map((it) => ({
+      medicamento: String(it.medicamento).trim(), quantidade: Number(it.quantidade),
+      unidade: it.unidade ?? null, valorUnitarioCentavos: it.valorUnitarioCentavos ?? null,
+      lote: it.lote ?? null, validade: it.validade || null }));
+  }
+
+  /** Os papéis que chegam com a nota ou depois, conferidos antes de guardar. */
+  private conferirPapeis(lista: unknown) {
+    const papeis = Array.isArray(lista) ? lista as any[] : [];
+    for (const [n, p] of papeis.entries()) {
+      if (!TIPOS_DE_PAPEL.includes(p?.tipo)) {
+        throw new BadRequestException(`Papel ${n + 1}: diga se é a nota, o DANFE, o DACTE ou o comprovante.`);
+      }
+      if (typeof p?.conteudo !== 'string' || p.conteudo.length < 8) {
+        throw new BadRequestException(`Papel ${n + 1}: a foto ou o arquivo não chegou. Tire a foto de novo.`);
+      }
+    }
+    return papeis as { tipo: string; conteudo: string; nomeArquivo?: string }[];
+  }
+
+  /** A recusa da nota, dita como a pessoa entende. */
+  private recusaDaNota(e: any): never {
+    const m = String(e?.message ?? '');
+    if (m.includes('nota_repetida:')) {
+      throw new ConflictException(`Nota repetida: ${m.split('nota_repetida:')[1].trim()} `
+        + 'Uma nota com o mesmo CNPJ e o mesmo número, ou com a mesma chave, já está lançada nesta casa.');
+    }
+    if (e?.code === '23505' && (m.includes('uq_nota_da_casa') || m.includes('uq_chave_da_nota_na_casa'))) {
+      throw new ConflictException('Nota repetida: a mesma nota já foi lançada nesta casa.');
+    }
+    if (m.includes('nota_noutra_casa')) {
+      throw new ConflictException({
+        message: 'Esta nota já foi lançada noutra casa da Fundação. Se a compra foi dividida entre as casas, '
+          + 'confirme e siga; senão, confira com a outra casa antes de lançar.',
+        notaNoutraCasa: true,
+      });
+    }
+    if (m.includes('compra_no_futuro')) {
+      throw new BadRequestException('A data da nota está no futuro. Confira o dia que está no papel.');
+    }
+    if (m.includes('itens_obrigatorios')) {
+      throw new BadRequestException('Escreva o que foi comprado. Uma nota sem itens não presta contas de nada.');
+    }
+    if (m.includes('motivo_obrigatorio')) {
+      throw new BadRequestException('Escreva o motivo, com pelo menos 5 letras: ele fica guardado junto do que mudou.');
+    }
+    if (m.includes('corrigir_nao_apaga')) {
+      throw new BadRequestException('O que já está lançado só se troca por outro valor. Para tirar a nota da conta, use Retirar a nota.');
+    }
+    if (m.includes('nada_mudou')) {
+      throw new BadRequestException('Nada mudou na nota: os valores escritos são os que já estavam.');
+    }
+    if (m.includes('nota_retirada')) {
+      throw new BadRequestException('Esta nota está retirada. Devolva a nota antes de corrigir.');
+    }
+    if (m.includes('tipo_de_papel')) {
+      throw new BadRequestException('Diga se o papel é a nota, o DANFE, o DACTE ou o comprovante.');
+    }
+    if (m.includes('sem_permissao_compra')) {
+      throw new ForbiddenException('Lançam e corrigem as notas a Enfermagem, a equipe técnica, o Líder Diurno e a coordenação.');
+    }
+    if (m.includes('casa_fora_de_escopo') || m.includes('nota_inexistente')) {
+      throw new NotFoundException('Esta nota não foi encontrada, ou está fora do seu alcance.');
+    }
+    throw e;
+  }
+
+  /**
+   * A nota entra digitalizada (`conteudo`), por referência no Drive
+   * (`anexoRef`), ou sem papel nenhum — este último é o caso que o resumo conta
+   * como pendente, e ele existe porque quem lança o gasto no fim do mês muitas
+   * vezes ainda vai atrás da nota.
+   */
+  async registrarCompra(user: AuthenticatedUser, input: {
+    houseId: string; em: string; itens?: string; fornecedor?: string; cnpj?: string;
+    totalCentavos?: number | null; nota?: string; observacao?: string; chave?: string;
+    anexoRef?: string; anexoNome?: string; conteudo?: string; mesmoNoutraCasa?: boolean;
+    papeis?: { tipo: string; conteudo: string; nomeArquivo?: string }[];
+    itensDaNota?: { medicamento?: string; quantidade?: number; unidade?: string;
+                    valorUnitarioCentavos?: number | null; lote?: string; validade?: string }[];
+  }) {
+    /* O CNPJ, o número e a chave, conferidos juntos: são eles que impedem a mesma nota de entrar
+       duas vezes na prestação de contas. */
+    const { cnpj, nota, chave } = this.conferirCnpjENota(input);
+    /* A data da nota (fase 341): uma data trocada leva a nota para outro mês da prestação. */
+    this.conferirDataDaNota(input.em);
+    if (input.totalCentavos != null
+        && (!Number.isInteger(Number(input.totalCentavos)) || Number(input.totalCentavos) < 0)) {
+      throw new BadRequestException('O total da nota vem em centavos, sem sinal (ex.: 4590 para R$ 45,90).');
+    }
+    const itens = this.conferirItensDaNota(input.itensDaNota);
+    const papeis = this.conferirPapeis(input.papeis);
     try {
       const guardado = await this.arquivos.guardar(input.conteudo);
+      const guardados: { p: { tipo: string; conteudo: string; nomeArquivo?: string }; g: Awaited<ReturnType<ArquivosService["guardar"]>> }[] = [];
+      for (const p of papeis) guardados.push({ p, g: await this.arquivos.guardar(p.conteudo) });
       const r = await this.db.asUser(user.id, async (c) => {
         const { rows: [row] } = await c.query(
           `SELECT * FROM app_registrar_nota_de_compra(
-             $1,$2::date,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::jsonb)`,
+             $1,$2::date,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::jsonb,$16,$17)`,
           [input.houseId, input.em, input.itens ?? '', input.fornecedor ?? null, cnpj,
-           input.totalCentavos ?? null, input.nota ?? null, input.observacao ?? null,
+           input.totalCentavos ?? null, nota, input.observacao ?? null,
            input.anexoRef ?? null,
            guardado ? (input.anexoNome || 'Nota fiscal') : (input.anexoNome ?? null),
            guardado?.chave ?? null, guardado?.mime ?? null,
            guardado?.tamanho ?? null, guardado?.sha256 ?? null,
-           JSON.stringify(itens.map((it) => ({
-             medicamento: String(it.medicamento).trim(), quantidade: Number(it.quantidade),
-             unidade: it.unidade ?? null, valorUnitarioCentavos: it.valorUnitarioCentavos ?? null,
-             lote: it.lote ?? null, validade: it.validade || null })))]);
+           JSON.stringify(itens), chave, input.mesmoNoutraCasa === true]);
+        /* Os papéis entram na mesma transação: ou a nota entra com todos, ou não entra. */
+        for (const { p, g } of guardados) {
+          if (!g) continue;
+          await c.query(`SELECT app_anexar_papel_da_nota($1,$2,$3,$4,$5,$6,$7)`,
+            [row.compra_id, p.tipo, p.nomeArquivo ?? null, g.chave, g.mime, g.tamanho, g.sha256]);
+        }
         return row as { compra_id: string; total_dos_itens: number | null };
       });
       await this.audit.log({
         action: 'medication.purchase', actorId: user.id, institutionId: user.institutionId,
         houseId: input.houseId, entity: 'medication_purchase', entityId: r.compra_id,
-        detail: { forma: guardado ? 'arquivo' : (input.anexoRef ? 'referencia' : 'sem_papel'),
-                  itens: itens.length },
+        detail: { forma: guardado || papeis.length ? 'arquivo' : (input.anexoRef ? 'referencia' : 'sem_papel'),
+                  itens: itens.length, papeis: papeis.length + (guardado ? 1 : 0),
+                  chave: chave != null, noutraCasa: input.mesmoNoutraCasa === true },
       });
       /* A soma dos itens não é o total da nota quando há frete ou desconto —
          por isso não recusa: diz, e quem lançou confere. */
@@ -1375,30 +1511,136 @@ export class MedicationsService {
           : null,
       };
     } catch (e: any) {
-      const m = String(e?.message ?? '');
-      if (m.includes('nota_repetida:')) {
-        throw new ConflictException(`Nota repetida: ${m.split('nota_repetida:')[1].trim()} `
-          + 'Uma nota com o mesmo CNPJ e o mesmo número já está registrada.');
-      }
-      if (e?.code === '23505' && m.includes('uq_nota_da_casa')) {
-        throw new ConflictException('Nota repetida: o mesmo CNPJ e o mesmo número já foram lançados nesta casa.');
-      }
-      if (m.includes('compra_no_futuro')) {
-        throw new BadRequestException('A data da nota está no futuro. Confira o dia que está no papel.');
-      }
-      if (m.includes('itens_obrigatorios')) {
-        throw new BadRequestException(
-          'Escreva o que foi comprado. Uma nota sem itens não presta contas de nada.');
-      }
-      if (m.includes('sem_permissao_compra')) {
-        throw new ForbiddenException(
-          'Registram compra a Enfermagem, a equipe técnica, o líder e a coordenação.');
-      }
-      if (m.includes('casa_fora_de_escopo')) {
-        throw new NotFoundException('Unidade não encontrada, ou fora do seu alcance.');
-      }
-      throw e;
+      this.recusaDaNota(e);
     }
+  }
+
+  /**
+   * COMPLETAR E CORRIGIR A NOTA (fase 342; decidido pelo dono em 02/12).
+   *
+   * `campos` traz só o que muda. O que estava em branco se completa sem motivo; o que já tinha
+   * valor só se troca com o motivo, e o antes fica guardado com quem mudou e quando.
+   */
+  async corrigirCompra(user: AuthenticatedUser, id: string, input: {
+    campos?: Record<string, unknown>; motivo?: string; mesmoNoutraCasa?: boolean;
+  }) {
+    const entrada = input?.campos && typeof input.campos === 'object' && !Array.isArray(input.campos)
+      ? input.campos as Record<string, any> : null;
+    if (!entrada || Object.keys(entrada).length === 0) {
+      throw new BadRequestException('Diga o que muda na nota.');
+    }
+    const campos: Record<string, unknown> = {};
+    if ('em' in entrada) { this.conferirDataDaNota(entrada.em); campos.em = String(entrada.em); }
+    if ('cnpj' in entrada || 'nota' in entrada || 'chave' in entrada) {
+      const lido = this.conferirCnpjENota(entrada);
+      if ('cnpj' in entrada || ('chave' in entrada && lido.cnpj)) campos.cnpj = lido.cnpj;
+      if ('nota' in entrada || ('chave' in entrada && lido.nota)) campos.nota = lido.nota;
+      if ('chave' in entrada) campos.chave = lido.chave;
+    }
+    for (const k of ['fornecedor', 'observacao']) {
+      if (k in entrada) campos[k] = entrada[k] == null ? null : String(entrada[k]).trim();
+    }
+    if ('totalCentavos' in entrada) {
+      const t = entrada.totalCentavos;
+      if (t != null && (!Number.isInteger(Number(t)) || Number(t) < 0)) {
+        throw new BadRequestException('O total da nota vem em centavos, sem sinal (ex.: 4590 para R$ 45,90).');
+      }
+      campos.totalCentavos = t == null ? null : Number(t);
+    }
+    if ('itensDaNota' in entrada) {
+      const itens = this.conferirItensDaNota(entrada.itensDaNota);
+      campos.itens = itens;
+    }
+    for (const k of Object.keys(entrada)) {
+      if (!['em', 'cnpj', 'nota', 'chave', 'fornecedor', 'observacao', 'totalCentavos', 'itensDaNota'].includes(k)) {
+        throw new BadRequestException(`O campo ${k} não se corrige por aqui.`);
+      }
+    }
+    try {
+      const r = await this.db.asUser(user.id, async (c) => {
+        const { rows: [row] } = await c.query(
+          `SELECT * FROM app_corrigir_nota_de_compra($1, $2::jsonb, $3, $4)`,
+          [id, JSON.stringify(campos), input.motivo ?? null, input.mesmoNoutraCasa === true]);
+        const { rows: [casa] } = await c.query(`SELECT house_id FROM medication_purchase WHERE id = $1`, [id]);
+        return { ...row, house_id: casa?.house_id ?? null } as { mudou: number; total_dos_itens: number | null; house_id: string | null };
+      });
+      await this.audit.log({
+        action: 'medication.purchase_change', actorId: user.id, institutionId: user.institutionId,
+        houseId: r.house_id, entity: 'medication_purchase', entityId: id,
+        detail: { campos: Object.keys(campos), comMotivo: Boolean(String(input.motivo ?? '').trim()) },
+      });
+      return { ok: true, mudou: r.mudou, totalDosItensCentavos: r.total_dos_itens };
+    } catch (e: any) {
+      this.recusaDaNota(e);
+    }
+  }
+
+  /** RETIRAR a nota lançada por engano, ou DEVOLVER a retirada por engano, com o motivo. */
+  async retirarCompra(user: AuthenticatedUser, id: string, input: { retirar?: boolean; motivo?: string }) {
+    if (typeof input?.retirar !== 'boolean') {
+      throw new BadRequestException('Diga se a nota sai da conta ou volta para ela.');
+    }
+    try {
+      const casa = await this.db.asUser(user.id, async (c) => {
+        await c.query(`SELECT app_retirar_nota_de_compra($1, $2, $3)`, [id, input.retirar, input.motivo ?? null]);
+        const { rows: [x] } = await c.query(`SELECT house_id FROM medication_purchase WHERE id = $1`, [id]);
+        return x?.house_id ?? null;
+      });
+      await this.audit.log({
+        action: input.retirar ? 'medication.purchase_withdraw' : 'medication.purchase_return',
+        actorId: user.id, institutionId: user.institutionId, houseId: casa,
+        entity: 'medication_purchase', entityId: id, detail: {},
+      });
+      return { ok: true };
+    } catch (e: any) {
+      this.recusaDaNota(e);
+    }
+  }
+
+  /** O PAPEL QUE CHEGA DEPOIS: a nota, o DANFE, o DACTE ou o comprovante. */
+  async anexarPapelDaCompra(user: AuthenticatedUser, id: string, input: { tipo?: string; conteudo?: string; nomeArquivo?: string }) {
+    const [p] = this.conferirPapeis([input ?? {}]);
+    try {
+      const g = await this.arquivos.guardar(p.conteudo);
+      if (!g) throw new BadRequestException('A foto ou o arquivo não chegou. Tire a foto de novo.');
+      const r = await this.db.asUser(user.id, async (c) => {
+        const { rows: [x] } = await c.query(`SELECT app_anexar_papel_da_nota($1,$2,$3,$4,$5,$6,$7) AS id`,
+          [id, p.tipo, p.nomeArquivo ?? null, g.chave, g.mime, g.tamanho, g.sha256]);
+        const { rows: [casa] } = await c.query(`SELECT house_id FROM medication_purchase WHERE id = $1`, [id]);
+        return { id: x.id as string, house: casa?.house_id ?? null };
+      });
+      await this.audit.log({
+        action: 'medication.purchase_paper', actorId: user.id, institutionId: user.institutionId,
+        houseId: r.house, entity: 'medication_purchase', entityId: id, detail: { papel: p.tipo },
+      });
+      return { id: r.id };
+    } catch (e: any) {
+      if (e instanceof BadRequestException) throw e;
+      this.recusaDaNota(e);
+    }
+  }
+
+  /** TIRAR o papel posto por engano, com o motivo; o arquivo fica guardado. */
+  async tirarPapelDaCompra(user: AuthenticatedUser, docId: string, input: { motivo?: string }) {
+    try {
+      const r = await this.db.asUser(user.id, async (c) => {
+        await c.query(`SELECT app_tirar_papel_da_nota($1, $2)`, [docId, input?.motivo ?? null]);
+        const { rows: [x] } = await c.query(
+          `SELECT purchase_id, house_id FROM medication_purchase_document WHERE id = $1`, [docId]);
+        return x as { purchase_id: string; house_id: string };
+      });
+      await this.audit.log({
+        action: 'medication.purchase_paper_removed', actorId: user.id, institutionId: user.institutionId,
+        houseId: r.house_id, entity: 'medication_purchase', entityId: r.purchase_id, detail: {},
+      });
+      return { ok: true };
+    } catch (e: any) {
+      this.recusaDaNota(e);
+    }
+  }
+
+  async abrirPapelDaCompra(user: AuthenticatedUser, docId: string) {
+    return this.abrirDocumento(user, 'app_abrir_papel_da_nota', docId, 'nota fiscal');
   }
 
   /* ---------------- O armário: saída que não é dose, métricas e relatórios (fase 161) ---------------- */
@@ -1587,25 +1829,31 @@ export class MedicationsService {
        pela MESMA função que abre a nota na tela, e que registra a abertura. A
        nota embutida no Word é uma nota aberta, e fica escrito que foi. */
     const imagens: NonNullable<Folha['secoes'][number]['imagens']> = [];
-    for (const l of d.linhas) {
-      if (!l.temAnexo) continue;
-      const a: any = await this.db.asUser(user.id, async (c) => {
-        const { rows: [row] } = await c.query(`SELECT * FROM app_abrir_nota_fiscal($1)`, [l.id]);
-        return row;
-      });
-      if (!a?.out_key) continue;
-      const bytes = /^image\/(png|jpeg)$/.test(a.out_mime ?? '') ? await this.arquivos.ler(a.out_key) : null;
-      imagens.push({
-        legenda: `Nota ${l.nota ?? 'sem número'}, ${l.fornecedor ?? 'fornecedor não informado'}, ${diaBR(String(l.em).slice(0, 10))}`,
-        foto: bytes ? { tipo: a.out_mime, dados: new Uint8Array(bytes) } : null,
-      });
+    /* As notas que valem; a retirada vai numa parte própria, fora das somas (fase 342). */
+    const valem = d.linhas.filter((l) => !l.retirada);
+    const retiradas = d.linhas.filter((l) => l.retirada);
+    const NOME_DO_PAPEL: Record<string, string> = { nota: 'Nota fiscal', danfe: 'DANFE', dacte: 'DACTE', comprovante: 'Comprovante de pagamento' };
+    for (const l of valem) {
+      for (const papel of l.papeis) {
+        const a: any = await this.db.asUser(user.id, async (c) => {
+          const { rows: [row] } = await c.query(`SELECT * FROM app_abrir_papel_da_nota($1)`, [papel.id]);
+          return row;
+        });
+        if (!a?.out_key) continue;
+        const bytes = /^image\/(png|jpeg)$/.test(a.out_mime ?? '') ? await this.arquivos.ler(a.out_key) : null;
+        imagens.push({
+          legenda: `${NOME_DO_PAPEL[papel.tipo] ?? 'Papel'} da nota ${l.nota ?? 'sem número'}, ${l.fornecedor ?? 'fornecedor não informado'}, ${diaBR(String(l.em).slice(0, 10))}`,
+          foto: bytes ? { tipo: a.out_mime, dados: new Uint8Array(bytes) } : null,
+        });
+      }
     }
     const folha: Folha = {
       titulo: 'Notas de compra de medicamentos',
       subtitulo: casa,
       identificacao: [
         { rotulo: 'Período', valor: `${diaBR(de)} a ${diaBR(ate)}` },
-        { rotulo: 'Notas', valor: String(d.linhas.length) },
+        { rotulo: 'Notas', valor: String(valem.length) },
+        ...(retiradas.length ? [{ rotulo: 'Notas retiradas, fora do gasto', valor: String(retiradas.length) }] : []),
         { rotulo: d.semValor ? 'Gasto das notas com valor' : 'Gasto no período', valor: reais(d.gastoCentavos) },
         ...(d.semValor ? [{ rotulo: 'Notas sem valor lançado', valor: String(d.semValor) }] : []),
         ...(d.somaDiferente ? [{ rotulo: 'Notas com a soma dos itens diferente do total', valor: String(d.somaDiferente) }] : []),
@@ -1616,7 +1864,7 @@ export class MedicationsService {
           titulo: 'Notas fiscais',
           tabela: {
             cabecalho: ['Data', 'Fornecedor', 'CNPJ', 'Número', 'Total', 'Soma dos itens', 'Lançada por'],
-            linhas: d.linhas.map((l) => [diaBR(String(l.em).slice(0, 10)), l.fornecedor ?? '—', l.cnpj ?? '—',
+            linhas: valem.map((l) => [diaBR(String(l.em).slice(0, 10)), l.fornecedor ?? '—', l.cnpj ?? '—',
               l.nota ?? '—', l.totalCentavos != null ? reais(l.totalCentavos) : 'sem valor lançado',
               l.somaDosItensCentavos != null
                 ? `${reais(l.somaDosItensCentavos)}${l.somaDiferenteDoTotal ? ' (diferente do total)' : ''}` : '—',
@@ -1627,13 +1875,23 @@ export class MedicationsService {
           titulo: 'Itens das notas',
           tabela: {
             cabecalho: ['Nota', 'Medicamento', 'Qtd.', 'Valor unit.', 'Valor do item', 'Lote', 'Validade'],
-            linhas: d.linhas.flatMap((l) => l.itensDaNota.map((i: any) => [l.nota ?? '—', i.medicamento,
+            linhas: valem.flatMap((l) => l.itensDaNota.map((i: any) => [l.nota ?? '—', i.medicamento,
               `${Number(i.quantidade).toLocaleString('pt-BR')} ${i.unidade}`,
               i.valorUnitarioCentavos != null ? reais(i.valorUnitarioCentavos) : '—',
               i.valorUnitarioCentavos != null ? reais(valorDoItem(i.quantidade, i.valorUnitarioCentavos)) : '—',
               i.lote ?? '—', i.validade ? diaBR(i.validade) : '—'])),
           },
         },
+        ...(retiradas.length ? [{
+          titulo: 'Notas retiradas',
+          tabela: {
+            cabecalho: ['Data', 'Fornecedor', 'Número', 'Total', 'Retirada por', 'Motivo'],
+            linhas: retiradas.map((l) => [diaBR(String(l.em).slice(0, 10)), l.fornecedor ?? '—', l.nota ?? '—',
+              l.totalCentavos != null ? reais(l.totalCentavos) : 'sem valor lançado',
+              `${l.retirada!.por ?? '—'}, ${diaBR(hojeNaInstituicao(new Date(l.retirada!.em)))}`,
+              l.retirada!.motivo ?? '—']),
+          },
+        }] : []),
         ...(imagens.length ? [{ titulo: 'Notas digitalizadas', imagens }] : []),
       ],
       geradoPor: user.fullName, cargo: cargoNoDocumento(user.role), assinatura: true,
@@ -1766,7 +2024,7 @@ export class MedicationsService {
   }
 
   private async abrirDocumento(
-    user: AuthenticatedUser, funcao: 'app_abrir_receita' | 'app_abrir_nota_fiscal',
+    user: AuthenticatedUser, funcao: 'app_abrir_receita' | 'app_abrir_nota_fiscal' | 'app_abrir_papel_da_nota',
     id: string, oQue: string,
   ) {
     let linha: any;

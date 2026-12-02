@@ -72,6 +72,9 @@ const POR_ONDE_SAI: Record<string, string> = {
     'prescriptions/documents/:docId/file',
   'medication_purchase.storage_key':
     'purchases/:compraId/file',
+  /* Os papéis da nota, quantos forem (fase 342): a nota, o DANFE, o DACTE e o comprovante. */
+  'medication_purchase_document.storage_key':
+    'purchases/papeis/:docId/file',
 };
 
 /**

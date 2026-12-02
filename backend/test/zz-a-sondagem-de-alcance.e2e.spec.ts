@@ -93,6 +93,7 @@ const MAPA: Record<string, string> = {
   '/medications/family-stays/:id/to-take/folha#id': 'family_stay',
   '/medications/prescriptions/documents/:docId/file#docId': 'prescription_document',
   '/medications/purchases/:compraId/file#compraId': 'medication_purchase',
+  '/medications/purchases/papeis/:docId/file#docId': 'medication_purchase_document',
   '/medications/stock/:id/movements#id': 'medication_stock',
   '/nursing/hospitalizations/:id#id': 'hospitalization',
   '/nursing/hospitalizations/:id/folha#id': 'hospitalization',

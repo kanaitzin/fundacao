@@ -559,7 +559,7 @@ export function EscolherAnexo({ arquivo, onEscolher, aceita = 'application/pdf,i
  * categoria do papel do hospital, a legenda do desenho).
  */
 export function AnexosDaMensagem({ anexos, onMudar, id, aceita = 'application/pdf,image/jpeg,image/png',
-                                   maximo = MAXIMO_DE_ANEXOS_POR_MENSAGEM, extra, iniciarNaCamera, rotulo }: {
+                                   maximo = MAXIMO_DE_ANEXOS_POR_MENSAGEM, extra, iniciarNaCamera, rotulo, umPorEnvio = false }: {
   anexos: Escolhido[];
   onMudar: (lista: Escolhido[]) => void;
   id: string;
@@ -568,6 +568,11 @@ export function AnexosDaMensagem({ anexos, onMudar, id, aceita = 'application/pd
   extra?: (a: Escolhido, i: number) => ReactNode;
   iniciarNaCamera?: 'foto' | 'documento';
   rotulo?: string;
+  /**
+   * Os papéis da nota (fase 342): cada um vai ao servidor no seu próprio envio, então não há
+   * o total por mensagem, e a conta diz só quantos são.
+   */
+  umPorEnvio?: boolean;
 }) {
   const [vendo, setVendo] = useState<number | null>(null);
   /* A frase de quem ficou de fora mora aqui, e não no seletor: quando a escolha enche
@@ -580,7 +585,7 @@ export function AnexosDaMensagem({ anexos, onMudar, id, aceita = 'application/pd
   const atual = useRef(anexos);
   atual.current = anexos;
   const total = anexos.reduce((s, a) => s + a.tamanho, 0);
-  const recusa = recusaDosAnexos(anexos.map((a) => a.tamanho));
+  const recusa = umPorEnvio ? null : recusaDosAnexos(anexos.map((a) => a.tamanho));
   const restam = Math.max(0, maximo - anexos.length);
   const vista = vendo !== null ? anexos[vendo] : null;
 
@@ -589,7 +594,8 @@ export function AnexosDaMensagem({ anexos, onMudar, id, aceita = 'application/pd
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
         <span className="f" id={`${id}-rotulo`}>{rotulo ?? 'Anexos'}</span>
         <small className="mutetxt" role="status" aria-live="polite">
-          {anexos.length} de {maximo}{anexos.length ? ` · ${tamanhoLegivel(total)}` : ''}
+          {umPorEnvio ? (anexos.length ? `${anexos.length} · ${tamanhoLegivel(total)}` : '')
+            : `${anexos.length} de ${maximo}${anexos.length ? ` · ${tamanhoLegivel(total)}` : ''}`}
         </small>
       </div>
       {anexos.length > 0 && (
