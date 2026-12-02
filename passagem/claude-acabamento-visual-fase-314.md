@@ -5,7 +5,7 @@
 
 - **Branch:** `claude/acabamento-visual-fase-314`
 - **Atualizado em:** 2026-12-02T01:40-03:00
-- **Situação:** fase 337 em andamento: o passo a passo na tela (`frontend/src/acolhe-passo-a-passo.ts`, `mostrarOCaminho` e `mostrarEEsperar` no `acolhe.tsx`, a suíte `a-acolhe-mostra-o-caminho`). Código feito e provado por sonda no protótipo; falta o bloco do `ensaio:uso`, o Guia, os documentos e as duas rodadas da suíte.
+- **Situação:** fase 337 em andamento: o passo a passo na tela (`frontend/src/acolhe-passo-a-passo.ts`, `mostrarOCaminho` e `mostrarEEsperar` no `acolhe.tsx`, a suíte `a-acolhe-mostra-o-caminho`). Código, Guia, bloco do `ensaio:uso` e documentos feitos; rodando a suíte nas duas condições de relógio e o `ensaio:uso` inteiro antes do commit que fecha.
 - **Fase:** 337 em andamento (número tomado por esta frente).
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 

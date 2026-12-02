@@ -127,6 +127,7 @@ export const A_ACOLHE_EM_TODA_TELA: string[] = [
   'Ela responde às perguntas de todo dia lendo o sistema: tem dose atrasada, quem está na casa e quem está fora, quem está de plantão, o que está pendente no turno, as alergias e os próximos compromissos de uma criança. Diz o que está registrado e põe o botão da tela onde está o resto, para você conferir antes de agir.',
   'Se você não consegue abrir uma tela, pergunte por quê: ela diz que cargos abrem e a quem pedir. E o pedido que ela não entender pode ir como sugestão para quem cuida do sistema, sem os nomes das crianças, se você confirmar.',
   'Ela explica qualquer tela, leva você até ela e abre o formulário que você pedir. Na primeira vez ela pergunta se pode mexer na tela; depois escreve à vista, campo por campo, e no fim você confere e salva. Ela nunca salva sozinha.',
+  'Se você quer aprender o caminho, peça que ela mostre: me mostra como registrar uma visita, como faço para marcar um compromisso. Ela leva à tela e acende o botão do caminho, um de cada vez, e espera você tocar. Ela não aperta nada; quando o botão pode gravar na hora, ela avisa antes.',
   'Ela redige relatório pela voz: você conta à vontade, ela organiza o texto na linguagem da equipe e mostra o rascunho para você editar, completar falando ou ilustrar com foto.',
   'Ao abrir, ela se apresenta e oferece frases prontas para começar e os documentos que monta com você: o rascunho da ATA, o relatório pela voz, o relatório do período, o de visitas, o das vivências, a trajetória, o da internação e a tabela que vira planilha. Um toque na frase é o mesmo que escrever.',
   'Embaixo de cada resposta há Ouvir, que lê a resposta em voz alta e para com um toque, e Copiar. Ao lado do microfone fica a Conversa por voz: você fala, ela responde falando e volta a ouvir, para quando as mãos estão ocupadas, e Encerrar a conversa por voz volta à conversa escrita.',
@@ -154,6 +155,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 337, dia: '02/12/2026',
+    texto: 'Peça à Acolhe+AI que mostre o caminho: me mostra como registrar uma visita, como faço para marcar um compromisso, como escrevo na ATA. Ela leva à tela e acende o botão de cada passo, a aba, o dossiê, o formulário, e espera você tocar. Ela não aperta nada, e quem aprende o caminho é você.' },
   { fase: 336, dia: '02/12/2026',
     texto: 'No perfil de uma criança, quando o texto que você escreve cita o nome de outra criança da casa, aparece embaixo do campo a sugestão de escrever outro acolhido e de registrar o que é da outra no perfil dela. É só um aviso: o Entendi fecha, e nada muda no seu texto.' },
   { fase: 335, dia: '02/12/2026',

@@ -6174,6 +6174,52 @@ console.log('\n👧 A criança citada no registro de outra (fase 336)');
   await pgC.close();
 }
 
+console.log('\n🧭 A Acolhe+AI mostra o caminho, e não aperta (fase 337)');
+{
+  const pgP = await navegador.newPage({ viewport: { width: 390, height: 844 } });
+  const errosP = [];
+  pgP.on('pageerror', (e) => errosP.push(e.message));
+  await pgP.goto(`file://${ARQUIVO}`); await pgP.waitForTimeout(700);
+  await pgP.getByRole('button', { name: 'Marcelo Barbosa', exact: true }).click();
+  await pgP.getByRole('button', { name: /Entrar no sistema/i }).click(); await pgP.waitForTimeout(1200);
+  await pgP.locator('select.troca-cargo-sel').selectOption('equipe_tecnica'); await pgP.waitForTimeout(1000);
+  const pedir = async (frase) => {
+    const abrirA = pgP.getByRole('button', { name: /^Abrir a Acolhe\+AI/ });
+    if (await abrirA.isVisible().catch(() => false)) { await abrirA.click(); await pgP.waitForTimeout(300); }
+    const ver = pgP.locator('.acolhe-faixa').getByRole('button', { name: 'Ver a conversa' });
+    if (await ver.isVisible().catch(() => false)) { await ver.click(); await pgP.waitForTimeout(200); }
+    await pgP.locator('#acolhe-pergunta').fill(frase);
+    await pgP.locator('.acolhe-painel').getByRole('button', { name: 'Enviar' }).click();
+  };
+  const aceso = async () => {
+    for (let i = 0; i < 40; i++) { if (await pgP.locator('.acolhe-mostra').count()) break; await pgP.waitForTimeout(150); }
+    return (await pgP.locator('.acolhe-mostra').count())
+      ? (await pgP.locator('.acolhe-mostra').first().innerText()).trim().split('\n')[0] : '';
+  };
+  await pedir('me mostra como cadastrar uma alergia da Alice');
+  const p1 = await aceso();
+  cobrar('no perfil da Alice, ela acende a aba Saúde primeiro', p1 === 'Saúde', p1);
+  cobrar('e a faixa diz o que tocar', /toque na aba Saúde/.test(await pgP.locator('.acolhe-faixa-texto').innerText()));
+  await pgP.waitForTimeout(1500);
+  cobrar('ela não aperta: depois de esperar, a aba continua sem escolher',
+    (await pgP.locator('.acolhe-mostra').getAttribute('aria-selected')) !== 'true');
+  await pgP.locator('.acolhe-mostra').first().click(); await pgP.waitForTimeout(700);
+  const p2 = await aceso();
+  cobrar('depois do toque, ela acende o botão do formulário', /Registrar alergia ou condição/.test(p2), p2);
+  await pgP.locator('.acolhe-mostra').first().click(); await pgP.waitForTimeout(900);
+  cobrar('o toque da pessoa abre o formulário', /Alergia ou condição/.test(await pgP.locator('.sheet').first().innerText().catch(() => '')));
+  cobrar('e nada fica aceso', (await pgP.locator('.acolhe-mostra').count()) === 0);
+  await pgP.locator('.sheet').getByRole('button', { name: /^(Cancelar|Fechar)$/ }).first().click({ force: true }); await pgP.waitForTimeout(400);
+  await pedir('como faço para marcar um compromisso?');
+  const p3 = await aceso();
+  cobrar('na tela pedida, ela acende o botão de criar', /Marcar compromisso/.test(p3), p3);
+  cobrar('nenhuma folha abre sem o toque', (await pgP.locator('.sheet').count()) === 0);
+  await pgP.locator('.acolhe-faixa').getByRole('button', { name: 'Parar' }).click(); await pgP.waitForTimeout(600);
+  cobrar('o Parar apaga o botão aceso', (await pgP.locator('.acolhe-mostra').count()) === 0);
+  cobrar('nenhuma exceção no passo a passo', errosP.length === 0, errosP[0]);
+  await pgP.close();
+}
+
 console.log('\n✔️  O botão que grava (fase 265)');
 {
   const pgB = await navegador.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });

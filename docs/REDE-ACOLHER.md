@@ -92,12 +92,12 @@ discordavam entre si.
 | **19 partições** isoladas | pastas em `backend/src/modules/` |
 | **291 migrações** | `.sql` dentro das partições |
 | **161 tabelas** | `CREATE TABLE` nas migrações |
-| **190 suítes** | `backend/test/*.spec.ts` |
-| **1681 testes** | `it(` / `test(` nas suítes |
+| **191 suítes** | `backend/test/*.spec.ts` |
+| **1686 testes** | `it(` / `test(` nas suítes |
 | **42 telas React** | `frontend/src/screens/*.tsx` |
 | **10 rotas sem porta** de tela | lista de exceções do `rotas-sem-porta.spec.ts` |
 | **15 ensaios de navegador** | scripts `ensaio*` do `frontend/package.json` |
-| protótipo com **≈9664 KB** | `prototipo/rede-acolher-prototipo.html` |
+| protótipo com **≈9683 KB** | `prototipo/rede-acolher-prototipo.html` |
 
 *A frase importa: o conferidor lê o NÚMERO colado ao substantivo. Escrever
 "Telas React … 31" numa coluna separada faz o teste passar sem conferir nada —
@@ -547,6 +547,7 @@ arqueologia.
 | 334 | **Por que não consigo, e o que ela não entende chega à equipe** (o mesmo pedido de 02/12; pauta F54b e F54e). *Por que não consigo abrir o cofre?* responde pela MESMA regra do menu e do servidor (`identity/alcance.ts`, lida por `frontend/src/acolhe-por-que.ts`): quem já abre a tela recebe o link e a regra do servidor para o cargo; quem não abre, os cargos que abrem e a quem pedir (a coordenação da casa, ou a Coordenação Geral para quem já é coordenação); nunca diz que o cargo deveria ter. Vem antes do rascunho de relato, e só o cuidado vem antes dela. **O pedido que ela não entendeu** (o *Esse pedido eu não reconheci* e o *Não achei essa tela*, marcados `naoEntendi` no `acolhe-guia.ts`) vira o cartão de sugestão que já existia, com o texto sem os nomes das crianças da casa (`pedidoSemNomes`), e só vai com o Confirmar. A contagem dos não entendidos por tela, sem o texto, continua na pauta (F54b, o DPO). Suíte `a-acolhe-diz-por-que` |
 | 335 | **A tela parada se trava, e o teclado pula para o conteúdo** (o mesmo pedido de 02/12; o que ainda não procurávamos, relato da 332, pauta F54d). O tablet é da casa e a sessão dura até 14 horas: depois de quinze minutos sem toque nem tecla (`MINUTOS_PARADO`, em `frontend/src/tempo-parado.regra.ts`, até a Fundação dizer o tempo), a tela se cobre e pede a senha de quem está entrado pelo `/auth/reauth`, a mesma conferência do cofre, com o mesmo limite de tentativas (`TravaPorTempoParado`, `tempo-parado.tsx`). A tela de baixo continua montada, com o que estava escrito; quem não é a pessoa toca em *Não sou*, que é o Sair de sempre. A aba escondida confere pelo instante ao voltar. Sob os ensaios a trava fica desligada, e o `ensaio:uso` a liga com três segundos. **E o atalho *Ir para o conteúdo*** é o primeiro Tab da tela (WCAG 2.4.1; eram cinquenta até a tela). A Acolhe+AI explica a trava pelo mesmo número. Suíte `a-tela-parada-e-o-teclado` |
 | 336 | **A criança citada no registro de outra** (o mesmo pedido de 02/12; pauta F54c). O que se escreve no perfil de uma criança é dela, e quem lê o perfil (a técnica, o relatório ao Juízo) não deve saber da outra: com o perfil aberto (`data-crianca-aberta` no topo do perfil), o texto longo que cita o nome de outra criança da casa ganha, embaixo do campo, a sugestão de escrever *outro acolhido* e de registrar o que é da outra no perfil dela. A regra mora em `frontend/src/crianca-citada.ts` (só o nome escrito como nome, com maiúscula: *vitória* no meio da frase não é a Vitória) e o aviso no `CuidadoComAsPalavras`, ao lado da sugestão das palavras que rotulam, com o mesmo Entendi. Só aviso: não bloqueia, não troca o texto e nada fica guardado. A lista das crianças é a da casa aberta, lida uma vez. Suíte `a-crianca-citada-no-registro-de-outra` |
+| 337 | **A Acolhe+AI mostra o caminho, e não aperta** (o mesmo pedido de 02/12; pauta F54e, o último passo do caminho da 332). *"Me mostra como registrar uma visita"*, *"como faço para marcar um compromisso?"*, *"como escrevo na ATA?"*: ela leva à tela (ou ao perfil da criança nomeada) e acende o botão de cada passo, a aba, o dossiê, o formulário, um de cada vez, e espera a pessoa tocar. Não aperta nada: a tela só observa o toque (`mostrarEEsperar` no `acolhe.tsx`), e o Parar apaga o botão aceso. A procura é a mesma do *quero marcar um compromisso* (as marcas `data-acolhe-abre`, `data-acolhe-entra` e as abas), sem olhar aba por aba nem entrar nos registros; no perfil, a aba vem da mesma lista do assunto (`ABA_DO_ASSUNTO`), e os papéis da criança vão pelo dossiê. Como ela só acende, o fim do caminho pode ser um botão sem a marca de formulário (o *Registrar entrada* da Portaria, o *Anexar* do dossiê), e a frase avisa que ele pode gravar na hora; ele só se acende quando diz o verbo e o assunto do pedido (`botaoServeAoPedido`): *Registrar a saída* e *Ver as visitas* nunca ensinam a registrar uma visita. Escrever é num campo, e ela acende o campo; o atalho *Escrever na ATA* ganhou a marca `data-acolhe-leva`, de passo do caminho. A regra mora em `frontend/src/acolhe-passo-a-passo.ts`. **De passagem, um defeito de antes:** o `telaAtual` da Acolhe+AI é o título da tela, e duas comparações o tratavam como chave: o pedido sem nome de tela (*"quero registrar um complemento"*) nunca achava a tela em que a pessoa estava, e a sugestão do não entendido (334) saía sem o nome da tela. Suíte `a-acolhe-mostra-o-caminho` |
 
 ---
 
@@ -661,7 +662,7 @@ rede-acolher/
 │   │   │   ├── documentos/     o contrato da folha e o gerador de .docx
 │   │   │   └── common/         CPF, criptografia, segredo, fuso da instituição
 │   │   └── modules/       19 partições, cada uma dona das próprias migrações
-│   ├── test/              190 suítes (e2e contra PostgreSQL real + estáticas)
+│   ├── test/              191 suítes (e2e contra PostgreSQL real + estáticas)
 │   ├── scripts/           ensaio-carga.ts, migrador compilado
 │   └── assets/timbre.png  a marca da Fundação, usada no documento em Word
 ├── frontend/
