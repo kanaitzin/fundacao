@@ -265,12 +265,24 @@ export async function pdfDaFolha(f: Folha, timbre: Uint8Array | null, quando: st
       larguraDe(c, tam, true),
       ...t.linhas.map((l) => Math.min(larguraDe(String(l[k] ?? ''), tam), 220)),
     ) + pad * 2);
-    const soma = natural.reduce((a, b) => a + b, 0);
-    const minimo = 36;
-    let larg = natural.map((x) => Math.max(minimo, x * larguraUtil / soma));
-    const fator = larguraUtil / larg.reduce((a, b) => a + b, 0);
-    larg = larg.map((x) => x * fator);
     const ehNumero = (v: string) => /^(R\$\s?)?-?[\d.]+(,\d+)?$/.test(v.trim());
+    /* O mínimo de cada coluna é a palavra mais larga dela: a data, o CNPJ, o número da nota e o
+       valor (inteiro, com o R$) nunca se partem no meio. O que sobra vai a quem tem texto longo. */
+    const palavras = (v: string) => ehNumero(v) ? [v.trim()] : v.split(/\s+/);
+    const minimo = t.cabecalho.map((c, k) => Math.min(140, Math.max(18,
+      ...palavras(c).map((w) => larguraDe(w, tam, true)),
+      ...t.linhas.flatMap((l) => palavras(String(l[k] ?? '')).map((w) => larguraDe(w, tam))),
+    )) + pad * 2);
+    const somaMin = minimo.reduce((a, b) => a + b, 0);
+    let larg: number[];
+    if (somaMin >= larguraUtil) {
+      larg = minimo.map((x) => x * larguraUtil / somaMin);
+    } else {
+      const desejo = natural.map((x, k) => Math.max(0, x - minimo[k]));
+      const somaDesejo = desejo.reduce((a, b) => a + b, 0);
+      const sobra = larguraUtil - somaMin;
+      larg = minimo.map((x, k) => x + (somaDesejo ? sobra * desejo[k] / somaDesejo : sobra / cols));
+    }
     const celulas = (valores: string[], negrito: boolean) => valores.map((v, k) => quebrar(String(v ?? ''), larg[k] - pad * 2, tam, negrito));
     const desenharLinha = (valores: string[], negrito: boolean, fundo: boolean) => {
       const cs = celulas(valores, negrito);

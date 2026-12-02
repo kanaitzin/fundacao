@@ -1559,8 +1559,10 @@ export class MedicationsService {
     const notas: NotaNaPrestacao[] = [];
     for (const l of lista.linhas) {
       const papeis: PapelNaPrestacao[] = [];
-      if (formato !== 'xlsx' && !l.retirada) {
+      if (!l.retirada) {
         for (const papel of l.papeis) {
+          /* A planilha diz quais papéis a nota tem, sem as fotos. */
+          if (formato === 'xlsx') { papeis.push({ tipo: papel.tipo, nome: papel.nome, foto: null }); continue; }
           const a: any = await this.db.asUser(user.id, async (c) => {
             const { rows: [row] } = await c.query(`SELECT * FROM app_abrir_papel_da_nota($1)`, [papel.id]);
             return row;
@@ -1572,7 +1574,7 @@ export class MedicationsService {
           } else if (a.out_mime === 'application/pdf') {
             const r = await paginasDoPdf(bytes);
             if (r.falhou || !r.paginas.length) papeis.push({ tipo: papel.tipo, nome: papel.nome, foto: null, semFoto: 'O PDF não pôde ser reproduzido no papel; o arquivo está no registro.' });
-            r.paginas.forEach((pg, k) => papeis.push({ tipo: papel.tipo, nome: r.paginas.length > 1 ? `${papel.nome}, página ${k + 1}` : papel.nome,
+            r.paginas.forEach((pg, k) => papeis.push({ tipo: papel.tipo, nome: papel.nome, pagina: r.paginas.length > 1 ? k + 1 : undefined,
               foto: { tipo: 'image/png', dados: new Uint8Array(pg) } }));
           } else {
             papeis.push({ tipo: papel.tipo, nome: papel.nome, foto: null, semFoto: `O ${NOME[papel.tipo] ?? 'papel'} está no registro em outro formato.` });

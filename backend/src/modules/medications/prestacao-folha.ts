@@ -11,7 +11,8 @@
 import type { Folha, FotoNaCelula, SecaoDaFolha } from '../../kernel/documentos/folha';
 import { reais, valorDoItem } from '../../kernel/common/dinheiro.regra';
 
-export interface PapelNaPrestacao { tipo: string; nome: string; foto: FotoNaCelula | null; semFoto?: string }
+/** Um papel da nota; o PDF de várias páginas vem uma entrada por página, com o número dela. */
+export interface PapelNaPrestacao { tipo: string; nome: string; foto: FotoNaCelula | null; semFoto?: string; pagina?: number }
 export interface NotaNaPrestacao {
   em: string; tipo: string | null; fornecedor: string | null; cnpj: string | null; nota: string | null;
   chave: string | null; totalCentavos: number | null; itens: string; compradoPor: string | null;
@@ -119,7 +120,8 @@ export function folhaDaPrestacao(d: DadosDaPrestacao): Folha {
     secoes.push({ titulo: 'As correções das notas', tabela: { cabecalho: ['Nº', 'Data', 'Por', 'O que mudou', 'Motivo'], linhas: mudancas } });
   }
   const papeis = valem.flatMap((n) => n.papeis.slice().sort((a, b) => (ORDEM_DO_PAPEL[a.tipo] ?? 9) - (ORDEM_DO_PAPEL[b.tipo] ?? 9))
-    .map((p) => ({ legenda: `${descricao(n)}: ${NOME_DO_PAPEL[p.tipo] ?? p.tipo}`, foto: p.foto, semFoto: p.semFoto })));
+    .map((p) => ({ legenda: `${descricao(n)}: ${NOME_DO_PAPEL[p.tipo] ?? p.tipo}${p.pagina ? `, página ${p.pagina}` : ''}`,
+      foto: p.foto, semFoto: p.semFoto })));
   if (papeis.length) secoes.push({ titulo: 'Os papéis das notas', quebraAntes: true, imagens: papeis });
 
   return {
