@@ -3463,6 +3463,76 @@ cobrar('nenhuma exceção no armário', erros.length === 0, erros[0]);
   cobrar('nenhuma exceção na nota que se corrige', erros.length === 0, erros[0]);
 }
 
+/* O FINANCEIRO DA CASA (fase 343): o gasto da casa por tipo, as notas de todo tipo, os tipos da
+   casa e o fechamento no dia que a casa escolhe. */
+{
+  console.log('\n💰 O financeiro da casa (fase 343)');
+  await trocar('coordenador');
+  erros.length = 0;
+  cobrar('o Financeiro abre para a coordenação', await doMais('O financeiro da casa'));
+  await pg.waitForTimeout(800);
+  const tela = async () => (await pg.locator('main.conteudo').innerText()).replace(/\s+/g, ' ');
+  const total = async () => Number(((/R\$\s?([\d.]+,\d{2})/.exec(await pg.locator('.financeiro .ff').first().innerText()) ?? [])[1] ?? '0').replace(/\./g, '').replace(',', '.'));
+  let t = await tela();
+  cobrar('o gasto vem por tipo: remédio, despensa e limpeza', /Medicamentos e farmácia/.test(t) && /Alimentação e despensa/.test(t) && /Limpeza e higiene/.test(t));
+  cobrar('a nota sem valor não aparece como zero, e o Para conferir a diz', /sem valor lançado/.test(t) && /Para conferir/.test(t) && !/Reparos e manutenção R\$\s?0,00/.test(t));
+  cobrar('nenhuma criança no financeiro', !/Alice|Bruno|Kauã|Lara/.test(t));
+  /* Tocar no tipo filtra as notas. */
+  await pg.locator('.gasto-por-tipo button', { hasText: 'Alimentação e despensa' }).click(); await pg.waitForTimeout(300);
+  const cartoes = pg.locator('main.conteudo .cartao-nota');
+  cobrar('tocar no tipo mostra só as notas dele', (await cartoes.count()) === 1 && /Arroz/.test(await cartoes.first().innerText()));
+  await pg.getByRole('button', { name: 'Ver todas' }).click(); await pg.waitForTimeout(300);
+  /* Registrar uma nota de limpeza. */
+  const antes = await total();
+  await pg.getByRole('button', { name: /Registrar nota/ }).click(); await pg.waitForTimeout(400);
+  const folha = pg.locator('.overlay .sheet');
+  cobrar('a folha pede o tipo do gasto e espera até ele ser escolhido',
+    /escolher o tipo do gasto/.test(await folha.innerText()) && await folha.getByRole('button', { name: /^Registrar$/ }).isDisabled());
+  await folha.locator('#cp-tipo').selectOption({ label: 'Limpeza e higiene' }); await pg.waitForTimeout(150);
+  await folha.getByRole('button', { name: 'Acrescentar item da nota' }).click();
+  cobrar('o item da nota de limpeza não se chama remédio', (await folha.locator('label[for="cpi-med-0"]').innerText()).trim() === 'Item');
+  await folha.locator('#cpi-med-0').fill('Rodo e vassoura');
+  await folha.locator('#cpi-val-0').fill('35,50');
+  await folha.getByRole('button', { name: /^Registrar$/ }).click(); await pg.waitForTimeout(1000);
+  cobrar('a nota de limpeza soma no gasto da casa', (await total()) === Math.round((antes + 35.5) * 100) / 100, `antes ${antes}, depois ${await total()}`);
+  /* Um tipo da casa. */
+  await pg.getByRole('button', { name: 'Tipos de gasto' }).click(); await pg.waitForTimeout(300);
+  await pg.locator('#tg-nome').fill('Gás de cozinha');
+  await pg.locator('.overlay .sheet').getByRole('button', { name: 'Criar o tipo' }).click(); await pg.waitForTimeout(800);
+  cobrar('o tipo novo da casa entra na lista da folha', /Gás de cozinha/.test(await pg.locator('main.conteudo').innerText().catch(() => ''))
+    || await (async () => { await pg.getByRole('button', { name: /Registrar nota/ }).click(); await pg.waitForTimeout(300);
+      const ok = (await pg.locator('#cp-tipo option', { hasText: 'Gás de cozinha' }).count()) > 0; await fechar(); return ok; })());
+  /* O período anterior: terminado, a coordenação fecha; fechado, não entra nota; reabre com motivo. */
+  await pg.getByRole('button', { name: 'Período anterior' }).click(); await pg.waitForTimeout(900);
+  cobrar('o período anterior, terminado, pede o fechamento', /a fechar/.test(await tela()));
+  await pg.getByRole('button', { name: 'Fechar o período' }).first().click(); await pg.waitForTimeout(400);
+  await pg.locator('.overlay .sheet').getByRole('button', { name: 'Fechar o período' }).click(); await pg.waitForTimeout(1000);
+  t = await tela();
+  cobrar('fechado, a tela diz quem fechou e some o Registrar nota', /período fechado/.test(t) && /Fechado por/.test(t)
+    && (await pg.getByRole('button', { name: /Registrar nota/ }).count()) === 0);
+  await pg.getByRole('button', { name: 'Reabrir o período' }).click(); await pg.waitForTimeout(300);
+  const reabrir = pg.locator('.overlay .sheet');
+  cobrar('reabrir sem motivo não grava', await reabrir.getByRole('button', { name: /^Reabrir$/ }).isDisabled());
+  await reabrir.locator('#rp-motivo').fill('Chegou o comprovante que faltava.');
+  await reabrir.getByRole('button', { name: /^Reabrir$/ }).click(); await pg.waitForTimeout(900);
+  cobrar('reaberto, o Registrar nota volta', (await pg.getByRole('button', { name: /Registrar nota/ }).count()) > 0);
+  /* O dia do fechamento. */
+  await pg.getByRole('button', { name: 'Dia do fechamento' }).click(); await pg.waitForTimeout(300);
+  await pg.locator('#df-dia').selectOption('25');
+  await pg.locator('.overlay .sheet').getByRole('button', { name: 'Gravar o dia' }).click(); await pg.waitForTimeout(900);
+  cobrar('com o dia 25, o período vai do dia 26 ao dia 25', /26\/\d{2}\/\d{4} a 25\/\d{2}\/\d{4}/.test(await tela()));
+  await pg.getByRole('button', { name: 'Dia do fechamento' }).click(); await pg.waitForTimeout(300);
+  await pg.locator('#df-dia').selectOption('0');
+  await pg.locator('.overlay .sheet').getByRole('button', { name: 'Gravar o dia' }).click(); await pg.waitForTimeout(900);
+  /* A técnica lança e cria tipo, e não fecha nem escolhe o dia. */
+  await trocar('equipe_tecnica');
+  await doMais('O financeiro da casa'); await pg.waitForTimeout(800);
+  cobrar('a técnica lança a nota e não escolhe o dia nem fecha',
+    (await pg.getByRole('button', { name: /Registrar nota/ }).count()) > 0
+      && (await pg.getByRole('button', { name: 'Dia do fechamento' }).count()) === 0);
+  cobrar('nenhuma exceção no financeiro', erros.length === 0, erros[0]);
+}
+
 // ====================================================== A cozinha recebe a lista (fase 162)
 /*
  * "SELECIONAR TODOS" GRAVA UM PEDIDO POR CRIANÇA, e o pedido se edita até o dia

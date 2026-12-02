@@ -20,7 +20,7 @@ começava escolhendo em qual acreditar.*
 
 | Arquivo | Por que sobreviveu |
 |---|---|
-| `der.md` | as 163 tabelas com o que cada coluna guarda. É referência de dado, não narrativa, e o `documentacao.spec.ts` cobra que toda tabela apareça lá |
+| `der.md` | as 166 tabelas com o que cada coluna guarda. É referência de dado, não narrativa, e o `documentacao.spec.ts` cobra que toda tabela apareça lá |
 | `roteiro-marcelo.md` (+ `.docx`) | é entregue à Casa 03, escrito para quem não conhece o sistema. O `.docx` é GERADO do `.md` por `scripts/roteiro-em-word.mjs` — não editar o Word à mão |
 
 ---
@@ -90,10 +90,10 @@ discordavam entre si.
 | Quanto | De onde sai |
 |---|---|
 | **19 partições** isoladas | pastas em `backend/src/modules/` |
-| **293 migrações** | `.sql` dentro das partições |
-| **163 tabelas** | `CREATE TABLE` nas migrações |
-| **196 suítes** | `backend/test/*.spec.ts` |
-| **1712 testes** | `it(` / `test(` nas suítes |
+| **294 migrações** | `.sql` dentro das partições |
+| **166 tabelas** | `CREATE TABLE` nas migrações |
+| **197 suítes** | `backend/test/*.spec.ts` |
+| **1716 testes** | `it(` / `test(` nas suítes |
 | **42 telas React** | `frontend/src/screens/*.tsx` |
 | **10 rotas sem porta** de tela | lista de exceções do `rotas-sem-porta.spec.ts` |
 | **15 ensaios de navegador** | scripts `ensaio*` do `frontend/package.json` |
@@ -553,6 +553,7 @@ arqueologia.
 | 340 | **A tela no papel** (o item 6 do relato da 332). Os documentos saem pelo Word, e ninguém tinha olhado o que sai quando alguém imprime a tela pelo navegador. Medido imprimindo em A4 o Dia, os Acolhidos, o perfil, a ATA, a Escala e uma folha aberta: a barra das abas, fixa, saía em cima do conteúdo no pé de cada página, o botão da Acolhe+AI cobria o texto, o Ver como e os botões do topo iam junto, e com o tema escuro a letra clara saía em papel branco (o navegador não imprime o fundo), com os nomes das crianças em cinza-claro. **E com a tela travada por tempo parado (fase 335), o papel levava tudo o que a trava esconde, inclusive o que a educadora tinha deixado escrito.** Hoje o bloco *A tela no papel* do `styles.css` tira a moldura, não parte o cartão entre páginas, imprime a folha aberta no lugar da tela e, com a trava, só a trava; e enquanto o navegador imprime vale o tema claro (`imprimirNoClaro`, no `tema.ts`, pelo `beforeprint` e o `afterprint`). A suíte `a-tela-no-papel` lê os dois, e o `ensaio:uso` imprime de verdade com o tema escuro e com a tela travada. **Para a Fundação e o DPO** (PARA-A-REUNIAO F55): imprimir a tela não passa pela finalidade nem pela auditoria do Word |
 | 341 | **A nota sem erro** (a conferência do financeiro pedida em 02/12: *é muito importante e não pode ter nenhum erro*). Na nota de compra de remédio, a única porta de dinheiro do sistema: **a folha lia *45.90* como R$ 4.590,00** (tirava todo ponto), ***R$ 45,90* virava nota sem valor** e **a quantidade *2,5* tirava o item da nota**, sem aviso; **o CNPJ com letras, que a Receita dá desde julho de 2026, era recusado** como *não confere*; **a nota 000.123 e a nota 123 do mesmo fornecedor entravam as duas** e o gasto contava a mesma nota duas vezes; a data no futuro passava; e **o gasto do mês somava só as notas com valor sem dizer no papel** quantas ficavam de fora. No protótipo, **a lista das notas ignorava o período** e o Word não tinha o gasto nem os itens. Hoje o dinheiro digitado é lido por uma regra só (`kernel/common/dinheiro.regra.ts`, servidor, tela, protótipo e suíte), que mostra o valor lido abaixo do campo e devolve como frase o que não dá para ler com certeza (*1.234* sem vírgula); o CNPJ segue a conta da Receita com letras (`kernel/common/cnpj.ts`); o número da nota se compara sem o *Nº*, os pontos e os zeros à esquerda, na trava e no índice único (`app_numero_da_nota`, medications/1752); a data no futuro é recusada no servidor e no banco; a folha diz o que falta acima do *Registrar*; e a lista e o Word dizem as notas sem valor, a soma dos itens ao lado do total e o valor de cada item. Suíte `a-nota-sem-erro` e bloco no `ensaio:uso`. **Decidido em 02/12, para as fases seguintes:** completar e corrigir a nota com o motivo (342), a chave do DANFE e o aviso da nota noutra casa (342), e as notas de toda a casa por tipo, com o gasto total de cada casa e a prestação do mês em ordem (343) |
 | 342 | **A nota que se completa, se corrige e se retira** (decidido pelo dono em 02/12: *quero que seja possível alterar, remover e adicionar novos custos*, e *quantas fotos quiserem das notas e comprovantes e DACTEs ou DANFEs*). Até aqui, lançada, a nota não mudava mais: o valor que faltou ficava faltando, **o papel não se juntava depois, apesar de a tela dizer que sim**, o valor errado ficava errado na prestação e **a nota lançada por engano somava para sempre**. Hoje, pelo cartão da nota (`frontend/src/notas-da-casa.tsx`, que a Saúde usa e o Financeiro vai usar): o que estava em branco se **completa** sem motivo, e o que tinha valor se **corrige** com o motivo, com o antes guardado (`medication_purchase_change`; o item trocado fica, marcado); a nota se **retira** com o motivo, sai das somas da lista, do Word, das métricas e do ranking, e continua na lista, e se **devolve** com o motivo; **os papéis entram quantos forem**, a nota, o DANFE, o DACTE e o comprovante, no lançamento ou depois (`medication_purchase_document`), e o papel posto por engano se **tira** com o motivo, e o arquivo fica; a **chave de acesso** do DANFE é conferida pelo dígito (`kernel/common/chave-da-nota.regra.ts`; o exemplo do manual da NF-e confere) e completa o CNPJ e o número; e **a mesma nota noutra casa** avisa sem dizer nada da outra casa e entra quando quem lança confirma que a compra foi dividida. medications/1753; suíte `a-nota-que-se-completa` e bloco no `ensaio:uso` |
+| 343 | **O financeiro da casa** (decidido pelo dono em 02/12: *o gasto não é por criança, é a soma de todo o coletivo da casa, remédios, compras, reparos, despensa e tudo mais; queremos é saber o valor de cada casa*, os oito tipos *e mais opções para a técnica e a coordenação, cada um com sua realidade*, e o fechamento mensal *nas datas que cada casa quiser*). Até aqui, o único dinheiro do sistema era a nota de remédio, lançada na Saúde. Hoje a tela **O financeiro da casa** (`screens/Financeiro.tsx`), para a técnica, o Líder Diurno, a coordenação e o Gestor Geral, mostra o período de prestação, o gasto da casa por tipo (tocar no tipo filtra as notas), o que está a conferir (sem valor, sem nota ou DANFE, sem comprovante, soma diferente, retiradas) e as notas, pelo mesmo cartão da Saúde; a nota tem o **tipo** (os oito da Fundação e os que a técnica e a coordenação criam, `house_expense_kind`); a coordenação escolhe o **dia do fechamento** (`house_closing_day`), **fecha o período** com o resumo daquele instante e o **reabre com o motivo** (`house_closing`); fechado, nada entra nem muda nele, por nenhum caminho (o gatilho `app_trava_da_nota` na nota, nos itens e nos papéis), e o mesmo gatilho deixa à Enfermagem e ao Gestor Geral só a nota de remédio. **O ranking passa a pôr as casas em ordem pelo gasto da casa**, sem dividir por acolhido, e as métricas somam as notas de todo tipo. medications/1754; suíte `o-financeiro-da-casa` e bloco no `ensaio:uso` |
 
 ---
 
@@ -600,7 +601,7 @@ cd frontend && npm run prototipo
 ```
 
 O `globalSetup` do Jest derruba e recria o schema a cada rodada, roda as
-293 migrações em ordem e aplica os seeds (`seed.ts`, `seed-fase2.ts`, `seed-fase4.ts`).
+294 migrações em ordem e aplica os seeds (`seed.ts`, `seed-fase2.ts`, `seed-fase4.ts`).
 
 ### Os ensaios — e por que cada um existe
 
@@ -667,7 +668,7 @@ rede-acolher/
 │   │   │   ├── documentos/     o contrato da folha e o gerador de .docx
 │   │   │   └── common/         CPF, criptografia, segredo, fuso da instituição
 │   │   └── modules/       19 partições, cada uma dona das próprias migrações
-│   ├── test/              196 suítes (e2e contra PostgreSQL real + estáticas)
+│   ├── test/              197 suítes (e2e contra PostgreSQL real + estáticas)
 │   ├── scripts/           ensaio-carga.ts, migrador compilado
 │   └── assets/timbre.png  a marca da Fundação, usada no documento em Word
 ├── frontend/
@@ -3137,7 +3138,7 @@ crescimento. Vídeo não entra no álbum: um minuto de vídeo de celular pesa co
 npm run ensaio:producao
 ```
 
-Constrói, cria um banco virgem, aplica as 293 migrações **pelo binário
+Constrói, cria um banco virgem, aplica as 294 migrações **pelo binário
 compilado**, sobe o serviço e confere `/health`. Não publica nada e não toca no
 banco de trabalho.
 

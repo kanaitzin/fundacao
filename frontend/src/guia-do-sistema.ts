@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 343, dia: '02/12/2026', aba: 'financeiro',
+    texto: 'Chegou O financeiro da casa: o que a casa gastou no período, por tipo (remédio, despensa, limpeza, reparos e o resto, e os tipos que a técnica e a coordenação criam), com o que está a conferir e as notas de todo tipo, que a técnica, o Líder Diurno e a coordenação lançam. A coordenação escolhe o dia em que a casa fecha o mês e fecha o período; fechado, nada entra nem muda nele, e reabrir pede o motivo. O ranking das casas passa a mostrar o gasto de cada casa, sem dividir por acolhido.' },
   { fase: 342, dia: '02/12/2026',
     texto: 'A nota de compra agora se completa e se corrige pelo cartão dela: o que estava em branco você completa, e o valor que já estava lançado você troca com o motivo, e o de antes fica guardado. A nota lançada por engano se retira com o motivo: sai do gasto e da prestação e continua na lista. E você junta quantos papéis quiser, a nota, o DANFE, o DACTE e o comprovante, na hora de lançar ou depois. A chave do DANFE, se você escrever, é conferida e completa o CNPJ e o número; e a mesma nota já lançada noutra casa avisa, para quem dividiu a compra confirmar.' },
   { fase: 341, dia: '02/12/2026',
