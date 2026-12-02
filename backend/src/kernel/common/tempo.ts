@@ -194,8 +194,25 @@ const PARTES_NO_FUSO = new Intl.DateTimeFormat('en-CA', {
   hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
 });
 
+/**
+ * O deslocamento só muda em hora cheia, e perguntar ao `Intl` custa: o protótipo faz milhares
+ * dessas contas para montar o Ranking das oito casas, e sem a memória ele abria três vezes mais
+ * devagar (medido na fase 339). A resposta fica guardada por hora.
+ */
+const DESLOCAMENTO_DA_HORA = new Map<number, number>();
+
 /** Deslocamento do fuso da instituição, em minutos, no instante dado. */
 function deslocamentoEmMinutos(instante: Date): number {
+  const hora = Math.floor(instante.getTime() / 3_600_000);
+  const guardado = DESLOCAMENTO_DA_HORA.get(hora);
+  if (guardado !== undefined) return guardado;
+  if (DESLOCAMENTO_DA_HORA.size > 100_000) DESLOCAMENTO_DA_HORA.clear();
+  const min = medirODeslocamento(instante);
+  DESLOCAMENTO_DA_HORA.set(hora, min);
+  return min;
+}
+
+function medirODeslocamento(instante: Date): number {
   const partes = PARTES_NO_FUSO.formatToParts(instante);
   const p = (t: string) => Number(partes.find((x) => x.type === t)!.value);
   const comoSeFosseUtc = Date.UTC(
