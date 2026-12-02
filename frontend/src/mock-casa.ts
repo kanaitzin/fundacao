@@ -1992,7 +1992,9 @@ const COMPRAS_MED: {
   /* As duas formas do papel (fase 108): guardado aqui, ou no Drive. */
   arquivo?: string | null; mime?: string | null; referencia?: string | null;
 }[] = [
-  { id: 'cm1', em: new Date(Date.now() - 6 * 86400_000).toISOString().slice(0, 10),
+  /* Dentro do mês corrente (fase 341): a lista da Saúde pede o mês, e no começo do mês a nota
+     de seis dias atrás caía no mês passado e a demonstração ficava sem a nota com papel. */
+  { id: 'cm1', em: noMesCorrente(6),
     itens: 'Dipirona 500mg — 2 caixas; Amoxicilina suspensão — 1 frasco.',
     fornecedor: 'Farmácia do Bairro', totalCentavos: 8790, nota: '00123',
     /* CNPJ de exemplo com dígitos válidos — não é de empresa nenhuma. */
@@ -2007,12 +2009,18 @@ const COMPRAS_MED: {
     /* A primeira tem o papel GUARDADO: é ela que mostra o botão de olho. */
     arquivo: FOLHA_FICTICIA, mime: 'image/png', referencia: null,
     compradoPor: 'Fernanda Alves' },
-  { id: 'cm2', em: new Date(Date.now() - 2 * 86400_000).toISOString().slice(0, 10),
+  { id: 'cm2', em: noMesCorrente(2),
     itens: 'Soro fisiológico — 4 frascos.',
     fornecedor: null, totalCentavos: 2400, nota: null,
     observacao: null, temAnexo: false, nomeDoAnexo: null,
     compradoPor: 'Beatriz Nunes' },
 ];
+
+/** Um dia de até `n` dias atrás, sem sair do mês corrente: no dia 2, volta o dia 1. */
+function noMesCorrente(n: number): string {
+  const d = diasAntesDe(HOJE, n);
+  return d.slice(0, 7) === HOJE.slice(0, 7) ? d : `${HOJE.slice(0, 7)}-01`;
+}
 
 const PEDIDOS_COZINHA: {
   id: string; tipo: string; personId: string | null; paraQuem: string;
