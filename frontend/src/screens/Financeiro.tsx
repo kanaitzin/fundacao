@@ -104,7 +104,7 @@ export function Financeiro({ houseId, casaLabel, papel }: { houseId: string; cas
   return (
     <div className="stack financeiro">
       <div className="card raise stack">
-        <h2 style={{ margin: 0 }}>O financeiro da casa</h2>
+        <h2 style={{ margin: 0 }}>Financeiro</h2>
         <div className="mutetxt">{casaLabel}. O que a casa gastou no período, por tipo, com as notas e os comprovantes.</div>
         {periodo && (
           <div className="row periodo-do-financeiro" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>

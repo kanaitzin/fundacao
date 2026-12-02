@@ -163,8 +163,9 @@ export const PORTAS: Porta[] = [
   { aba: 'trabalho', icone: 'trabalho', grupo: 'gestao', familia: 'equipe',
     titulo: 'O trabalho da equipe',
     descricao: 'O que cada pessoa e cada setor registrou, em ordem. Sem contar nada.' },
+  /* Um menu próprio na Gestão, depois de As casas e de Equipe (pedido do dono em 02/12). */
   { aba: 'financeiro', icone: 'nota', grupo: 'gestao',
-    titulo: 'O financeiro da casa',
+    titulo: 'Financeiro',
     descricao: 'O que a casa gastou no período, por tipo, com as notas, os DANFEs e os comprovantes, e o fechamento do mês.' },
   { aba: 'periodo', icone: 'periodo', grupo: 'gestao', familia: 'casas',
     titulo: 'O período da casa',

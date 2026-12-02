@@ -87,7 +87,7 @@ export const AREAS = {
   periodo: 'O período da casa',
   metricas: 'As oito casas, em números',
   ranking: 'Ranking das casas',
-  financeiro: 'O financeiro da casa',
+  financeiro: 'Financeiro',
   casas: 'Unidades',
   sugestoes: 'Sugestões de melhoria',
   guia: 'Guia do sistema',

@@ -3469,7 +3469,7 @@ cobrar('nenhuma exceção no armário', erros.length === 0, erros[0]);
   console.log('\n💰 O financeiro da casa (fase 343)');
   await trocar('coordenador');
   erros.length = 0;
-  cobrar('o Financeiro abre para a coordenação', await doMais('O financeiro da casa'));
+  cobrar('o Financeiro abre para a coordenação, num menu próprio', await doMais('Financeiro'));
   await pg.waitForTimeout(800);
   const tela = async () => (await pg.locator('main.conteudo').innerText()).replace(/\s+/g, ' ');
   const total = async () => Number(((/R\$\s?([\d.]+,\d{2})/.exec(await pg.locator('.financeiro .ff').first().innerText()) ?? [])[1] ?? '0').replace(/\./g, '').replace(',', '.'));
@@ -3526,7 +3526,7 @@ cobrar('nenhuma exceção no armário', erros.length === 0, erros[0]);
   await pg.locator('.overlay .sheet').getByRole('button', { name: 'Gravar o dia' }).click(); await pg.waitForTimeout(900);
   /* A técnica lança e cria tipo, e não fecha nem escolhe o dia. */
   await trocar('equipe_tecnica');
-  await doMais('O financeiro da casa'); await pg.waitForTimeout(800);
+  await doMais('Financeiro'); await pg.waitForTimeout(800);
   cobrar('a técnica lança a nota e não escolhe o dia nem fecha',
     (await pg.getByRole('button', { name: /Registrar nota/ }).count()) > 0
       && (await pg.getByRole('button', { name: 'Dia do fechamento' }).count()) === 0);
