@@ -94,10 +94,10 @@ discordavam entre si.
 | **166 tabelas** | `CREATE TABLE` nas migrações |
 | **197 suítes** | `backend/test/*.spec.ts` |
 | **1716 testes** | `it(` / `test(` nas suítes |
-| **42 telas React** | `frontend/src/screens/*.tsx` |
+| **43 telas React** | `frontend/src/screens/*.tsx` |
 | **10 rotas sem porta** de tela | lista de exceções do `rotas-sem-porta.spec.ts` |
 | **15 ensaios de navegador** | scripts `ensaio*` do `frontend/package.json` |
-| protótipo com **≈9683 KB** | `prototipo/rede-acolher-prototipo.html` |
+| protótipo com **≈9744 KB** | `prototipo/rede-acolher-prototipo.html` |
 
 *A frase importa: o conferidor lê o NÚMERO colado ao substantivo. Escrever
 "Telas React … 31" numa coluna separada faz o teste passar sem conferir nada —
@@ -673,7 +673,7 @@ rede-acolher/
 │   └── assets/timbre.png  a marca da Fundação, usada no documento em Word
 ├── frontend/
 │   ├── src/
-│   │   ├── screens/       42 telas React
+│   │   ├── screens/       43 telas React
 │   │   ├── mock.ts        o "servidor de mentira" do protótipo
 │   │   ├── docx.ts        monta o .docx NO NAVEGADOR — só para o protótipo, que
 │   │   │                  roda sem servidor. No sistema real quem gera é o
