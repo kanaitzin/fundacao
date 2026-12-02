@@ -6149,7 +6149,9 @@ console.log('\n🏆 O ranking das casas e da equipe (fase 323)');
     /mede o que foi registrado, e não o cuidado/.test(tela) && /Ranking das casas/.test(tela));
   cobrar('o ranking traz as oito casas em ordem, com a nota', (tela.match(/\dº/g) ?? []).length === 8 && /de 100/.test(tela));
   await mainR().getByRole('tab', { name: 'Gasto' }).click(); await esp(300);
-  cobrar('o Gasto diz o valor por acolhido', /por acolhido/.test(await mainR().innerText()));
+  /* O gasto é da casa, sem dividir por criança (decidido pelo dono em 02/12, fase 343). */
+  { const g = await mainR().innerText();
+    cobrar('o Gasto diz o que cada casa gastou, sem dividir por acolhido', /Tudo o que a casa gastou/.test(g) && !/por acolhido/.test(g)); }
   await mainR().getByRole('tab', { name: 'Geral' }).click(); await esp(300);
   await mainR().getByRole('button', { name: 'Ver os números e a equipe' }).first().click(); await esp(400);
   await mainR().getByRole('button', { name: 'Abrir a equipe' }).first().click(); await esp(1200);
