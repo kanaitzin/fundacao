@@ -184,8 +184,56 @@ export class MedicationsController {
   @Get('purchases')
   compras(@CurrentUser() user: AuthenticatedUser,
           @Query('houseId', ParseUUIDPipe) houseId: string,
-          @Query('de', DataDoDia) de: string, @Query('ate', DataDoDia) ate: string) {
-    return this.meds.compras(user, houseId, de, ate);
+          @Query('de', DataDoDia) de: string, @Query('ate', DataDoDia) ate: string,
+          @Query('tipo') tipo?: string) {
+    return this.meds.compras(user, houseId, de, ate, typeof tipo === 'string' && /^[0-9a-z_-]{3,40}$/i.test(tipo) ? tipo : null);
+  }
+
+  /*
+   * O FINANCEIRO DA CASA (fase 343; decidido pelo dono em 02/12): os tipos de gasto, o dia em
+   * que a casa fecha o mês, o resumo do gasto por tipo e o fechamento, que trava o período.
+   */
+  @Get('financeiro/tipos')
+  tiposDeGasto(@CurrentUser() user: AuthenticatedUser, @Query('houseId', ParseUUIDPipe) houseId: string) {
+    return this.meds.tiposDeGasto(user, houseId);
+  }
+
+  @Post('financeiro/tipos')
+  criarTipoDeGasto(@CurrentUser() user: AuthenticatedUser, @Body(CorpoConferido) body: any) {
+    return this.meds.criarTipoDeGasto(user, body ?? {});
+  }
+
+  @Post('financeiro/tipos/:tipoId/arquivar')
+  arquivarTipoDeGasto(@CurrentUser() user: AuthenticatedUser, @Param('tipoId', ParseUUIDPipe) tipoId: string) {
+    return this.meds.arquivarTipoDeGasto(user, tipoId);
+  }
+
+  @Get('financeiro/periodo')
+  periodoDaCasa(@CurrentUser() user: AuthenticatedUser, @Query('houseId', ParseUUIDPipe) houseId: string,
+                @Query('dia', DataDoDia) dia?: string) {
+    return this.meds.periodoDaCasa(user, houseId, dia);
+  }
+
+  @Post('financeiro/dia-do-fechamento')
+  escolherDiaDoFechamento(@CurrentUser() user: AuthenticatedUser, @Body(CorpoConferido) body: any) {
+    return this.meds.escolherDiaDoFechamento(user, body ?? {});
+  }
+
+  @Get('financeiro/resumo')
+  resumoDoGasto(@CurrentUser() user: AuthenticatedUser, @Query('houseId', ParseUUIDPipe) houseId: string,
+                @Query('de', DataDoDia) de: string, @Query('ate', DataDoDia) ate: string) {
+    return this.meds.resumoDoGasto(user, houseId, de, ate);
+  }
+
+  @Post('financeiro/fechar')
+  fecharPeriodo(@CurrentUser() user: AuthenticatedUser, @Body(CorpoConferido) body: any) {
+    return this.meds.fecharPeriodo(user, body ?? {});
+  }
+
+  @Post('financeiro/fechamentos/:fechamentoId/reabrir')
+  reabrirPeriodo(@CurrentUser() user: AuthenticatedUser, @Param('fechamentoId', ParseUUIDPipe) fechamentoId: string,
+                 @Body(CorpoConferido) body: any) {
+    return this.meds.reabrirPeriodo(user, fechamentoId, body ?? {});
   }
 
   @Post('purchases')

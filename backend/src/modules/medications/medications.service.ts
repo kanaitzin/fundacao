@@ -1256,11 +1256,18 @@ export class MedicationsService {
    * A soma é do PERÍODO e da CASA, nunca por comprador: quem comprou tem nome
    * em cada linha, mas somar por pessoa é medir gente.
    */
-  async compras(user: AuthenticatedUser, houseId: string, de: string, ate: string) {
+  async compras(user: AuthenticatedUser, houseId: string, de: string, ate: string, tipo?: string | null) {
     return this.db.asUser(user.id, async (c) => {
-      const { rows } = await c.query(
+      const { rows: todas } = await c.query(
         `SELECT * FROM app_compras_de_medicamento($1,$2::date,$3::date)`, [houseId, de, ate]);
-      const linhas = rows.map((r) => {
+      /* O tipo de gasto (fase 343): a Saúde pede só as notas de remédio; o Financeiro, todas ou um tipo. */
+      let rows = todas;
+      if (tipo) {
+        const { rows: [k] } = await c.query(
+          `SELECT id FROM house_expense_kind WHERE id::text = $1 OR code = $1`, [tipo]);
+        rows = todas.filter((r: any) => r.tipo_id === (k?.id ?? null));
+      }
+      const linhas = rows.map((r: any) => {
         const itensDaNota = (r.itens_nf ?? []).map((i: any) => ({
           medicamento: i.medicamento, quantidade: Number(i.quantidade), unidade: i.unidade,
           valorUnitarioCentavos: i.valorUnitarioCentavos, lote: i.lote, validade: i.validade,
@@ -1294,6 +1301,7 @@ export class MedicationsService {
         /* A nota retirada fica na lista e sai das somas. */
         retirada: r.retirada_em
           ? { em: r.retirada_em, por: r.retirada_por, motivo: r.motivo_da_retirada } : null,
+        tipoId: r.tipo_id ?? null, tipo: r.tipo ?? null,
       };
       });
       /* As somas contam só as notas que valem: a retirada fica na lista, dita, e fora da conta. */
@@ -1348,6 +1356,179 @@ export class MedicationsService {
       nota = nota ?? partes.numero;
     }
     return { cnpj, nota, chave };
+  }
+
+  /** O tipo pedido: o id de um tipo, ou nada (a nota de remédio, como antes da fase 343). */
+  private async tipoPedido(_c: unknown, tipoId?: string | null) {
+    if (tipoId == null || tipoId === '') return null;
+    if (typeof tipoId !== 'string' || !/^[0-9a-f-]{36}$/i.test(tipoId)) {
+      throw new BadRequestException('Escolha o tipo do gasto na lista.');
+    }
+    return tipoId;
+  }
+
+  /* ---------------- O financeiro da casa (fase 343) ---------------- */
+
+  /** Os tipos de gasto da casa: os oito da Fundação e os da casa, em ordem. */
+  async tiposDeGasto(user: AuthenticatedUser, houseId: string) {
+    return this.db.asUser(user.id, async (c) => {
+      const { rows: [e] } = await c.query(`SELECT app_house_in_scope($1) AND app_lanca_nota_de_compra() AS pode`, [houseId]);
+      if (!e?.pode) throw new NotFoundException('Unidade não encontrada, ou fora do seu alcance.');
+      const { rows } = await c.query(
+        `SELECT id, code, name, house_id IS NULL AS da_fundacao, app_user_display_name(created_by) AS criado_por
+           FROM house_expense_kind
+          WHERE archived_at IS NULL AND (house_id IS NULL OR house_id = $1)
+          ORDER BY position, name`, [houseId]);
+      return rows.map((r: any) => ({ id: r.id, codigo: r.code, nome: r.name, daFundacao: r.da_fundacao,
+        criadoPor: r.criado_por ?? null }));
+    });
+  }
+
+  async criarTipoDeGasto(user: AuthenticatedUser, input: { houseId?: string; nome?: string }) {
+    if (typeof input?.houseId !== 'string' || !/^[0-9a-f-]{36}$/i.test(input.houseId)) {
+      throw new BadRequestException('Diga de que casa é o tipo.');
+    }
+    try {
+      const id = await this.db.asUser(user.id, async (c) => {
+        const { rows: [r] } = await c.query(`SELECT app_criar_tipo_de_gasto($1, $2) AS id`, [input.houseId, input.nome ?? '']);
+        return r.id as string;
+      });
+      await this.audit.log({ action: 'finance.kind_created', actorId: user.id, institutionId: user.institutionId,
+        houseId: input.houseId, entity: 'house_expense_kind', entityId: id, detail: {} });
+      return { id };
+    } catch (e: any) {
+      const m = String(e?.message ?? '');
+      if (m.includes('nome_do_tipo')) throw new BadRequestException('Escreva o nome do tipo, de 3 a 60 letras.');
+      if (m.includes('tipo_repetido')) throw new ConflictException('Esta casa já tem um tipo com este nome.');
+      if (m.includes('sem_permissao_tipo')) throw new ForbiddenException('Os tipos da casa são criados pela técnica e pela coordenação.');
+      throw e;
+    }
+  }
+
+  async arquivarTipoDeGasto(user: AuthenticatedUser, id: string) {
+    try {
+      const casa = await this.db.asUser(user.id, async (c) => {
+        const { rows: [r] } = await c.query(`SELECT app_arquivar_tipo_de_gasto($1) AS casa`, [id]);
+        return r.casa as string;
+      });
+      await this.audit.log({ action: 'finance.kind_archived', actorId: user.id, institutionId: user.institutionId,
+        houseId: casa, entity: 'house_expense_kind', entityId: id, detail: {} });
+      return { ok: true };
+    } catch (e: any) {
+      if (String(e?.message ?? '').includes('tipo_inexistente')) {
+        throw new NotFoundException('Este tipo não foi encontrado. Os oito tipos da Fundação não se arquivam.');
+      }
+      throw e;
+    }
+  }
+
+  /** O período de prestação que contém o dia, o dia do fechamento e os fechamentos da casa. */
+  async periodoDaCasa(user: AuthenticatedUser, houseId: string, dia?: string) {
+    const ref = dia || hojeNaInstituicao();
+    return this.db.asUser(user.id, async (c) => {
+      const { rows: [e] } = await c.query(`SELECT app_house_in_scope($1) AND app_lanca_nota_de_compra() AS pode`, [houseId]);
+      if (!e?.pode) throw new NotFoundException('Unidade não encontrada, ou fora do seu alcance.');
+      const { rows: [p] } = await c.query(
+        `SELECT de::text AS de, ate::text AS ate, app_dia_do_fechamento($1) AS dia FROM app_periodo_da_casa($1, $2::date)`,
+        [houseId, ref]);
+      const { rows: fechados } = await c.query(
+        `SELECT id, period_start::text AS de, period_end::text AS ate, closed_at, app_user_display_name(closed_by) AS por,
+                summary, reopened_at, app_user_display_name(reopened_by) AS reaberto_por, reopen_reason
+           FROM house_closing WHERE house_id = $1 ORDER BY period_end DESC, closed_at DESC LIMIT 24`, [houseId]);
+      const lista = fechados.map((f: any) => ({
+        id: f.id, de: f.de, ate: f.ate, em: f.closed_at, por: f.por, resumo: f.summary,
+        reaberto: f.reopened_at ? { em: f.reopened_at, por: f.reaberto_por, motivo: f.reopen_reason } : null,
+      }));
+      const fechamento = lista.find((f) => !f.reaberto && f.de <= p.ate && f.ate >= p.de) ?? null;
+      return { de: p.de, ate: p.ate, diaDoFechamento: Number(p.dia), fechamento, fechamentos: lista };
+    });
+  }
+
+  async escolherDiaDoFechamento(user: AuthenticatedUser, input: { houseId?: string; diaDoMes?: number }) {
+    const dia = Number(input?.diaDoMes);
+    if (typeof input?.houseId !== 'string' || !Number.isInteger(dia) || dia < 0 || dia > 28) {
+      throw new BadRequestException('Escolha o dia do fechamento: de 1 a 28, ou o último dia do mês.');
+    }
+    try {
+      await this.db.asUser(user.id, (c) => c.query(`SELECT app_escolher_dia_do_fechamento($1, $2::smallint)`, [input.houseId, dia]));
+    } catch (e: any) {
+      if (String(e?.message ?? '').includes('sem_permissao_fechamento')) {
+        throw new ForbiddenException('O dia do fechamento é escolhido pela coordenação da casa.');
+      }
+      throw e;
+    }
+    await this.audit.log({ action: 'finance.closing_day', actorId: user.id, institutionId: user.institutionId,
+      houseId: input.houseId, entity: 'house', entityId: input.houseId, detail: { dia } });
+    return { ok: true };
+  }
+
+  /**
+   * O RESUMO DO PERÍODO: o gasto por tipo e o que está a conferir. É a mesma conta da lista, da
+   * prestação e do fechamento.
+   */
+  async resumoDoGasto(user: AuthenticatedUser, houseId: string, de: string, ate: string) {
+    const lista = await this.compras(user, houseId, de, ate);
+    const porTipo = await this.db.asUser(user.id, async (c) => {
+      const { rows } = await c.query(`SELECT * FROM app_gasto_da_casa($1, $2::date, $3::date)`, [houseId, de, ate]);
+      return rows.map((r: any) => ({ tipoId: r.tipo_id, tipo: r.tipo, daFundacao: r.da_fundacao,
+        notas: Number(r.notas), totalCentavos: Number(r.total_cents), semValor: Number(r.sem_valor) }));
+    });
+    const valem = lista.linhas.filter((l) => !l.retirada);
+    return {
+      de, ate, gastoCentavos: lista.gastoCentavos, notas: valem.length, porTipo,
+      aConferir: {
+        semValor: lista.semValor, semNota: lista.semAnexo, semComprovante: lista.semComprovante,
+        somaDiferente: lista.somaDiferente, retiradas: lista.retiradas,
+      },
+    };
+  }
+
+  /** FECHAR o período que contém o dia: a coordenação, com o resumo daquele instante. */
+  async fecharPeriodo(user: AuthenticatedUser, input: { houseId?: string; dia?: string }) {
+    if (typeof input?.houseId !== 'string' || !/^[0-9a-f-]{36}$/i.test(input.houseId)) {
+      throw new BadRequestException('Diga de que casa é o fechamento.');
+    }
+    if (input.dia != null && !/^\d{4}-\d{2}-\d{2}$/.test(String(input.dia))) {
+      throw new BadRequestException('Diga um dia do período, como 2026-12-02.');
+    }
+    const p = await this.periodoDaCasa(user, input.houseId, input.dia);
+    if (p.ate > hojeNaInstituicao()) {
+      throw new BadRequestException(`O período vai até ${diaBR(p.ate)}. Ele fecha a partir desse dia.`);
+    }
+    const resumo = await this.resumoDoGasto(user, input.houseId, p.de, p.ate);
+    try {
+      const id = await this.db.asUser(user.id, async (c) => {
+        const { rows: [r] } = await c.query(`SELECT app_fechar_periodo($1, $2::date, $3::date, $4::jsonb) AS id`,
+          [input.houseId, p.de, p.ate, JSON.stringify(resumo)]);
+        return r.id as string;
+      });
+      await this.audit.log({ action: 'finance.period_closed', actorId: user.id, institutionId: user.institutionId,
+        houseId: input.houseId, entity: 'house_closing', entityId: id, detail: { de: p.de, ate: p.ate } });
+      return { id, de: p.de, ate: p.ate, resumo };
+    } catch (e: any) {
+      const m = String(e?.message ?? '');
+      if (m.includes('periodo_ja_fechado')) throw new ConflictException('Este período já está fechado.');
+      if (m.includes('sem_permissao_fechamento')) throw new ForbiddenException('O mês é fechado pela coordenação da casa.');
+      if (m.includes('periodo_invalido')) throw new BadRequestException('Este período ainda não terminou.');
+      throw e;
+    }
+  }
+
+  async reabrirPeriodo(user: AuthenticatedUser, id: string, input: { motivo?: string }) {
+    try {
+      const casa = await this.db.asUser(user.id, async (c) => {
+        const { rows: [r] } = await c.query(`SELECT app_reabrir_periodo($1, $2) AS casa`, [id, input?.motivo ?? null]);
+        return r.casa as string;
+      });
+      await this.audit.log({ action: 'finance.period_reopened', actorId: user.id, institutionId: user.institutionId,
+        houseId: casa, entity: 'house_closing', entityId: id, detail: {} });
+      return { ok: true };
+    } catch (e: any) {
+      const m = String(e?.message ?? '');
+      if (m.includes('motivo_obrigatorio')) throw new BadRequestException('Escreva o motivo de reabrir, com pelo menos 5 letras.');
+      if (m.includes('fechamento_inexistente')) throw new NotFoundException('Este fechamento não foi encontrado, ou já foi reaberto.');
+      throw e;
+    }
   }
 
   /** A data da nota, conferida (fase 341). */
@@ -1432,6 +1613,15 @@ export class MedicationsService {
     if (m.includes('nota_retirada')) {
       throw new BadRequestException('Esta nota está retirada. Devolva a nota antes de corrigir.');
     }
+    if (m.includes('periodo_fechado')) {
+      throw new ConflictException('O mês desta nota já foi fechado. Para mudar, a coordenação reabre o período, com o motivo.');
+    }
+    if (m.includes('tipo_nao_e_do_cargo')) {
+      throw new ForbiddenException('A Enfermagem e o Gestor Geral lançam as notas de remédio. As outras são da técnica, do Líder Diurno e da coordenação.');
+    }
+    if (m.includes('tipo_de_gasto_invalido')) {
+      throw new BadRequestException('Escolha o tipo do gasto na lista desta casa.');
+    }
     if (m.includes('tipo_de_papel')) {
       throw new BadRequestException('Diga se o papel é a nota, o DANFE, o DACTE ou o comprovante.');
     }
@@ -1453,7 +1643,7 @@ export class MedicationsService {
   async registrarCompra(user: AuthenticatedUser, input: {
     houseId: string; em: string; itens?: string; fornecedor?: string; cnpj?: string;
     totalCentavos?: number | null; nota?: string; observacao?: string; chave?: string;
-    anexoRef?: string; anexoNome?: string; conteudo?: string; mesmoNoutraCasa?: boolean;
+    anexoRef?: string; anexoNome?: string; conteudo?: string; mesmoNoutraCasa?: boolean; tipoId?: string;
     papeis?: { tipo: string; conteudo: string; nomeArquivo?: string }[];
     itensDaNota?: { medicamento?: string; quantidade?: number; unidade?: string;
                     valorUnitarioCentavos?: number | null; lote?: string; validade?: string }[];
@@ -1476,14 +1666,14 @@ export class MedicationsService {
       const r = await this.db.asUser(user.id, async (c) => {
         const { rows: [row] } = await c.query(
           `SELECT * FROM app_registrar_nota_de_compra(
-             $1,$2::date,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::jsonb,$16,$17)`,
+             $1,$2::date,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::jsonb,$16,$17,$18)`,
           [input.houseId, input.em, input.itens ?? '', input.fornecedor ?? null, cnpj,
            input.totalCentavos ?? null, nota, input.observacao ?? null,
            input.anexoRef ?? null,
            guardado ? (input.anexoNome || 'Nota fiscal') : (input.anexoNome ?? null),
            guardado?.chave ?? null, guardado?.mime ?? null,
            guardado?.tamanho ?? null, guardado?.sha256 ?? null,
-           JSON.stringify(itens), chave, input.mesmoNoutraCasa === true]);
+           JSON.stringify(itens), chave, input.mesmoNoutraCasa === true, await this.tipoPedido(c, input.tipoId)]);
         /* Os papéis entram na mesma transação: ou a nota entra com todos, ou não entra. */
         for (const { p, g } of guardados) {
           if (!g) continue;
@@ -1547,12 +1737,18 @@ export class MedicationsService {
       }
       campos.totalCentavos = t == null ? null : Number(t);
     }
+    if ('tipoId' in entrada) {
+      if (typeof entrada.tipoId !== 'string' || !/^[0-9a-f-]{36}$/i.test(entrada.tipoId)) {
+        throw new BadRequestException('Escolha o tipo do gasto na lista.');
+      }
+      campos.tipo = entrada.tipoId;
+    }
     if ('itensDaNota' in entrada) {
       const itens = this.conferirItensDaNota(entrada.itensDaNota);
       campos.itens = itens;
     }
     for (const k of Object.keys(entrada)) {
-      if (!['em', 'cnpj', 'nota', 'chave', 'fornecedor', 'observacao', 'totalCentavos', 'itensDaNota'].includes(k)) {
+      if (!['em', 'cnpj', 'nota', 'chave', 'fornecedor', 'observacao', 'totalCentavos', 'itensDaNota', 'tipoId'].includes(k)) {
         throw new BadRequestException(`O campo ${k} não se corrige por aqui.`);
       }
     }

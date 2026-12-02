@@ -111,7 +111,7 @@ describe('A nota sem erro', () => {
       await admin.query('SET LOCAL ROLE rede_app');
       await admin.query(`SELECT set_config('app.user_id', $1, true)`, [coord]);
       await expect(admin.query(
-        `SELECT * FROM app_registrar_nota_de_compra($1,app_hoje()+1,'Soro, 2 frascos.',null,null,null,null,null,null,null,null,null,null,null,'[]'::jsonb,null,false)`,
+        `SELECT * FROM app_registrar_nota_de_compra($1,app_hoje()+1,'Soro, 2 frascos.',null,null,null,null,null,null,null,null,null,null,null,'[]'::jsonb,null,false,null)`,
         [AI3])).rejects.toThrow(/compra_no_futuro/);
     } finally { await admin.query('ROLLBACK'); }
   });
