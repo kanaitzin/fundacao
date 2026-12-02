@@ -1,5 +1,6 @@
 import { OQueMudou } from './OQueMudou';
 import { CATEGORIA, ICONE, categoriaDe } from '../categorias-do-dia';
+import { FINALIZADOS_DO_DIA } from '../acolhe-que-le';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { api, apiOuFila } from '../api';
 import { Cargo } from '../cargos';
@@ -1171,11 +1172,8 @@ function FolhaPorOutro({ evento, houseId, onFechar, onRegistrar }: {
   );
 }
 
-const FINALIZADOS = new Set([
-  'Concluída no horário', 'Concluída com atraso', 'Reagendada', 'Cancelada externamente',
-  'Recusada pelo acolhido', 'Não realizada — saúde', 'Não realizada — ausência profissional',
-  'Não realizada — transporte', 'Não realizada — decisão institucional', 'Não aplicável',
-]);
+/* A lista mora num lugar só (fase 333): a Acolhe+AI responde ao "o que está pendente" com ela. */
+const FINALIZADOS = FINALIZADOS_DO_DIA;
 
 /**
  * A folha da exceção.

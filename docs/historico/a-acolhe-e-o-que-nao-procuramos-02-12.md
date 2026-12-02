@@ -65,6 +65,9 @@ Cada passo é uma fase. **Os três primeiros valem no 1.0, sem modelo e sem cust
    alergias e restrições de uma criança; o que mudou desde o meu plantão. Ela não interpreta nem
    conclui: diz o que o registro diz, com o nome da criança escrito, para quem pergunta conferir.
    É o passo que mais muda o plantão às 23h, e funciona sem internet para fora do prédio.
+   **Feito na fase 333** (pedido do dono em 02/12), com sete perguntas: quem está na casa, quem
+   está fora, as doses, o pendente do turno, quem está de plantão, as alergias e os compromissos
+   de uma criança (`frontend/src/acolhe-que-le.ts`).
 2. **Por que não consigo.** Quando a pessoa pergunta isso, ou quando a tela recebe uma recusa, ela
    diz quem pode fazer aquilo (pelo `alcance.ts`, a mesma regra do servidor) e o caminho que existe
    (pedir ao líder do turno, à técnica, à coordenação).

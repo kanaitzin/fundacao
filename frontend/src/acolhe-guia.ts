@@ -263,7 +263,8 @@ const COLEGA_FALTOU = new RegExp(`\\b${COLEGA}\\b.{0,40}\\b(nao veio|nao vem|nao
 /* A entrada só se registra com o documento que a portaria olhou (fase 160). */
 const SEM_DOCUMENTO = /\b(sem documento|sem o documento|sem rg|sem identidade|sem carteira|esqueceu o documento|nao trouxe (o )?documento|sem foto no documento)\b/;
 const OBRIGADO = /^(muito )?(obrigad\w*|brigad\w*|valeu|vlw|obg|tmj)\b/;
-const OI = /^(oi+|ola|bom dia|boa tarde|boa noite|e ai|opa)\b[\s!.,]*(acolhe\w*)?[\s!.,]*$/;
+/* "Oi, bom dia" também é cumprimento (fase 333): abria o Dia pela palavra. */
+const OI = /^(?=\S)((oi+|ola|e ai|opa)\b[\s!.,]*)?((bom dia|boa tarde|boa noite)\b[\s!.,]*)?(acolhe\w*)?[\s!.,]*$/;
 const SENHA = /\bsenha\b/;
 
 function link(telas: TelaDoGuia[], chave: string, rotulo: string): string {
@@ -429,7 +430,7 @@ export function responderPeloGuia(texto: string, telas: TelaDoGuia[], primeira: 
     /* O cumprimento é cumprimento também na primeira mensagem (fase 303): as boas-vindas já se
        apresentaram, e o "bom dia" abria a tela do Dia. Responde com o mesmo cumprimento. */
     if (OI.test(t)) {
-      const cumprimento = /^bom dia/.test(t) ? 'Bom dia!' : /^boa tarde/.test(t) ? 'Boa tarde!' : /^boa noite/.test(t) ? 'Boa noite!' : 'Oi!';
+      const cumprimento = /bom dia/.test(t) ? 'Bom dia!' : /boa tarde/.test(t) ? 'Boa tarde!' : /boa noite/.test(t) ? 'Boa noite!' : 'Oi!';
       return { texto: `${cumprimento} Que bom te ver por aqui. Diga o que precisa: levo você a uma tela, abro um formulário ou monto um rascunho com o que você contar.` };
     }
   }

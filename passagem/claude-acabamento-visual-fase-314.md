@@ -4,22 +4,23 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-02T00:40-03:00
-- **Situação:** fase 332 fechada, sem mudança nas telas: a análise da Acolhe+AI e do que ainda não procurávamos (`docs/historico/a-acolhe-e-o-que-nao-procuramos-02-12.md`, pauta F54), e o conserto da 331 provado contra o servidor de verdade. Próxima: a resposta do dono à F50 a F54; com a F54a, a 333 (as respostas que leem, sem modelo).
-- **Fase:** 332 fechada. A próxima livre é a 333.
+- **Atualizado em:** 2026-12-02T23:30-03:00
+- **Situação:** fase 333 fechando: a Acolhe+AI responde lendo o sistema, sem modelo (`frontend/src/acolhe-que-le.ts`, suíte `a-acolhe-le-o-sistema`), pedido do dono em 02/12 (*faz tudo o que apontou*). Próximas do mesmo pedido: o não entendido virando sugestão e o *por que não consigo*; o bloqueio do tablet com o atalho *Ir para o conteúdo*; o aviso da criança citada no registro de outra; o passo a passo na tela.
+- **Fase:** 333. A próxima livre é a 334.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
 
-Nada: a 329 fechou. Antes dela, depois da 321, em 14/11, rodaram as duas medidas que faltavam: a Casa 03 em trinta dias contra o servidor de verdade (sem achado) e o `ensaio:aparelhos` (oito aparelhos, sem achado, depois de consertar o próprio ensaio, que tirava anexo tocando com `force` atrás da barra do pé no tablet deitado).
+A 333 (as respostas que leem, sem modelo), pedida pelo dono em 02/12: *faz tudo o que apontou* no relato da 332.
 
 ## Onde parou, e o próximo passo
 
-1. O que a equipe do Pão achar testando esta semana. A 320 está no site desde 14/11.
+1. Fechar a 333 com a suíte nas duas condições e o `ensaio:uso` sem reprovação.
+2. Do mesmo pedido, nesta ordem: o não entendido virando sugestão e o *por que não consigo*; o bloqueio do tablet por tempo parado com o atalho *Ir para o conteúdo*; o aviso da criança citada no registro de outra; o passo a passo na tela.
 
 ## Arquivos desta frente
 
-Nenhum reservado agora.
+`frontend/src/acolhe-que-le.ts`, `frontend/src/acolhe.tsx`, `frontend/src/acolhe-guia.ts`, `frontend/src/acolhe-boas-vindas.ts`, `backend/test/a-acolhe-le-o-sistema.e2e.spec.ts`.
 
 ## O que rodou e o que não rodou
 

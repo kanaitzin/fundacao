@@ -54,7 +54,10 @@ export const FRASES_PRONTAS: FrasePronta[] = [
   /* Quem marca é quem o `QUEM_MARCA` da Agenda deixa (fase 303: o educador tocava e ouvia um não). */
   { rotulo: 'Marcar um compromisso', pedido: 'Quero marcar um compromisso na agenda', precisa: 'agenda',
     cargos: ['lider_diurno', 'equipe_tecnica', 'coordenador', 'coordenacao_geral', 'gestor_geral', 'enfermagem'] },
-  { rotulo: 'Ver os remédios de agora', pedido: 'Me leva para a saúde', precisa: 'saude' },
+  /* As perguntas que ela responde lendo o sistema, sem modelo (fase 333). */
+  { rotulo: 'Tem dose atrasada?', pedido: 'Tem dose atrasada ou para dar na próxima hora?', precisa: 'dia' },
+  { rotulo: 'Quem está de plantão?', pedido: 'Quem está de plantão agora?', precisa: 'escala' },
+  { rotulo: 'Quem está fora da casa?', pedido: 'Quem está fora da casa?', precisa: 'acolhidos' },
   { rotulo: 'Fazer uma conta', pedido: 'Quanto é 12,50 + 7,90 + 23,40?' },
   { rotulo: 'Ler o texto de um papel', pedido: 'Como faço para ler o texto de um papel?' },
   { rotulo: 'Como te ensino uma gíria?', pedido: 'Como ensino uma palavra para você?' },

@@ -4012,6 +4012,28 @@ console.log('\n💬 A Acolhe+AI (fase 192)');
   await folhaVoz.getByRole('button', { name: 'Normal' }).click();
   await folhaVoz.getByRole('button', { name: 'Fechar' }).click();
   cobrar('e fecha', (await painel.getByRole('group', { name: 'Voz da leitura' }).count()) === 0);
+  /* AS RESPOSTAS QUE LEEM (fase 333): sem modelo, ela lê pelas rotas da tela, com o acesso do
+     educador, e diz o que está registrado, com o nome da criança e o botão da tela. */
+  const ultima = () => painel.locator('.acolhe-linha.acolhe').last().innerText();
+  await perguntar('tem dose atrasada?');
+  const rDose = await ultima();
+  cobrar('"tem dose atrasada?" responde com o registro das doses', /sem confirmação|nenhuma dose passou/.test(rDose)
+    && !/undefined|NaN|null/.test(rDose), rDose.slice(0, 200));
+  cobrar('e o botão leva ao Dia, a tela da dose do educador', /Abrir O Dia da Casa/.test(rDose));
+  await perguntar('quem está de plantão?');
+  const rPlantao = await ultima();
+  cobrar('"quem está de plantão?" lê a escala do turno', /No plantão (diurno|noturno) de agora|não tem ninguém lançado/.test(rPlantao), rPlantao.slice(0, 200));
+  await perguntar('a Alice tem alergia?');
+  const rAlergia = await ultima();
+  cobrar('"a Alice tem alergia?" diz o que está no perfil dela', /perfil de Alice/.test(rAlergia) && /amendoim/i.test(rAlergia), rAlergia.slice(0, 200));
+  await perguntar('cadastrar a alergia da Alice');
+  /* O perfil abre primeiro, e o pedido de licença vem depois: espera a fala nova. */
+  for (let i = 0; i < 30 && (await ultima()) === rAlergia; i++) await pg.waitForTimeout(200);
+  const rCadastrar = await ultima();
+  cobrar('e o pedido de cadastrar continua indo ao formulário, e não à resposta',
+    rCadastrar !== rAlergia && !/No perfil de Alice está registrado/.test(rCadastrar), rCadastrar.slice(0, 160));
+  const recusarMexer = painel.getByRole('button', { name: 'Prefiro eu fazer' });
+  if (await recusarMexer.isVisible().catch(() => false)) { await recusarMexer.click(); await pg.waitForTimeout(300); }
   await perguntar('me leva para a chamada');
   await painel.getByRole('button', { name: 'Minimizar a Acolhe+AI' }).click();
   await pg.waitForTimeout(500);

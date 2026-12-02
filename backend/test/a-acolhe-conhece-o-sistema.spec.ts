@@ -310,6 +310,9 @@ describe('o modo guia atende como colega de plantão', () => {
   it('agradecer, cumprimentar e perguntar da senha têm resposta', () => {
     expect(r('obrigada').texto).toMatch(/De nada/);
     expect(r('boa noite').texto).toMatch(/^Boa noite!/);
+    /* "Oi, bom dia" é cumprimento, e não pedido do Dia (fase 333). */
+    expect(r('oi bom dia').texto).toMatch(/^Bom dia!/);
+    expect(r('Olá, boa noite!').texto).toMatch(/^Boa noite!/);
     expect(r('oi').texto).toMatch(/^Oi!/);
     expect(r('como troco minha senha').texto).toMatch(/Minha conta/);
   });

@@ -1,14 +1,16 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { VELOCIDADES, escolherVelocidade, escolherVoz, listarVozes, prepararFala, quandoAsVozesChegarem,
   velocidadeDaLeitura, vozDaLeitura, type VozDoAparelho } from './voz-da-leitura';
-import { api, apiAosPoucos, SemConexao } from './api';
+import { api, apiAosPoucos, ErroApi, SemConexao } from './api';
 import { Icone, SimboloDaAcolhe } from './icones';
 import { AnexosDaMensagem, EscolherAnexo, Escolhido, base64De, oferecerFotosDaAcolhe } from './anexos';
 import { recusaDosAnexos } from '../../backend/src/kernel/arquivos/anexos-da-mensagem.regra';
 import { MEXEM_NA_TELA, rotaDeLeituraPermitida } from '../../backend/src/modules/assistente/ferramentas';
 import { calcular, numeroEmPortugues } from '../../backend/src/modules/assistente/calculo';
 import { notaDoMomento } from '../../backend/src/modules/assistente/momento';
-import { turnoAgora } from './turno';
+import { INICIO_DO_DIURNO, horaNaInstituicao, turnoAgora } from './turno';
+import { PRECISA_DA_CRIANCA, TELAS_DA_PERGUNTA, criancaDaPergunta, perguntaQueLe, respostaQueLe, rotasDaPergunta } from './acolhe-que-le';
+import type { ContextoQueLe, Lido, PerguntaQueLe } from './acolhe-que-le';
 import { palavrasEnsinadas } from '../../backend/src/modules/assistente/palavras-da-casa';
 import type { PalavraDaCasa } from '../../backend/src/modules/assistente/palavras-da-casa';
 import { CriancaDaCasa, DESTINOS_DE_TEXTO, criancasNoPedido, ehPergunta, pedeAcao, pedeFormulario, responderPeloGuia, TelaDoGuia } from './acolhe-guia';
@@ -405,6 +407,13 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
     /* A resposta anterior pediu o relato (fase 311): o que vier agora é o relato. */
     const r = responderPeloGuia(t, telas, linhas.filter((l) => l.quem === 'acolhe').length === 0, ensinadas, relatoPedido.current);
     relatoPedido.current = !!r.pedeORelato;
+    /* AS RESPOSTAS QUE LEEM (fase 333): "tem dose atrasada?", "quem está de plantão?",
+       "a Alice tem alergia?". Sem modelo, ela lê pelas rotas que a tela usa, com a sessão
+       de quem pergunta, e diz o que o registro diz. */
+    if (!r.rascunho && !r.sugestao && !r.conta && !r.cuidado && !r.pedeORelato) {
+      const pq = perguntaQueLe(t);
+      if (pq && (await responderLendo(pq, t))) return;
+    }
     /* A criança nomeada (fase 196): o perfil é o lugar dela. O rascunho, a
        sugestão e a conta continuam vindo antes: "relatório: a Alice voltou da
        escola" é texto para conferir, e não ida ao perfil. */
@@ -446,6 +455,38 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
     }
     if (r.sugestao) acrescentar({ quem: 'acolhe', texto: DESCRICAO.propor_sugestao,
       proposta: { tipo: 'propor_sugestao', texto: r.sugestao, tela: telaAtual, estado: 'aberta' } });
+  }
+
+  /**
+   * Responde lendo o sistema (fase 333). Devolve falso quando não cabe aqui (o cargo não
+   * abre a tela, ou a pergunta é de uma criança que não está nesta casa): o caminho de
+   * sempre segue.
+   */
+  async function responderLendo(pq: PerguntaQueLe, t: string): Promise<boolean> {
+    const tela = TELAS_DA_PERGUNTA[pq].find((x) => telas.some((y) => y.chave === x.chave));
+    if (!casa || !tela) return false;
+    const agora = new Date();
+    const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(agora);
+    const ontem = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' })
+      .format(new Date(agora.getTime() - 24 * 60 * 60 * 1000));
+    const ctx: ContextoQueLe = { casaId: casa.id, hoje, agora: agora.getTime(), turnoDeAgora: turnoAgora(),
+      diaDoPlantao: horaNaInstituicao(agora) < INICIO_DO_DIURNO ? ontem : hoje };
+    if (PRECISA_DA_CRIANCA.has(pq)) {
+      const achadas = criancaDaPergunta(t, await criancasDaCasa());
+      if (!achadas.length) return false;
+      if (achadas.length > 1) {
+        dizer(`Há ${achadas.length} crianças com esse nome nesta casa: ${achadas.map((c) => `[${c.nome}](crianca:${c.id})`).join('  ')}. Qual delas?`);
+        return true;
+      }
+      ctx.crianca = achadas[0];
+    }
+    const rotas = rotasDaPergunta(pq, ctx).filter(rotaDeLeituraPermitida);
+    if (!rotas.length) return false;
+    const lidos: Lido[] = await Promise.all(rotas.map((rota) => api<unknown>(rota)
+      .then((corpo): Lido => ({ ok: true, corpo }))
+      .catch((e): Lido => ({ ok: false, status: e instanceof ErroApi ? e.status : e instanceof SemConexao ? 0 : 500 }))));
+    dizer(`${respostaQueLe(pq, lidos, ctx)} [${tela.titulo}](tela:${tela.chave})`);
+    return true;
   }
 
   /**
