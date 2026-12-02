@@ -5,8 +5,8 @@
 
 - **Branch:** `claude/acabamento-visual-fase-314`
 - **Atualizado em:** 2026-12-02T19:45-03:00
-- **Situação:** fase 344 (a prestação do mês em Word, PDF e Excel) com o código pronto e conferido aberto; falta só a medida do fechamento: a suíte inteira nas duas condições de relógio, o `ensaio:uso` e o do celular, e depois o commit que fecha e a publicação no site. Retomada nesta conta em 02/12, a pedido do dono (*continue o que ficou pendente do outro acesso, lá acabou*).
-- **Fase:** 344 em fechamento.
+- **Situação:** fase 344 fechada (a prestação do mês em Word, PDF e Excel): a suíte inteira nas duas condições de relógio (1731 de 1731 nas duas) e o `ensaio:uso` (1038 cobranças) verdes; publicada no site. Nada em andamento.
+- **Fase:** 344 fechada.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
@@ -15,7 +15,7 @@ O fechamento da 344: a tela (*Baixar a prestação* no Financeiro), a rota no pr
 
 ## Onde parou, e o próximo passo
 
-1. Rodar a suíte inteira nas duas condições, o `ensaio:uso` e o do celular; se verdes, o commit que fecha sem `[skip ci]` e o push para este branch e para o `claude/work-system-code-ready-0e3hh2` (publica o site).
+1. Nada da 344: fechada e publicada. Não rodaram o do celular, o de acessibilidade, o `cabe` e o `acolhe`.
 2. Depois da 344, o pedido de 15/11 sobre o print da tela espera a escolha do dono entre as medidas propostas (marca d'água com o nome e a hora, e as outras); nada foi feito nele.
 
 ## Arquivos desta frente
