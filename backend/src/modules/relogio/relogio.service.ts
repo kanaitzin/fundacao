@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { mensagemParaOLog } from '../../kernel/common/sem-conteudo-no-log';
 import { DatabaseService } from '../../kernel/database/database.service';
 import { AuditService } from '../../kernel/audit/audit.service';
 import { AuthenticatedUser } from '../../kernel/contracts';
@@ -111,7 +112,7 @@ export class RelogioService {
           await rodar(casa.id);
           resultado.push({ casa: casa.code, rotina: nome });
         } catch (e) {
-          const erro = e instanceof Error ? e.message : String(e);
+          const erro = mensagemParaOLog(e);
           this.log.error(`${casa.code} · ${nome}: ${erro}`);
           resultado.push({ casa: casa.code, rotina: nome, erro });
         }
@@ -124,7 +125,7 @@ export class RelogioService {
       await this.encontros.avisarProximos(user, null);
       resultado.push({ casa: 'sem casa', rotina: 'próximo encontro de alinhamento' });
     } catch (e) {
-      const erro = e instanceof Error ? e.message : String(e);
+      const erro = mensagemParaOLog(e);
       this.log.error(`sem casa · próximo encontro de alinhamento: ${erro}`);
       resultado.push({ casa: 'sem casa', rotina: 'próximo encontro de alinhamento', erro });
     }

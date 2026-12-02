@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { mensagemParaOLog } from '../common/sem-conteudo-no-log';
 import { DirectNotice, DomainEvent, EscalationRequest } from '../contracts';
 
 /**
@@ -72,7 +73,7 @@ export class EventBus {
         await handler(event);
       } catch (err) {
         // Um ouvinte com defeito não pode derrubar a operação que publicou.
-        this.log.error(`ouvinte de "${name}" falhou: ${(err as Error).message}`);
+        this.log.error(`ouvinte de "${name}" falhou: ${mensagemParaOLog(err)}`);
         falhas.push((err as Error).message);
         if (falhasDeOuvinte.length >= 100) falhasDeOuvinte.length = 0;
         falhasDeOuvinte.push({ evento: name, erro: (err as Error).message });

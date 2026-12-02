@@ -2,6 +2,7 @@ import {
   ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { caminhoParaOLog, mensagemParaOLog } from './sem-conteudo-no-log';
 
 /**
  * O QUE A PESSOA LÊ QUANDO O SISTEMA FALHA.
@@ -175,9 +176,12 @@ export class FalhasEmPortugues implements ExceptionFilter {
      * disso — e sem pedir a ela que "mande o print do erro".
      */
     const quem = (req as any).user?.id ?? 'sem sessão';
+    /* SEM O QUE A PESSOA ESCREVEU (fase 338): a consulta da URL vai só com as chaves, e a
+       mensagem do banco sem o valor que ele repete. Medido passando um nome e um CPF por
+       toda rota de escrita: 24 de 238 os deixavam aqui. */
     this.log.error(
-      `${req.method} ${req.originalUrl} · usuário ${quem} · `
-      + `${codigo || 'sem código'} ${bruto?.constraint ?? ''} :: ${bruto?.message ?? erro}`);
+      `${req.method} ${caminhoParaOLog(req)} · usuário ${quem} · `
+      + `${codigo || 'sem código'} ${bruto?.constraint ?? ''} :: ${mensagemParaOLog(erro)}`);
 
     if (conhecido) {
       res.status(conhecido.status).json({

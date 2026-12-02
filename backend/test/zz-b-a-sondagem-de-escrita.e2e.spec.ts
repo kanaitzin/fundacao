@@ -20,47 +20,13 @@ import { Test } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { Client } from 'pg';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import { AppModule } from '../src/app.module';
+import { Escrita, escritas } from './setup/as-rotas-de-escrita';
 
 const SENHA = 'senha-dev-123';
 const adminUrl = process.env.DATABASE_URL
   ?? 'postgres://rede_admin:dev-only-change-me@127.0.0.1:5432/rede_acolher';
 
-interface Escrita { metodo: 'post' | 'patch' | 'put' | 'delete'; url: string; params: string[]; declarado: Record<string, string> }
-
-function escritas(): Escrita[] {
-  const raiz = join(__dirname, '..', 'src', 'modules');
-  const out: Escrita[] = [];
-  for (const mod of readdirSync(raiz)) {
-    if (!statSync(join(raiz, mod)).isDirectory()) continue;
-    for (const f of readdirSync(join(raiz, mod))) {
-      if (!f.endsWith('.controller.ts')) continue;
-      const L = readFileSync(join(raiz, mod, f), 'utf8').split('\n');
-      let prefixo = '';
-      L.forEach((l, i) => {
-        const c = /@Controller\('([^']*)'\)/.exec(l);
-        if (c) prefixo = c[1];
-        const g = /^\s*@(Post|Patch|Put|Delete)\((?:'([^']*)')?\)/.exec(l);
-        if (!g) return;
-        const caminho = g[2] ?? '';
-        const declarado: Record<string, string> = {};
-        for (const k of [1, 2, 3]) {
-          const d = /@RegistroDaRota\('(\w+)', '(\w+)'\)/.exec(L[i - k] ?? '');
-          if (d) declarado[d[1]] = d[2];
-        }
-        out.push({
-          metodo: g[1].toLowerCase() as Escrita['metodo'],
-          url: `/${prefixo}${caminho ? `/${caminho}` : ''}`,
-          params: [...caminho.matchAll(/:(\w+)/g)].map((m) => m[1]),
-          declarado,
-        });
-      });
-    }
-  }
-  return out;
-}
 
 /**
  * AS QUE FICAM DE FORA, e por quê. A sessão de quem mede, os atos do relógio

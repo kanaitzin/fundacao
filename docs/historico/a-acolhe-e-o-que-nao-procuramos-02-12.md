@@ -106,6 +106,8 @@ Medido em 01 e 02/12, cada um com o que se viu.
    ficou limpo: nenhum nome de criança, nenhum CPF (o servidor não registra os pedidos). Mas a
    rodada só passou pelo caminho sem erro, e a regra *log nunca copia conteúdo sensível* só tem
    teste no envio de e-mail. Proposta: uma suíte que provoca as recusas e os erros e lê o log.
+   **Feito na 338:** a suíte passou um nome e um CPF fictícios por todas as rotas de escrita e
+   achou 24 que os deixavam no log, pelo endereço e pela mensagem do banco; hoje nenhuma.
 4. **O fuso escrito à mão.** `-03:00` aparece em 84 lugares de 19 arquivos. Se o horário de verão
    voltar, as horas digitadas e mostradas erram uma hora. Não é urgente; a proposta é um lugar só
    para a conta do fuso, como a regra do turno.

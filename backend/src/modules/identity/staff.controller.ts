@@ -62,7 +62,7 @@ export class StaffController {
   }
 
   @Patch(':id/line-color')
-  definirCor(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string,
+  definirCor(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string,
              @Body() body: { cor: string | null }) {
     return this.staff.definirCor(user, id, body?.cor ?? null);
   }

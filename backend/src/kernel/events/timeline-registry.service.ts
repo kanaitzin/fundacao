@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { mensagemParaOLog } from '../common/sem-conteudo-no-log';
 import { TimelineEvent, TimelineProvider, TimelineQuery } from '../contracts';
 
 /**
@@ -40,7 +41,7 @@ export class TimelineRegistry {
         events.push(...(await p.fetch(query)));
       } catch (err) {
         falhas.push(p.source);
-        this.log.error(`provedor "${p.source}" falhou: ${(err as Error).message}`);
+        this.log.error(`provedor "${p.source}" falhou: ${mensagemParaOLog(err)}`);
       }
     }
 
