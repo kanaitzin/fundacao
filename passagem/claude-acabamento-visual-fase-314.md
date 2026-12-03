@@ -5,7 +5,7 @@
 
 - **Branch:** `claude/acabamento-visual-fase-314`
 - **Atualizado em:** 2026-12-04T00:30-03:00
-- **Situação:** 347 fechada e publicada. Em andamento: o capítulo do financeiro na simulação (`financeiroDoDia`, `fecharOMes`, `baixarAPrestacao` no `backend/scripts/simulacao-da-casa.ts`), com vários meses de prestação nas oito casas; o de acessibilidade passou (1491 telas, nenhuma violação); rodando o `ensaio:acolhe`.
+- **Situação:** 347 publicada. Rodados depois dela, sem defeito do sistema: o de acessibilidade (1491 telas), o `ensaio:acolhe` (todos os cargos; o seletor da foto na grade dos papéis da nota ajustado), e **as oito casas por 95 dias (16/11 a 18/02) com o financeiro**: 27 meses fechados, cada casa no seu dia, 3 reabertos, 27 prestações em PDF, Word e Excel com o total batendo, comida e nota no mês fechado recusadas; e as telas contra o servidor e a Acolhe+AI com o modelo, limpas depois de ajustar o `ensaio-servidor` às oito casas. Falta o `ensaio:cabe`.
 - **Fase:** 347 fechada.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
