@@ -38,6 +38,7 @@ import { Client } from 'pg';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { inflateSync } from 'node:zlib';
 import { AppModule } from '../src/app.module';
 import { RelogioService } from '../src/modules/relogio';
 
@@ -71,6 +72,27 @@ const PDF = Buffer.from(
   + '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]/Contents 4 0 R>>endobj\n'
   + '4 0 obj<</Length 44>>stream\nBT /F1 12 Tf 20 100 Td (Laudo ficticio) Tj ET\nendstream endobj\n'
   + 'trailer<</Root 1 0 R>>\n%%EOF\n').toString('base64');
+
+/** O texto de um PDF escrito pelo sistema: cada `(...) Tj` dos fluxos, já sem compressão (o mesmo da `a-prestacao-do-mes`). */
+function textoDoPdf(b: Buffer): string {
+  const bruto = b.toString('latin1');
+  const partes: string[] = [];
+  const re = /\bstream\r?\n/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(bruto))) {
+    const ini = m.index + m[0].length;
+    const fim = bruto.indexOf('endstream', ini);
+    if (fim < 0) break;
+    const dados = b.subarray(ini, fim);
+    let conteudo: string;
+    try { conteudo = inflateSync(dados).toString('latin1'); } catch { conteudo = dados.toString('latin1'); }
+    for (const t of conteudo.matchAll(/\(((?:\\.|[^\\)])*)\)\s*Tj/g)) {
+      partes.push(t[1].replace(/\\([0-7]{3}|.)/g, (_, x: string) => x.length === 3 ? String.fromCharCode(parseInt(x, 8)) : x));
+    }
+    re.lastIndex = fim;
+  }
+  return partes.join(' ').replace(/\s+/g, ' ');
+}
 
 // ================================================================ o relógio
 
@@ -973,6 +995,7 @@ function criarCasa(cfg: Config) {
         foraFeitaEm.add(vez);
         await visitaForaDoCombinado(dia, cfg.excecaoPelaGeral && vez === 180 ? 'geral' : 'coord');
       }
+      await financeiroDoDia(dia, n);
     }
     if (parte === 'noite') {
       if (n === 2) {
@@ -1003,6 +1026,261 @@ function criarCasa(cfg: Config) {
       }
       if (n === 70) await reacolher('lara', dia);
     }
+  }
+
+  // ================================================================ o financeiro da casa (pedido de 03/12)
+
+  /*
+   * O FINANCEIRO DA CASA, MÊS A MÊS (pedido de 03/12: "faça vários meses da prestação de
+   * conta de todas as casas, com exemplos diferentes, com lançamentos diferentes"). Cada casa
+   * escolhe o seu dia de fechamento e cria um tipo próprio; a técnica, o Líder Diurno e a
+   * coordenação lançam as notas do mês (limpeza, transporte, reparos, material escolar,
+   * vestuário, o tipo da casa e outros), umas com a nota e o comprovante, outras sem papel,
+   * uma sem valor que se completa, uma corrigida com o motivo, uma lançada por engano e
+   * retirada. Nenhuma de comida: a comida é paga pelo Pão e fica com as cozinhas (decisão de
+   * 03/12), e a tentativa de lançar no tipo aposentado tem de ser recusada. No dia seguinte
+   * ao fim do período, a coordenação confere o resumo, fecha, baixa a prestação num dos três
+   * formatos e confere o total do papel contra o que a casa contou. A nota atrasada no mês
+   * fechado tem de ser recusada; numa casa em cada três, o segundo mês é reaberto para juntar
+   * o comprovante que chegou, e fechado de novo.
+   */
+  const DIA_DO_FECHAMENTO = [0, 25, 20, 0, 10, 15, 0, 28];
+  const TIPO_DA_CASA = ['Lavanderia', 'Passeios e cultura', 'Esporte e lazer', 'Jardim e pátio',
+    'Documentos e cartório', 'Brinquedos e jogos', 'Internet e telefone', 'Festas de aniversário'];
+  type NotaDaCasa = { id: string; dia: string; tipoId: string; centavos: number | null; retirada: boolean; papeis: number };
+  const livroDaCasa: NotaDaCasa[] = [];
+  const fin = { tipos: {} as Record<string, string>, periodo: null as null | { de: string; ate: string },
+    semente: new Set<string>(), fechamentos: 0, prestacoes: 0, reabertos: 0, notas: 0, retiradas: 0, corrigidas: 0,
+    completadas: 0, recusasEsperadas: 0, meses: [] as { de: string; ate: string; notas: number; gasto: number; formato: string }[] };
+  Object.assign(fatos, { financeiro: fin });
+
+  /** Um número que muda com a casa, o mês e a linha, sempre o mesmo para a mesma rodada. */
+  const sorteio = (chave: string, ate: number) => {
+    let h = 2166136261;
+    for (const ch of `${COD}|${chave}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    return (h >>> 0) % ate;
+  };
+  /** Um CNPJ válido de fornecedor fictício, pelos dígitos da Receita. */
+  const cnpjDe = (base: number) => {
+    const n = String(10_000_000 + base * 7919).slice(0, 8).padStart(8, '0') + '0001';
+    const dv = (s: string) => {
+      const pesos = s.length === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+      const r = [...s].reduce((t, c, i) => t + Number(c) * pesos[i], 0) % 11;
+      return r < 2 ? 0 : 11 - r;
+    };
+    const d1 = dv(n), d2 = dv(n + d1);
+    const t = n + d1 + d2;
+    return `${t.slice(0, 2)}.${t.slice(2, 5)}.${t.slice(5, 8)}/${t.slice(8, 12)}-${t.slice(12)}`;
+  };
+  const semEspaco = (s: string) => s.replace(/\s+/g, '');
+  const reais = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+  async function comecarOFinanceiro(dia: string) {
+    await relogio(dia, '18:12');
+    const d = DIA_DO_FECHAMENTO[cfg.indice % DIA_DO_FECHAMENTO.length];
+    if (d) await post('coord', '/medications/financeiro/dia-do-fechamento', { houseId: ids.CASA, diaDoMes: d }, { rotulo: 'escolher o dia do fechamento' });
+    const nomeDaCasa = TIPO_DA_CASA[cfg.indice % TIPO_DA_CASA.length];
+    await post('tecnica', '/medications/financeiro/tipos', { houseId: ids.CASA, nome: nomeDaCasa }, { rotulo: 'criar o tipo da casa' });
+    const tipos = lista(await get('tecnica', `/medications/financeiro/tipos?houseId=${ids.CASA}`, { rotulo: 'os tipos de gasto' }));
+    for (const t of tipos) fin.tipos[t.codigo ?? 'casa'] = t.id;
+    if (tipos.some((t: any) => t.codigo === 'alimentacao' || /aliment/i.test(t.nome)))
+      achar('financeiro', 'tecnica', 'os tipos de gasto', 'a lista ainda oferece alimentação');
+    if (!fin.tipos.casa) achar('financeiro', 'tecnica', 'o tipo da casa', 'não aparece na lista');
+    /* A comida não é da casa: lançar no tipo aposentado tem de voltar recusado. */
+    const { rows: [alim] } = await admin.query(`SELECT id FROM house_expense_kind WHERE code = 'alimentacao'`);
+    if (alim) {
+      const r = await post('tecnica', '/medications/purchases', { houseId: ids.CASA, em: dia, fornecedor: 'Mercado do Bairro (fictício)',
+        itens: 'Arroz, feijão e leite.', totalCentavos: 18_990, tipoId: alim.id }, { rotulo: 'lançar comida como gasto da casa', espera: [400] });
+      if (r) fin.recusasEsperadas++;
+    }
+    /* O que já estava no banco antes da simulação entra na conta pelo banco, e não pelo livro. */
+    const { rows } = await admin.query(`SELECT id FROM medication_purchase WHERE house_id = $1`, [ids.CASA]);
+    for (const x of rows) fin.semente.add(x.id);
+    const p = await get('coord', `/medications/financeiro/periodo?houseId=${ids.CASA}&dia=${dia}`, { rotulo: 'o período da casa' });
+    if (p) fin.periodo = { de: p.de, ate: p.ate };
+  }
+
+  async function lancarNota(quem: string, dia: string, tipo: string, dados: { fornecedor: string; itens: string; centavos: number | null;
+    papeis?: ('nota' | 'comprovante' | 'danfe')[]; cnpj?: boolean }) {
+    const tipoId = fin.tipos[tipo];
+    if (!tipoId) return null;
+    const papeis = (dados.papeis ?? []).map((t, i) => t === 'nota' && i === 0 && tipo === 'reparos'
+      ? { tipo: t, conteudo: PDF, nomeArquivo: 'nota-do-conserto.pdf' } : { tipo: t, conteudo: PNG, nomeArquivo: `${t}.png` });
+    const num = `${cfg.indice + 1}${dia.replace(/-/g, '').slice(2)}${sorteio(`${dia}${tipo}`, 90) + 10}`;
+    const r = await post(quem, '/medications/purchases', { houseId: ids.CASA, em: dia, fornecedor: dados.fornecedor,
+      ...(dados.cnpj ? { cnpj: cnpjDe(sorteio(dados.fornecedor, 900) + cfg.indice), nota: num } : {}),
+      itens: dados.itens, ...(dados.centavos != null ? { totalCentavos: dados.centavos } : {}), tipoId, papeis },
+      { rotulo: `lançar a nota de ${tipo}` });
+    if (!r?.id) return null;
+    const n: NotaDaCasa = { id: r.id, dia, tipoId, centavos: dados.centavos, retirada: false, papeis: papeis.length };
+    livroDaCasa.push(n);
+    fin.notas++;
+    return n;
+  }
+
+  async function financeiroDoDia(dia: string, n: number) {
+    if (n === 1) await comecarOFinanceiro(dia);
+    if (!fin.periodo) return;
+    /* O dia seguinte ao fim do período: conferir, fechar e baixar a prestação. */
+    if (dia > fin.periodo.ate) {
+      await relogio(dia, '18:13');
+      await fecharOMes(fin.periodo, dia);
+      const p = await get('coord', `/medications/financeiro/periodo?houseId=${ids.CASA}&dia=${dia}`, { rotulo: 'o período da casa' });
+      if (p) fin.periodo = { de: p.de, ate: p.ate };
+    }
+    const mes = dia.slice(0, 7), noMes = Number(dia.slice(8));
+    const s = (k: string, a: number, b: number) => a + sorteio(`${mes}|${k}`, b - a + 1);
+    const ferias = ['01', '02'].includes(dia.slice(5, 7));
+    await relogio(dia, '18:15');
+    switch (noMes) {
+      case 3:
+        await lancarNota('tecnica', dia, 'limpeza', { fornecedor: 'Casa da Limpeza (fictícia)', cnpj: true,
+          itens: 'Detergente, desinfetante, sabão em pó e papel higiênico.', centavos: s('limpeza', 180_00, 420_00), papeis: ['nota', 'comprovante'] });
+        break;
+      case 6:
+        /* O vale-transporte das consultas e da escola: sem papel, fica a conferir. */
+        await lancarNota('lider', dia, 'transporte', { fornecedor: 'Recarga do cartão TRI (fictícia)',
+          itens: `Passagens para ${s('passagens', 12, 40)} deslocamentos do mês.`, centavos: s('transporte', 60_00, 220_00) });
+        break;
+      case 8:
+        await lancarNota('tecnica', dia, 'casa', { fornecedor: `${TIPO_DA_CASA[cfg.indice % TIPO_DA_CASA.length]} do Centro (fictício)`, cnpj: true,
+          itens: 'Despesa do mês do tipo da casa.', centavos: s('casa', 40_00, 260_00), papeis: ['nota'] });
+        break;
+      case 11:
+        if (sorteio(`${mes}|reparo`, 3) !== 0) await lancarNota('coord', dia, 'reparos', { fornecedor: 'Ferragem e Consertos (fictícia)', cnpj: true,
+          itens: ['Troca da torneira do banheiro.', 'Conserto da porta do quarto das meninas.', 'Reparo no portão da frente.'][sorteio(`${mes}|qual`, 3)],
+          centavos: s('reparos', 150_00, 980_00), papeis: ['nota'] });
+        break;
+      case 13:
+        await lancarNota('tecnica', dia, 'escolar', { fornecedor: 'Papelaria do Bairro (fictícia)', cnpj: true,
+          itens: ferias ? 'Lista de material escolar do ano: cadernos, mochilas e estojos.' : 'Folhas, cola e lápis de cor para o tema de casa.',
+          centavos: ferias ? s('escolar', 600_00, 1400_00) : s('escolar', 35_00, 140_00), papeis: ['danfe', 'comprovante'] });
+        break;
+      case 17: {
+        /* A nota do vestuário chega sem valor; a técnica completa quando o papel chega, no mesmo dia. */
+        const v = await lancarNota('tecnica', dia, 'vestuario', { fornecedor: 'Loja do Calçado (fictícia)',
+          itens: `${s('pares', 2, 6)} pares de tênis e meias.`, centavos: null });
+        if (v) {
+          await relogio(dia, '18:20');
+          const valor = s('vestuario', 160_00, 720_00);
+          if (await post('tecnica', `/medications/purchases/${v.id}/corrigir`, { campos: { totalCentavos: valor } }, { rotulo: 'completar o valor da nota' })) {
+            v.centavos = valor; fin.completadas++;
+          }
+        }
+        break;
+      }
+      case 21: {
+        /* Outros, pela coordenação; num mês em dois, lançada por engano e retirada. */
+        const o = await lancarNota('coord', dia, 'outros', { fornecedor: 'Chaveiro Rápido (fictício)', itens: 'Cópia das chaves da casa.', centavos: s('outros', 15_00, 90_00) });
+        if (o && sorteio(`${mes}|engano`, 2) === 0) {
+          await relogio(dia, '18:22');
+          if (await post('coord', `/medications/purchases/${o.id}/retirar`, { retirar: true, motivo: 'Lançada duas vezes; a certa é a do Líder Diurno.' }, { rotulo: 'retirar a nota lançada por engano' })) {
+            o.retirada = true; fin.retiradas++;
+          }
+        }
+        break;
+      }
+      case 24: {
+        /* A limpeza do fim do mês, com o valor digitado errado e corrigido com o motivo. */
+        const l = await lancarNota('lider', dia, 'limpeza', { fornecedor: 'Atacado da Limpeza (fictício)', cnpj: true,
+          itens: 'Reposição do fim do mês.', centavos: s('limpeza2', 90_00, 260_00) * 10, papeis: ['nota'] });
+        if (l) {
+          await relogio(dia, '18:24');
+          const certo = Math.round(l.centavos! / 10);
+          if (await post('coord', `/medications/purchases/${l.id}/corrigir`, { campos: { totalCentavos: certo }, motivo: 'O valor foi digitado com um zero a mais; conferido na nota.' }, { rotulo: 'corrigir o valor da nota' })) {
+            l.centavos = certo; fin.corrigidas++;
+          }
+        }
+        break;
+      }
+    }
+  }
+
+  async function fecharOMes(p: { de: string; ate: string }, dia: string) {
+    const doPeriodo = livroDaCasa.filter((x) => x.dia >= p.de && x.dia <= p.ate);
+    const valem = doPeriodo.filter((x) => !x.retirada);
+    /* O que não é do livro (a farmácia da Enfermagem e o que a semente trouxe) vem do banco. */
+    const { rows: outras } = await admin.query(
+      `SELECT id, kind_id, total_cents FROM medication_purchase
+        WHERE house_id = $1 AND withdrawn_at IS NULL AND bought_on BETWEEN $2::date AND $3::date`, [ids.CASA, p.de, p.ate]);
+    const doLivro = new Set(livroDaCasa.map((x) => x.id));
+    const fora = outras.filter((x: any) => !doLivro.has(x.id));
+    const porTipo: Record<string, number> = {};
+    for (const x of valem) porTipo[x.tipoId] = (porTipo[x.tipoId] ?? 0) + (x.centavos ?? 0);
+    for (const x of fora) porTipo[x.kind_id] = (porTipo[x.kind_id] ?? 0) + Number(x.total_cents ?? 0);
+    const gasto = Object.values(porTipo).reduce((a, b) => a + b, 0);
+    const notas = valem.length + fora.length;
+
+    const r = await get('coord', `/medications/financeiro/resumo?houseId=${ids.CASA}&de=${p.de}&ate=${p.ate}`, { rotulo: 'o resumo do período' });
+    if (!r) return;
+    confere(`gasto de ${p.de} a ${p.ate}`, r.gastoCentavos, gasto);
+    confere(`notas que valem de ${p.de} a ${p.ate}`, r.notas, notas);
+    for (const t of r.porTipo ?? []) if ((porTipo[t.tipoId] ?? 0) !== t.totalCentavos)
+      confere(`gasto de ${t.tipo} de ${p.de} a ${p.ate}`, t.totalCentavos, porTipo[t.tipoId] ?? 0);
+
+    await relogio(dia, '18:14');
+    const f = await post('coord', '/medications/financeiro/fechar', { houseId: ids.CASA, dia: p.de }, { rotulo: 'fechar o período' });
+    if (!f) return;
+    fin.fechamentos++;
+    if (f.de !== p.de || f.ate !== p.ate) achar('financeiro', 'coord', 'fechar o período', `fechou ${f.de} a ${f.ate}, o período era ${p.de} a ${p.ate}`);
+    confere(`gasto guardado no fechamento de ${p.de}`, f.resumo?.gastoCentavos, gasto);
+
+    /* A nota que chega atrasada não entra no mês fechado. */
+    const tarde = await post('lider', '/medications/purchases', { houseId: ids.CASA, em: p.ate, fornecedor: 'Ferragem e Consertos (fictícia)',
+      itens: 'Nota esquecida na gaveta.', totalCentavos: 45_00, tipoId: fin.tipos.reparos }, { rotulo: 'lançar nota no mês fechado', espera: [409] });
+    if (tarde) fin.recusasEsperadas++;
+
+    const k = fin.meses.length;
+    const formato = ['pdf', 'docx', 'xlsx'][(k + cfg.indice) % 3];
+    await baixarAPrestacao(p, formato, notas, gasto);
+    fin.meses.push({ de: p.de, ate: p.ate, notas, gasto, formato });
+
+    /* Numa casa em cada três, o segundo mês reabre para juntar o comprovante do conserto. */
+    if (k === 1 && cfg.indice % 3 === 1) {
+      await relogio(dia, '18:16');
+      if (!(await post('coord', `/medications/financeiro/fechamentos/${f.id}/reabrir`, { motivo: 'Chegou o comprovante de pagamento do conserto.' }, { rotulo: 'reabrir o período' }))) return;
+      fin.reabertos++;
+      const alvo = valem.find((x) => x.tipoId === fin.tipos.reparos) ?? valem[0];
+      if (alvo) {
+        const papel = await post('coord', `/medications/purchases/${alvo.id}/papeis`, { tipo: 'comprovante', conteudo: PNG, nomeArquivo: 'comprovante-do-conserto.png' }, { rotulo: 'juntar o comprovante depois' });
+        if (papel) alvo.papeis++;
+      }
+      const g = await post('coord', '/medications/financeiro/fechar', { houseId: ids.CASA, dia: p.de }, { rotulo: 'fechar de novo o período' });
+      if (g) {
+        fin.fechamentos++;
+        confere(`gasto no segundo fechamento de ${p.de}`, g.resumo?.gastoCentavos, gasto);
+        await baixarAPrestacao(p, 'pdf', notas, gasto);
+      }
+    }
+  }
+
+  async function baixarAPrestacao(p: { de: string; ate: string }, formato: string, notas: number, gasto: number) {
+    const r = await post('coord', '/medications/financeiro/prestacao', { houseId: ids.CASA, dia: p.de, formato,
+      finalidade: `Prestação de contas de ${p.de} a ${p.ate} para a gestão.` }, { rotulo: `baixar a prestação em ${formato}` });
+    const b64 = campo(r, 'conteudoBase64');
+    if (!b64) return;
+    fin.prestacoes++; fatos.downloads++;
+    const pasta = join(SAIDA, 'prestacoes');
+    mkdirSync(pasta, { recursive: true });
+    const buf = Buffer.from(b64, 'base64');
+    writeFileSync(join(pasta, `${COD}-${p.de}-a-${p.ate}.${formato}`), buf);
+    const esperado = semEspaco(`Total da casa ${notas} ${reais(gasto)}`);
+    let texto = '';
+    if (formato === 'pdf') texto = textoDoPdf(buf);
+    else if (formato === 'docx') texto = textoDoDocx(b64);
+    else {
+      const { dentroDoDocx } = require('../test/setup/dentro-do-docx');
+      const xml = Object.entries(dentroDoDocx(b64).conteudo as Record<string, string>).filter(([n]) => /xl\/worksheets\//.test(n)).map(([, x]) => x).join('');
+      if (!xml.includes('Total da casa')) achar('prestação', 'coord', `a prestação de ${p.de} em xlsx`, 'não traz o total da casa');
+      else if (!new RegExp(`Total da casa</t></is></c><c r="B\\d+" s="\\d+"><v>${notas}</v></c><c r="C\\d+" s="\\d+"><v>${gasto / 100}</v>`).test(xml))
+        achar('prestação', 'coord', `a prestação de ${p.de} em xlsx`, `o total não é ${notas} notas e ${gasto / 100}`);
+      return;
+    }
+    if (!semEspaco(texto).includes(esperado)) {
+      const achado = semEspaco(texto).match(/Totaldacasa\d+R\$[\d.,]+/)?.[0];
+      achar('prestação', 'coord', `a prestação de ${p.de} em ${formato}`, `esperava ${esperado}, o papel diz ${achado ?? 'nada'}`);
+    } else console.log(`  ✓ prestação ${COD} ${p.de} a ${p.ate} (${formato}): ${notas} notas, ${reais(gasto)}`);
+    if (/Alimenta[çc][ãa]o e despensa/.test(texto) && !fin.semente.size) achar('prestação', 'coord', `a prestação de ${p.de}`, 'traz alimentação');
   }
 
   const foraFeitaEm = new Set<number>();
@@ -1070,6 +1348,12 @@ function criarCasa(cfg: Config) {
     await relogio(somaDias(ultimo, 1), '09:00');
     const DE = INICIO, ATE = ultimo;
     console.log(`\n▸ ${somaDias(ultimo, 1)} · a conferência da ${COD}`);
+
+    /* O financeiro da casa, mês a mês (pedido de 03/12). */
+    console.log(`  financeiro: ${fin.notas} notas lançadas, ${fin.completadas} completadas, ${fin.corrigidas} corrigidas, ${fin.retiradas} retiradas, `
+      + `${fin.fechamentos} fechamentos (${fin.reabertos} reaberto), ${fin.prestacoes} prestações, ${fin.recusasEsperadas} recusas esperadas`);
+    for (const m of fin.meses) console.log(`    ${m.de} a ${m.ate}: ${m.notas} notas, ${reais(m.gasto)} (${m.formato})`);
+    if (DIAS > 40 && fin.fechamentos === 0) achar('financeiro', 'coord', 'os fechamentos', 'nenhum mês fechou');
 
     /* As visitas, criança por criança, no perfil dela. */
     for (const c of criancas) {

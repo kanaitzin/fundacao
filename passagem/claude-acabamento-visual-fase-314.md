@@ -5,7 +5,7 @@
 
 - **Branch:** `claude/acabamento-visual-fase-314`
 - **Atualizado em:** 2026-12-04T00:30-03:00
-- **Situação:** 347 fechada (medications/1756, o limite da imagem, o teto da prestação, o escape do Excel e da marca; a foto de teste da `o-anexo-de-tamanho-real` ganhou o cabeçalho com o tamanho). Próximo: o de acessibilidade, o `cabe`, o `acolhe` e a simulação com vários meses de prestação das oito casas.
+- **Situação:** 347 fechada e publicada. Em andamento: o capítulo do financeiro na simulação (`financeiroDoDia`, `fecharOMes`, `baixarAPrestacao` no `backend/scripts/simulacao-da-casa.ts`), com vários meses de prestação nas oito casas; o de acessibilidade passou (1491 telas, nenhuma violação); rodando o `ensaio:acolhe`.
 - **Fase:** 347 fechada.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
