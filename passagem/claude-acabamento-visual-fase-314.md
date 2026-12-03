@@ -4,9 +4,9 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-03T23:59-03:00
-- **Situação:** em andamento a 347 (os consertos das revisões do `banco-de-dados` e do `auditor-seguranca-lgpd` sobre as 343 a 346: medications/1756, o limite da imagem, o teto da prestação, o escape do Excel e da marca); suíte nova `o-fechamento-sem-brecha` (6 de 6); rodando a suíte nas duas condições e o `ensaio:uso`. Depois: o de acessibilidade, o `cabe`, o `acolhe` e a simulação com vários meses de prestação das oito casas.
-- **Fase:** 347 em andamento.
+- **Atualizado em:** 2026-12-04T00:30-03:00
+- **Situação:** 347 fechada (medications/1756, o limite da imagem, o teto da prestação, o escape do Excel e da marca; a foto de teste da `o-anexo-de-tamanho-real` ganhou o cabeçalho com o tamanho). Próximo: o de acessibilidade, o `cabe`, o `acolhe` e a simulação com vários meses de prestação das oito casas.
+- **Fase:** 347 fechada.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
@@ -15,9 +15,9 @@ Nada em andamento.
 
 ## Onde parou, e o próximo passo
 
-1. A 345 fechada. A suíte nas duas condições reprovou só a `a-ata-do-fim-de-semana`, que dependia da hora (abria sempre o diurno); consertada, passa sozinha.
-2. A busca de texto cortado: os 26 Words do servidor sem palavra partida; os textos longos do Excel da prestação quebram a linha (conferido no LibreOffice). Falta passar o detector nos arquivos do protótipo (`ENSAIO_GUARDAR_ARQUIVOS=pasta` no `ensaio:uso`).
-3. Depois, a 346.
+1. As 345 a 347 fechadas. Anotado sem conserto: a prestação lê em três transações.
+2. Faltam o de acessibilidade, o `ensaio:cabe`, o `ensaio:acolhe` e a simulação contra o servidor.
+3. A simulação com vários meses de prestação de contas nas oito casas, notas variadas e sem comida (pedido de 03/12).
 
 ## Arquivos desta frente
 

@@ -243,6 +243,9 @@ export function dimensoesDaImagem(b: Uint8Array): { largura: number; altura: num
     while (i + 9 < b.length) {
       if (b[i] !== 0xff) { i++; continue; }
       const marca = b[i + 1];
+      /* Depois do SOS só vem a imagem comprimida: o tamanho já teria aparecido. */
+      if (marca === 0xda || marca === 0xd9) return null;
+      if (marca === 0xff) { i++; continue; }
       const tam = (b[i + 2] << 8) + b[i + 3];
       /* SOF0..SOF15, menos DHT (C4), JPG (C8) e DAC (CC). */
       if (marca >= 0xc0 && marca <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marca)) {
