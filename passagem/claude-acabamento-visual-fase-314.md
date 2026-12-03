@@ -4,9 +4,9 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-02T19:45-03:00
-- **Situação:** fase 344 fechada (a prestação do mês em Word, PDF e Excel): a suíte inteira nas duas condições de relógio (1731 de 1731 nas duas) e o `ensaio:uso` (1038 cobranças) verdes; publicada no site. Nada em andamento.
-- **Fase:** 344 fechada.
+- **Atualizado em:** 2026-12-03T00:00-03:00
+- **Situação:** em andamento a 345, a marca d'água em todo o sistema (pedido de 15/11; o dono escolheu em 03/12 só a marca d'água, em todas as telas, menos a coordenação e o Gestor Geral): código, suíte `a-marca-dagua` e documentação escritos; rodando a suíte nas duas condições, o `ensaio:uso` e o do celular. Na fila, pedidos do dono de 03/12: a 346 (a casa não compra comida: o tipo Alimentação e despensa sai, rascunho da migração 1755 no scratchpad `346/`), a busca de texto cortado em todo Word, PDF e Excel, os ensaios que não rodaram na 344 e meses de prestação de contas das oito casas na simulação.
+- **Fase:** 345 em andamento.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora

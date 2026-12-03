@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 345, dia: '03/12/2026',
+    texto: 'A tela agora leva, bem clarinho e repetido, o seu nome, o seu cargo, o dia e a hora. Não atrapalha a leitura nem o toque. Se alguém tirar um print ou uma foto da tela, a imagem diz de quem saiu, e isso protege as crianças e protege você. A coordenação e o Gestor Geral não têm a marca.' },
   { fase: 344, dia: '02/12/2026', aba: 'financeiro',
     texto: 'No Financeiro, Baixar a prestação monta a prestação de contas do período num arquivo só, com o timbre da Fundação: em PDF ou Word, o gasto por tipo, o que está a conferir, as notas em ordem e, logo depois, os papéis de cada nota na mesma ordem (a nota, o DANFE, o DACTE e o comprovante); em Excel, os mesmos quadros, com o valor como número, para conferir e somar. Você diz para que é, e a saída fica registrada. Se o período ainda não foi fechado, a folha avisa que os valores podem mudar.' },
   { fase: 343, dia: '02/12/2026', aba: 'financeiro',

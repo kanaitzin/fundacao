@@ -295,7 +295,7 @@ tinham fechado sem o relógio adiantado).
 pauta arrumada para o Marcelo; e a setinha de trocar de casa e o 1.0, com o `implantacao`.
 **Se o dono preferir outra ordem, vale a dele**, e este bloco se reescreve.
 
-### Onde estamos — 02/12/2026, fase 344
+### Onde estamos — 03/12/2026, fase 345
 
 **Não falta código para o piloto.** O Grupo 1 do §9 está vazio desde a fase 139.
 A frente do visual (150 e 151) está FEITA. **A lista de rotas sem teste do §9
@@ -503,8 +503,9 @@ as quatro últimas fases acharam defeito em código que compilava e passava.
 | 342 | **a nota que se completa, se corrige e se retira** (decidido em 02/12): **a nota lançada não mudava mais**, e a tela prometia juntar o papel depois; hoje se completa, se corrige com o motivo e o antes guardado, se retira das somas com o motivo e fica na lista, e recebe a nota, o DANFE, o DACTE e o comprovante quantos forem (medications/1753, `notas-da-casa.tsx`); a chave do DANFE conferida, e a mesma nota noutra casa avisa |
 | 343 | **o financeiro da casa** (decidido em 02/12): o gasto da casa por tipo, os oito tipos da Fundação e os da casa, as notas de todo tipo pela técnica, o Líder Diurno e a coordenação, e o fechamento do mês no dia que a casa escolhe, que trava o período (medications/1754, `screens/Financeiro.tsx`); o ranking ordena pelo gasto da casa, sem dividir por acolhido |
 | 344 | **a prestação do mês** (pedido de 02/12): *Baixar a prestação* no Financeiro, em PDF, Word ou Excel, timbrados, com o gasto por tipo, o que está a conferir, as notas em ordem e os papéis de cada nota na mesma ordem; o PDF e o Excel sem biblioteca (`pdf-da-folha.ts`, `xlsx-da-folha.ts`), os mesmos no protótipo; e **todo Word partia a data e o valor no meio** (colunas iguais), hoje com a largura pelo texto (`larguraDasColunas`) |
+| 345 | **a marca d'água** (pedido de 15/11, escolhido em 03/12): o print não se bloqueia em navegador nenhum; o nome, o cargo, o dia e a hora de quem olha vão por cima de toda tela e ao papel, para todos menos a coordenação e o Gestor Geral (`marca-dagua.regra.ts`) |
 
-**Medido no fim da 344:** 294 migrações, 166 tabelas, 198 suítes, 1720 testes; nas 237 e 238, a suíte inteira
+**Medido no fim da 345:** 294 migrações, 166 tabelas, 199 suítes, 1724 testes; nas 237 e 238, a suíte inteira
 verde (1363 de 1363, depois de consertar as três conferências que o relatório das vivências deixou soltas) e o
 `ensaio:uso` (739 cobranças, sem reprovação, com o relatório das vivências aberto e o Word baixado); **não rodou**
 nas 237 e 238 o relógio adiantado, o do celular, o de acessibilidade, o `ensaio:acolhe` nem a simulação contra o servidor;

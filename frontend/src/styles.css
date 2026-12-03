@@ -3319,3 +3319,12 @@ main.conteudo:focus { outline: none; }
 .papeis-da-nota .papel-da-nota:first-child { border-top: 0; }
 .papeis-da-nota .papel-da-nota > div:first-child { overflow-wrap: anywhere; }
 .a-conferir .linha-a-conferir { justify-content: flex-start; }
+
+/* A MARCA D'ÁGUA (fase 345): por cima de tudo, sem receber toque, e também no papel. Não entra
+   na lista da moldura do bloco *A tela no papel*: imprimir a tela é outro jeito de copiar. */
+.marca-dagua {
+  position: fixed; inset: 0; z-index: 2147483000;
+  pointer-events: none; user-select: none;
+  background-repeat: repeat; background-size: 340px 200px;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}

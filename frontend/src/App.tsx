@@ -13,6 +13,7 @@ import { CameraNesteAparelho } from './camera';
 import { DitadoNosCampos } from './ditado';
 import { CuidadoComAsPalavras } from './cuidado-com-as-palavras';
 import { TravaPorTempoParado } from './tempo-parado';
+import { MarcaDagua } from './marca-dagua';
 import { AcolheAI } from './acolhe';
 import { Sugestoes } from './screens/Sugestoes';
 import { api, setToken, ligarFilaAoServidor, quandoASessaoTerminar, casaAbertaNaTela } from './api';
@@ -1590,6 +1591,8 @@ export function App() {
       <CuidadoComAsPalavras />
       {/* A TELA SE TRAVA QUANDO FICA PARADA (fase 335): o tablet é da casa. */}
       <TravaPorTempoParado nome={me.fullName} aoSair={() => void sair()} />
+      {/* A MARCA D'ÁGUA (fase 345): o print que circular diz de quem saiu. */}
+      <MarcaDagua nome={me.fullName} cargo={me.role} profissao={me.profissao} />
 
       {sessaoTerminou && (
         <FolhaSessaoTerminou email={me.email} onEntrou={() => setSessaoTerminou(false)}

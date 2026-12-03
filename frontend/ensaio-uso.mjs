@@ -61,6 +61,13 @@ const gravaram = [];
   const novaPagina = navegador.newPage.bind(navegador);
   navegador.newPage = async (...a) => {
     const p = await novaPagina(...a);
+    /* `ENSAIO_GUARDAR_ARQUIVOS=pasta` guarda todo arquivo que o percurso baixou, para abrir no
+       LibreOffice e procurar o texto cortado (pedido de 03/12). */
+    const pasta = process.env.ENSAIO_GUARDAR_ARQUIVOS;
+    if (pasta) p.on('download', (d) => {
+      const n = String(++globalThis.__arquivosGuardados || (globalThis.__arquivosGuardados = 1)).padStart(3, '0');
+      d.saveAs(`${pasta}/${n}-${d.suggestedFilename()}`).catch(() => {});
+    });
     for (const nome of ['close', 'goto', 'reload']) {
       const original = p[nome].bind(p);
       p[nome] = async (...b) => { await colher(p); return original(...b); };
