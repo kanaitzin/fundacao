@@ -2738,7 +2738,8 @@ button[data-gravando]{ cursor:progress }
 .acoes-do-perfil .btn{ flex:0 1 auto }
 /* No celular, duas colunas: cinco botões empilhados empurravam as abas para baixo da dobra. */
 @media (max-width:600px){
-  .acoes-do-perfil{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; padding:8px }
+  /* Duas colunas quando cabem; com a letra Maior a 360 px, uma, ou *comportamental* vazava. */
+  .acoes-do-perfil{ display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 144px), 1fr)); gap:6px; padding:8px }
   .acoes-do-perfil .btn{ width:100%; min-width:0; white-space:normal; text-align:left; justify-content:flex-start; line-height:1.2 }
   .acoes-do-perfil .mutetxt{ grid-column:1 / -1 }
 }
@@ -3164,7 +3165,9 @@ label{ letter-spacing:-.005em }
 /* O ROTEIRO DO TURNO (fase 316): quatro passos no alto do Dia. No celular, dois por
    linha; no monitor, os quatro numa linha. As cores são as de estado: atenção no que
    espera alguém, o verde do feito, e neutro no que vem. */
-.roteiro-do-turno{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin:0 0 12px }
+/* Dois por linha quando cabem; com a letra Maior num celular de 360 px, um por linha, ou a
+   palavra se partia no meio (passage-m, confirma-r). */
+.roteiro-do-turno{ display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap:8px; margin:0 0 12px }
 @media (min-width:720px){ .roteiro-do-turno{ grid-template-columns:repeat(4, minmax(0, 1fr)) } }
 .roteiro-passo{
   appearance:none; display:flex; align-items:center; gap:10px; min-height:56px; padding:8px 12px;
