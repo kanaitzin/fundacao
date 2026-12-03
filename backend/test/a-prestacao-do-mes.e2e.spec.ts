@@ -95,9 +95,9 @@ describe('A prestação do mês', () => {
     const foto = fotoDoPapel('#1F5E9E');
     const pdf = Buffer.from(pdfDeJpegs([{ jpeg: foto },
       { jpeg: fotoDoPapel('#7A4B00') }]));
-    /* A de dia 20: alimentação, com a nota em PDF de duas páginas e o comprovante em foto. */
-    ids.despensa = await lancar({ em: '2024-03-20', fornecedor: `Mercado Bom Preço ${sufixo}`, nota: '000.123',
-      itens: 'Arroz, feijão e óleo para a despensa do mês.', totalCentavos: 100_00, tipoId: tipo('alimentacao'),
+    /* A de dia 20: material escolar, com a nota em PDF de duas páginas e o comprovante em foto. */
+    ids.escolar = await lancar({ em: '2024-03-20', fornecedor: `Papelaria Bom Preço ${sufixo}`, nota: '000.123',
+      itens: 'Cadernos, lápis e cola para o mês.', totalCentavos: 100_00, tipoId: tipo('escolar'),
       papeis: [{ tipo: 'nota', conteudo: pdf.toString('base64'), nomeArquivo: 'nota.pdf' },
                { tipo: 'comprovante', conteudo: foto.toString('base64'), nomeArquivo: 'pix.jpg' }] });
     /* A de dia 5: remédio, sem papel nenhum. */
@@ -135,8 +135,8 @@ describe('A prestação do mês', () => {
     const texto = textoDoPdf(b);
     expect(texto).toMatch(/Prestação de contas do mês/);
     expect(texto).toMatch(/01\/03\/2024 a 31\/03\/2024/);
-    /* As notas que valem, numeradas pela data: farmácia (5), limpeza (12), despensa (20). */
-    const pos = [`Farmácia Central ${sufixo}`, `Casa da Limpeza ${sufixo}`, `Mercado Bom Preço ${sufixo}`]
+    /* As notas que valem, numeradas pela data: farmácia (5), limpeza (12), material escolar (20). */
+    const pos = [`Farmácia Central ${sufixo}`, `Casa da Limpeza ${sufixo}`, `Papelaria Bom Preço ${sufixo}`]
       .map((x) => texto.indexOf(x));
     expect(pos.every((p) => p >= 0)).toBe(true);
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);
@@ -148,7 +148,7 @@ describe('A prestação do mês', () => {
     expect(texto).toMatch(/AS NOTAS RETIRADAS/);
     expect(texto).toMatch(/Lançada duas vezes por engano/);
     /* Os papéis, com a mesma numeração, e as duas páginas do PDF anexado. */
-    expect(texto).toMatch(new RegExp(`Nota 3, Mercado Bom Preço ${sufixo}, 20/03/2024, número 000.123: Nota fiscal`));
+    expect(texto).toMatch(new RegExp(`Nota 3, Papelaria Bom Preço ${sufixo}, 20/03/2024, número 000.123: Nota fiscal`));
     expect(texto).toMatch(/Comprovante de pagamento/);
     expect((b.toString('latin1').match(/\/Subtype\s*\/Image/g) ?? []).length).toBeGreaterThanOrEqual(3);
     expect(texto).toMatch(/Página 1 de \d+/);

@@ -85,8 +85,13 @@ describe('A ATA do fim de semana', () => {
   });
 
   it('o turno de agora não entra: só a ATA cujo turno já terminou', async () => {
+    /* O turno de agora pela regra da casa: abrir sempre o diurno reprovava depois das 20h, quando
+       o diurno de hoje já terminou e entra na lista com razão (achado em 03/12, às 22h35). */
+    const { rows: [agora] } = await admin.query(
+      `SELECT dia::text, periodo::text FROM app_turno_de($1::uuid, now())`, [AI3]);
     const hoje = await request(http).post('/api/v1/shifts').set(auth(t.lider))
-      .send({ houseId: AI3, turno: 'diurno' });
+      .send({ houseId: AI3, data: agora.dia, turno: agora.periodo });
+    expect(hoje.status).toBeLessThan(300);
     const r = await abertas(t.lider);
     expect(r.body.some((a: any) => a.plantaoId === hoje.body.plantaoId)).toBe(false);
   });

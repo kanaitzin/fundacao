@@ -3481,13 +3481,15 @@ cobrar('nenhuma exceção no armário', erros.length === 0, erros[0]);
   const tela = async () => (await pg.locator('main.conteudo').innerText()).replace(/\s+/g, ' ');
   const total = async () => Number(((/R\$\s?([\d.]+,\d{2})/.exec(await pg.locator('.financeiro .ff').first().innerText()) ?? [])[1] ?? '0').replace(/\./g, '').replace(',', '.'));
   let t = await tela();
-  cobrar('o gasto vem por tipo: remédio, despensa e limpeza', /Medicamentos e farmácia/.test(t) && /Alimentação e despensa/.test(t) && /Limpeza e higiene/.test(t));
+  cobrar('o gasto vem por tipo: remédio, material escolar e limpeza', /Medicamentos e farmácia/.test(t) && /Material escolar e pedagógico/.test(t) && /Limpeza e higiene/.test(t));
+  /* A casa não compra comida (fase 346): o tipo saiu do gasto. */
+  cobrar('sem o tipo Alimentação e despensa no gasto da casa', !/Alimentação e despensa/.test(t));
   cobrar('a nota sem valor não aparece como zero, e o Para conferir a diz', /sem valor lançado/.test(t) && /Para conferir/.test(t) && !/Reparos e manutenção R\$\s?0,00/.test(t));
   cobrar('nenhuma criança no financeiro', !/Alice|Bruno|Kauã|Lara/.test(t));
   /* Tocar no tipo filtra as notas. */
-  await pg.locator('.gasto-por-tipo button', { hasText: 'Alimentação e despensa' }).click(); await pg.waitForTimeout(300);
+  await pg.locator('.gasto-por-tipo button', { hasText: 'Material escolar e pedagógico' }).click(); await pg.waitForTimeout(300);
   const cartoes = pg.locator('main.conteudo .cartao-nota');
-  cobrar('tocar no tipo mostra só as notas dele', (await cartoes.count()) === 1 && /Arroz/.test(await cartoes.first().innerText()));
+  cobrar('tocar no tipo mostra só as notas dele', (await cartoes.count()) === 1 && /Cadernos/.test(await cartoes.first().innerText()));
   await pg.getByRole('button', { name: 'Ver todas' }).click(); await pg.waitForTimeout(300);
   /* Registrar uma nota de limpeza. */
   const antes = await total();
@@ -3495,6 +3497,7 @@ cobrar('nenhuma exceção no armário', erros.length === 0, erros[0]);
   const folha = pg.locator('.overlay .sheet');
   cobrar('a folha pede o tipo do gasto e espera até ele ser escolhido',
     /escolher o tipo do gasto/.test(await folha.innerText()) && await folha.getByRole('button', { name: /^Registrar$/ }).isDisabled());
+  cobrar('a folha não oferece Alimentação e despensa', (await folha.locator('#cp-tipo option', { hasText: 'Alimentação' }).count()) === 0);
   await folha.locator('#cp-tipo').selectOption({ label: 'Limpeza e higiene' }); await pg.waitForTimeout(150);
   await folha.getByRole('button', { name: 'Acrescentar item da nota' }).click();
   cobrar('o item da nota de limpeza não se chama remédio', (await folha.locator('label[for="cpi-med-0"]').innerText()).trim() === 'Item');
@@ -3504,6 +3507,9 @@ cobrar('nenhuma exceção no armário', erros.length === 0, erros[0]);
   cobrar('a nota de limpeza soma no gasto da casa', (await total()) === Math.round((antes + 35.5) * 100) / 100, `antes ${antes}, depois ${await total()}`);
   /* Um tipo da casa. */
   await pg.getByRole('button', { name: 'Tipos de gasto' }).click(); await pg.waitForTimeout(300);
+  await pg.locator('#tg-nome').fill('Alimentação e despensa');
+  await pg.locator('.overlay .sheet').getByRole('button', { name: 'Criar o tipo' }).click(); await pg.waitForTimeout(800);
+  cobrar('o tipo da comida não volta como tipo da casa', /cozinhas/.test(await pg.locator('body').innerText()));
   await pg.locator('#tg-nome').fill('Gás de cozinha');
   await pg.locator('.overlay .sheet').getByRole('button', { name: 'Criar o tipo' }).click(); await pg.waitForTimeout(800);
   cobrar('o tipo novo da casa entra na lista da folha', /Gás de cozinha/.test(await pg.locator('main.conteudo').innerText().catch(() => ''))

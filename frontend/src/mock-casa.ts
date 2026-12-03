@@ -2040,16 +2040,16 @@ const COMPRAS_MED: {
     fornecedor: null, totalCentavos: 2400, nota: null,
     observacao: null, temAnexo: false, nomeDoAnexo: null,
     compradoPor: 'Beatriz Nunes' },
-  /* As notas da casa de outros tipos (fase 343): a despensa, a limpeza e um reparo, para o
-     Financeiro mostrar o gasto por tipo e o que está a conferir. */
-  { id: 'cm3', em: noMesCorrente(5), tipoId: 'tg-alimentacao',
-    itens: 'Arroz, feijão, óleo e café, despensa da semana.',
-    fornecedor: 'Supermercado do Bairro', totalCentavos: 412_37, nota: '5521', cnpj: '11.222.333/0001-81',
+  /* As notas da casa de outros tipos (fase 343): o material escolar, a limpeza e um reparo, para o
+     Financeiro mostrar o gasto por tipo e o que está a conferir. Comida a casa não compra (346). */
+  { id: 'cm3', em: noMesCorrente(5), tipoId: 'tg-escolar',
+    itens: 'Cadernos, lápis de cor, cola e papel pardo para o tema de casa.',
+    fornecedor: 'Papelaria do Bairro', totalCentavos: 186_40, nota: '5521', cnpj: '11.222.333/0001-81',
     observacao: null, temAnexo: true, nomeDoAnexo: 'cupom-5521.png', temComprovante: true,
     papeis: [
       { id: 'pp-cm3-nota', tipo: 'nota', nome: 'cupom-5521.png', mime: 'image/png',
         em: isoNaInstituicao(noMesCorrente(5), '10:20'), por: 'Clara Bittencourt', conteudo: FOLHA_FICTICIA },
-      { id: 'pp-cm3-pix', tipo: 'comprovante', nome: 'pix-supermercado.png', mime: 'image/png',
+      { id: 'pp-cm3-pix', tipo: 'comprovante', nome: 'pix-papelaria.png', mime: 'image/png',
         em: isoNaInstituicao(noMesCorrente(5), '10:21'), por: 'Clara Bittencourt', conteudo: FOLHA_FICTICIA },
     ],
     compradoPor: 'Clara Bittencourt' },
@@ -2071,7 +2071,9 @@ const TIPOS_DE_GASTO: { id: string; codigo: string | null; nome: string; daFunda
   ['medicamentos', 'Medicamentos e farmácia'], ['alimentacao', 'Alimentação e despensa'], ['limpeza', 'Limpeza e higiene'],
   ['reparos', 'Reparos e manutenção'], ['escolar', 'Material escolar e pedagógico'], ['vestuario', 'Vestuário e enxoval'],
   ['transporte', 'Transporte'], ['outros', 'Outros'],
-].map(([codigo, nome]) => ({ id: `tg-${codigo}`, codigo, nome, daFundacao: true }));
+].map(([codigo, nome]) => ({ id: `tg-${codigo}`, codigo, nome, daFundacao: true,
+  /* A casa não compra comida (fase 346, decisão de 03/12): o Pão paga e as cozinhas guardam. */
+  ...(codigo === 'alimentacao' ? { arquivado: true } : {}) }));
 let DIA_DO_FECHAMENTO = 0;
 const FECHAMENTOS: { id: string; de: string; ate: string; em: string; por: string; resumo: unknown;
   reaberto: { em: string; por: string; motivo: string } | null }[] = [];
@@ -10342,6 +10344,9 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       if (!['equipe_tecnica', 'coordenador'].includes(eu.role)) return new Recusa(403, 'Os tipos da casa são criados pela técnica e pela coordenação.');
       const nome = String(b.nome ?? '').trim().replace(/\s+/g, ' ');
       if (nome.length < 3 || nome.length > 60) return new Recusa(400, 'Escreva o nome do tipo, de 3 a 60 letras.');
+      if (TIPOS_DE_GASTO.some((t) => t.daFundacao && t.arquivado && t.nome.toLowerCase() === nome.toLowerCase())) {
+        return new Recusa(400, 'Este tipo saiu da lista da Fundação e não volta como tipo da casa. A comida das casas é comprada pelo Pão e fica com as cozinhas.');
+      }
       if (TIPOS_DE_GASTO.some((t) => !t.arquivado && t.nome.toLowerCase() === nome.toLowerCase())) {
         return new Recusa(409, 'Esta casa já tem um tipo com este nome.');
       }

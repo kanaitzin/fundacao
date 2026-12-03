@@ -55,10 +55,10 @@ describe('O financeiro da casa', () => {
   const tipos = async (k: string, casa: string) =>
     (await request(http).get(`/api/v1/medications/financeiro/tipos?houseId=${casa}`).set(auth(k)).expect(200)).body;
 
-  it('os oito tipos da Fundação, e os da casa criados pela técnica, sem repetir nome', async () => {
+  it('os tipos da Fundação, e os da casa criados pela técnica, sem repetir nome', async () => {
     const antes = await tipos('tecnica', AI3);
     expect(antes.filter((x: any) => x.daFundacao).map((x: any) => x.nome)).toEqual([
-      'Medicamentos e farmácia', 'Alimentação e despensa', 'Limpeza e higiene', 'Reparos e manutenção',
+      'Medicamentos e farmácia', 'Limpeza e higiene', 'Reparos e manutenção',
       'Material escolar e pedagógico', 'Vestuário e enxoval', 'Transporte', 'Outros']);
     const nome = `Gás de cozinha ${sufixo}`;
     const r = await request(http).post('/api/v1/medications/financeiro/tipos').set(auth('tecnica'))
@@ -79,33 +79,63 @@ describe('O financeiro da casa', () => {
 
   it('a nota de outro tipo entra pela técnica, e a Enfermagem fica com a de remédio', async () => {
     const lista = await tipos('tecnica', AI3);
-    const alimentacao = lista.find((x: any) => x.codigo === 'alimentacao').id;
+    const limpeza = lista.find((x: any) => x.codigo === 'limpeza').id;
     const remedio = lista.find((x: any) => x.codigo === 'medicamentos').id;
     const lancar = (k: string, tipoId: string, total: number) => request(http).post('/api/v1/medications/purchases')
-      .set(auth(k)).send({ houseId: AI3, em: hoje, itens: 'Arroz e feijão, despensa do mês.', totalCentavos: total, tipoId });
-    const a = await lancar('tecnica', alimentacao, 123_45);
+      .set(auth(k)).send({ houseId: AI3, em: hoje, itens: 'Detergente, água sanitária e sabão.', totalCentavos: total, tipoId });
+    const a = await lancar('tecnica', limpeza, 123_45);
     expect([a.status, a.body.message]).toEqual([201, undefined]);
-    expect((await lancar('enfermagem', alimentacao, 1_00)).status).toBe(403);
+    expect((await lancar('enfermagem', limpeza, 1_00)).status).toBe(403);
     expect((await lancar('enfermagem', remedio, 9_99)).status).toBe(201);
     /* A Enfermagem não corrige nem retira a nota de outro tipo. */
     expect((await request(http).post(`/api/v1/medications/purchases/${a.body.id}/retirar`).set(auth('enfermagem'))
       .send({ retirar: true, motivo: 'tentativa da Enfermagem' })).status).toBe(403);
     /* A lista filtra pelo tipo, e cada linha diz o dela. */
-    const l = (await request(http).get(`/api/v1/medications/purchases?houseId=${AI3}&de=${hoje}&ate=${hoje}&tipo=alimentacao`)
+    const l = (await request(http).get(`/api/v1/medications/purchases?houseId=${AI3}&de=${hoje}&ate=${hoje}&tipo=limpeza`)
       .set(auth('coord')).expect(200)).body;
     expect(l.linhas.length).toBeGreaterThan(0);
-    expect(l.linhas.every((x: any) => x.tipo === 'Alimentação e despensa')).toBe(true);
+    expect(l.linhas.every((x: any) => x.tipo === 'Limpeza e higiene')).toBe(true);
     /* O resumo soma por tipo, só o que vale. */
     const antes = (await request(http).get(`/api/v1/medications/financeiro/resumo?houseId=${AI3}&de=${hoje}&ate=${hoje}`)
       .set(auth('coord')).expect(200)).body;
     const totalDe = (r: any, cod: string) => r.porTipo.find((x: any) => x.tipo === cod)?.totalCentavos ?? 0;
     await request(http).post(`/api/v1/medications/purchases/${a.body.id}/retirar`).set(auth('coord'))
-      .send({ retirar: true, motivo: 'Lancei a despensa errada.' }).expect(201);
+      .send({ retirar: true, motivo: 'Lancei a limpeza errada.' }).expect(201);
     const depois = (await request(http).get(`/api/v1/medications/financeiro/resumo?houseId=${AI3}&de=${hoje}&ate=${hoje}`)
       .set(auth('coord')).expect(200)).body;
-    expect(totalDe(antes, 'Alimentação e despensa') - totalDe(depois, 'Alimentação e despensa')).toBe(123_45);
+    expect(totalDe(antes, 'Limpeza e higiene') - totalDe(depois, 'Limpeza e higiene')).toBe(123_45);
     expect(depois.gastoCentavos).toBe(antes.gastoCentavos - 123_45);
     expect(depois.porTipo.reduce((n: number, x: any) => n + x.totalCentavos, 0)).toBe(depois.gastoCentavos);
+  });
+
+  it('a casa não compra comida: o tipo saiu, a nota antiga fica, e o nome não volta como tipo da casa', async () => {
+    /* Decidido pelo dono em 03/12: a comida é paga pelo Pão e fica com as cozinhas. */
+    const { rows: [k] } = await admin.query(
+      `SELECT id, archived_at IS NOT NULL AS saiu, archived_by, retired_reason FROM house_expense_kind WHERE code = 'alimentacao'`);
+    expect([k.saiu, k.archived_by]).toEqual([true, null]);
+    expect(k.retired_reason).toMatch(/cozinhas/);
+    expect((await tipos('coord', AI3)).some((x: any) => x.codigo === 'alimentacao')).toBe(false);
+    const nova = await request(http).post('/api/v1/medications/purchases').set(auth('tecnica'))
+      .send({ houseId: AI3, em: hoje, itens: 'Arroz e feijão.', totalCentavos: 10_00, tipoId: k.id });
+    expect(nova.status).toBe(400);
+    /* A nota que já estava no tipo continua nele, na soma e na lista. */
+    const dia = '2024-05-08';
+    const resumo = async () => (await request(http).get(`/api/v1/medications/financeiro/resumo?houseId=${AI3}&de=${dia}&ate=${dia}`)
+      .set(auth('coord')).expect(200)).body.porTipo.find((x: any) => x.tipo === 'Alimentação e despensa')?.totalCentavos ?? 0;
+    const antes = await resumo();
+    const { rows: [n] } = await admin.query(
+      `INSERT INTO medication_purchase (house_id, bought_on, items, total_cents, kind_id, bought_by)
+       SELECT $1, $2::date, 'Despensa lançada antes de 03/12.', 7700, $3, id FROM app_user WHERE email = 'tecnica.ai3@paodospobres.dev'
+       RETURNING id`, [AI3, dia, k.id]);
+    /* A suíte não apaga a nota (nada se apaga): conta a diferença. */
+    expect((await resumo()) - antes).toBe(7700);
+    const l = (await request(http).get(`/api/v1/medications/purchases?houseId=${AI3}&de=${dia}&ate=${dia}`)
+      .set(auth('coord')).expect(200)).body;
+    expect(l.linhas.some((x: any) => x.id === n.id && x.tipo === 'Alimentação e despensa')).toBe(true);
+    /* A casa não recria o tipo com o mesmo nome. */
+    const t = await request(http).post('/api/v1/medications/financeiro/tipos').set(auth('coord'))
+      .send({ houseId: AI3, nome: 'alimentação  e despensa' });
+    expect([t.status, t.body.message]).toEqual([400, expect.stringMatching(/cozinhas/)]);
   });
 
   it('o dia do fechamento é da coordenação e decide o período', async () => {

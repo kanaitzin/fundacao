@@ -1401,6 +1401,7 @@ export class MedicationsService {
     } catch (e: any) {
       const m = String(e?.message ?? '');
       if (m.includes('nome_do_tipo')) throw new BadRequestException('Escreva o nome do tipo, de 3 a 60 letras.');
+      if (m.includes('tipo_aposentado')) throw new BadRequestException('Este tipo saiu da lista da Fundação e não volta como tipo da casa. A comida das casas é comprada pelo Pão e fica com as cozinhas.');
       if (m.includes('tipo_repetido')) throw new ConflictException('Esta casa já tem um tipo com este nome.');
       if (m.includes('sem_permissao_tipo')) throw new ForbiddenException('Os tipos da casa são criados pela técnica e pela coordenação.');
       throw e;
