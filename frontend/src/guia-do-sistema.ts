@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 346, dia: '03/12/2026', aba: 'financeiro',
+    texto: 'A comida das casas é comprada pelo Pão e fica com as cozinhas, então o tipo Alimentação e despensa saiu da lista do Financeiro: nota nova de comida não entra mais. Se alguma nota já tinha sido lançada nele, ela continua no lugar, na soma do período e na prestação.' },
   { fase: 345, dia: '03/12/2026',
     texto: 'A tela agora leva, bem clarinho e repetido, o seu nome, o seu cargo, o dia e a hora. Não atrapalha a leitura nem o toque. Se alguém tirar um print ou uma foto da tela, a imagem diz de quem saiu, e isso protege as crianças e protege você. A coordenação e o Gestor Geral não têm a marca.' },
   { fase: 344, dia: '02/12/2026', aba: 'financeiro',

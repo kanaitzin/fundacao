@@ -1294,8 +1294,10 @@ o fechamento mensal *nas datas que cada casa quiser*.
 `house_expense_kind` — os tipos de gasto: os oito da Fundação (`house_id` nulo, `code`:
 `medicamentos`, `alimentacao`, `limpeza`, `reparos`, `escolar`, `vestuario`, `transporte`, `outros`)
 e os da casa, criados pela técnica e pela coordenação (`created_by`). O da casa se arquiva
-(`archived_at`, `archived_by`) e o que já foi lançado nele continua nele; o da Fundação não se
-arquiva. `medication_purchase.kind_id` diz o tipo de cada nota: a tabela é a nota da casa, e o nome
+(`archived_at`, `archived_by`) e o que já foi lançado nele continua nele; o da Fundação, a casa não
+arquiva: a Fundação o aposenta por migração, com `archived_at` e o motivo em `retired_reason`, sem
+`archived_by` (fase 346, medications/1755: o `alimentacao` saiu, porque a comida das casas é comprada
+pelo Pão e fica com as cozinhas). O nome de um tipo aposentado da Fundação não volta como tipo da casa. `medication_purchase.kind_id` diz o tipo de cada nota: a tabela é a nota da casa, e o nome
 vem de quando só havia remédio.
 
 `house_closing_day` — o dia em que a casa fecha o mês: 0 é o último dia do mês, de 1 a 28 aquele
