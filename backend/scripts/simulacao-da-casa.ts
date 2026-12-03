@@ -1139,7 +1139,7 @@ function criarCasa(cfg: Config) {
         break;
       case 6:
         /* O vale-transporte das consultas e da escola: sem papel, fica a conferir. */
-        await lancarNota('lider', dia, 'transporte', { fornecedor: 'Recarga do cartão TRI (fictícia)',
+        await lancarNota('lider', dia, 'transporte', { fornecedor: 'Recarga do cartão de passagem (fictícia)',
           itens: `Passagens para ${s('passagens', 12, 40)} deslocamentos do mês.`, centavos: s('transporte', 60_00, 220_00) });
         break;
       case 8:
@@ -1305,7 +1305,7 @@ function criarCasa(cfg: Config) {
   // ================================================================ a conferência
 
   const SIGLAS = new Set(['CPF', 'CNPJ', 'RG', 'ATA', 'ATAS', 'SUS', 'UBS', 'PIA', 'ECA', 'CRAS', 'CREAS',
-    'NIS', 'CID', 'CAPS', 'UPA', 'SAMU', 'EJA', 'CEP', 'LGPD', 'MP', 'TJ', 'RS', 'PDF', 'DOCX', 'FASC', 'PAEFI', 'ARM', 'NF', 'RASCUNHO']);
+    'NIS', 'CID', 'CAPS', 'UPA', 'SAMU', 'EJA', 'CEP', 'LGPD', 'MP', 'TJ', 'RS', 'PDF', 'DOCX', 'FASC', 'PAEFI', 'ARM', 'NF', 'RASCUNHO', 'DANFE', 'DACTE']);
   function textoDoDocx(base64: string): string {
     const { dentroDoDocx } = require('../test/setup/dentro-do-docx');
     const { conteudo } = dentroDoDocx(base64);

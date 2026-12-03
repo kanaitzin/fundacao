@@ -245,6 +245,7 @@ for (const conta of CONTAS) {
   if (/\(educador\)/.test(conta.quem) && !juntosFeito) {
     juntosFeito = true;
     onde = 'Acolhe+AI e ATA, gravando';
+    gravar: {
     const marca = `R${Date.now().toString().slice(-6)}`;
     const relato = `a ronda da meia-noite foi tranquila, todos dormindo, conferido ${marca}`;
     await pg.keyboard.press('Escape');
@@ -263,6 +264,13 @@ for (const conta of CONTAS) {
       await pg.waitForTimeout(1200);
     }
     const temLinha = await pg.locator('#linha-ata').count();
+    /* Quem não está na escala do turno pede para escrever (fase 281): com as oito casas,
+       o primeiro educador da lista pode estar de folga. O ensaio passa ao próximo. */
+    if (!temLinha && /Você não está na escala deste turno/.test(await pg.locator('main.conteudo').innerText())) {
+      console.log(`  (${conta.quem} não está na escala deste turno: o gravar fica com o próximo educador)`);
+      juntosFeito = false;
+      break gravar;
+    }
     const painel = pg.locator('.acolhe-painel');
     if (!(await painel.isVisible().catch(() => false))) await pg.getByRole('button', { name: /^Abrir a Acolhe\+AI/ }).click().catch(() => {});
     await pg.waitForTimeout(500);
@@ -320,6 +328,7 @@ for (const conta of CONTAS) {
         await db.end();
         juntosOk = !achados.some((a) => a.quem === conta.quem && a.tela === onde);
       }
+    }
     }
     await pg.getByRole('button', { name: 'Minimizar a Acolhe+AI' }).click().catch(() => {});
     telas.push(onde);
@@ -581,7 +590,9 @@ for (const conta of CONTAS) {
       const destinos = opcoes.filter((t) => /·/.test(t) && !/anos?$/.test(t));
       if (!destinos.length) anota(conta.quem, onde, `a lista de destino veio sem casa nenhuma: ${opcoes.join(' | ').slice(0, 200)}`);
       if (opcoes.some((t) => /^\s*—\s*$/.test(t) || /^undefined/.test(t))) anota(conta.quem, onde, 'a lista de destino tem linha sem código nem nome');
-      if (opcoes.some((t) => /^AI3 ·/.test(t))) anota(conta.quem, onde, 'a própria casa aparece como destino');
+      /* A própria casa é a do começo do nome da conta; na rodada de uma casa só, a AI3. */
+      const daCasa = conta.quem.match(/^([A-Z]+\d) /)?.[1] ?? 'AI3';
+      if (opcoes.some((t) => t.startsWith(`${daCasa} ·`))) anota(conta.quem, onde, 'a própria casa aparece como destino');
       await pg.locator('.overlay button', { hasText: /^(Cancelar|Fechar)$/ }).first().click().catch(() => pg.keyboard.press('Escape'));
       telas.push(onde);
     } else anota(conta.quem, onde, 'a coordenação não achou a porta das Transferências');
