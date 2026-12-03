@@ -469,7 +469,8 @@ console.log('\n— o relatório pela voz, de ponta a ponta');
   if (await oferta.count()) {
     await oferta.first().click();
     await espera(pg, 300);
-    cobrar('e, tocada, ela vira o anexo, com a prévia para conferir', (await pg.locator('main.conteudo .previa img').count()) > 0);
+    /* A folha da nota leva vários papéis desde a 342: a prévia é a grade dos anexos. */
+    cobrar('e, tocada, ela vira o anexo, com a prévia para conferir', (await pg.locator('main.conteudo .previa img, main.conteudo .anexos-grade img').count()) > 0);
   }
   await fecharFolhas(pg);
   /* O ditado direto num campo de texto do sistema. */
