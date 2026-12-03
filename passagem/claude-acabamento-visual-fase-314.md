@@ -4,14 +4,14 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-03T23:30-03:00
-- **Situação:** fechada a 345 (a marca d'água em todo o sistema, menos a coordenação e o Gestor Geral). Na fila, pedidos do dono de 03/12: a 346 (a casa não compra comida: o tipo Alimentação e despensa sai das notas novas, rascunho da migração 1755 no scratchpad `346/`), a busca de texto cortado nos arquivos do protótipo (os do servidor já conferidos: nada cortado), os ensaios que não rodaram na 344 e meses de prestação de contas das oito casas na simulação.
-- **Fase:** 345 fechada; próxima 346.
+- **Atualizado em:** 2026-12-03T23:59-03:00
+- **Situação:** fechadas e publicadas a 345 (a marca d'água) e a 346 (a casa não compra comida). Na fila, pedidos do dono de 03/12: o detector de texto cortado nos 7 arquivos do protótipo guardados em `/tmp/arquivos-prototipo` (some com a máquina; refazer com `ENSAIO_GUARDAR_ARQUIVOS`), as revisões do `banco-de-dados` e do `auditor-seguranca-lgpd` sobre 1754, 1755 e a prestação (pararam no limite semanal), o de acessibilidade, o `cabe`, o `acolhe`, e a simulação com vários meses de prestação das oito casas.
+- **Fase:** 345 e 346 fechadas; nenhuma em andamento.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
 
-O fechamento da 345 (esperando o `ensaio:uso`) e a 346 escrita: a migração medications/1755, o serviço, as suítes `o-financeiro-da-casa` e `a-prestacao-do-mes` (9 de 9), o protótipo e o bloco do `ensaio:uso`; faltam a suíte inteira nas duas condições, a Novidade, o §2, o der.md e o CLAUDE.md. As revisões do `banco-de-dados` e do `auditor-seguranca-lgpd` pararam no limite semanal da conta (volta às 12h UTC).
+Nada em andamento.
 
 ## Onde parou, e o próximo passo
 
