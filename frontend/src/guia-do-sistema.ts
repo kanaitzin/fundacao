@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 347, dia: '03/12/2026', aba: 'financeiro',
+    texto: 'O fechamento do mês ficou mais firme: se a coordenação troca o dia do fechamento depois de fechar um mês, os dias que ficaram no meio formam um período próprio e fecham normalmente; a nota retirada de um tipo que saiu da lista não volta para a conta; e foto com muitos pixels é recusada na hora de anexar, com o pedido de tirar de novo pelo sistema. A prestação em PDF e em Word para em 150 páginas de papéis e diz que o resto está no registro.' },
   { fase: 346, dia: '03/12/2026', aba: 'financeiro',
     texto: 'A comida das casas é comprada pelo Pão e fica com as cozinhas, então o tipo Alimentação e despensa saiu da lista do Financeiro: nota nova de comida não entra mais. Se alguma nota já tinha sido lançada nele, ela continua no lugar, na soma do período e na prestação.' },
   { fase: 345, dia: '03/12/2026',

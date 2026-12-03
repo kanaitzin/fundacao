@@ -54,7 +54,9 @@ function zipar(arquivos: { nome: string; dados: Uint8Array }[]): Uint8Array {
 }
 
 const esc = (s: string) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  .replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '')
+  /* A célula do Excel guarda até 32.767 caracteres; o texto maior abre como planilha danificada. */
+  .slice(0, 32_000);
 const coluna = (k: number) => { let s = ''; k++; while (k > 0) { const r = (k - 1) % 26; s = String.fromCharCode(65 + r) + s; k = Math.floor((k - 1) / 26); } return s; };
 
 /** O que a célula é: reais, data, número ou texto. */

@@ -8,7 +8,7 @@ import { EventBus } from '../../kernel/events/event-bus.service';
 import { AuthenticatedUser } from '../../kernel/contracts';
 import { hojeNaInstituicao, rotuloForaDoHorario } from '../../kernel/common/tempo';
 import { DocumentosService } from '../../kernel/documentos/documentos.service';
-import { Folha, diaBR, cargoNoDocumento } from '../../kernel/documentos/folha';
+import { Folha, diaBR, cargoNoDocumento, imagemGrandeDemais } from '../../kernel/documentos/folha';
 import { ArquivosService } from '../../kernel/arquivos/arquivos.service';
 import { folhaDaGrade } from './grade-folha';
 import { folhaDaPrestacao, type NotaNaPrestacao, type PapelNaPrestacao } from './prestacao-folha';
@@ -1498,19 +1498,30 @@ export class MedicationsService {
     if (p.ate > hojeNaInstituicao()) {
       throw new BadRequestException(`O período vai até ${diaBR(p.ate)}. Ele fecha a partir desse dia.`);
     }
-    const resumo = await this.resumoDoGasto(user, input.houseId, p.de, p.ate);
+    let resumo = await this.resumoDoGasto(user, input.houseId, p.de, p.ate);
     try {
-      const id = await this.db.asUser(user.id, async (c) => {
-        const { rows: [r] } = await c.query(`SELECT app_fechar_periodo($1, $2::date, $3::date, $4::jsonb) AS id`,
-          [input.houseId, p.de, p.ate, JSON.stringify(resumo)]);
-        return r.id as string;
-      });
+      /* O banco confere o resumo depois da trava (fase 347): se uma nota entrou no meio, conta de novo. */
+      let id = '';
+      for (let tentativa = 1; ; tentativa++) {
+        try {
+          id = await this.db.asUser(user.id, async (c) => {
+            const { rows: [r] } = await c.query(`SELECT app_fechar_periodo($1, $2::date, $3::date, $4::jsonb) AS id`,
+              [input.houseId, p.de, p.ate, JSON.stringify(resumo)]);
+            return r.id as string;
+          });
+          break;
+        } catch (e: any) {
+          if (tentativa >= 3 || !String(e?.message ?? '').includes('resumo_mudou')) throw e;
+          resumo = await this.resumoDoGasto(user, input.houseId, p.de, p.ate);
+        }
+      }
       await this.audit.log({ action: 'finance.period_closed', actorId: user.id, institutionId: user.institutionId,
         houseId: input.houseId, entity: 'house_closing', entityId: id, detail: { de: p.de, ate: p.ate } });
       return { id, de: p.de, ate: p.ate, resumo };
     } catch (e: any) {
       const m = String(e?.message ?? '');
       if (m.includes('periodo_ja_fechado')) throw new ConflictException('Este período já está fechado.');
+      if (m.includes('resumo_mudou')) throw new ConflictException('As notas do período mudaram enquanto o mês fechava. Tente de novo.');
       if (m.includes('sem_permissao_fechamento')) throw new ForbiddenException('O mês é fechado pela coordenação da casa.');
       if (m.includes('periodo_invalido')) throw new BadRequestException('Este período ainda não terminou.');
       throw e;
@@ -1558,24 +1569,38 @@ export class MedicationsService {
     const resumo = await this.resumoDoGasto(user, input.houseId, p.de, p.ate);
     const NOME: Record<string, string> = { nota: 'Nota fiscal', danfe: 'DANFE', dacte: 'DACTE', comprovante: 'Comprovante de pagamento' };
     const notas: NotaNaPrestacao[] = [];
+    /* O TETO DO PAPEL (fase 347): sem ele, um mês com muitos PDFs longos desenhava milhares de páginas
+       e prendia o servidor. Passado o teto, o papel fica no registro e a folha diz isso. */
+    let paginasNoPapel = 0;
+    const TETO = { paginas: 150, bytes: 120 * 1024 * 1024 };
+    let bytesNoPapel = 0;
+    const cheio = () => paginasNoPapel >= TETO.paginas || bytesNoPapel >= TETO.bytes;
+    const NO_REGISTRO = 'A prestação chegou ao limite de páginas; este papel está no registro.';
     for (const l of lista.linhas) {
       const papeis: PapelNaPrestacao[] = [];
       if (!l.retirada) {
         for (const papel of l.papeis) {
           /* A planilha diz quais papéis a nota tem, sem as fotos. */
           if (formato === 'xlsx') { papeis.push({ tipo: papel.tipo, nome: papel.nome, foto: null }); continue; }
+          if (cheio()) { papeis.push({ tipo: papel.tipo, nome: papel.nome, foto: null, semFoto: NO_REGISTRO }); continue; }
           const a: any = await this.db.asUser(user.id, async (c) => {
             const { rows: [row] } = await c.query(`SELECT * FROM app_abrir_papel_da_nota($1)`, [papel.id]);
             return row;
           });
           const bytes = a?.out_key ? await this.arquivos.ler(a.out_key) : null;
           if (!bytes) { papeis.push({ tipo: papel.tipo, nome: papel.nome, foto: null, semFoto: 'O arquivo não está no acervo.' }); continue; }
-          if (/^image\/(png|jpeg)$/.test(a.out_mime ?? '')) {
+          if (/^image\/(png|jpeg)$/.test(a.out_mime ?? '') && imagemGrandeDemais(new Uint8Array(bytes))) {
+            papeis.push({ tipo: papel.tipo, nome: papel.nome, foto: null, semFoto: 'A imagem é grande demais para o papel; o arquivo está no registro.' });
+          } else if (/^image\/(png|jpeg)$/.test(a.out_mime ?? '')) {
+            paginasNoPapel++; bytesNoPapel += bytes.length;
             papeis.push({ tipo: papel.tipo, nome: papel.nome, foto: { tipo: a.out_mime, dados: new Uint8Array(bytes) } });
           } else if (a.out_mime === 'application/pdf') {
             const r = await paginasDoPdf(bytes);
             if (r.falhou || !r.paginas.length) papeis.push({ tipo: papel.tipo, nome: papel.nome, foto: null, semFoto: 'O PDF não pôde ser reproduzido no papel; o arquivo está no registro.' });
-            r.paginas.forEach((pg, k) => papeis.push({ tipo: papel.tipo, nome: papel.nome, pagina: r.paginas.length > 1 ? k + 1 : undefined,
+            const cabem = r.paginas.slice(0, Math.max(0, TETO.paginas - paginasNoPapel));
+            paginasNoPapel += cabem.length; bytesNoPapel += cabem.reduce((n, pg) => n + pg.length, 0);
+            if (cabem.length < r.paginas.length) papeis.push({ tipo: papel.tipo, nome: papel.nome, foto: null, semFoto: NO_REGISTRO });
+            cabem.forEach((pg, k) => papeis.push({ tipo: papel.tipo, nome: papel.nome, pagina: r.paginas.length > 1 ? k + 1 : undefined,
               foto: { tipo: 'image/png', dados: new Uint8Array(pg) } }));
           } else {
             papeis.push({ tipo: papel.tipo, nome: papel.nome, foto: null, semFoto: `O ${NOME[papel.tipo] ?? 'papel'} está no registro em outro formato.` });
@@ -1690,6 +1715,9 @@ export class MedicationsService {
     }
     if (m.includes('tipo_nao_e_do_cargo')) {
       throw new ForbiddenException('A Enfermagem e o Gestor Geral lançam as notas de remédio. As outras são da técnica, do Líder Diurno e da coordenação.');
+    }
+    if (m.includes('tipo_fora_da_lista')) {
+      throw new BadRequestException('O tipo desta nota saiu da lista. Ela fica retirada; se o gasto vale, lance de novo no tipo certo.');
     }
     if (m.includes('tipo_de_gasto_invalido')) {
       throw new BadRequestException('Escolha o tipo do gasto na lista desta casa.');

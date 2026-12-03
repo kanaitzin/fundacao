@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { rotuloDoCargo } from './rotulos';
 import { linhasDaMarca, temMarcaDagua } from './marca-dagua.regra';
 
-const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/* O caractere de controle no nome deixava o SVG inválido, e a marca sumia sem aviso (fase 347). */
+const esc = (t: string) => t.replace(/[\u0000-\u001f\u007f\ufffe\uffff]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /**
  * A marca d'água por cima de toda a tela (fase 345). É uma imagem de fundo, e não texto: não recebe

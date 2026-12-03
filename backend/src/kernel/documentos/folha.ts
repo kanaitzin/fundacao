@@ -219,6 +219,20 @@ export const nomeDaPlanilha = (titulo: string) => nomeDoArquivo(titulo).replace(
  * do tamanho para não deformar a imagem, e não há biblioteca de imagem aqui.
  * Mora aqui, e não no serviço, porque o Word do protótipo também a usa (05/11).
  */
+/**
+ * A IMAGEM GRANDE DEMAIS (fase 347): um PNG de 200 KB pode ter 8000 por 8000 px, e desenhá-lo pede
+ * mais de meio gigabyte de memória. O tamanho do arquivo não diz isso; o cabeçalho diz. Acima de
+ * 10 mil px de lado ou de 50 milhões de px, a imagem não entra nem é desenhada. A foto do celular
+ * já sai reduzida do aparelho (fase 175), e a de 50 MP tem 8160 por 6120.
+ */
+export const LADO_MAXIMO_DA_IMAGEM = 10_000;
+export const PIXELS_MAXIMOS_DA_IMAGEM = 50_000_000;
+export function imagemGrandeDemais(b: Uint8Array): boolean {
+  const m = dimensoesDaImagem(b);
+  return !!m && (m.largura > LADO_MAXIMO_DA_IMAGEM || m.altura > LADO_MAXIMO_DA_IMAGEM
+    || m.largura * m.altura > PIXELS_MAXIMOS_DA_IMAGEM);
+}
+
 export function dimensoesDaImagem(b: Uint8Array): { largura: number; altura: number } | null {
   if (b.length > 24 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) {
     const v = new DataView(b.buffer, b.byteOffset, b.byteLength);

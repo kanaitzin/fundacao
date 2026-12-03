@@ -5,8 +5,8 @@
 
 - **Branch:** `claude/acabamento-visual-fase-314`
 - **Atualizado em:** 2026-12-03T23:59-03:00
-- **Situação:** fechadas e publicadas a 345 (a marca d'água) e a 346 (a casa não compra comida). Na fila, pedidos do dono de 03/12: o detector de texto cortado nos 7 arquivos do protótipo guardados em `/tmp/arquivos-prototipo` (some com a máquina; refazer com `ENSAIO_GUARDAR_ARQUIVOS`), as revisões do `banco-de-dados` e do `auditor-seguranca-lgpd` sobre 1754, 1755 e a prestação (pararam no limite semanal), o de acessibilidade, o `cabe`, o `acolhe`, e a simulação com vários meses de prestação das oito casas.
-- **Fase:** 345 e 346 fechadas; nenhuma em andamento.
+- **Situação:** em andamento a 347 (os consertos das revisões do `banco-de-dados` e do `auditor-seguranca-lgpd` sobre as 343 a 346: medications/1756, o limite da imagem, o teto da prestação, o escape do Excel e da marca); suíte nova `o-fechamento-sem-brecha` (6 de 6); rodando a suíte nas duas condições e o `ensaio:uso`. Depois: o de acessibilidade, o `cabe`, o `acolhe` e a simulação com vários meses de prestação das oito casas.
+- **Fase:** 347 em andamento.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora

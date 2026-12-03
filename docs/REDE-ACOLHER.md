@@ -90,10 +90,10 @@ discordavam entre si.
 | Quanto | De onde sai |
 |---|---|
 | **19 partições** isoladas | pastas em `backend/src/modules/` |
-| **295 migrações** | `.sql` dentro das partições |
+| **296 migrações** | `.sql` dentro das partições |
 | **166 tabelas** | `CREATE TABLE` nas migrações |
-| **199 suítes** | `backend/test/*.spec.ts` |
-| **1725 testes** | `it(` / `test(` nas suítes |
+| **200 suítes** | `backend/test/*.spec.ts` |
+| **1731 testes** | `it(` / `test(` nas suítes |
 | **43 telas React** | `frontend/src/screens/*.tsx` |
 | **10 rotas sem porta** de tela | lista de exceções do `rotas-sem-porta.spec.ts` |
 | **15 ensaios de navegador** | scripts `ensaio*` do `frontend/package.json` |
@@ -555,6 +555,7 @@ arqueologia.
 | 342 | **A nota que se completa, se corrige e se retira** (decidido pelo dono em 02/12: *quero que seja possível alterar, remover e adicionar novos custos*, e *quantas fotos quiserem das notas e comprovantes e DACTEs ou DANFEs*). Até aqui, lançada, a nota não mudava mais: o valor que faltou ficava faltando, **o papel não se juntava depois, apesar de a tela dizer que sim**, o valor errado ficava errado na prestação e **a nota lançada por engano somava para sempre**. Hoje, pelo cartão da nota (`frontend/src/notas-da-casa.tsx`, que a Saúde usa e o Financeiro vai usar): o que estava em branco se **completa** sem motivo, e o que tinha valor se **corrige** com o motivo, com o antes guardado (`medication_purchase_change`; o item trocado fica, marcado); a nota se **retira** com o motivo, sai das somas da lista, do Word, das métricas e do ranking, e continua na lista, e se **devolve** com o motivo; **os papéis entram quantos forem**, a nota, o DANFE, o DACTE e o comprovante, no lançamento ou depois (`medication_purchase_document`), e o papel posto por engano se **tira** com o motivo, e o arquivo fica; a **chave de acesso** do DANFE é conferida pelo dígito (`kernel/common/chave-da-nota.regra.ts`; o exemplo do manual da NF-e confere) e completa o CNPJ e o número; e **a mesma nota noutra casa** avisa sem dizer nada da outra casa e entra quando quem lança confirma que a compra foi dividida. medications/1753; suíte `a-nota-que-se-completa` e bloco no `ensaio:uso` |
 | 343 | **O financeiro da casa** (decidido pelo dono em 02/12: *o gasto não é por criança, é a soma de todo o coletivo da casa, remédios, compras, reparos, despensa e tudo mais; queremos é saber o valor de cada casa*, os oito tipos *e mais opções para a técnica e a coordenação, cada um com sua realidade*, e o fechamento mensal *nas datas que cada casa quiser*). Até aqui, o único dinheiro do sistema era a nota de remédio, lançada na Saúde. Hoje o menu **Financeiro**, próprio na Gestão depois de As casas e de Equipe (`screens/Financeiro.tsx`), para a técnica, o Líder Diurno, a coordenação e o Gestor Geral, mostra o período de prestação, o gasto da casa por tipo (tocar no tipo filtra as notas), o que está a conferir (sem valor, sem nota ou DANFE, sem comprovante, soma diferente, retiradas) e as notas, pelo mesmo cartão da Saúde; a nota tem o **tipo** (os oito da Fundação e os que a técnica e a coordenação criam, `house_expense_kind`); a coordenação escolhe o **dia do fechamento** (`house_closing_day`), **fecha o período** com o resumo daquele instante e o **reabre com o motivo** (`house_closing`); fechado, nada entra nem muda nele, por nenhum caminho (o gatilho `app_trava_da_nota` na nota, nos itens e nos papéis), e o mesmo gatilho deixa à Enfermagem e ao Gestor Geral só a nota de remédio. **O ranking passa a pôr as casas em ordem pelo gasto da casa**, sem dividir por acolhido, e as métricas somam as notas de todo tipo. medications/1754; suíte `o-financeiro-da-casa` e bloco no `ensaio:uso` |
 | 344 | **A prestação do mês** (pedido do dono em 02/12: *a prestação do mês num documento só, com as notas ou DANFEs e os comprovantes digitalizados, em ordem*, em Word, PDF e Excel, timbrados). No Financeiro, **Baixar a prestação** (`FolhaPrestacao` em `screens/Financeiro.tsx`), para quem abre o Financeiro, com o formato e a finalidade, e a saída registrada na auditoria como toda exportação; a folha (`medications/prestacao-folha.ts`) traz a identificação do período e se ele está fechado, o gasto por tipo, o que está a conferir, as notas em ordem, as retiradas à parte e, no Word e no PDF, **os papéis de cada nota na mesma ordem**, com legenda (a foto inteira, e o PDF escaneado com as páginas desenhadas); o Excel tem os mesmos quadros com o valor como número. **O PDF e o Excel saem sem biblioteca** (`kernel/documentos/pdf-da-folha.ts`, `xlsx-da-folha.ts`), os mesmos no servidor e no protótipo. **E todo Word, do servidor e do protótipo, passa a ter a largura de cada coluna pelo texto** (`larguraDasColunas`, a conta do PDF), com a margem da célula do PDF e a letra do quadro em 9 pt: com as colunas iguais, a data, o valor e a palavra se partiam no meio (*01/12/202 6*, *R$ 412,3 7*). Rota `POST /medications/financeiro/prestacao`; suíte `a-prestacao-do-mes` e bloco no `ensaio:uso` |
+| 347 | **O fechamento sem brecha** (as revisões do `banco-de-dados` e do `auditor-seguranca-lgpd` sobre as 343 a 346, que pararam no limite da conta e voltaram no mesmo dia). **A nota retirada de um tipo que saiu da lista voltava a contar pelo Devolver**; **trocar o dia do fechamento depois de fechar um mês deixava dias que nunca mais fechavam** (o período agora começa no dia seguinte ao último fechamento que vale e termina na véspera do próximo, e o dia que está num fechamento devolve o próprio fechamento); **o fechamento gravava o resumo que recebia, de qualquer período, calculado noutra transação** (hoje o período tem de ser o da casa, o total e o número de notas do resumo são conferidos depois da trava, a trava da nota espera o fechamento, e o servidor conta de novo se uma nota entrou no meio); o nome do tipo aposentado voltava sem acento; o dia e o período de uma casa respondiam a quem é de fora; e o índice de quem comprou, que faltava desde a 161 (medications/1756). **E um PNG de 200 KB com 8000 por 8000 px levava o servidor a meio gigabyte ao montar a prestação em PDF**: a imagem com mais de 10 mil px de lado ou 50 milhões de px é recusada ao entrar e não é desenhada (`imagemGrandeDemais`, `folha.ts`), e a prestação para em 150 páginas de papéis; o Excel tira os caracteres que o XML não aceita e corta a célula no limite dele, e a marca d'água tira o caractere de controle do nome. Suíte `o-fechamento-sem-brecha` |
 | 346 | **A casa não compra comida** (decisão do dono em 03/12: *a comida é paga pelo Pão, não tem compra de comida das casas, isso tudo fica com as cozinhas, que não entram no nosso sistema*). O tipo *Alimentação e despensa*, um dos oito da Fundação desde a 343, é aposentado: sai da lista dos tipos, da folha da nota e do gasto da casa, e nota nova nele é recusada por todo caminho (`app_tipo_de_gasto_vale` já recusava o tipo arquivado). **Nada se apaga:** a nota que já estivesse nele continua nele, na lista, na soma do período e na prestação. O tipo da Fundação, que não se arquivava, agora se aposenta por migração com o motivo no próprio tipo (`retired_reason`), e **a casa não recria o tipo com o mesmo nome** (o nome único valia só entre os ativos). No protótipo, a nota de demonstração do supermercado virou uma de material escolar. medications/1755; um caso novo na `o-financeiro-da-casa`, e a `a-prestacao-do-mes` sem nota de comida |
 | 345 | **A marca d'água** (pedido do dono em 15/11: *quero que seja impossível tirar print do sistema, tirando os coordenadores e gestores; tem como a tela identificar um print pelo PC ou pelo celular e bloquear?*). Não tem: o print do celular é feito pelo aparelho e a página não fica sabendo, o recorte do Windows e do Mac passam sem aviso, e qualquer um fotografa a tela com outro celular; uma tela que prometesse o bloqueio daria uma segurança que não existe. Das medidas propostas, **o dono escolheu em 03/12 só a marca d'água, em todo o sistema**: o nome, o cargo, o dia e a hora de quem está olhando, claros e repetidos por cima de toda tela, para todos os cargos menos a coordenação (a da casa e a Coordenação Geral) e o Gestor Geral (`frontend/src/marca-dagua.regra.ts`, `marca-dagua.tsx`). É uma imagem de fundo, e não texto: não recebe toque, o leitor de tela não a lê e a busca da página não a acha; a hora anda sozinha; e **vai ao papel**, porque imprimir a tela é outro jeito de copiar. Suíte `a-marca-dagua` |
 
@@ -604,7 +605,7 @@ cd frontend && npm run prototipo
 ```
 
 O `globalSetup` do Jest derruba e recria o schema a cada rodada, roda as
-295 migrações em ordem e aplica os seeds (`seed.ts`, `seed-fase2.ts`, `seed-fase4.ts`).
+296 migrações em ordem e aplica os seeds (`seed.ts`, `seed-fase2.ts`, `seed-fase4.ts`).
 
 ### Os ensaios — e por que cada um existe
 
@@ -671,7 +672,7 @@ rede-acolher/
 │   │   │   ├── documentos/     o contrato da folha e o gerador de .docx
 │   │   │   └── common/         CPF, criptografia, segredo, fuso da instituição
 │   │   └── modules/       19 partições, cada uma dona das próprias migrações
-│   ├── test/              199 suítes (e2e contra PostgreSQL real + estáticas)
+│   ├── test/              200 suítes (e2e contra PostgreSQL real + estáticas)
 │   ├── scripts/           ensaio-carga.ts, migrador compilado
 │   └── assets/timbre.png  a marca da Fundação, usada no documento em Word
 ├── frontend/
@@ -3141,7 +3142,7 @@ crescimento. Vídeo não entra no álbum: um minuto de vídeo de celular pesa co
 npm run ensaio:producao
 ```
 
-Constrói, cria um banco virgem, aplica as 295 migrações **pelo binário
+Constrói, cria um banco virgem, aplica as 296 migrações **pelo binário
 compilado**, sobe o serviço e confere `/health`. Não publica nada e não toca no
 banco de trabalho.
 

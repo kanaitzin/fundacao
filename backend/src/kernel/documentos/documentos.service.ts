@@ -13,7 +13,7 @@ import {
 import { AuditService } from '../audit/audit.service';
 import { AuthenticatedUser } from '../contracts';
 import {
-  Folha, PASSOS_DA_BARRA, dimensoesDaImagem, SecaoDaFolha, diaBR, nomeDaPlanilha, nomeDoArquivo, passosDaBarra, planilhaDaFolha,
+  Folha, PASSOS_DA_BARRA, dimensoesDaImagem, imagemGrandeDemais, SecaoDaFolha, diaBR, nomeDaPlanilha, nomeDoArquivo, passosDaBarra, planilhaDaFolha,
 } from './folha';
 
 /**
@@ -560,6 +560,7 @@ export { dimensoesDaImagem };
 const MAOS_DO_SERVIDOR: MaosDoPdf = {
   comprimir: (b) => new Uint8Array(deflateSync(b)),
   paraJpeg: async (_tipo, dados) => {
+    if (imagemGrandeDemais(dados)) throw new Error('imagem_grande_demais');
     const img = await loadImage(Buffer.from(dados));
     const c = createCanvas(img.width, img.height);
     const ctx = c.getContext('2d');

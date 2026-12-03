@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { semMetadados } from './sem-metadados';
+import { imagemGrandeDemais } from '../documentos/folha';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, open, readFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -147,6 +148,10 @@ export class ArquivosService {
       throw new BadRequestException(regra.recusas?.incompleto
         ?? 'O arquivo chegou incompleto ou danificado. Envie de novo; se repetir, '
            + 'fotografe ou digitalize outra vez.');
+    }
+    if (/^image\/(png|jpeg)$/.test(tipo ?? '') && imagemGrandeDemais(bytes)) {
+      throw new BadRequestException('A imagem tem mais de 10 mil pixels de lado. Tire a foto de novo pelo sistema, '
+        + 'ou envie uma versão menor.');
     }
     /* A foto sem o lugar onde foi tirada (fase 294): o GPS e o XMP saem antes de gravar, e a
        soma é a do que fica no disco. */

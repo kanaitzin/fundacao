@@ -2080,6 +2080,18 @@ const FECHAMENTOS: { id: string; de: string; ate: string; em: string; por: strin
 const tipoDaNota = (c: { tipoId?: string }) => c.tipoId ?? 'tg-medicamentos';
 /** O período que contém o dia, pelo dia do fechamento: a mesma conta do `app_periodo_da_casa`. */
 function periodoDaCasaMock(d: string): { de: string; ate: string } {
+  /* Como o servidor desde a 347: o dia num fechamento é dele, e o período começa depois do último
+     fechamento e termina antes do próximo. */
+  const valem = FECHAMENTOS.filter((f) => !f.reaberto);
+  const dentro = valem.find((f) => d >= f.de && d <= f.ate);
+  if (dentro) return { de: dentro.de, ate: dentro.ate };
+  const base = periodoPeloDia(d);
+  const somar = (x: string, n: number) => { const t = new Date(`${x}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+  const antes = valem.filter((f) => f.ate >= base.de && f.ate < d).map((f) => somar(f.ate, 1)).sort().pop();
+  const depois = valem.filter((f) => f.de <= base.ate && f.de > d).map((f) => somar(f.de, -1)).sort()[0];
+  return { de: antes && antes > base.de ? antes : base.de, ate: depois && depois < base.ate ? depois : base.ate };
+}
+function periodoPeloDia(d: string): { de: string; ate: string } {
   const [a, m, dd] = d.split('-').map(Number);
   const iso = (x: Date) => x.toISOString().slice(0, 10);
   if (DIA_DO_FECHAMENTO === 0) {
@@ -2089,6 +2101,8 @@ function periodoDaCasaMock(d: string): { de: string; ate: string } {
   const antes = new Date(Date.UTC(ate.getUTCFullYear(), ate.getUTCMonth() - 1, DIA_DO_FECHAMENTO + 1));
   return { de: iso(antes), ate: iso(ate) };
 }
+/** A mesma conta do `app_nome_sem_acento` (fase 347). */
+const nomeSemAcento = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 const diaFechadoMock = (d: string) => FECHAMENTOS.some((f) => !f.reaberto && d >= f.de && d <= f.ate);
 const RECUSA_PERIODO_FECHADO = 'O mês desta nota já foi fechado. Para mudar, a coordenação reabre o período, com o motivo.';
 const RECUSA_TIPO_DO_CARGO = 'A Enfermagem e o Gestor Geral lançam as notas de remédio. As outras são da técnica, do Líder Diurno e da coordenação.';
@@ -10221,6 +10235,9 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       if (typeof b.retirar !== 'boolean') return new Recusa(400, 'Diga se a nota sai da conta ou volta para ela.');
       if (String(b.motivo ?? '').trim().length < 5) return new Recusa(400, 'Escreva o motivo, com pelo menos 5 letras: ele fica guardado junto do que mudou.');
       if (b.retirar === !!c.retirada) return new Recusa(400, 'Nada mudou na nota: os valores escritos são os que já estavam.');
+      if (!b.retirar && TIPOS_DE_GASTO.find((t) => t.id === tipoDaNota(c))?.arquivado) {
+        return new Recusa(400, 'O tipo desta nota saiu da lista. Ela fica retirada; se o gasto vale, lance de novo no tipo certo.');
+      }
       if (!b.retirar) {
         const outra = notaJaLancada(c.cnpj ?? null, c.nota, c.chave ?? null, c.id);
         if (outra) return new Recusa(409, `Nota repetida: esta nota já foi lançada por ${outra.compradoPor}. Uma nota com o mesmo CNPJ e o mesmo número, ou com a mesma chave, já está lançada nesta casa.`);
@@ -10344,7 +10361,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       if (!['equipe_tecnica', 'coordenador'].includes(eu.role)) return new Recusa(403, 'Os tipos da casa são criados pela técnica e pela coordenação.');
       const nome = String(b.nome ?? '').trim().replace(/\s+/g, ' ');
       if (nome.length < 3 || nome.length > 60) return new Recusa(400, 'Escreva o nome do tipo, de 3 a 60 letras.');
-      if (TIPOS_DE_GASTO.some((t) => t.daFundacao && t.arquivado && t.nome.toLowerCase() === nome.toLowerCase())) {
+      if (TIPOS_DE_GASTO.some((t) => t.daFundacao && t.arquivado && nomeSemAcento(t.nome) === nomeSemAcento(nome))) {
         return new Recusa(400, 'Este tipo saiu da lista da Fundação e não volta como tipo da casa. A comida das casas é comprada pelo Pão e fica com as cozinhas.');
       }
       if (TIPOS_DE_GASTO.some((t) => !t.arquivado && t.nome.toLowerCase() === nome.toLowerCase())) {
