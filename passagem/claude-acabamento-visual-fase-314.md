@@ -19,6 +19,7 @@ Nada em andamento.
 2. Feitos depois da 347: acessibilidade, `ensaio:acolhe`, `ensaio:cabe` e a simulação das oito casas com o financeiro.
 3. Feito (pedido de 03/12, *teste em todos os formatos*): o `ensaio:cabe` nos nove cargos em 360, 390 e 1366 px com a letra normal, Grande e Maior, nove combinações, sem achado. A Maior a 360 tinha achado o roteiro do turno partindo a palavra e o *Atendimento comportamental* vazando no perfil (`ed7e3f1`: as duas grades passam a uma coluna quando duas não cabem); as rodadas a 360 e a Maior a 390 foram repetidas depois do conserto. 
 4. A 348 fechada e publicada (a letra Maior no celular pequeno): suíte 1742 de 1742 nas duas condições, `ensaio:uso` com 1036 cobranças sem reprovação. Sem trabalho em andamento; esperar o próximo pedido.
+5. Em andamento (pedido de 04/12): o do celular nas três letras, o `ensaio:por-cima` nos catorze aparelhos e o de acessibilidade, em fila solta (`/tmp/cel/andamento.txt`). O do celular com a Maior achou a etiqueta do cargo cortada nos cartões da Equipe (*Psicopedagoga*, *Coordenação Geral*): a grade dos dados do cartão passa a uma coluna quando duas não cabem (`styles.css`, `.membro-dados`); falta repetir o do celular com a Maior e fechar como fase 349.
 
 ## Arquivos desta frente
 

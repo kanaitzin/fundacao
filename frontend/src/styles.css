@@ -2139,7 +2139,8 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
 @media (max-width:420px){
   .equipe-cartoes{ grid-template-columns:1fr }
   .membro{ padding:12px }
-  .membro-dados{ grid-template-columns:1fr 1fr }
+  /* Duas colunas quando cabem; com a letra Maior, uma, ou a etiqueta do cargo saía cortada. */
+  .membro-dados{ grid-template-columns:repeat(auto-fit, minmax(min(100%, 120px), 1fr)) }
 }
 
 /* O PAINEL DAS UNIDADES */
