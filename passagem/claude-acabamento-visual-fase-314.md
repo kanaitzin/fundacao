@@ -20,7 +20,7 @@ Nada em andamento.
 3. Feito (pedido de 03/12, *teste em todos os formatos*): o `ensaio:cabe` nos nove cargos em 360, 390 e 1366 px com a letra normal, Grande e Maior, nove combinações, sem achado. A Maior a 360 tinha achado o roteiro do turno partindo a palavra e o *Atendimento comportamental* vazando no perfil (`ed7e3f1`: as duas grades passam a uma coluna quando duas não cabem); as rodadas a 360 e a Maior a 390 foram repetidas depois do conserto. 
 4. A 348 fechada e publicada (a letra Maior no celular pequeno): suíte 1742 de 1742 nas duas condições, `ensaio:uso` com 1036 cobranças sem reprovação. Sem trabalho em andamento; esperar o próximo pedido.
 5. A 349 fechada e publicada (a etiqueta do cargo inteira na Equipe): suíte 1742 de 1742 nas duas condições, `ensaio:uso` com 1036 cobranças sem reprovação.
-6. Em andamento (pedido de 04/12): a simulação das oito casas em 35 dias contra o servidor (`/tmp/sim349/andamento.txt`, log em `/tmp/sim349/simulacao.log`). Ela recria o banco: não rodar a suíte junto.
+6. A simulação das oito casas em 35 dias (16/11 a 20/12) contra o servidor: 0 achados do sistema na API e nas contas; nas telas, 29 contas sem achado, e a Acolhe+AI com o modelo, tudo verde. O único achado era do ensaio: os educadores da AI1 estavam todos fora da escala na hora final, e o gravar pela Acolhe+AI não foi medido. O `ensaio-servidor` agora pergunta ao banco quem está na escala do turno e põe essa pessoa no lugar do primeiro educador; em andamento, a repetição das telas (`SIM_SO_NAVEGADOR=1`, log em `/tmp/sim349/navegador.log`).
 
 ## Arquivos desta frente
 

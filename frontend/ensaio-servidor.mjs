@@ -57,6 +57,30 @@ if (!CONTAS.length) {
   process.exit(2);
 }
 
+/* O gravar pela Acolhe+AI fica com o primeiro educador da lista (fase 281: quem não está na
+   escala do turno só pede para escrever). Com as oito casas, os educadores da lista podem estar
+   todos de folga na hora em que a simulação termina, e o gravar não era medido: o ensaio pergunta
+   ao banco quem está na escala do turno de agora e põe essa pessoa no lugar do primeiro educador. */
+if (process.env.DATABASE_URL) {
+  const educadores = CONTAS.filter((c) => /\(educador\)/.test(c.quem));
+  if (educadores.length) {
+    const db = new PgLib.Client({ connectionString: process.env.DATABASE_URL });
+    try {
+      await db.connect();
+      const { rows } = await db.query(
+        `SELECT u.email FROM shift_assignment s JOIN app_user u ON u.id = s.user_id,
+                LATERAL app_turno_de(s.house_id, coalesce($2::timestamptz, now())) t
+          WHERE s.on_date = t.dia AND s.period = t.periodo AND s.revoked_at IS NULL AND u.email = ANY($1)`,
+        [educadores.map((c) => c.email), AGORA ? AGORA.toISOString() : null]);
+      const deTurno = educadores.find((c) => rows.some((r) => r.email === c.email));
+      if (deTurno && deTurno !== educadores[0]) {
+        const i = CONTAS.indexOf(educadores[0]), j = CONTAS.indexOf(deTurno);
+        [CONTAS[i], CONTAS[j]] = [CONTAS[j], CONTAS[i]];
+      }
+    } catch { /* sem o banco, segue a ordem de antes */ } finally { await db.end().catch(() => {}); }
+  }
+}
+
 const achados = [];
 const vistos = new Set();
 const anota = (quem, tela, o_que) => {
