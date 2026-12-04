@@ -1879,7 +1879,8 @@ async function main() {
     const contas: { quem: string; email: string; senha: string }[] = [];
     for (const [i, c] of casas.entries()) {
       for (const [k, p] of Object.entries(c.gente)) {
-        if (k in comuns || k === 'edu2') continue;
+        /* O Bruno só fica de fora depois de sair da casa (dia 44, quando entra a Elisa). */
+        if (k in comuns || (k === 'edu2' && 'edu5' in c.gente)) continue;
         if (i > 0 && !['lider', 'coord'].includes(k)) continue;
         /* Quem nunca entrou na simulação ainda está com a senha inicial: entra aqui e cria
            a dela (fase 291), para o navegador entrar com a senha que vale. */
