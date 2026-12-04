@@ -19,7 +19,8 @@ Nada em andamento.
 2. Feitos depois da 347: acessibilidade, `ensaio:acolhe`, `ensaio:cabe` e a simulação das oito casas com o financeiro.
 3. Feito (pedido de 03/12, *teste em todos os formatos*): o `ensaio:cabe` nos nove cargos em 360, 390 e 1366 px com a letra normal, Grande e Maior, nove combinações, sem achado. A Maior a 360 tinha achado o roteiro do turno partindo a palavra e o *Atendimento comportamental* vazando no perfil (`ed7e3f1`: as duas grades passam a uma coluna quando duas não cabem); as rodadas a 360 e a Maior a 390 foram repetidas depois do conserto. 
 4. A 348 fechada e publicada (a letra Maior no celular pequeno): suíte 1742 de 1742 nas duas condições, `ensaio:uso` com 1036 cobranças sem reprovação. Sem trabalho em andamento; esperar o próximo pedido.
-5. Em andamento: a fase 349 (a etiqueta do cargo inteira na Equipe). Celular nas três letras, `por-cima` nos catorze aparelhos e acessibilidade rodados, sem achado depois do conserto; Novidade, §2, tabela e FEITO escritos; faltam a suíte nas duas condições e o `ensaio:uso`, e então o commit sem `[skip ci]` empurrado também ao `claude/work-system-code-ready-0e3hh2`.
+5. A 349 fechada e publicada (a etiqueta do cargo inteira na Equipe): suíte 1742 de 1742 nas duas condições, `ensaio:uso` com 1036 cobranças sem reprovação.
+6. Em andamento (pedido de 04/12): a simulação das oito casas em 35 dias contra o servidor (`/tmp/sim349/andamento.txt`, log em `/tmp/sim349/simulacao.log`). Ela recria o banco: não rodar a suíte junto.
 
 ## Arquivos desta frente
 
