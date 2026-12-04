@@ -295,7 +295,7 @@ tinham fechado sem o relógio adiantado).
 pauta arrumada para o Marcelo; e a setinha de trocar de casa e o 1.0, com o `implantacao`.
 **Se o dono preferir outra ordem, vale a dele**, e este bloco se reescreve.
 
-### Onde estamos — 04/12/2026, fase 348
+### Onde estamos — 04/12/2026, fase 349
 
 **Não falta código para o piloto.** O Grupo 1 do §9 está vazio desde a fase 139.
 A frente do visual (150 e 151) está FEITA. **A lista de rotas sem teste do §9
@@ -507,6 +507,7 @@ as quatro últimas fases acharam defeito em código que compilava e passava.
 | 346 | **a casa não compra comida** (decisão de 03/12): o tipo *Alimentação e despensa* sai das notas novas, a nota antiga fica, e a casa não recria o nome (medications/1755) |
 | 347 | **o fechamento sem brecha** (as revisões das 343 a 346): a nota de tipo aposentado que voltava pelo Devolver, os dias presos ao trocar o dia do fechamento, o resumo do fechamento conferido no banco, e o PNG de muitos pixels que levava o servidor a meio gigabyte (medications/1756) |
 | 348 | **a letra Maior no celular pequeno** (pedido de 03/12: *teste em todos os formatos*): o `ensaio:cabe` em três larguras e três letras; a 360 px com a Maior, o roteiro do turno partia a palavra e o *Atendimento comportamental* vazava do perfil, e as duas grades passam a uma coluna quando duas não cabem |
+| 349 | **a etiqueta do cargo inteira na Equipe** (pedido de 04/12): o do celular com a Maior achou a etiqueta cortada nos cartões; os dados do cartão passam a uma coluna quando duas não cabem; o `por-cima` nos catorze aparelhos e o de acessibilidade sem achado |
 
 **Medido no fim da 347:** 296 migrações, 166 tabelas, 200 suítes, 1731 testes; nas 237 e 238, a suíte inteira
 verde (1363 de 1363, depois de consertar as três conferências que o relatório das vivências deixou soltas) e o
@@ -632,6 +633,8 @@ o item respondido sai do §0.
    ele cadastrar as coordenações das outras casas. **A Acolhe+AI do 1.0 começa em modo guia** (custo zero); o modelo (o
    Claude com chave, ou o computador do Pão) é o 2.0. O protótipo continua no GitHub Pages para mostrar, e o 1.0 fica um mês
    com eles. **Publicar o 1.0 é deploy: fazer só quando ela pedir, e com o que ela mandar (e-mail do Marcelo, senha de app).**
+
+**FEITO — fase 349** (§2): a etiqueta do cargo inteira na Equipe. **Rodados a pedido do dono em 04/12:** o do celular com a letra normal, Grande e Maior (420 telas em cada), o `ensaio:por-cima` nos catorze aparelhos em três processos (6.557 telas) e o de acessibilidade (1.491 telas, sete temas, nenhuma violação). **Só o do celular com a Maior achou**: a etiqueta do cargo cortada nos cartões da Equipe, a 360 e a 390 px, porque a grade `.membro-dados` tinha duas colunas fixas abaixo de 420 px; agora `repeat(auto-fit, minmax(min(100%, 120px), 1fr))`, conferido por sonda nas três letras a 360 e 390 (duas colunas com a normal, nenhuma etiqueta cortada). **Grade com etiqueta ou palavra que não se parte nunca fica em colunas fixas no celular**: com a letra Maior, a largura cai para uns 277 px. **Lição de procedimento:** o protótipo foi refeito com o `por-cima` rodando; a mudança só mexe nessa grade. **Medido na 349:** o do celular com a Maior repetido depois do conserto (420 telas, sem achado), a suíte inteira nas DUAS condições de relógio e o `ensaio:uso` (números no commit). **Não rodou:** o `ensaio:cabe` (a 348 o rodou em todos os formatos; esta muda só a grade da Equipe) e a simulação contra o servidor.
 
 **FEITO — fase 348** (§2): a letra Maior no celular pequeno. **O `ensaio:cabe` rodou em todos os formatos** (pedido do dono em 03/12): os nove cargos em 360, 390 e 1366 px com a letra normal, Grande e Maior, cerca de 1.900 estados e 1.130 voltas por combinação. **Só a Maior a 360 achou**: o roteiro do turno, em duas colunas fixas, partia a palavra no meio, e o *Atendimento comportamental* da barra de ações do perfil vazava. **Grade de botões no celular usa `repeat(auto-fit, minmax(min(100%, Npx), 1fr))`** e não duas colunas fixas: passa a uma quando duas não cabem. Conferido por sonda: letra normal a 360 e 390 com duas colunas, Maior com uma, nada vazando. **Lição de procedimento:** o `ensaio:cabe` com a letra Maior passa de meia hora por combinação, e a tarefa em segundo plano parava no limite; a fila roda solta (`setsid nohup`), uma combinação por vez, com os cargos em três processos. **Medido na 348:** as nove combinações sem achado (as de 360 e a Maior a 390 repetidas depois do conserto), a suíte inteira nas DUAS condições de relógio (1742 de 1742 nas duas, a adiantada às 22h30 de Porto Alegre), os dois `tsc` sem erro e o `ensaio:uso` sobre o protótipo final (1036 cobranças, sem reprovação). **Não rodou:** o de acessibilidade (nenhuma cor mudou), o do celular, o `ensaio:por-cima` e a simulação contra o servidor.
 

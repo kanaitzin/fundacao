@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 349, dia: '04/12/2026', aba: 'equipe',
+    texto: 'Na Equipe, com a letra Maior, o cargo de cada pessoa aparece inteiro no cartão: as informações passam a ficar uma embaixo da outra quando não cabem lado a lado. Com a letra normal, nada muda.' },
   { fase: 348, dia: '04/12/2026',
     texto: 'Com a letra Maior num celular pequeno, os quatro passos do turno no alto do Dia da Casa e os botões no alto do perfil da criança passam a ficar um embaixo do outro, e as palavras não se partem mais no meio. Com a letra normal, nada muda.' },
   { fase: 347, dia: '03/12/2026', aba: 'financeiro',
