@@ -17,7 +17,7 @@ Nada em andamento.
 
 1. As 345 a 347 fechadas. Anotado sem conserto: a prestação lê em três transações.
 2. Feitos depois da 347: acessibilidade, `ensaio:acolhe`, `ensaio:cabe` e a simulação das oito casas com o financeiro.
-3. Em andamento (pedido de 03/12, *teste em todos os formatos*): o `ensaio:cabe` em 360, 390 e 1366 px com a letra normal, Grande e Maior. Normal a 390 e 1366 e Maior a 390 e 1366 sem achado. A Maior a 360 achou o roteiro do turno partindo a palavra e o *Atendimento comportamental* vazando no perfil: as duas grades passam a uma coluna quando duas não cabem (`styles.css`). A fila roda solta (`setsid`, roteiro no scratchpad, andamento em `/tmp/cabe/andamento.txt`): Maior 360, normal 360, Grande nas três, Maior 390.
+3. Feito (pedido de 03/12, *teste em todos os formatos*): o `ensaio:cabe` nos nove cargos em 360, 390 e 1366 px com a letra normal, Grande e Maior, nove combinações, sem achado. A Maior a 360 tinha achado o roteiro do turno partindo a palavra e o *Atendimento comportamental* vazando no perfil (`ed7e3f1`: as duas grades passam a uma coluna quando duas não cabem); as rodadas a 360 e a Maior a 390 foram repetidas depois do conserto. Sem trabalho em andamento.
 
 ## Arquivos desta frente
 
