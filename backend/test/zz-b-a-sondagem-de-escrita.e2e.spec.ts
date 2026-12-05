@@ -112,6 +112,7 @@ const REGRAS: Array<[RegExp, string, string]> = [
   [/^\/shifts\/ata\/:ataId/, 'ataId', 'ata'],
   [/^\/shifts\/episodes\/:episodeId/, 'episodeId', 'ata_episode'],
   [/^\/shifts\/:id/, 'id', 'shift'],
+  [/^\/staff\/porteiros\/:id/, 'id', 'app_user'],
   [/^\/staff\/:id/, 'id', 'app_user'],
   [/^\/statements\/:id/, 'id', 'statement'],
   [/^\/sync\/conflicts\/:id/, 'id', 'sync_conflict'],

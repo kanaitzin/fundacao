@@ -25,8 +25,8 @@ export class EncontrosEVisitasService {
     }
     const { rows } = await this.db.asUser(user.id, (c) => c.query(
       `SELECT e.id, e.tipo, e.local, e.orgao, e.quem, to_char(e.ocorreu_em, 'YYYY-MM-DD') AS dia,
-              e.relato, e.written_at AS em, u.full_name AS por
-         FROM encontro_ou_visita e JOIN app_user u ON u.id = e.written_by
+              e.relato, e.written_at AS em, app_user_display_name(e.written_by) AS por
+         FROM encontro_ou_visita e
         WHERE e.person_id = $1
         ORDER BY e.ocorreu_em DESC, e.written_at DESC`, [personId]));
     return {

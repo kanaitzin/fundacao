@@ -2533,7 +2533,7 @@ cobrar('a tela diz que nenhuma contagem é por criança',
 /* A ordem é a regra: por NOME, nunca por total. Uma lista ordenada por número
  * JÁ É a classificação, e ela apareceria sem ninguém ter decidido fazê-la. */
 /* As linhas que são só o nome de alguém (até a 277 se achavam pela marca fictícia). */
-const CARGOS_NA_TELA = /^(Líder Diurno|Líder Noturno|Coordenação|Equipe técnica|Enfermagem|Educador social|Portaria|Gestor Geral|Subgerência)$/;
+const CARGOS_NA_TELA = /^(Líder Diurno|Líder Noturno|Coordenação|Equipe técnica|Enfermagem|Educador social|Portaria|Gestor Geral|Subgerente)$/;
 const nomesNaTela = [...contagens.matchAll(/^([A-ZÁÉÍÓÚÂÊÔ][a-zà-ú]+(?: (?:d[aeo]s? )?[A-ZÁÉÍÓÚÂÊÔ][a-zà-ú]+)+)$/gm)].map((x) => x[1]).filter((n) => !CARGOS_NA_TELA.test(n));
 cobrar('e a ordem é por nome, nunca por total',
   nomesNaTela.length === 0
@@ -3954,7 +3954,7 @@ cobrar('e oferece tornar Subgerência quem é da coordenação de uma casa',
 erros.length = 0;
 await pg.goto(`file://${ARQUIVO}`);
 await pg.waitForTimeout(900);
-await pg.getByRole('button', { name: /^Subgerência$/ }).click();
+await pg.getByRole('button', { name: /^Subgerente$/ }).click();
 await pg.getByRole('button', { name: /Entrar no sistema/i }).click();
 await pg.waitForTimeout(1400);
 cargoAtual = 'coordenacao_geral';

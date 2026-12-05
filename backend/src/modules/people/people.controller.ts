@@ -482,6 +482,7 @@ export class PeopleController {
    * da criança nos papéis, e mudá-los exige motivo e deixa histórico legível.
    */
   /** Os encontros e as visitas familiares e as visitas institucionais (fase 352). */
+  @RegistroDaRota('id', 'person')
   @Get(':id/encontros-e-visitas')
   encontrosEVisitas(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.encontros.listar(user, id);

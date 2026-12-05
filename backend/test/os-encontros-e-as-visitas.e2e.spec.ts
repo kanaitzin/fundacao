@@ -12,6 +12,7 @@ import request from 'supertest';
 import { Client } from 'pg';
 import { AppModule } from '../src/app.module';
 import { hojeNaInstituicao } from '../src/kernel/common/tempo';
+import { entrarPelaPrimeiraVez } from './setup/a-senha-dela';
 
 const SENHA = 'senha-dev-123';
 const adminUrl = process.env.DATABASE_URL
@@ -45,9 +46,14 @@ describe('Os encontros e as visitas na família da criança', () => {
       coord: 'coord.ai3@paodospobres.dev',
       outra: 'coord.ai4@paodospobres.dev',
     })) tokens[k] = await login(email);
-    const { rows: [p] } = await admin.query(`SELECT email FROM app_user WHERE role = 'portaria' AND active LIMIT 1`);
-    if (p) tokens.portaria = await login(p.email);
     ({ rows: [{ id: ids.AI3 }] } = await admin.query(`SELECT id FROM house WHERE code='AI3'`));
+    /* A portaria da própria suíte: a de outra suíte pode ter outra senha, ou já ter saído. */
+    const emailPortaria = `portaria.352.${Date.now()}@paodospobres.dev`;
+    const nova = await request(http).post('/api/v1/staff').set(auth(tokens.coord))
+      .send({ nome: 'Porteiro Encontro (fictício)', email: emailPortaria, cargo: 'portaria', casaId: ids.AI3 });
+    expect(nova.status).toBe(201);
+    ids.portaria = nova.body.id;
+    tokens.portaria = await entrarPelaPrimeiraVez(http, emailPortaria, nova.body.senhaInicial);
     const nasce = await request(http).post('/api/v1/people').set(auth(tokens.tecnica))
       .send({ houseId: ids.AI3, fullName: 'Lia Encontro (fictícia)', birthDate: '2016-05-10',
               provisionalReason: 'Ingresso de teste automatizado, dados fictícios' });
@@ -60,6 +66,7 @@ describe('Os encontros e as visitas na família da criança', () => {
       await request(http).post(`/api/v1/people/${ids.crianca}/discharge`)
         .set(auth(tokens.coord)).send({ motivo: 'Encerramento de fixture de teste' });
     }
+    if (ids.portaria) await admin.query(`UPDATE app_user SET active = false WHERE id = $1`, [ids.portaria]);
     await app.close(); await admin.end();
   });
 
@@ -102,7 +109,8 @@ describe('Os encontros e as visitas na família da criança', () => {
 
   it('a portaria não lê nem registra, e a outra casa não alcança a criança', async () => {
     if (tokens.portaria) {
-      expect((await request(http).get(url()).set(auth(tokens.portaria))).status).toBe(403);
+      /* A portaria não alcança a criança: a porta da rota responde antes do cargo (fase 158). */
+      expect((await request(http).get(url()).set(auth(tokens.portaria))).status).toBe(404);
       expect((await registrar(tokens.portaria, { tipo: 'encontro_familiar', local: 'na_casa', quem: 'A mãe',
         dia: hojeNaInstituicao(), relato: 'Tentativa de quem não registra.' })).status).toBe(403);
     }
@@ -110,7 +118,7 @@ describe('Os encontros e as visitas na família da criança', () => {
       dia: hojeNaInstituicao(), relato: 'Tentativa de outra casa sobre esta criança.' });
     expect(fora.status).toBe(404);
     const lida = await request(http).get(url()).set(auth(tokens.outra));
-    expect(lida.body.itens ?? []).toHaveLength(0);
+    expect(lida.status).toBe(404);
   });
 
   it('nada se escreve por fora da função, nem se apaga', async () => {

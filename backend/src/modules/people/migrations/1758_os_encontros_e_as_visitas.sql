@@ -53,7 +53,7 @@ AS $$
 DECLARE v_role text; v_casa uuid; v_id uuid; v_orgao text;
 BEGIN
   v_role := coalesce(app_current_role()::text, '');
-  IF v_role NOT IN ('equipe_tecnica', 'coordenador', 'gestor_geral', 'lider_diurno', 'lider_noturno_geral', 'educador')
+  IF coalesce(v_role, '') NOT IN ('equipe_tecnica', 'coordenador', 'gestor_geral', 'lider_diurno', 'lider_noturno_geral', 'educador')
      OR NOT app_quem_chama_esta_ativo() THEN
     RAISE EXCEPTION 'encontro_sem_permissao' USING ERRCODE = 'insufficient_privilege';
   END IF;

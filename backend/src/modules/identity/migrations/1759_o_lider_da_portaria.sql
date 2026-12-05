@@ -19,6 +19,8 @@ ALTER TABLE app_user ADD CONSTRAINT app_user_lider_da_portaria_so_portaria
   CHECK (NOT lider_da_portaria OR role = 'portaria');
 COMMENT ON COLUMN app_user.lider_da_portaria IS
   'A conta de portaria que cadastra os porteiros das casas da instituição (fase 353). Marcada pelo Gestor Geral ou pela Subgerência, por app_marcar_lider_da_portaria; a aplicação não escreve direto.';
+-- A aplicação lê toda coluna da conta menos o hash (1687); a marca também.
+GRANT SELECT (lider_da_portaria) ON app_user TO rede_app;
 
 -- A marca cai sozinha quando a conta deixa de ser da portaria: a troca de cargo pela Equipe
 -- não esbarra no CHECK, e a conta de outro cargo não leva o poder de cadastrar porteiro.
