@@ -375,6 +375,7 @@ export const VOCABULARIO_DA_AUDITORIA: Record<string, string> = {
   'staff.update': 'Cadastro de pessoa da equipe alterado',
   'staff.profissao': 'Profissão de pessoa da equipe técnica alterada',
   'staff.deactivate': 'Pessoa da equipe desativada',
+  'staff.lider_da_portaria': 'Líder da portaria marcado ou desmarcado',
   'staff.reactivate': 'Pessoa da equipe reativada',
   'staff.reset_password': 'Senha de pessoa da equipe redefinida',
   /* A Subgerência (fase 176): a coordenação que alcança as oito casas. */

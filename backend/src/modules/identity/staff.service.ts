@@ -281,6 +281,69 @@ export class StaffService {
     };
   }
 
+  /**
+   * O LÍDER DA PORTARIA (fase 353, pedido e decisão do dono em 05/12): a conta de portaria
+   * marcada pelo Gestor Geral ou pela Subgerência, que cadastra, desativa e reativa os
+   * porteiros das casas da instituição (identity/1759). O líder segue com o login mínimo
+   * da portaria: a marca só abre esta lista.
+   */
+  async porteiros(user: AuthenticatedUser) {
+    try {
+      return await this.db.asUser(user.id, async (c) => {
+        const { rows } = await c.query(`SELECT * FROM app_porteiros()`);
+        const { rows: [eu] } = await c.query(
+          `SELECT app_eu_sou_lider_da_portaria() AS lider, app_eu_alcanco_toda_a_instituicao() AS todas`);
+        const { rows: casas } = await c.query(`SELECT id, rotulo FROM app_casas_para_porteiro()`);
+        return {
+          souLider: !!eu?.lider, marcaLider: !!eu?.todas,
+          casas: casas.map((h) => ({ id: h.id, rotulo: h.rotulo })),
+          porteiros: rows.map((r) => ({
+            id: r.id, nome: r.full_name, email: r.email, casaId: r.house_id, casa: r.house_label,
+            ativo: r.active, lider: r.lider, senhaInicialPendente: r.senha_inicial_pendente,
+            proprio: r.id === user.id,
+          })),
+        };
+      });
+    } catch (e: any) {
+      if (String(e?.message ?? '').includes('so_o_lider_da_portaria')) {
+        throw new ForbiddenException('A lista dos porteiros é do líder da portaria, do Gestor Geral e da Subgerência.');
+      }
+      throw e;
+    }
+  }
+
+  async criarPorteiro(user: AuthenticatedUser, input: { nome?: unknown; email?: unknown; casaId?: unknown }) {
+    const nome = typeof input?.nome === 'string' ? input.nome.trim() : '';
+    const email = typeof input?.email === 'string' ? input.email.trim() : '';
+    const casaId = typeof input?.casaId === 'string' && /^[0-9a-f-]{36}$/i.test(input.casaId) ? input.casaId : null;
+    if (!casaId) throw new BadRequestException('Escolha a casa do porteiro.');
+    const senha = senhaInicial();
+    const hash = await hashPassword(senha);
+    const r = await this.naConta<{ id: string }>(user, async (c) => (await c.query(
+      `SELECT app_porteiro_criar($1, $2, $3, $4) AS id`, [email, nome, casaId, hash])).rows[0]);
+    return {
+      ok: true, id: r.id, senhaInicial: senha,
+      aviso: `${nome} pode entrar na portaria. Entregue esta senha à pessoa; ela é mostrada uma única vez, `
+        + 'e a pessoa troca no primeiro acesso.',
+    };
+  }
+
+  async porteiroAtivo(user: AuthenticatedUser, id: string, ativo: boolean, motivo?: unknown) {
+    await this.naConta(user, (c) => c.query(`SELECT app_porteiro_ativo($1, $2, $3)`,
+      [id, ativo, typeof motivo === 'string' ? motivo : null]));
+    return { ok: true, ativo,
+      aviso: ativo ? 'Reativado. Ele volta a entrar na portaria.'
+        : 'Desativado, e as sessões abertas foram encerradas. Tudo o que ele registrou continua com o nome dele.' };
+  }
+
+  async marcarLiderDaPortaria(user: AuthenticatedUser, id: string, lider: boolean) {
+    const r = await this.comando(user, 'app_marcar_lider_da_portaria($1,$2)', [id, lider]);
+    return { ok: true, lider: !!r.out_lider,
+      aviso: r.out_lider
+        ? `${r.out_nome} passa a ser o líder da portaria: cadastra, desativa e reativa os porteiros das oito casas.`
+        : `${r.out_nome} deixa de ser o líder da portaria.` };
+  }
+
   async resetPassword(user: AuthenticatedUser, id: string, nova?: string) {
     const senha = (nova ?? '').trim() || senhaInicial();
     if (!senhaAceita(senha)) throw new BadRequestException(FRASE_DA_SENHA);
@@ -346,6 +409,17 @@ export class StaffService {
       }
       if (m.includes('fora_de_escopo')) {
         throw new ForbiddenException('Esta casa não está no seu alcance.');
+      }
+      if (m.includes('so_o_lider_da_portaria')) {
+        throw new ForbiddenException('Cadastrar e desativar porteiro é do líder da portaria.');
+      }
+      if (m.includes('so_quem_alcanca_todas_marca_o_lider')) {
+        throw new ForbiddenException('O líder da portaria é escolhido pelo Gestor Geral ou pela Subgerência.');
+      }
+      if (m.includes('lider_so_da_portaria')) throw new BadRequestException('O líder da portaria é uma conta da portaria.');
+      if (m.includes('lider_desativado')) throw new BadRequestException('Reative a conta antes de torná-la líder da portaria.');
+      if (m.includes('lider_e_do_gestor')) {
+        throw new ForbiddenException('A conta do líder da portaria é cuidada pelo Gestor Geral ou pela Subgerência.');
       }
       if (m.includes('so_o_gestor_marca_coordenacao_geral')) {
         throw new ForbiddenException('Só o Gestor Geral define quem é a Subgerência.');

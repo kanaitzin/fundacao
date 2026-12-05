@@ -6,6 +6,7 @@ import { FolhaDocumento, ArquivoGerado } from '../documentos';
 import type { DocumentoWord } from '../docx';
 import { Avatar, FotoAmpliada } from '../avatar';
 import { Explica } from '../explica';
+import { Porteiros } from '../porteiros';
 import { campoDoInstante, isoDoCampo } from '../../../backend/src/kernel/common/tempo';
 
 /**
@@ -57,7 +58,7 @@ const comPontos = (cpf: string) => {
   return d.length === 11 ? `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}` : cpf;
 };
 
-export function Portaria({ houseId, casaLabel }: { houseId: string; casaLabel: string }) {
+export function Portaria({ houseId, casaLabel, liderDaPortaria }: { houseId: string; casaLabel: string; liderDaPortaria?: boolean }) {
   const [portao, setPortao] = useState<Portao | null>(null);
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
@@ -74,7 +75,7 @@ export function Portaria({ houseId, casaLabel }: { houseId: string; casaLabel: s
   const [busca, setBusca] = useState('');
   const [verTodos, setVerTodos] = useState(false);
   /* Os visitantes e, desde a fase 207, as saídas das crianças. */
-  const [aba, setAba] = useState<'visitantes' | 'acolhidos'>('visitantes');
+  const [aba, setAba] = useState<'visitantes' | 'acolhidos' | 'porteiros'>('visitantes');
 
   useEffect(() => {
     setErro('');
@@ -141,7 +142,14 @@ export function Portaria({ houseId, casaLabel }: { houseId: string; casaLabel: s
                 onClick={() => setAba('visitantes')}>Visitantes</button>
         <button role="tab" aria-selected={aba === 'acolhidos'} className={aba === 'acolhidos' ? 'on' : ''}
                 onClick={() => setAba('acolhidos')}>Saídas das crianças</button>
+        {/* O líder da portaria (fase 353): os porteiros das casas. */}
+        {liderDaPortaria && (
+          <button role="tab" aria-selected={aba === 'porteiros'} className={aba === 'porteiros' ? 'on' : ''}
+                  onClick={() => setAba('porteiros')}>Porteiros</button>
+        )}
       </div>
+
+      {aba === 'porteiros' && liderDaPortaria && <Porteiros />}
 
       {aba === 'acolhidos' && <AcolhidosNoPortao houseId={houseId} />}
 

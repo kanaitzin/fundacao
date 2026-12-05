@@ -259,6 +259,7 @@ Ninguém no sistema é anônimo e nada se apaga: tudo tem autor e histórico.
 - /houses/ID/turnos  horário dos turnos da casa
 - /staff?houseId=  equipe da casa (só para quem administra)
 - /staff/alcance  o que cada cargo alcança
+- /staff/porteiros  os porteiros das oito casas, para o líder da portaria, o Gestor Geral e a Subgerência
 - /staff/sectors  setores
 - /staff/work/options  opções do trabalho da equipe
 - /transfers/inbox?houseId=  transferências recebidas

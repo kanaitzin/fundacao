@@ -4,14 +4,14 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-04T00:30-03:00
+- **Atualizado em:** 2026-12-05T21:00-03:00
 - **Situação:** 347 publicada. Rodados depois dela, sem defeito do sistema: o de acessibilidade (1491 telas), o `ensaio:acolhe` (todos os cargos; o seletor da foto na grade dos papéis da nota ajustado), e **as oito casas por 95 dias (16/11 a 18/02) com o financeiro**: 27 meses fechados, cada casa no seu dia, 3 reabertos, 27 prestações em PDF, Word e Excel com o total batendo, comida e nota no mês fechado recusadas; e as telas contra o servidor e a Acolhe+AI com o modelo, limpas depois de ajustar o `ensaio-servidor` às oito casas; e o `ensaio:cabe` nos nove cargos a 390 e a 1366 px (3800 estados, 2274 voltas, nenhum achado). Nada pendente dos ensaios da 347.
 - **Fase:** 347 fechada.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
 
-Nada em andamento.
+O pedido de 05/12 (os ajustes do dono): 350 a 353 escritas, falta o fechamento das quatro.
 
 ## Onde parou, e o próximo passo
 
@@ -23,6 +23,7 @@ Nada em andamento.
 6. A simulação das oito casas em 35 dias (16/11 a 20/12) contra o servidor: 0 achados do sistema na API e nas contas; nas telas, 29 contas sem achado, e a Acolhe+AI com o modelo, tudo verde. O único achado era do ensaio: os educadores da AI1 estavam todos fora da escala na hora final, e o gravar pela Acolhe+AI não foi medido. O `ensaio-servidor` agora pergunta ao banco quem está na escala do turno e põe essa pessoa no lugar do primeiro educador; a repetição das telas ainda deu o achado, porque o educador de turno no dia 21/12 era o Bruno (edu2), e a lista de contas da simulação deixava o edu2 sempre de fora. Ele só sai da casa no dia 44, e esta rodada tem 35 dias. Agora o `simulacao-da-casa.ts` só o tira depois que a Elisa (edu5) entra. Com isso, a simulação inteira rodou de novo (10h45 a 11h28, log em `/tmp/sim349/simulacao2.log`): 0 achados na API; nas telas, 30 contas sem achado e o gravar pela Acolhe+AI medido com o Bruno (rascunho na linha da ATA e sugestão, gravados com o autor); a Acolhe+AI com o modelo, tudo verde.
 7. Depois da simulação de 35 dias: o `ensaio:uso` (1041 cobranças, sem reprovação) e o `ensaio:uso-celular` (1041, sem reprovação); e a simulação de prestação das oito casas em 95 dias (16/11 a 18/02, 12h56 a 13h45, log em `/tmp/sim-fin2/simulacao.log`): 0 achados, 19 prestações em PDF e Word conferidas, nas telas nenhum achado, a Acolhe+AI com o modelo toda verde.
 8. O `ensaio:acolhe` (17h12 a 17h59, log em `/tmp/acolhe350/acolhe.log`): a Acolhe+AI alcança todas as telas dos nove cargos, por texto e por voz, explica cada uma e abre todos os formulários (coordenação 31 telas e 50 formulários, Coordenação Geral 33 e 51); o relatório pela voz de ponta a ponta sem reprovação.
+9. O pedido de 05/12, em quatro fases: **350** a Coordenação Geral passa a se chamar Subgerente (`3a12f33`, só o nome; os códigos ficam); **351** Registrar medicamento na aba Saúde do perfil (`6f5033c`); **352** encontros e visitas familiares e visitas institucionais na aba Família (`aba8086`, people/1758); **353** o líder da portaria, conta da portaria com a marca `lider_da_portaria`, escolhido pelo Gestor Geral ou pela Subgerência, cadastra, desativa e reativa os porteiros das oito casas (identity/1759, `porteiros.tsx`, aba Porteiros na Portaria e seção na Equipe; no protótipo o líder é o Paulo, `portaria.ai3@paodospobres.dev`). Falta: o §2, a tabela e o Onde estamos do CLAUDE.md, os números, a suíte nas duas condições, o `ensaio:uso` e o push.
 
 ## Arquivos desta frente
 

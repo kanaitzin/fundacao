@@ -71,6 +71,8 @@ interface Me {
   todasAsCasas?: boolean;
   /** A profissão de quem é da equipe técnica (identity/1722): Assistente social, Psicóloga. */
   profissao?: string | null;
+  /** O líder da portaria (fase 353): cadastra os porteiros das casas. */
+  liderDaPortaria?: boolean;
 }
 interface House { id: string; code: string; name: string; kind: string; address?: string | null }
 
@@ -1409,7 +1411,7 @@ export function App() {
         )}
 
         {abaEfetiva === 'portaria' && casaAtual && ve('portaria') && (
-          <Portaria houseId={casaAtual.id} casaLabel={`${casaAtual.code} · ${casaAtual.name}`} />
+          <Portaria houseId={casaAtual.id} casaLabel={`${casaAtual.code} · ${casaAtual.name}`} liderDaPortaria={!!me.liderDaPortaria} />
         )}
 
         {abaEfetiva === 'cozinha' && casaAtual && (
@@ -1439,7 +1441,7 @@ export function App() {
         )}
 
         {abaEfetiva === 'equipe' && administra && (
-          <Equipe papel={me.role}
+          <Equipe papel={me.role} todasAsCasas={!!me.todasAsCasas}
                   irPara={(destino) => { setAba(destino as typeof aba); setMais(false); window.scrollTo(0, 0); marcarChegada(); }} />
         )}
         {abaEfetiva === 'encontros' && ve('encontros') && (

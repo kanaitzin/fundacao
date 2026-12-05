@@ -470,6 +470,10 @@ const profissaoDe = (id: string | null | undefined, cargo?: string | null) =>
   (id && cargo === 'equipe_tecnica' ? PROFISSAO_DE.get(id) ?? null : null);
 /** Quem coordena as oito casas, como a coluna `todas_as_casas` do servidor (1634). */
 const TODAS_AS_CASAS = new Set<string>(['u0', 'u13']);
+/** O líder da portaria (fase 353): no protótipo, o Paulo, da portaria da casa. */
+const LIDER_DA_PORTARIA = new Set<string>(['u12']);
+/** Os porteiros que o líder cadastrou nesta sessão do protótipo. */
+const PORTEIROS_NOVOS: { id: string; nome: string; email: string; casaId: string; casa: string }[] = [];
 
 /**
  * OS ENCONTROS DE ALINHAMENTO, semeados (fase 322). A Carla com o Mário (esperando a ciência
@@ -6455,6 +6459,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
         ? [] : [{ code: CASA.code, name: CASA.name, role: eu.role }],
       todasAsCasas: TODAS_AS_CASAS.has(eu.id),
       profissao: profissaoDe(eu.id, eu.role),
+      liderDaPortaria: eu.role === 'portaria' && LIDER_DA_PORTARIA.has(eu.id),
     };
   }
   /*
@@ -7593,6 +7598,60 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
         : 'Adendo registrado. O que estava escrito continua como estava.' };
     }
     return new Recusa(404, 'Encontro não encontrado.');
+  }
+  /* O líder da portaria (fase 353), como o servidor (identity/1759). */
+  if (seg[0] === 'staff' && seg[1] === 'porteiros') {
+    const souLider = eu.role === 'portaria' && LIDER_DA_PORTARIA.has(eu.id) && !DESATIVADOS.has(eu.id);
+    const rotuloDe = (c: { code: string; name: string }) => `${c.code} · ${c.name}`;
+    const porteiros = () => [
+      ...EQUIPE_CASA.filter((m) => m.cargo === 'portaria').map((m) => ({ id: m.id, nome: m.nome,
+        email: Object.keys(USUARIOS).find((e) => USUARIOS[e].id === m.id) ?? `${m.id}@paodospobres.dev`,
+        casaId: CASA.id, casa: rotuloDe(CASA) })),
+      ...PORTEIROS_NOVOS,
+    ].map((p) => ({ ...p, ativo: !DESATIVADOS.has(p.id), lider: LIDER_DA_PORTARIA.has(p.id),
+      senhaInicialPendente: PORTEIROS_NOVOS.some((n) => n.id === p.id), proprio: p.id === eu.id }));
+    if (seg.length === 2 && metodo === 'GET') {
+      if (!souLider && !alcancoTodasAsCasas(eu)) {
+        return new Recusa(403, 'A lista dos porteiros é do líder da portaria, do Gestor Geral e da Subgerência.');
+      }
+      return { souLider, marcaLider: alcancoTodasAsCasas(eu),
+        casas: CASAS.map((c) => ({ id: c.id, rotulo: rotuloDe(c) })), porteiros: porteiros() };
+    }
+    if (!souLider) return new Recusa(403, 'Cadastrar e desativar porteiro é do líder da portaria.');
+    if (seg.length === 2 && metodo === 'POST') {
+      const nome = String(b.nome ?? '').trim(), email = String(b.email ?? '').trim().toLowerCase();
+      const casa = CASAS.find((c) => c.id === b.casaId);
+      if (!casa) return new Recusa(400, 'Escolha a casa do porteiro.');
+      if (nome.length < 3) return new Recusa(400, 'Informe o nome completo.');
+      if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(email)) return new Recusa(400, 'E-mail institucional inválido.');
+      if (USUARIOS[email] || PORTEIROS_NOVOS.some((p) => p.email === email)) return new Recusa(409, 'Já existe uma conta com este e-mail.');
+      const id = uid();
+      PORTEIROS_NOVOS.push({ id, nome, email, casaId: casa.id, casa: rotuloDe(casa) });
+      return { ok: true, id, senhaInicial: senhaInicialDoPrototipo(),
+        aviso: `${nome} pode entrar na portaria. Entregue esta senha à pessoa; ela é mostrada uma única vez, e a pessoa troca no primeiro acesso.` };
+    }
+    if (seg.length === 4 && seg[3] === 'ativo' && metodo === 'POST') {
+      const alvo = porteiros().find((p) => p.id === seg[2]);
+      if (seg[2] === eu.id) return new Recusa(400, 'Você não pode desativar a própria conta.');
+      if (!alvo) return new Recusa(404, 'Usuário não encontrado.');
+      if (alvo.lider) return new Recusa(403, 'A conta do líder da portaria é cuidada pelo Gestor Geral ou pela Subgerência.');
+      if (b.ativo === true) { DESATIVADOS.delete(alvo.id); return { ok: true, ativo: true, aviso: 'Reativado. Ele volta a entrar na portaria.' }; }
+      if (String(b.motivo ?? '').trim().length < 5) return new Recusa(400, 'Informe o motivo da desativação. Ele fica registrado.');
+      DESATIVADOS.add(alvo.id);
+      return { ok: true, ativo: false, aviso: 'Desativado, e as sessões abertas foram encerradas. Tudo o que ele registrou continua com o nome dele.' };
+    }
+  }
+  if (seg[0] === 'staff' && seg[2] === 'lider-da-portaria' && metodo === 'POST') {
+    if (!alcancoTodasAsCasas(eu)) return new Recusa(403, 'O líder da portaria é escolhido pelo Gestor Geral ou pela Subgerência.');
+    const alvo = EQUIPE_CASA.find((m) => m.id === seg[1]) ?? PORTEIROS_NOVOS.map((p) => ({ id: p.id, nome: p.nome, cargo: 'portaria' }))
+      .find((p) => p.id === seg[1]);
+    if (!alvo) return new Recusa(404, 'Usuário não encontrado.');
+    if (alvo.cargo !== 'portaria') return new Recusa(400, 'O líder da portaria é uma conta da portaria.');
+    const lider = b.lider !== false;
+    if (lider) LIDER_DA_PORTARIA.add(alvo.id); else LIDER_DA_PORTARIA.delete(alvo.id);
+    return { ok: true, lider, aviso: lider
+      ? `${alvo.nome} passa a ser o líder da portaria: cadastra, desativa e reativa os porteiros das oito casas.`
+      : `${alvo.nome} deixa de ser o líder da portaria.` };
   }
   if (rota === '/staff' && metodo === 'POST') {
     if (b.todasAsCasas && eu.role !== 'gestor_geral') {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import { Porteiros } from '../porteiros';
 import { pedirAPessoa } from '../pessoa-a-abrir';
 import { Cargo, EtiquetaDoCargo } from '../cargos';
 import { CARGO_COM_PROFISSAO, PROFISSOES } from '../../../backend/src/modules/identity/profissao.regra';
@@ -80,7 +81,7 @@ const NOME_DO_TOM: Record<string, string> = {
 };
 const TONS = Object.keys(NOME_DO_TOM);
 
-export function Equipe({ papel, irPara }: { papel: string; irPara?: (aba: string) => void }) {
+export function Equipe({ papel, irPara, todasAsCasas }: { papel: string; irPara?: (aba: string) => void; todasAsCasas?: boolean }) {
   const [aba, setAba] = useState<'pessoas' | 'aparelhos'>('pessoas');
   const [membros, setMembros] = useState<Membro[]>([]);
   /* Chegou a equipe (fase 260): antes disso, a conta não diz zero. */
@@ -482,6 +483,9 @@ export function Equipe({ papel, irPara }: { papel: string; irPara?: (aba: string
           </div>
         </div>
       )}
+
+      {/* O líder da portaria (fase 353): o Gestor Geral e a Subgerência escolhem quem é. */}
+      {aba === 'pessoas' && (papel === 'gestor_geral' || todasAsCasas) && <Porteiros />}
 
       {form && (
         <FormCadastro

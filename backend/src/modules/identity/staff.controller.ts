@@ -33,6 +33,28 @@ export class StaffController {
     return this.staff.setores(user);
   }
 
+  /** Os porteiros da instituição, para o líder da portaria (fase 353). */
+  @Get('porteiros')
+  porteiros(@CurrentUser() user: AuthenticatedUser) {
+    return this.staff.porteiros(user);
+  }
+
+  @Post('porteiros')
+  criarPorteiro(@CurrentUser() user: AuthenticatedUser, @Body() body: any) {
+    return this.staff.criarPorteiro(user, body ?? {});
+  }
+
+  @Post('porteiros/:id/ativo')
+  porteiroAtivo(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() body: any) {
+    return this.staff.porteiroAtivo(user, id, body?.ativo === true, body?.motivo);
+  }
+
+  /** O líder da portaria: o Gestor Geral e a Subgerência marcam (fase 353). */
+  @Post(':id/lider-da-portaria')
+  liderDaPortaria(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() body: any) {
+    return this.staff.marcarLiderDaPortaria(user, id, body?.lider !== false);
+  }
+
   @Get()
   list(@CurrentUser() user: AuthenticatedUser) {
     return this.staff.list(user);

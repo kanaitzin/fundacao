@@ -39,6 +39,8 @@ const DA_INSTITUICAO = [
   /^\/reports\/panel$/, /^\/reports\/metrics$/, /^\/reports\/ranking$/, /^\/timeline\/all$/, /^\/shifts\/general-ata/,
   /^\/impacto\/panorama$/, /^\/implantacao\//, /^\/assistente\//, /^\/staff\/alcance$/,
   /^\/avisos-no-celular\//, /^\/transfers\//,
+  /* Os porteiros das oito casas (fase 353) moram numa lista só, a da casa-modelo. */
+  /^\/staff\/porteiros/, /^\/staff\/[^/]+\/lider-da-portaria$/,
 ];
 
 let semSinal = false;
