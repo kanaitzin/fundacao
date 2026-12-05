@@ -1045,12 +1045,12 @@ ensinou, quem decide e a TI; **a palavra aprovada**, todos, porque é ela que a 
 de todos entende. Nada se apaga nem se reescreve: aprovar e recusar só o que espera,
 retirar só o aprovado (gatilho `app_ordem_da_decisao_da_palavra`).
 
-## Inventário — 166 tabelas por partição
+## Inventário — 167 tabelas por partição
 
 | Partição | Tabelas |
 |---|---|
 | identity (19) | institution, house, app_user, user_house_assignment, work_schedule, shift_assignment, user_session, login_attempt, audit_event, institutional_device, staff_role_grant, house_capacity_change, user_invite, house_shift_hours, app_user_role_period, shift_draft, shift_draft_item, auth_segredo, reset_request |
-| people (40) | person, care_episode, house_stay, profile_detail, health_condition, food_restriction, document, document_version, benefit_record, memory_record, memory_photo, transfer_request, transfer_message, admission_record, judicial_record, person_credential, person_correction, profile_detail_change, person_contact, family_stay, family_stay_note, outing_permission, kitchen_request, house_field_permission, birthday_ack, contact_visit_change, visit, visit_correction, kitchen_request_change, pia_aviso, document_due_notice, child_outing, memory_photo_person, person_contact_change, technical_session, technical_session_attachment, document_text, reavaliacao_aviso, photo_change, cadastro_nao_se_aplica |
+| people (41) | person, care_episode, house_stay, profile_detail, health_condition, food_restriction, document, document_version, benefit_record, memory_record, memory_photo, transfer_request, transfer_message, admission_record, judicial_record, person_credential, person_correction, profile_detail_change, person_contact, family_stay, family_stay_note, outing_permission, kitchen_request, house_field_permission, birthday_ack, contact_visit_change, visit, visit_correction, kitchen_request_change, pia_aviso, document_due_notice, child_outing, memory_photo_person, person_contact_change, technical_session, technical_session_attachment, document_text, reavaliacao_aviso, photo_change, cadastro_nao_se_aplica, encontro_ou_visita |
 | shifts (16) | shift, handover, handover_receipt, handover_note, ata, ata_note, ata_note_attachment, ata_addendum, ata_episode, ata_episode_ack, general_night_ata, general_night_house_entry, general_night_house_amendment, ata_read_request, ata_write_request, shift_fim_aviso |
 | incidents (7) | incident, incident_person, incident_protected, incident_restraint, incident_synthesis, external_communication, incident_attachment |
 | medications (18) | prescription, medication_schedule, medication_administration, medication_stock, medication_stock_movement, medication_protocol, medication_authorization, medication_protocol_change, prescription_restriction_change, medication_purchase, medication_purchase_item, medication_purchase_change, medication_purchase_document, house_expense_kind, house_closing_day, house_closing, prescription_document, family_stay_medication |
@@ -1621,6 +1621,16 @@ escolar. Uma linha é a criança (`person_id`), a casa no dia (`house_id`), o it
 letras), `written_by` e `written_at`. **Quem grava:** a técnica, a coordenação e a gestão, pela
 `app_cadastro_nao_se_aplica`; a aplicação não escreve direto, e nada se apaga. **Quem lê:** quem alcança a
 criança, pelo perfil.
+
+### `encontro_ou_visita` — os encontros e as visitas da criança
+O encontro com a família, a visita familiar e a visita institucional (fase 352, people/1758, pedido do dono em
+05/12), na aba Família e visitas do perfil. Uma linha é a criança (`person_id`), a casa no dia (`house_id`), o
+tipo (`tipo`: `encontro_familiar`, `visita_familiar` ou `visita_institucional`), onde foi (`local`: `na_casa` ou
+`fora`; na institucional, se o órgão veio à casa ou a criança foi a ele), o órgão (`orgao`, só e sempre na
+institucional), quem esteve (`quem`), o dia (`ocorreu_em`, nunca futuro), o relato (`relato`, de 10 a 4.000
+letras), `written_by` e `written_at`. **Quem grava:** quem acompanhou, a técnica, a coordenação, a gestão, os
+líderes e os educadores, pela `app_registrar_encontro_ou_visita`; a aplicação não escreve direto, e nada se
+apaga. **Quem lê:** quem cuida da criança e a Enfermagem; a portaria e a cozinha não.
 
 ### `document.mirror_of` e `prescription_document.kind` — o espelho no dossiê
 Nenhuma tabela nova: a fase 125 é **uma coluna em cada lado** e uma função.

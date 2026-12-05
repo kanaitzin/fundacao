@@ -10,6 +10,7 @@ import { DossieService } from './dossie.service';
 import { PeopleService } from './people.service';
 import { CozinhaService } from './cozinha.service';
 import { VisitasService } from './visitas.service';
+import { EncontrosEVisitasService } from './encontros-e-visitas.service';
 import { SaidasService } from './saidas.service';
 import { PortariaService } from './portaria.service';
 import { CasaConferidaNoServico } from '../../kernel/common/casa-da-consulta.interceptor';
@@ -32,6 +33,7 @@ export class PeopleController {
     @Inject(ProfileService) private readonly profile: ProfileService,
     @Inject(CozinhaService) private readonly cozinha: CozinhaService,
     @Inject(VisitasService) private readonly visitas: VisitasService,
+    @Inject(EncontrosEVisitasService) private readonly encontros: EncontrosEVisitasService,
     @Inject(SaidasService) private readonly saidas: SaidasService,
     @Inject(PortariaService) private readonly portaria: PortariaService,
     @Inject(CamposDoPerfilService) private readonly campos: CamposDoPerfilService,
@@ -479,6 +481,18 @@ export class PeopleController {
    * pede motivo. Nome e data de nascimento são outra coisa: são a identidade
    * da criança nos papéis, e mudá-los exige motivo e deixa histórico legível.
    */
+  /** Os encontros e as visitas familiares e as visitas institucionais (fase 352). */
+  @Get(':id/encontros-e-visitas')
+  encontrosEVisitas(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.encontros.listar(user, id);
+  }
+
+  @Post(':id/encontros-e-visitas')
+  registrarEncontro(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string,
+                    @Body() body: any) {
+    return this.encontros.registrar(user, id, body ?? {});
+  }
+
   /** O item do cadastro que não se aplica à criança, com o porquê (fase 330). */
   @Post(':id/cadastro/nao-se-aplica')
   naoSeAplica(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string,

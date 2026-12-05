@@ -78,6 +78,7 @@ export const VOCABULARIO_DA_AUDITORIA: Record<string, string> = {
   'person.profile_update': 'Cadastro do acolhido alterado',
   'person.correct_identity': 'Identificação corrigida',
   'cadastro.nao_se_aplica': 'Item do cadastro dito como não se aplica',
+  'encontro_ou_visita.registrar': 'Encontro ou visita registrado na família da criança',
   'person.cpf_check': 'CPF conferido no cadastro',
   'person.judicial_view': 'Dado judicial consultado',
   'person.judicial_update': 'Dado judicial alterado',

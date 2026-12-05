@@ -127,6 +127,7 @@ Ninguém no sistema é anônimo e nada se apaga: tudo tem autor e histórico.
 - /reports/acolhido/ID/numeros  os números de uma criança: tempo de acolhimento, doses dos últimos 30 dias, atendimentos, convivência, conquistas
 - /people/ID/dossie  documentos da criança, com validade, o que falta e o texto conferido do papel (busque nele o ofício, a guia, a receita)
 - /people/ID/visitas  visitas da criança
+- /people/ID/encontros-e-visitas  encontros e visitas familiares e visitas institucionais da criança, com onde foi, quem esteve e o relato
 - /people/ID/admission  o acolhimento da criança
 - /people/ID/contacts  família e contatos da criança
 - /people/ID/judicial  dados judiciais da criança

@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 352, dia: '05/12/2026', aba: 'acolhidos',
+    texto: 'No perfil da criança, a aba Família e visitas ganhou Encontros e visitas: o encontro com a família, a visita familiar e a visita institucional, com o dia, onde foi, quem esteve e como foi. Na visita institucional, você diz o órgão e se ele veio à casa ou se a criança foi até ele. Registra quem acompanhou, educadores incluídos, e nada se apaga.' },
   { fase: 351, dia: '05/12/2026', aba: 'acolhidos',
     texto: 'No perfil da criança, a aba Saúde ganhou o botão Registrar medicamento, para a Enfermagem, a coordenação e a equipe técnica. É o mesmo cadastro da tela Saúde, com a criança já escolhida: entra como rascunho e só vai para a grade da casa depois de assinado em Saúde, Esquemas.' },
   { fase: 350, dia: '05/12/2026', aba: 'equipe',

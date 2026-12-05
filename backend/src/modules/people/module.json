@@ -16,6 +16,7 @@
   "tabelas": [
     "admission_record",
     "cadastro_nao_se_aplica",
+    "encontro_ou_visita",
     "pia_aviso",
     "benefit_record",
     "birthday_ack",

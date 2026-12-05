@@ -97,6 +97,7 @@ import { PROFISSOES, ehProfissao } from '../../backend/src/modules/identity/prof
 import { idDoPrototipo, sorteioDoPrototipo, sorteioFixo } from './prototipo-guardado';
 import { FRASE_NAO_ACOMPANHA, acompanhaCrianca } from '../../backend/src/modules/identity/quem-acompanha.regra';
 import { isoNaInstituicao } from '../../backend/src/kernel/common/tempo';
+import { ESCREVE_ENCONTRO, LE_ENCONTRO, TIPOS_DE_ENCONTRO, rotuloDoLocal } from '../../backend/src/modules/people/encontros-e-visitas.regra';
 
 /** A senha inicial do protótipo, sorteada como no servidor (fase 291). */
 function senhaInicialDoPrototipo(): string {
@@ -1339,6 +1340,9 @@ interface Chamada {
   confirmadaPor?: string; confirmadaEm?: string;
 }
 /** O que não se aplica no cadastro de cada criança (fase 330). */
+/** Os encontros e as visitas de cada criança (fase 352), como o servidor (people/1758). */
+const ENCONTROS_E_VISITAS: Record<string, { id: string; tipo: string; local: string; orgao: string | null; quem: string;
+  dia: string; relato: string; por: string; em: string }[]> = {};
 const NAO_SE_APLICA: Record<string, { item: string; motivo: string; por: string; em: string; volta: boolean }[]> = {};
 /** Quem concluiu atividade, e quando (fase 330): o ranking conta o trabalho do plantão. */
 const ATIVIDADES_CONCLUIDAS: { quem: string; em: string }[] = [];
@@ -11130,6 +11134,37 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
   }
   /* CORRIGIR O CADASTRO (§6.2). Antes do ramo `:id`, e com o mesmo caminho do
      servidor: motivo obrigatório, campo que não mudou não vira correção. */
+  /* Os encontros e as visitas (fase 352), como o servidor. */
+  if (seg[0] === 'people' && seg[2] === 'encontros-e-visitas' && seg.length === 3) {
+    if (!kid(seg[1])) return new Recusa(404, 'Acolhido não encontrado, ou fora do seu alcance.');
+    const rotulos = TIPOS_DE_ENCONTRO as Record<string, string>;
+    if (metodo === 'GET') {
+      if (!LE_ENCONTRO.includes(eu.role)) return new Recusa(403, 'Os encontros e as visitas são lidos por quem cuida da criança.');
+      const itens = [...(ENCONTROS_E_VISITAS[seg[1]] ?? [])].sort((a, c) => (c.dia + c.em).localeCompare(a.dia + a.em));
+      return { podeRegistrar: ESCREVE_ENCONTRO.includes(eu.role),
+        itens: itens.map((e) => ({ ...e, tipoRotulo: rotulos[e.tipo], localRotulo: rotuloDoLocal(e.tipo, e.local) })) };
+    }
+    if (metodo === 'POST') {
+      if (!ESCREVE_ENCONTRO.includes(eu.role)) {
+        return new Recusa(403, 'Registra o encontro ou a visita quem acompanhou: a equipe técnica, a coordenação, a gestão, os líderes e os educadores.');
+      }
+      const t = (k: string) => String(b[k] ?? '').trim();
+      const tipo = t('tipo'), local = t('local'), orgao = t('orgao'), quem = t('quem'), relato = t('relato'), dia = t('dia');
+      if (!(tipo in rotulos)) return new Recusa(400, 'Escolha se foi encontro familiar, visita familiar ou visita institucional.');
+      if (!['na_casa', 'fora'].includes(local)) return new Recusa(400, 'Diga onde foi: na casa ou fora dela.');
+      if (tipo === 'visita_institucional' && orgao.length < 2) {
+        return new Recusa(400, 'Diga qual órgão: por exemplo, Conselho Tutelar, CREAS, Fórum ou Ministério Público.');
+      }
+      if (quem.length < 2) return new Recusa(400, 'Diga quem esteve: o nome e o vínculo, ou quem representou o órgão.');
+      if (relato.length < 10) return new Recusa(400, 'Conte como foi, com pelo menos 10 letras.');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return new Recusa(400, 'Diga o dia em que aconteceu.');
+      if (dia > HOJE) return new Recusa(400, 'O encontro ou a visita é registrado depois de acontecer: o dia não pode ser futuro.');
+      const id = uid();
+      (ENCONTROS_E_VISITAS[seg[1]] ??= []).push({ id, tipo, local, orgao: tipo === 'visita_institucional' ? orgao : null,
+        quem, dia, relato, por: eu.fullName, em: new Date().toISOString() });
+      return { ok: true, id, aviso: `${rotulos[tipo]} ${tipo === 'encontro_familiar' ? 'registrado' : 'registrada'}, com o seu nome e o dia. Ele aparece na aba Família do perfil.` };
+    }
+  }
   /* O que não se aplica no cadastro (fase 330), como o servidor. */
   if (seg[0] === 'people' && seg[2] === 'cadastro' && seg[3] === 'nao-se-aplica' && metodo === 'POST') {
     if (!['equipe_tecnica', 'coordenador', 'gestor_geral'].includes(eu.role)) {

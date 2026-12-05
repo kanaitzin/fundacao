@@ -36,7 +36,8 @@ import { Explica } from '../explica';
 import { FolhaFrequencia, COR_DA_FREQUENCIA } from './Dia';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
 import { isValidCpf } from '../../../backend/src/kernel/common/cpf';
-import { campoDoInstante, dataNaInstituicao, isoDoCampo } from '../../../backend/src/kernel/common/tempo';
+import { campoDoInstante, dataNaInstituicao, hojeNaInstituicao, isoDoCampo } from '../../../backend/src/kernel/common/tempo';
+import { TIPOS_DE_ENCONTRO, rotuloDoLocal } from '../../../backend/src/modules/people/encontros-e-visitas.regra';
 
 /**
  * OS ACOLHIDOS DA CASA e o PERFIL (§6, §13).
@@ -1040,6 +1041,7 @@ function Perfil({ personId, houseId, papel, onVoltar }: {
         {numeros && <NumerosDaFamilia numeros={numeros} nome={p.nome} />}
         <SairSozinho perfil={p} papel={papel} onMudou={recarregar} />
         <Contatos perfil={p} papel={papel} onMudou={recarregar} />
+        <EncontrosEVisitas personId={p.id} />
         <VisitasDoAcolhido personId={p.id} />
         <ConvivenciaFamiliar personId={p.id} quem={p.nome} />
       </div>
@@ -5229,6 +5231,140 @@ function ConvivenciaFamiliar({ personId, quem }: { personId: string; quem: strin
  * família. E a frase de baixo não é enfeite: quantidade de visitas não é
  * avaliação de ninguém.
  */
+/**
+ * OS ENCONTROS E AS VISITAS (fase 352, pedido do dono em 05/12): o encontro com a família,
+ * a visita familiar e a visita institucional, com onde foi, quem esteve e o relato. O portão
+ * diz quem entrou e saiu; aqui fica o que aconteceu. Nada se apaga.
+ */
+interface EncontroOuVisita {
+  id: string; tipo: string; tipoRotulo: string; local: string; localRotulo: string;
+  orgao: string | null; quem: string; dia: string; relato: string; por: string; em: string;
+}
+function EncontrosEVisitas({ personId }: { personId: string }) {
+  const [dados, setDados] = useState<{ podeRegistrar: boolean; itens: EncontroOuVisita[] } | null>(null);
+  const [carregou, setCarregou] = useState(false);
+  const [abrindo, setAbrindo] = useState(false);
+  const [aviso, setAviso] = useState('');
+  const carregar = useCallback(async () => {
+    try { setDados(await api(`/people/${personId}/encontros-e-visitas`)); }
+    catch { setDados(null); }
+    setCarregou(true);
+  }, [personId]);
+  useEffect(() => { carregar(); }, [carregar]);
+  if (!carregou || !dados) return null;
+  return (
+    <Secao titulo="Encontros e visitas" id="perfil-encontros">
+      {aviso && <div className="notice c-ok" role="status">{aviso}</div>}
+      {dados.podeRegistrar && (
+        <button data-acolhe-abre="" className="btn sec block" onClick={() => { setAviso(''); setAbrindo(true); }}>
+          <Icone nome="escrever" /> Registrar encontro ou visita
+        </button>
+      )}
+      {dados.itens.length === 0 ? (
+        <p className="mutetxt">Nenhum encontro nem visita registrado ainda.</p>
+      ) : (
+        <ul className="lista">
+          {dados.itens.map((e) => (
+            <li key={e.id}>
+              <b className="ff">{e.tipoRotulo}</b> · {dia(e.dia)}
+              <div className="mutetxt linhadois">
+                {e.localRotulo}{e.orgao ? ` · ${e.orgao}` : ''} · {e.quem}
+              </div>
+              <p style={{ whiteSpace: 'pre-wrap' }}>{e.relato}</p>
+              <div className="mutetxt">Registrado por {e.por}, em {diaEHora(e.em)}</div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {abrindo && (
+        <FolhaEncontro
+          onFechar={() => setAbrindo(false)}
+          onGravar={async (corpo) => {
+            const r = await api<{ aviso: string }>(`/people/${personId}/encontros-e-visitas`, {
+              method: 'POST', body: JSON.stringify(corpo) });
+            setAbrindo(false); setAviso(r.aviso); await carregar();
+          }} />
+      )}
+    </Secao>
+  );
+}
+
+function FolhaEncontro({ onFechar, onGravar }: {
+  onFechar: () => void; onGravar: (corpo: Record<string, string>) => Promise<void>;
+}) {
+  const [tipo, setTipo] = useState('');
+  const [local, setLocal] = useState('');
+  const [orgao, setOrgao] = useState('');
+  const [quem, setQuem] = useState('');
+  const [quando, setQuando] = useState(hojeNaInstituicao());
+  const [relato, setRelato] = useState('');
+  const [erro, setErro] = useState('');
+  const institucional = tipo === 'visita_institucional';
+  const hoje = hojeNaInstituicao();
+  const falta = [
+    !tipo && 'escolher o tipo',
+    !local && 'dizer onde foi',
+    institucional && orgao.trim().length < 2 && 'dizer qual órgão',
+    quem.trim().length < 2 && 'dizer quem esteve',
+    !quando && 'o dia',
+    quando > hoje && 'um dia que já passou',
+    relato.trim().length < 10 && 'contar como foi, com pelo menos 10 letras',
+  ];
+  const pode = !falta.some(Boolean);
+  return (
+    <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="t-encontro"
+         onClick={(ev) => { if (ev.target === ev.currentTarget) onFechar(); }}>
+      <div className="sheet modal">
+        <h3 id="t-encontro">Registrar encontro ou visita</h3>
+        <label className="f">O que foi</label>
+        <div className="opts">
+          {Object.entries(TIPOS_DE_ENCONTRO).map(([cod, rotulo]) => (
+            <button key={cod} type="button" className="opt c-med" aria-pressed={tipo === cod}
+                    onClick={() => setTipo(cod)}>{rotulo}</button>
+          ))}
+        </div>
+        {tipo && (
+          <>
+            <label className="f">Onde foi</label>
+            <div className="opts">
+              {(['na_casa', 'fora'] as const).map((l) => (
+                <button key={l} type="button" className="opt c-med" aria-pressed={local === l}
+                        onClick={() => setLocal(l)}>{rotuloDoLocal(tipo, l)}</button>
+              ))}
+            </div>
+          </>
+        )}
+        {institucional && (
+          <>
+            <label className="f" htmlFor="ev-orgao">Qual órgão</label>
+            <input id="ev-orgao" value={orgao} maxLength={200} onChange={(ev) => setOrgao(ev.target.value)}
+                   placeholder="Conselho Tutelar, CREAS, Fórum, Ministério Público" />
+          </>
+        )}
+        <label className="f" htmlFor="ev-quem">{institucional ? 'Quem representou o órgão, e quem foi junto' : 'Quem esteve'}</label>
+        <input id="ev-quem" value={quem} maxLength={300} onChange={(ev) => setQuem(ev.target.value)}
+               placeholder={institucional ? 'A conselheira e a técnica da casa' : 'A mãe e a avó'} />
+        <label className="f" htmlFor="ev-dia">Dia</label>
+        <input id="ev-dia" type="date" value={quando} max={hoje} onChange={(ev) => setQuando(ev.target.value)} />
+        <label className="f" htmlFor="ev-relato">Como foi</label>
+        <textarea id="ev-relato" rows={5} value={relato} maxLength={4000} onChange={(ev) => setRelato(ev.target.value)} />
+        {erro && <div className="notice c-crit" role="alert">{erro}</div>}
+        <OQueFalta itens={falta} />
+        <div className="acoes">
+          <button type="button" className="btn sec" onClick={onFechar}>Cancelar</button>
+          <button type="button" className="btn" disabled={!pode}
+                  onClick={async () => {
+                    setErro('');
+                    try {
+                      await onGravar({ tipo, local, orgao: institucional ? orgao : '', quem, dia: quando, relato });
+                    } catch (e) { setErro(e instanceof Error ? e.message : 'Não foi possível registrar.'); }
+                  }}>Registrar</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function VisitasDoAcolhido({ personId }: { personId: string }) {
   const [dados, setDados] = useState<{
     periodo: { de: string; ate: string };
