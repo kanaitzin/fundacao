@@ -20,7 +20,7 @@ começava escolhendo em qual acreditar.*
 
 | Arquivo | Por que sobreviveu |
 |---|---|
-| `der.md` | as 166 tabelas com o que cada coluna guarda. É referência de dado, não narrativa, e o `documentacao.spec.ts` cobra que toda tabela apareça lá |
+| `der.md` | as 167 tabelas com o que cada coluna guarda. É referência de dado, não narrativa, e o `documentacao.spec.ts` cobra que toda tabela apareça lá |
 | `roteiro-marcelo.md` (+ `.docx`) | é entregue à Casa 03, escrito para quem não conhece o sistema. O `.docx` é GERADO do `.md` por `scripts/roteiro-em-word.mjs` — não editar o Word à mão |
 
 ---
@@ -90,14 +90,14 @@ discordavam entre si.
 | Quanto | De onde sai |
 |---|---|
 | **19 partições** isoladas | pastas em `backend/src/modules/` |
-| **296 migrações** | `.sql` dentro das partições |
-| **166 tabelas** | `CREATE TABLE` nas migrações |
-| **200 suítes** | `backend/test/*.spec.ts` |
-| **1731 testes** | `it(` / `test(` nas suítes |
+| **299 migrações** | `.sql` dentro das partições |
+| **167 tabelas** | `CREATE TABLE` nas migrações |
+| **202 suítes** | `backend/test/*.spec.ts` |
+| **1742 testes** | `it(` / `test(` nas suítes |
 | **43 telas React** | `frontend/src/screens/*.tsx` |
 | **10 rotas sem porta** de tela | lista de exceções do `rotas-sem-porta.spec.ts` |
 | **15 ensaios de navegador** | scripts `ensaio*` do `frontend/package.json` |
-| protótipo com **≈9744 KB** | `prototipo/rede-acolher-prototipo.html` |
+| protótipo com **≈9798 KB** | `prototipo/rede-acolher-prototipo.html` |
 
 *A frase importa: o conferidor lê o NÚMERO colado ao substantivo. Escrever
 "Telas React … 31" numa coluna separada faz o teste passar sem conferir nada —
@@ -555,6 +555,10 @@ arqueologia.
 | 342 | **A nota que se completa, se corrige e se retira** (decidido pelo dono em 02/12: *quero que seja possível alterar, remover e adicionar novos custos*, e *quantas fotos quiserem das notas e comprovantes e DACTEs ou DANFEs*). Até aqui, lançada, a nota não mudava mais: o valor que faltou ficava faltando, **o papel não se juntava depois, apesar de a tela dizer que sim**, o valor errado ficava errado na prestação e **a nota lançada por engano somava para sempre**. Hoje, pelo cartão da nota (`frontend/src/notas-da-casa.tsx`, que a Saúde usa e o Financeiro vai usar): o que estava em branco se **completa** sem motivo, e o que tinha valor se **corrige** com o motivo, com o antes guardado (`medication_purchase_change`; o item trocado fica, marcado); a nota se **retira** com o motivo, sai das somas da lista, do Word, das métricas e do ranking, e continua na lista, e se **devolve** com o motivo; **os papéis entram quantos forem**, a nota, o DANFE, o DACTE e o comprovante, no lançamento ou depois (`medication_purchase_document`), e o papel posto por engano se **tira** com o motivo, e o arquivo fica; a **chave de acesso** do DANFE é conferida pelo dígito (`kernel/common/chave-da-nota.regra.ts`; o exemplo do manual da NF-e confere) e completa o CNPJ e o número; e **a mesma nota noutra casa** avisa sem dizer nada da outra casa e entra quando quem lança confirma que a compra foi dividida. medications/1753; suíte `a-nota-que-se-completa` e bloco no `ensaio:uso` |
 | 343 | **O financeiro da casa** (decidido pelo dono em 02/12: *o gasto não é por criança, é a soma de todo o coletivo da casa, remédios, compras, reparos, despensa e tudo mais; queremos é saber o valor de cada casa*, os oito tipos *e mais opções para a técnica e a coordenação, cada um com sua realidade*, e o fechamento mensal *nas datas que cada casa quiser*). Até aqui, o único dinheiro do sistema era a nota de remédio, lançada na Saúde. Hoje o menu **Financeiro**, próprio na Gestão depois de As casas e de Equipe (`screens/Financeiro.tsx`), para a técnica, o Líder Diurno, a coordenação e o Gestor Geral, mostra o período de prestação, o gasto da casa por tipo (tocar no tipo filtra as notas), o que está a conferir (sem valor, sem nota ou DANFE, sem comprovante, soma diferente, retiradas) e as notas, pelo mesmo cartão da Saúde; a nota tem o **tipo** (os oito da Fundação e os que a técnica e a coordenação criam, `house_expense_kind`); a coordenação escolhe o **dia do fechamento** (`house_closing_day`), **fecha o período** com o resumo daquele instante e o **reabre com o motivo** (`house_closing`); fechado, nada entra nem muda nele, por nenhum caminho (o gatilho `app_trava_da_nota` na nota, nos itens e nos papéis), e o mesmo gatilho deixa à Enfermagem e ao Gestor Geral só a nota de remédio. **O ranking passa a pôr as casas em ordem pelo gasto da casa**, sem dividir por acolhido, e as métricas somam as notas de todo tipo. medications/1754; suíte `o-financeiro-da-casa` e bloco no `ensaio:uso` |
 | 344 | **A prestação do mês** (pedido do dono em 02/12: *a prestação do mês num documento só, com as notas ou DANFEs e os comprovantes digitalizados, em ordem*, em Word, PDF e Excel, timbrados). No Financeiro, **Baixar a prestação** (`FolhaPrestacao` em `screens/Financeiro.tsx`), para quem abre o Financeiro, com o formato e a finalidade, e a saída registrada na auditoria como toda exportação; a folha (`medications/prestacao-folha.ts`) traz a identificação do período e se ele está fechado, o gasto por tipo, o que está a conferir, as notas em ordem, as retiradas à parte e, no Word e no PDF, **os papéis de cada nota na mesma ordem**, com legenda (a foto inteira, e o PDF escaneado com as páginas desenhadas); o Excel tem os mesmos quadros com o valor como número. **O PDF e o Excel saem sem biblioteca** (`kernel/documentos/pdf-da-folha.ts`, `xlsx-da-folha.ts`), os mesmos no servidor e no protótipo. **E todo Word, do servidor e do protótipo, passa a ter a largura de cada coluna pelo texto** (`larguraDasColunas`, a conta do PDF), com a margem da célula do PDF e a letra do quadro em 9 pt: com as colunas iguais, a data, o valor e a palavra se partiam no meio (*01/12/202 6*, *R$ 412,3 7*). Rota `POST /medications/financeiro/prestacao`; suíte `a-prestacao-do-mes` e bloco no `ensaio:uso` |
+| 353 | **O líder da portaria cadastra os porteiros das oito casas** (pedido do dono em 05/12: *acesso ao pessoal da portaria, vamos fazer um para o líder da portaria e ele depois cadastra os demais*; decidido no mesmo dia: de todas as casas). Não é cargo novo: é a conta da portaria com a marca `lider_da_portaria` (identity/1759), que só o Gestor Geral e a Subgerência dão e tiram, na Equipe, em *Porteiros das casas*; o CHECK só aceita a marca na portaria, e um gatilho a tira quando o cargo muda. O líder ganha a aba **Porteiros** na Portaria (`frontend/src/porteiros.tsx`): cadastra o porteiro de qualquer casa da instituição, com a senha inicial mostrada uma vez e trocada no primeiro acesso; desativa com o motivo (as sessões se encerram, e o que ele registrou continua com o nome dele) e reativa. Não mexe na própria conta nem na de outro líder. Como a portaria não alcança casa pelas políticas, a lista e as casas vêm de funções SECURITY DEFINER com `search_path` (`app_porteiros`, `app_casas_para_porteiro`, `app_porteiro_criar`, `app_porteiro_ativo`, `app_marcar_lider_da_portaria`); cada ação vai à auditoria. Rotas `GET` e `POST /staff/porteiros`, `POST /staff/porteiros/:id/ativo` e `POST /staff/:id/lider-da-portaria`; `/users/me` diz `liderDaPortaria`. Suíte `o-lider-da-portaria` (6 casos) |
+| 352 | **Encontros e visitas familiares e visitas institucionais** (pedido do dono em 05/12; decidido: na aba Família do perfil, e a institucional nos dois sentidos). O cartão *Encontros e visitas* registra o encontro com a família, a visita familiar e a visita institucional, com o dia, onde foi (na casa, na casa da família, noutro lugar; na institucional, o órgão veio à casa ou a criança foi ao órgão), o órgão, quem esteve e o relato. Nada se apaga. Escrevem a técnica, a coordenação, a gestão, os dois líderes e o educador; a Enfermagem lê (`encontro_ou_visita`, people/1758, com a escrita só pela `app_registrar_encontro_ou_visita` e a data pelo `app_hoje()`); `GET` e `POST /people/:id/encontros-e-visitas`, no catálogo da Acolhe+AI. Suíte `os-encontros-e-as-visitas` (5 casos) |
+| 351 | **Registrar medicamento pela aba Saúde do perfil** (pedido do dono em 05/12; decidido: os mesmos cargos de hoje). O botão abre a folha da Saúde (`FolhaPrescricao`) com a criança já escolhida, para a Enfermagem, a coordenação e a técnica; o medicamento entra como rascunho e só vai à grade da casa depois de a Enfermagem ativar (fase 245). Sem rota nem migração nova |
+| 350 | **A Coordenação Geral passa a se chamar Subgerente** (pedido do dono em 05/12: *o Marcelo não é mais coordenador geral, o nome trocou para sub gerente*). Só o nome que se vê: *Subgerente* como cargo e *Subgerência* nas frases, nas telas, nas recusas do servidor, no protótipo, no Guia, na Acolhe+AI e na descrição do nível de aviso (notifications/1757). Os códigos ficam (`coordenacao_geral`, `todas_as_casas`), e as migrações antigas não se tocam |
 | 349 | **A etiqueta do cargo inteira na Equipe** (pedido do dono em 04/12: *roda o ensaio do celular e o por-cima também*, e o de acessibilidade). O do celular nas três letras (420 telas em cada) achou só com a Maior: **nos cartões da Equipe a etiqueta do cargo saía cortada** (*Psicopedagoga*, *Coordenação*, *Coordenação Geral*), porque os dados do cartão ficavam em duas colunas fixas abaixo de 420 px. Passam a uma coluna quando duas não cabem (`.membro-dados`, `repeat(auto-fit, minmax(min(100%, 120px), 1fr))`); com a letra normal, duas, como antes. O `ensaio:por-cima` nos catorze aparelhos (6.557 telas) e o de acessibilidade (1.491 telas, sete temas) sem achado; o do celular com a Maior repetido depois do conserto, sem achado. Sem rota, migração nem teste novo |
 | 348 | **A letra Maior no celular pequeno** (pedido do dono em 03/12: *roda também a 360 px, na dúvida teste em todos os formatos*). O `ensaio:cabe` rodou nos nove cargos em 360, 390 e 1366 px com a letra normal, Grande e Maior, nove combinações; antes só se media a letra normal a 390 e a 1366. **Só a Maior a 360 achou**: no Dia da Casa, **o roteiro do turno em duas colunas partia a palavra no meio** (*passage-m*, *confirma-r*), e no perfil **o botão *Atendimento comportamental* vazava da barra de ações**. As duas grades passam a uma coluna quando duas não cabem (`repeat(auto-fit, minmax(min(100%, …), 1fr))` no `styles.css`); com a letra normal continuam duas. Depois do conserto, as rodadas a 360 e a Maior a 390 repetidas, sem achado. Sem rota, migração nem teste novo |
 | 347 | **O fechamento sem brecha** (as revisões do `banco-de-dados` e do `auditor-seguranca-lgpd` sobre as 343 a 346, que pararam no limite da conta e voltaram no mesmo dia). **A nota retirada de um tipo que saiu da lista voltava a contar pelo Devolver**; **trocar o dia do fechamento depois de fechar um mês deixava dias que nunca mais fechavam** (o período agora começa no dia seguinte ao último fechamento que vale e termina na véspera do próximo, e o dia que está num fechamento devolve o próprio fechamento); **o fechamento gravava o resumo que recebia, de qualquer período, calculado noutra transação** (hoje o período tem de ser o da casa, o total e o número de notas do resumo são conferidos depois da trava, a trava da nota espera o fechamento, e o servidor conta de novo se uma nota entrou no meio); o nome do tipo aposentado voltava sem acento; o dia e o período de uma casa respondiam a quem é de fora; e o índice de quem comprou, que faltava desde a 161 (medications/1756). **E um PNG de 200 KB com 8000 por 8000 px levava o servidor a meio gigabyte ao montar a prestação em PDF**: a imagem com mais de 10 mil px de lado ou 50 milhões de px é recusada ao entrar e não é desenhada (`imagemGrandeDemais`, `folha.ts`), e a prestação para em 150 páginas de papéis; o Excel tira os caracteres que o XML não aceita e corta a célula no limite dele, e a marca d'água tira o caractere de controle do nome. Suíte `o-fechamento-sem-brecha` |
@@ -607,7 +611,7 @@ cd frontend && npm run prototipo
 ```
 
 O `globalSetup` do Jest derruba e recria o schema a cada rodada, roda as
-296 migrações em ordem e aplica os seeds (`seed.ts`, `seed-fase2.ts`, `seed-fase4.ts`).
+299 migrações em ordem e aplica os seeds (`seed.ts`, `seed-fase2.ts`, `seed-fase4.ts`).
 
 ### Os ensaios — e por que cada um existe
 
@@ -674,7 +678,7 @@ rede-acolher/
 │   │   │   ├── documentos/     o contrato da folha e o gerador de .docx
 │   │   │   └── common/         CPF, criptografia, segredo, fuso da instituição
 │   │   └── modules/       19 partições, cada uma dona das próprias migrações
-│   ├── test/              200 suítes (e2e contra PostgreSQL real + estáticas)
+│   ├── test/              202 suítes (e2e contra PostgreSQL real + estáticas)
 │   ├── scripts/           ensaio-carga.ts, migrador compilado
 │   └── assets/timbre.png  a marca da Fundação, usada no documento em Word
 ├── frontend/
@@ -3144,7 +3148,7 @@ crescimento. Vídeo não entra no álbum: um minuto de vídeo de celular pesa co
 npm run ensaio:producao
 ```
 
-Constrói, cria um banco virgem, aplica as 296 migrações **pelo binário
+Constrói, cria um banco virgem, aplica as 299 migrações **pelo binário
 compilado**, sobe o serviço e confere `/health`. Não publica nada e não toca no
 banco de trabalho.
 
