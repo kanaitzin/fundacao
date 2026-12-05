@@ -157,7 +157,7 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
   { fase: 353, dia: '05/12/2026', aba: 'portaria',
-    texto: 'A Portaria ganhou o líder da portaria. O Gestor Geral ou a Subgerência escolhe o líder na Equipe, em Porteiros das casas, e ele passa a ter a aba Porteiros: cadastra o porteiro de qualquer uma das oito casas, entrega a senha inicial mostrada uma vez só, e desativa com o motivo ou reativa. Tudo o que o porteiro registrou continua com o nome dele.' },
+    texto: 'A Portaria ganhou o líder da portaria. O Gestor Geral ou a Subgerência escolhe o líder na Equipe, em Porteiros das casas, e ele passa a ter a aba Porteiros: cadastra o porteiro de qualquer uma das oito casas, entrega a senha inicial mostrada uma vez só, e desativa com o motivo ou reativa. Tudo o que o porteiro registrou continua com o nome dele. No protótipo, o atalho Líder da portaria, na tela de entrada, entra como ele.' },
   { fase: 352, dia: '05/12/2026', aba: 'acolhidos',
     texto: 'No perfil da criança, a aba Família e visitas ganhou Encontros e visitas: o encontro com a família, a visita familiar e a visita institucional, com o dia, onde foi, quem esteve e como foi. Na visita institucional, você diz o órgão e se ele veio à casa ou se a criança foi até ele. Registra quem acompanhou, educadores incluídos, e nada se apaga.' },
   { fase: 351, dia: '05/12/2026', aba: 'acolhidos',

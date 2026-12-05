@@ -33,6 +33,7 @@ const DEMO = [
   { label: 'Líder Noturno', email: 'lider.noturno@paodospobres.dev' },
   { label: 'Enfermagem', email: 'enfermagem@paodospobres.dev' },
   { label: 'Cozinha', email: 'cozinha@paodospobres.dev' },
+  { label: 'Líder da portaria', email: 'portaria.ai3@paodospobres.dev' },
   { label: 'Administração técnica', email: 'admin@paodospobres.dev' },
   { label: 'Gestor Geral', email: 'gestor@paodospobres.dev' },
 ];
