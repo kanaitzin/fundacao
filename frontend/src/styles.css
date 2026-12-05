@@ -3332,3 +3332,99 @@ main.conteudo:focus { outline: none; }
   background-repeat: repeat; background-size: 340px 200px;
   -webkit-print-color-adjust: exact; print-color-adjust: exact;
 }
+
+/* ============================================================
+   O PORTÃO DAS OITO CASAS (fase 354). A cor de cada casa (`cores-das-unidades.ts`) só pinta a
+   barra, a borda e o ponto; o nome vem sempre escrito, na cor da letra da tela.
+   ============================================================ */
+.etiqueta-da-casa{ display:inline-flex; align-items:center; gap:6px; color:var(--ink); min-width:0 }
+.etiqueta-da-casa{ flex-wrap:wrap; row-gap:2px }
+.etiqueta-da-casa b{ white-space:nowrap }
+.etiqueta-da-casa .etiqueta-nome{ color:var(--ink-2); font-weight:400 }
+.ponto-da-casa{
+  display:inline-block; flex:none; width:12px; height:12px; border-radius:50%;
+  background:var(--cor-casa, var(--muted)); box-shadow:0 0 0 2px var(--surface);
+}
+.faixa-das-casas{
+  display:grid; gap:10px; margin:4px 0 16px;
+  grid-template-columns:repeat(auto-fill, minmax(min(100%, 168px), 1fr));
+}
+.casa-do-portao{
+  position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:6px;
+  text-align:left; padding:12px 12px 12px 18px; min-height:44px; cursor:pointer;
+  background:var(--surface); color:var(--ink); border:1px solid var(--line);
+  border-radius:var(--r-md); box-shadow:var(--shadow-1); overflow:hidden; font:inherit;
+}
+.casa-do-portao::before{
+  content:""; position:absolute; left:0; top:0; bottom:0; width:6px; background:var(--cor-casa);
+}
+.casa-do-portao.on{ border-color:var(--cor-casa); box-shadow:0 0 0 2px var(--cor-casa) inset, var(--shadow-1) }
+.casa-do-portao-nome{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0 }
+.casa-do-portao-sub{ color:var(--ink-2); font-size:13px; overflow-wrap:anywhere }
+.casa-do-portao-numeros{ display:flex; flex-wrap:wrap; gap:4px 10px; font-size:13px; color:var(--muted) }
+.casa-do-portao-numeros b{ color:var(--ink) }
+
+.aguardando-a-casa{ margin:0 0 16px }
+.lista-espera{ list-style:none; margin:0; padding:0; display:grid; gap:10px;
+  grid-template-columns:repeat(auto-fill, minmax(min(100%, 340px), 1fr)) }
+.espera{
+  background:var(--surface); border:1px solid var(--line); border-left:6px solid var(--cor-casa);
+  border-radius:var(--r-md); padding:12px 14px; box-shadow:var(--shadow-1);
+}
+.espera p{ margin:6px 0 0 }
+.espera-topo{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between }
+.espera-resposta{ font-weight:600 }
+.espera-acoes{ margin-top:10px; flex-wrap:wrap; gap:8px }
+
+.visitas-de-hoje{ margin:18px 0 }
+.linha-das-visitas{ list-style:none; margin:0; padding:0 0 0 14px; border-left:3px solid var(--cor-casa) }
+.linha-das-visitas li{ display:grid; grid-template-columns:minmax(0, 92px) 1fr; gap:10px; padding:8px 0;
+  border-bottom:1px solid var(--line) }
+.lv-hora{ font-variant-numeric:tabular-nums; color:var(--ink-2); font-weight:600 }
+.lv-corpo{ display:flex; flex-direction:column; gap:4px; min-width:0; overflow-wrap:anywhere }
+.lv-tags{ display:flex; flex-wrap:wrap; gap:6px }
+.lv-nota{ color:var(--ink-2) }
+
+.metricas-das-visitas h3{ margin:20px 0 10px }
+.metricas-topo{ flex-wrap:wrap; gap:8px 14px; align-items:center }
+.numeros-do-portao{ display:grid; gap:10px; margin:12px 0;
+  grid-template-columns:repeat(auto-fill, minmax(min(100%, 160px), 1fr)) }
+.numero-do-portao{ background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md);
+  padding:12px 14px; display:flex; flex-direction:column; gap:2px; box-shadow:var(--shadow-1) }
+.numero-do-portao > b{ font-size:22px; color:var(--titulo) }
+.numero-do-portao > span{ color:var(--muted); font-size:13px }
+.barras-das-casas{ list-style:none; margin:0; padding:0; display:grid; gap:8px }
+.barras-das-casas li{ display:grid; grid-template-columns:minmax(0, 200px) 1fr auto; gap:10px; align-items:center }
+@media (max-width:520px){
+  .barras-das-casas li{ grid-template-columns:1fr auto }
+  .barras-das-casas .bc-trilho{ grid-column:1 / -1; order:3 }
+}
+.bc-nome{ min-width:0; overflow-wrap:anywhere }
+.bc-trilho{ display:block; height:14px; background:var(--sunken); border-radius:7px; overflow:hidden }
+.bc-barra{ display:block; height:100%; background:var(--cor-casa); border-radius:7px; min-width:2px }
+.bc-n{ font-variant-numeric:tabular-nums; color:var(--ink-2); font-size:14px }
+.cartoes-das-casas{ display:grid; gap:12px; margin-top:16px;
+  grid-template-columns:repeat(auto-fill, minmax(min(100%, 260px), 1fr)) }
+.cartao-da-casa{ background:var(--surface); border:1px solid var(--line); border-top:6px solid var(--cor-casa);
+  border-radius:var(--r-md); padding:12px 14px; box-shadow:var(--shadow-1) }
+.cartao-da-casa dl{ display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  gap:2px 10px; margin:10px 0 0 }
+.cartao-da-casa dt{ color:var(--muted); font-size:13px }
+.cartao-da-casa dd{ margin:0 0 6px; overflow-wrap:anywhere }
+.grafico-colunas{ display:flex; align-items:flex-end; gap:4px; height:170px; margin:12px 0 18px;
+  padding:0 2px; border-bottom:1px solid var(--line-2); overflow-x:auto }
+.gc-coluna{ flex:1 0 22px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+  height:100%; gap:4px; min-width:22px }
+.gc-barra{ display:block; width:100%; max-width:34px; min-height:2px; border-radius:4px 4px 0 0;
+  background:var(--cor-casa, var(--titulo)) }
+.gc-n{ font-size:12px; color:var(--ink-2); font-variant-numeric:tabular-nums }
+.gc-rotulo{ font-size:12px; color:var(--muted) }
+.limite-por-hora{ margin-top:24px; padding:14px; border:1px solid var(--line); border-radius:var(--r-md);
+  background:var(--surface) }
+.limite-campos{ display:grid; gap:4px; margin-bottom:12px; max-width:520px }
+@media (max-width:600px){
+  .faixa-das-casas{ gap:8px; margin-bottom:12px }
+  .casa-do-portao{ padding:8px 8px 8px 14px; gap:3px }
+  .casa-do-portao-sub{ font-size:12px }
+  .casa-do-portao-numeros{ font-size:12px; gap:2px 8px }
+}

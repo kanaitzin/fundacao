@@ -8,6 +8,10 @@ import { Avatar, FotoAmpliada } from '../avatar';
 import { Explica } from '../explica';
 import { Porteiros } from '../porteiros';
 import { campoDoInstante, isoDoCampo } from '../../../backend/src/kernel/common/tempo';
+import {
+  AguardandoACasa, FaixaDasCasas, FolhaSaida, MetricasDasVisitas, VisitasDeHoje, eHoraCheia,
+  type Espera, type PortaoDasCasas,
+} from '../portao-das-casas';
 
 /**
  * PORTARIA — quem pode visitar, e quem visitou.
@@ -58,7 +62,16 @@ const comPontos = (cpf: string) => {
   return d.length === 11 ? `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}` : cpf;
 };
 
-export function Portaria({ houseId, casaLabel, liderDaPortaria }: { houseId: string; casaLabel: string; liderDaPortaria?: boolean }) {
+export function Portaria({ houseId: casaDeTrabalho, casaLabel: rotuloDeTrabalho, liderDaPortaria }: { houseId: string; casaLabel: string; liderDaPortaria?: boolean }) {
+  /* O PORTÃO DAS OITO CASAS (fase 354): a portaria é uma só para todas as casas. A faixa no alto
+     mostra cada casa com a cor e o nome, e o toque escolhe de qual casa é o portão aberto. */
+  const [casas, setCasas] = useState<PortaoDasCasas | null>(null);
+  const [esperas, setEsperas] = useState<Espera[]>([]);
+  const [escolhida, setEscolhida] = useState(casaDeTrabalho);
+  const casaAtiva = casas?.casas.find((c) => c.id === escolhida) ?? casas?.casas.find((c) => c.id === casaDeTrabalho) ?? null;
+  const houseId = casaAtiva?.id ?? casaDeTrabalho;
+  const casaLabel = casaAtiva ? `${casaAtiva.codigo} · ${casaAtiva.nome}` : rotuloDeTrabalho;
+  const [saindo, setSaindo] = useState<Visitante | null>(null);
   const [portao, setPortao] = useState<Portao | null>(null);
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
@@ -75,7 +88,20 @@ export function Portaria({ houseId, casaLabel, liderDaPortaria }: { houseId: str
   const [busca, setBusca] = useState('');
   const [verTodos, setVerTodos] = useState(false);
   /* Os visitantes e, desde a fase 207, as saídas das crianças. */
-  const [aba, setAba] = useState<'visitantes' | 'acolhidos' | 'porteiros'>('visitantes');
+  const [aba, setAba] = useState<'visitantes' | 'acolhidos' | 'porteiros' | 'metricas'>('visitantes');
+
+  /* As casas do portão e quem aguarda: relidos a cada registro e a cada meio minuto, porque a
+     resposta da casa chega de outro aparelho. */
+  useEffect(() => {
+    let vivo = true;
+    const ler = () => {
+      api<PortaoDasCasas>('/people/portaria/casas').then((r) => { if (vivo) setCasas(r); }).catch(() => undefined);
+      api<Espera[]>('/people/portaria/esperas').then((r) => { if (vivo) setEsperas(r); }).catch(() => undefined);
+    };
+    ler();
+    const t = window.setInterval(ler, 30000);
+    return () => { vivo = false; window.clearInterval(t); };
+  }, [volta]);
 
   useEffect(() => {
     setErro('');
@@ -86,13 +112,13 @@ export function Portaria({ houseId, casaLabel, liderDaPortaria }: { houseId: str
 
   const recarregar = (msg: string) => { setAviso(msg); setVolta((n) => n + 1); };
 
-  async function sair(v: Visitante) {
+  /* A saída, com a observação (fase 354): a duração vem do servidor. */
+  async function sair(v: Visitante, nota: string) {
     setErro(''); setAviso('');
-    try {
-      const r = await api<{ aviso: string }>(`/people/portaria/visitas/${v.visitaAberta!.id}/saida`, {
-        method: 'POST', body: JSON.stringify({}) });
-      recarregar(`${v.nomeSocial || v.nome}: ${r.aviso}`);
-    } catch (e) { setErro(erroDe(e, 'Não foi possível registrar a saída.')); }
+    const r = await api<{ aviso: string }>(`/people/portaria/visitas/${v.visitaAberta!.id}/saida`, {
+      method: 'POST', body: JSON.stringify({ nota: nota || undefined }) });
+    setSaindo(null);
+    recarregar(`${v.nomeSocial || v.nome}: ${r.aviso}`);
   }
 
   /* A foto 3×4 vem sozinha para cada cartão: conferir o rosto com o documento
@@ -137,6 +163,9 @@ export function Portaria({ houseId, casaLabel, liderDaPortaria }: { houseId: str
   return (
     <>
       <h2 className="ff">Portaria</h2>
+      {casas && casas.casas.length > 1 && (
+        <FaixaDasCasas casas={casas.casas} ativa={houseId} onEscolher={(id) => { setEscolhida(id); setBusca(''); }} />
+      )}
       <div className="filtros" role="tablist" aria-label="O que o portão olha">
         <button role="tab" aria-selected={aba === 'visitantes'} className={aba === 'visitantes' ? 'on' : ''}
                 onClick={() => setAba('visitantes')}>Visitantes</button>
@@ -147,7 +176,15 @@ export function Portaria({ houseId, casaLabel, liderDaPortaria }: { houseId: str
           <button role="tab" aria-selected={aba === 'porteiros'} className={aba === 'porteiros' ? 'on' : ''}
                   onClick={() => setAba('porteiros')}>Porteiros</button>
         )}
+        {casas?.podeVerMetricas && (
+          <button role="tab" aria-selected={aba === 'metricas'} className={aba === 'metricas' ? 'on' : ''}
+                  onClick={() => setAba('metricas')}>Métricas</button>
+        )}
       </div>
+
+      {aba === 'metricas' && casas?.podeVerMetricas && (
+        <MetricasDasVisitas portao={casas} onLimite={() => setVolta((n) => n + 1)} />
+      )}
 
       {aba === 'porteiros' && liderDaPortaria && <Porteiros />}
 
@@ -163,6 +200,11 @@ export function Portaria({ houseId, casaLabel, liderDaPortaria }: { houseId: str
 
       {aba === 'visitantes' && erro && <div className="notice c-crit" role="alert">{erro}</div>}
       {aba === 'visitantes' && aviso && <div className="notice c-ok" role="status">{aviso}</div>}
+
+      {aba === 'visitantes' && casas && (
+        <AguardandoACasa esperas={esperas} casas={casas.casas} podeDecidir={casas.podeDecidirEspera}
+                         onFeito={(msg) => recarregar(msg)} />
+      )}
 
       {aba === 'visitantes' && portao && (
         <>
@@ -180,7 +222,7 @@ export function Portaria({ houseId, casaLabel, liderDaPortaria }: { houseId: str
                 {dentro.map((v) => (
                   <CartaoDoVisitante key={v.contatoId} v={v} foto={fotos[v.contatoId]}
                     podeVerCpf={!!portao.podeVerCpfInteiro} onVerFoto={() => verFoto(v)}>
-                    <button className="btn block" onClick={() => sair(v)}>
+                    <button className="btn block" data-acolhe-abre onClick={() => setSaindo(v)}>
                       Registrar a saída de {v.nomeSocial || v.nome}
                     </button>
                     {portao.podeAbrirExcecao && (
@@ -239,10 +281,16 @@ export function Portaria({ houseId, casaLabel, liderDaPortaria }: { houseId: str
             </section>
           ))}
 
+          {casaAtiva && <VisitasDeHoje casa={casaAtiva} volta={volta} />}
+
           {portao.podeGerarFolha && <FolhaEmPapel houseId={houseId} />}
         </>
       )}
 
+      {saindo?.visitaAberta && (
+        <FolhaSaida nome={saindo.nomeSocial || saindo.nome} entrouEm={saindo.visitaAberta.entrouEm}
+                    onFechar={() => setSaindo(null)} onEnviar={(nota) => sair(saindo, nota)} />
+      )}
       {entrando && (
         <Entrada v={entrando} onFechar={() => setEntrando(null)}
                  onFeito={(msg) => { setEntrando(null); recarregar(msg); }} />
@@ -277,11 +325,13 @@ function Entrada({ v, onFechar, onFeito }: {
   const [excecao, setExcecao] = useState('');
   const [erro, setErro] = useState('');
   const [ocupado, setOcupado] = useState(false);
+  /* A hora da casa cheia (fase 354): a entrada é recusada, e a pessoa aguarda a casa. */
+  const [cheia, setCheia] = useState('');
   const nome = v.nomeSocial || v.nome;
   const pode = documento.trim().length >= 2 && (!v.foraDoCombinado || excecao.trim().length >= 10);
 
   async function enviar() {
-    setErro(''); setOcupado(true);
+    setErro(''); setCheia(''); setOcupado(true);
     try {
       const r = await api<{ aviso: string }>('/people/portaria/visitas', {
         method: 'POST',
@@ -289,7 +339,22 @@ function Entrada({ v, onFechar, onFeito }: {
           nota: nota.trim() || undefined, excecao: v.foraDoCombinado ? excecao.trim() : undefined }),
       });
       onFeito(`${nome}: ${r.aviso}`);
-    } catch (e) { setErro(erroDe(e, 'Não foi possível registrar a entrada.')); }
+    } catch (e) {
+      if (eHoraCheia(e)) setCheia((e as Error).message);
+      else setErro(erroDe(e, 'Não foi possível registrar a entrada.'));
+    }
+    finally { setOcupado(false); }
+  }
+
+  async function aguardar() {
+    setErro(''); setOcupado(true);
+    try {
+      const r = await api<{ aviso: string }>('/people/portaria/esperas', {
+        method: 'POST',
+        body: JSON.stringify({ contatoId: v.contatoId, documento: documento.trim(), nota: nota.trim() || undefined }),
+      });
+      onFeito(`${nome}: ${r.aviso}`);
+    } catch (e) { setErro(erroDe(e, 'Não foi possível registrar a espera.')); }
     finally { setOcupado(false); }
   }
 
@@ -327,11 +392,16 @@ function Entrada({ v, onFechar, onFeito }: {
         )}
 
         {erro && <div className="notice c-crit" role="alert">{erro}</div>}
+        {cheia && (
+          <div className="notice c-warn" role="alert">
+            <b>A hora está cheia.</b> {cheia}
+          </div>
+        )}
         <div className="row rodape">
           <button className="btn sec grow" onClick={onFechar}>Cancelar</button>
-          <button className="btn grow" disabled={!pode || ocupado} onClick={enviar}>
-            Registrar entrada
-          </button>
+          {cheia
+            ? <button className="btn grow" disabled={!pode || ocupado} onClick={aguardar}>A pessoa aguarda a casa</button>
+            : <button className="btn grow" disabled={!pode || ocupado} onClick={enviar}>Registrar entrada</button>}
         </div>
       </div>
     </div>

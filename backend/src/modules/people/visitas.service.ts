@@ -54,6 +54,13 @@ export class VisitasService {
       throw new NotFoundException('Visitante não encontrado, ou fora do seu alcance.');
     }
     if (m.includes('visita_inexistente')) throw new NotFoundException('Visita não encontrada.');
+    if (m.includes('hora_cheia:')) {
+      /* A hora desta casa está cheia (fase 354): a tela oferece Aguardar a casa. */
+      const lim = m.split('hora_cheia:')[1].trim().split(/\s/)[0];
+      throw new ConflictException({ statusCode: 409, horaCheia: true, limitePorHora: Number(lim),
+        message: `A casa já recebeu ${lim} ${lim === '1' ? 'visita' : 'visitas'} nesta hora, que é o limite. `
+          + 'Registre que a pessoa aguarda, e a casa decide se ela entra.' });
+    }
     if (m.includes('documento_obrigatorio')) {
       throw new BadRequestException('Diga qual documento foi conferido no portão (ex.: RG, CPF).');
     }

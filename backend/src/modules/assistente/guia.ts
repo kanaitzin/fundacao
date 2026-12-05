@@ -155,6 +155,10 @@ Ninguém no sistema é anônimo e nada se apaga: tudo tem autor e histórico.
 - /people/birthdays?houseId=  aniversários
 - /people/portaria/hoje?houseId=  portaria do dia
 - /people/portaria/acolhidos?houseId=  as crianças no portão: o que vale para sair e quem está fora agora
+- /people/portaria/casas  as casas do portão, com quem está na casa agora, quem aguarda, as entradas desta hora e o limite por hora
+- /people/portaria/esperas  quem aguarda a casa no portão porque a hora está cheia, e a resposta da casa
+- /people/portaria/visitas-do-dia?houseId=&dia=  as visitas de um dia numa casa, com a duração e as observações
+- /people/portaria/metricas?de=&ate=  as visitas por casa num período: quantas, o tempo médio, a hora de mais movimento e as esperas, nunca por criança
 - /people/kitchen-requests?houseId=&de=&ate=  pedidos à cozinha
 - /people/kitchen-requests/summary?houseId=&de=&ate=  resumo da cozinha
 - /people/kitchen-requests/ID/history  histórico de um pedido

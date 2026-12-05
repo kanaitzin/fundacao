@@ -5,7 +5,7 @@
  *
  *  1. PORTARIA COM LOGIN MÍNIMO — ela vê a lista de quem pode visitar hoje e
  *     registra entrada e saída, e NADA mais: nem perfil, nem saúde, nem ATA,
- *     nem outra casa. A regra geral (`app_house_in_scope`) diz NÃO a ela.
+ *     nem a criança de outra casa (desde a 354 ela abre o portão das oito). A regra geral (`app_house_in_scope`) diz NÃO a ela.
  *  2. FORA DO COMBINADO, RECUSA — dia, horário, validade da autorização, criança
  *     fora da casa. A exceção é da coordenação, da técnica ou do líder, com motivo
  *     escrito; a portaria não abre exceção.
@@ -143,9 +143,13 @@ describe('A visita entra e sai', () => {
     expect([403, 404]).toContain(visitas.status);
     const lista = await request(http).get(`/api/v1/people?houseId=${ids.AI3}`).set(auth(tokens.portaria));
     expect(lista.status === 200 ? (lista.body.items ?? lista.body).length : 0).toBe(0);
+    /* Desde a 354 a portaria é uma só para as oito casas: ela abre o portão de outra casa
+       (e só o portão; a criança de lá continua fora do alcance dela). */
     const outra = await request(http).get(`/api/v1/people/portaria/hoje?houseId=${ids.AI4}`)
       .set(auth(tokens.portaria));
-    expect(outra.status).toBe(404);
+    expect(outra.status).toBe(200);
+    const perfil4 = await request(http).get(`/api/v1/people/${ids.crianca4}`).set(auth(tokens.portaria));
+    expect([403, 404]).toContain(perfil4.status);
 
     /* E pelo banco, com a identidade dela: nenhuma linha de nada. */
     let n: any;

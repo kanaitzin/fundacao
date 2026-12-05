@@ -1045,12 +1045,12 @@ ensinou, quem decide e a TI; **a palavra aprovada**, todos, porque é ela que a 
 de todos entende. Nada se apaga nem se reescreve: aprovar e recusar só o que espera,
 retirar só o aprovado (gatilho `app_ordem_da_decisao_da_palavra`).
 
-## Inventário — 167 tabelas por partição
+## Inventário — 169 tabelas por partição
 
 | Partição | Tabelas |
 |---|---|
 | identity (19) | institution, house, app_user, user_house_assignment, work_schedule, shift_assignment, user_session, login_attempt, audit_event, institutional_device, staff_role_grant, house_capacity_change, user_invite, house_shift_hours, app_user_role_period, shift_draft, shift_draft_item, auth_segredo, reset_request |
-| people (41) | person, care_episode, house_stay, profile_detail, health_condition, food_restriction, document, document_version, benefit_record, memory_record, memory_photo, transfer_request, transfer_message, admission_record, judicial_record, person_credential, person_correction, profile_detail_change, person_contact, family_stay, family_stay_note, outing_permission, kitchen_request, house_field_permission, birthday_ack, contact_visit_change, visit, visit_correction, kitchen_request_change, pia_aviso, document_due_notice, child_outing, memory_photo_person, person_contact_change, technical_session, technical_session_attachment, document_text, reavaliacao_aviso, photo_change, cadastro_nao_se_aplica, encontro_ou_visita |
+| people (43) | person, care_episode, house_stay, profile_detail, health_condition, food_restriction, document, document_version, benefit_record, memory_record, memory_photo, transfer_request, transfer_message, admission_record, judicial_record, person_credential, person_correction, profile_detail_change, person_contact, family_stay, family_stay_note, outing_permission, kitchen_request, house_field_permission, birthday_ack, contact_visit_change, visit, visit_correction, kitchen_request_change, pia_aviso, document_due_notice, child_outing, memory_photo_person, person_contact_change, technical_session, technical_session_attachment, document_text, reavaliacao_aviso, photo_change, cadastro_nao_se_aplica, encontro_ou_visita, house_visit_limit, visit_wait |
 | shifts (16) | shift, handover, handover_receipt, handover_note, ata, ata_note, ata_note_attachment, ata_addendum, ata_episode, ata_episode_ack, general_night_ata, general_night_house_entry, general_night_house_amendment, ata_read_request, ata_write_request, shift_fim_aviso |
 | incidents (7) | incident, incident_person, incident_protected, incident_restraint, incident_synthesis, external_communication, incident_attachment |
 | medications (18) | prescription, medication_schedule, medication_administration, medication_stock, medication_stock_movement, medication_protocol, medication_authorization, medication_protocol_change, prescription_restriction_change, medication_purchase, medication_purchase_item, medication_purchase_change, medication_purchase_document, house_expense_kind, house_closing_day, house_closing, prescription_document, family_stay_medication |
@@ -1631,6 +1631,23 @@ institucional), quem esteve (`quem`), o dia (`ocorreu_em`, nunca futuro), o rela
 letras), `written_by` e `written_at`. **Quem grava:** quem acompanhou, a técnica, a coordenação, a gestão, os
 líderes e os educadores, pela `app_registrar_encontro_ou_visita`; a aplicação não escreve direto, e nada se
 apaga. **Quem lê:** quem cuida da criança e a Enfermagem; a portaria e a cozinha não.
+
+### `house_visit_limit` — quantas visitas entram por hora em cada casa
+O limite de entradas por hora de cada casa (fase 354, people/1760, pedido do dono em 05/12). Uma linha é a casa
+(`house_id`), o limite (`per_hour`, de 1 a 60; NULL tira o limite), o porquê (`reason`), `set_by` e `set_at`;
+vale a linha mais nova (`app_limite_de_visitas`). A hora é a do relógio da instituição (das 14h às 15h).
+**Quem grava:** o Gestor Geral e a Subgerência, pela `app_definir_limite_de_visitas`; a aplicação não escreve
+direto, e nada se apaga. **Quem lê:** quem registra visita na casa (a portaria e a equipe da casa).
+
+### `visit_wait` — a visita que aguarda a casa no portão
+Com a hora cheia, a portaria registra que a pessoa aguarda (fase 354, people/1760). Uma linha é a casa
+(`house_id`), a criança (`person_id`), o visitante (`contact_id`), o documento conferido (`document_checked`), a
+nota (`note`), `arrived_at` e `arrived_by`; a resposta da casa (`decision`: `liberada` ou `nao_liberada`, com
+`decided_at`, `decided_by` e `decision_note`, obrigatória para não liberar); e o que aconteceu (`outcome`:
+`entrou` ou `foi_embora`, com `outcome_at`, `outcome_by`, `outcome_note` e, se entrou, a `visit_id`). Uma espera
+aberta por visitante. **Quem grava:** a portaria (`app_visita_aguardar`, `app_visita_desfecho`) e a equipe da
+casa (`app_visita_decidir`: educador, líderes, técnica e coordenação); a aplicação não escreve direto, e nada se
+apaga. **Quem lê:** a portaria pelo portão (`app_esperas_do_portao`) e quem alcança a casa.
 
 ### `document.mirror_of` e `prescription_document.kind` — o espelho no dossiê
 Nenhuma tabela nova: a fase 125 é **uma coluna em cada lado** e uma função.

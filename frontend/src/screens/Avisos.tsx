@@ -45,6 +45,7 @@ const ROTULO: Record<string, string> = {
  * lê os avisos do servidor e reprova o tipo que não estiver aqui.
  */
 export const ONDE: Record<string, { tela: string; aba: string }> = {
+  visit_wait: { tela: 'Portaria', aba: 'portaria' },
   activity: { tela: 'O dia da casa', aba: 'dia' },
   activity_unconfirmed: { tela: 'O dia da casa', aba: 'dia' },
   birthday: { tela: 'O dia da casa', aba: 'dia' },

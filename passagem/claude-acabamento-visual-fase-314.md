@@ -4,14 +4,14 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-05T21:00-03:00
-- **Situação:** 350 a 353 fechadas e publicadas (pedido de 05/12).
-- **Fase:** 353 fechada.
+- **Atualizado em:** 2026-12-05T23:00-03:00
+- **Situação:** 350 a 353 publicadas; 354 (a portaria das oito casas) em fechamento.
+- **Fase:** 354.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
 
-Nada em andamento.
+A 354, a portaria das oito casas (pedido de 05/12): código, suíte nova e tela prontos; rodando a suíte inteira nas duas condições e o `ensaio:uso` antes de publicar.
 
 ## Onde parou, e o próximo passo
 
@@ -24,6 +24,8 @@ Nada em andamento.
 7. Depois da simulação de 35 dias: o `ensaio:uso` (1041 cobranças, sem reprovação) e o `ensaio:uso-celular` (1041, sem reprovação); e a simulação de prestação das oito casas em 95 dias (16/11 a 18/02, 12h56 a 13h45, log em `/tmp/sim-fin2/simulacao.log`): 0 achados, 19 prestações em PDF e Word conferidas, nas telas nenhum achado, a Acolhe+AI com o modelo toda verde.
 8. O `ensaio:acolhe` (17h12 a 17h59, log em `/tmp/acolhe350/acolhe.log`): a Acolhe+AI alcança todas as telas dos nove cargos, por texto e por voz, explica cada uma e abre todos os formulários (coordenação 31 telas e 50 formulários, Coordenação Geral 33 e 51); o relatório pela voz de ponta a ponta sem reprovação.
 9. O pedido de 05/12, em quatro fases: **350** a Coordenação Geral passa a se chamar Subgerente (`3a12f33`, só o nome; os códigos ficam); **351** Registrar medicamento na aba Saúde do perfil (`6f5033c`); **352** encontros e visitas familiares e visitas institucionais na aba Família (`aba8086`, people/1758); **353** o líder da portaria, conta da portaria com a marca `lider_da_portaria`, escolhido pelo Gestor Geral ou pela Subgerência, cadastra, desativa e reativa os porteiros das oito casas (identity/1759, `porteiros.tsx`, aba Porteiros na Portaria e seção na Equipe; no protótipo o líder é o Paulo, `portaria.ai3@paodospobres.dev`). Fechadas e publicadas: suíte 1753 de 1753 nas duas condições, `ensaio:uso` com 1037 cobranças sem reprovação. Não rodaram as revisões do banco e de segurança sobre a 1758 e a 1759.
+
+10. **354** a portaria das oito casas (pedido de 05/12, com três decisões do dono no mesmo dia: com a hora cheia a pessoa aguarda e a casa decide; o limite é do Gestor Geral e da Subgerência; as métricas são da portaria, da coordenação e da gestão): people/1760 (`house_visit_limit`, `visit_wait`, a portaria registrando em toda casa), `portao-das-casas.service.ts` e a regra, oito rotas, a suíte `a-portaria-das-oito-casas` (9 de 9), a tela (`portao-das-casas.tsx`, `cores-das-unidades.ts`) e o protótipo (as somas no `mock.ts`, o limite e a espera de demonstração no `mock-casa.ts`). Não rodaram as revisões do banco e de segurança sobre a 1760.
 
 ## Arquivos desta frente
 

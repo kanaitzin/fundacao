@@ -63,7 +63,7 @@ export const COM_A_ACOLHE: Record<string, string> = {
   periodo: 'Ela lê o período escolhido e resume a semana ou o mês, com os números conferidos pela conta.',
   cozinha: 'Ela abre o pedido de lanche ou de cesta básica e preenche com você, e lembra as restrições da casa.',
   campos_do_perfil: 'Ela explica o que cada campo mostra para quem está no turno. Ligar e desligar fica com você.',
-  portaria: 'Ela diz quem pode visitar cada criança e o que vale para a saída de cada uma. Entrada e saída se registram na própria tela.',
+  portaria: 'Ela diz quem pode visitar cada criança e o que vale para a saída de cada uma, em qualquer uma das casas, e conta as visitas de hoje, quem aguarda a casa e as métricas de cada casa. Entrada e saída se registram na própria tela.',
   setores: 'Ela responde o que cada setor vê e faz, pela mesma lista desta tela.',
   ocorrencias: 'Ela abre o registro de ocorrência e ajuda a escrever o fato como aconteceu, sem adjetivo nem julgamento. Em urgência, ela diz primeiro o que fazer pela criança, e o registro vem depois.',
   ata: 'Ela redige a linha da ATA a partir do que você contar, mostra para você conferir, e abre o registro de episódio do turno com você.',
@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 354, dia: '05/12/2026', aba: 'portaria',
+    texto: 'A Portaria é uma só para as oito casas. No alto, cada casa aparece com a sua cor e o nome escrito, com quantos visitantes estão na casa agora, quantos aguardam e quantas entradas houve nesta hora; um toque abre o portão daquela casa. Cada casa pode ter um limite de visitas por hora, que o Gestor Geral e a Subgerência definem na aba Métricas. Com a hora cheia, a portaria registra que a pessoa aguarda, a casa é avisada no sino e libera ou não, com o motivo, e a portaria registra se a pessoa entrou ou foi embora. A saída tem observação, e as visitas de hoje mostram a hora de entrada e de saída, o tempo e as observações. A aba Métricas mostra, por casa, quantas visitas, o tempo médio, a hora de mais movimento e as esperas, em 7, 30 ou 90 dias, para a portaria, a coordenação (a sua casa) e a gestão; nunca por criança.' },
   { fase: 353, dia: '05/12/2026', aba: 'portaria',
     texto: 'A Portaria ganhou o líder da portaria. O Gestor Geral ou a Subgerência escolhe o líder na Equipe, em Porteiros das casas, e ele passa a ter a aba Porteiros: cadastra o porteiro de qualquer uma das oito casas, entrega a senha inicial mostrada uma vez só, e desativa com o motivo ou reativa. Tudo o que o porteiro registrou continua com o nome dele. No protótipo, o atalho Líder da portaria, na tela de entrada, entra como ele.' },
   { fase: 352, dia: '05/12/2026', aba: 'acolhidos',

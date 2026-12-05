@@ -249,12 +249,68 @@ async function mockApiNaCasa<T>(path: string, init?: RequestInit): Promise<T> {
     () => responderNaCasa<T>(id, rota, seg, q, corpo, metodo));
 }
 
+/*
+ * O PORTÃO DAS OITO CASAS (fase 354). A portaria é uma só para todas as casas: as casas do portão,
+ * quem aguarda e as métricas somam o que cada cópia responde, para a portaria, o Gestor Geral e a
+ * Subgerência; a coordenação da casa recebe só a dela, pela casa aberta.
+ */
+const PORTAO_DAS_OITO = ['/people/portaria/casas', '/people/portaria/esperas', '/people/portaria/metricas'];
+/* As listas de um portão levam o identificador com a casa, para o toque seguinte ir a ela. */
+const PORTAO_DE_UMA_CASA = ['/people/portaria/hoje', '/people/portaria/acolhidos', '/people/portaria/visitas-do-dia'];
+function comACasaNosIds(casaId: string, v: unknown): unknown {
+  if (Array.isArray(v)) return v.map((x) => comACasaNosIds(casaId, x));
+  if (v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) {
+    const o: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v)) {
+      o[k] = typeof x === 'string' && (k === 'id' || (/Id$/.test(k) && k !== 'houseId' && k !== 'casaId'))
+        && !x.includes('~') ? comACasa(casaId, x) : comACasaNosIds(casaId, x);
+    }
+    return o;
+  }
+  return v;
+}
+function vePortaoDasOito(): boolean {
+  if (!eu) return false;
+  if (eu.role === 'portaria' || eu.role === 'gestor_geral') return true;
+  const me = naCasa(CASA_MODELO, '/users/me', new URLSearchParams()) as { todasAsCasas?: boolean } | Error;
+  return !(me instanceof Error) && !!me.todasAsCasas;
+}
+function juntarOPortao(rota: string, q: URLSearchParams): unknown {
+  const partes = CASAS_DA_FUNDACAO.map((c) => ({ c, r: naCasa(c.id, rota, q, rota === '/people/portaria/esperas') }));
+  const erro = partes.find((p) => p.r instanceof Error);
+  if (erro) return erro.r;
+  if (rota === '/people/portaria/esperas') {
+    return partes.flatMap(({ c, r }) => (r as { id: string }[]).map((w) => ({ ...w, id: comACasa(c.id, w.id) })))
+      .sort((x, y) => String((x as any).chegouEm).localeCompare(String((y as any).chegouEm)));
+  }
+  if (rota === '/people/portaria/casas') {
+    const primeira = partes[0].r as Record<string, unknown>;
+    return { ...primeira, casas: partes.flatMap(({ r }) => (r as { casas: { codigo: string }[] }).casas)
+      .sort((x, y) => x.codigo.localeCompare(y.codigo)) };
+  }
+  const m = partes.map(({ r }) => r as { de: string; ate: string; casas: unknown[]; porHora: unknown[]; porDiaDaSemana: unknown[] });
+  return { de: m[0].de, ate: m[0].ate, casas: m.flatMap((x) => x.casas),
+           porHora: m.flatMap((x) => x.porHora), porDiaDaSemana: m.flatMap((x) => x.porDiaDaSemana) };
+}
+
 /** O miolo de um pedido, na casa já escolhida: o mesmo para o pedido de agora e para o diário. */
 function responderNaCasa<T>(id: string, rota: string, seg: string[], q: URLSearchParams,
                             corpo: Record<string, unknown>, metodo: string): T {
   const s = casa(id);
   const modelo = id === CASA_MODELO;
   if (!eu) eu = casa(CASA_MODELO).lerEu();
+  if (metodo === 'GET' && PORTAO_DAS_OITO.includes(rota) && vePortaoDasOito()) {
+    const r = juntarOPortao(rota, q);
+    if (r instanceof Error) throw r;
+    return r as T;
+  }
+  if (metodo === 'GET' && PORTAO_DE_UMA_CASA.includes(rota)) {
+    s.trocarEu(eu);
+    const r = s.responder(rota, seg, q, corpo, metodo);
+    eu = s.lerEu();
+    if (r instanceof Error) { if (!modelo) r.message = s.trocar(r.message); throw r; }
+    return comACasaNosIds(id, modelo ? r : trocarNaSaida(r, s.trocar)) as T;
+  }
   s.trocarEu(eu);
   const r = s.responder(rota, seg, q, corpo, metodo);
   eu = s.lerEu();

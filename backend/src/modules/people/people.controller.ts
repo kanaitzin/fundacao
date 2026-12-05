@@ -13,6 +13,7 @@ import { VisitasService } from './visitas.service';
 import { EncontrosEVisitasService } from './encontros-e-visitas.service';
 import { SaidasService } from './saidas.service';
 import { PortariaService } from './portaria.service';
+import { PortaoDasCasasService } from './portao-das-casas.service';
 import { CasaConferidaNoServico } from '../../kernel/common/casa-da-consulta.interceptor';
 import { CamposDoPerfilService } from './campos.service';
 import { AniversariosService } from './aniversarios.service';
@@ -36,6 +37,7 @@ export class PeopleController {
     @Inject(EncontrosEVisitasService) private readonly encontros: EncontrosEVisitasService,
     @Inject(SaidasService) private readonly saidas: SaidasService,
     @Inject(PortariaService) private readonly portaria: PortariaService,
+    @Inject(PortaoDasCasasService) private readonly portao: PortaoDasCasasService,
     @Inject(CamposDoPerfilService) private readonly campos: CamposDoPerfilService,
     @Inject(AniversariosService) private readonly aniversarios: AniversariosService,
     @Inject(BenefitsService) private readonly benefits: BenefitsService,
@@ -343,6 +345,59 @@ export class PeopleController {
   corrigirVisita(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string,
                  @Body() body: any) {
     return this.visitas.corrigir(user, id, body ?? {});
+  }
+
+  /* ---------------- O portão das oito casas (fase 354) ---------------- */
+  /*
+   * A portaria é uma só para todas as casas. As casas do portão, quem aguarda a casa, as visitas
+   * do dia, o limite por hora e as métricas por casa. O banco confere cada casa
+   * (app_registra_visita, people/1760).
+   */
+  @Get('portaria/casas')
+  casasDoPortao(@CurrentUser() user: AuthenticatedUser) {
+    return this.portao.casas(user);
+  }
+
+  @Get('portaria/esperas')
+  esperasDoPortao(@CurrentUser() user: AuthenticatedUser) {
+    return this.portao.esperas(user);
+  }
+
+  @CasaConferidaNoServico('O portão confere pela casa (app_registra_visita, 1760): a portaria '
+    + 'não alcança a casa pela regra geral.')
+  @Get('portaria/visitas-do-dia')
+  visitasDoDiaNoPortao(@CurrentUser() user: AuthenticatedUser,
+                       @Query('houseId', ParseUUIDPipe) houseId: string,
+                       @Query('dia', DataDoDia) dia?: string) {
+    return this.portao.visitasDoDia(user, houseId, dia);
+  }
+
+  @Post('portaria/esperas')
+  aguardarACasa(@CurrentUser() user: AuthenticatedUser, @Body(CorpoConferido) body: any) {
+    return this.portao.aguardar(user, body ?? {});
+  }
+
+  @Post('portaria/esperas/:id/decisao')
+  decidirAEspera(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string,
+                 @Body(CorpoConferido) body: any) {
+    return this.portao.decidir(user, id, body ?? {});
+  }
+
+  @Post('portaria/esperas/:id/desfecho')
+  desfechoDaEspera(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string,
+                   @Body(CorpoConferido) body: any) {
+    return this.portao.desfecho(user, id, body ?? {});
+  }
+
+  @Post('portaria/limite')
+  limiteDeVisitas(@CurrentUser() user: AuthenticatedUser, @Body(CorpoConferido) body: any) {
+    return this.portao.definirLimite(user, body ?? {});
+  }
+
+  @Get('portaria/metricas')
+  metricasDasVisitas(@CurrentUser() user: AuthenticatedUser,
+                     @Query('de', DataDoDia) de?: string, @Query('ate', DataDoDia) ate?: string) {
+    return this.portao.metricas(user, de, ate);
   }
 
   /* ---------------- A saída da criança pelo portão (fase 207) ---------------- */

@@ -17,6 +17,8 @@
     "admission_record",
     "cadastro_nao_se_aplica",
     "encontro_ou_visita",
+    "house_visit_limit",
+    "visit_wait",
     "pia_aviso",
     "benefit_record",
     "birthday_ack",

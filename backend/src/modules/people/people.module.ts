@@ -6,6 +6,7 @@ import { PeopleController, TransfersController, ReportsController } from './peop
 import { PeopleService } from './people.service';
 import { CozinhaService } from './cozinha.service';
 import { VisitasService } from './visitas.service';
+import { PortaoDasCasasService } from './portao-das-casas.service';
 import { EncontrosEVisitasService } from './encontros-e-visitas.service';
 import { SaidasService } from './saidas.service';
 import { PortariaService } from './portaria.service';
@@ -26,7 +27,7 @@ import { CredentialsService } from './credentials.service';
   imports: [IdentityModule],
   controllers: [PeopleController, TransfersController, ReportsController],
   providers: [PeopleService, ProfileService,
-    CozinhaService, VisitasService, EncontrosEVisitasService, SaidasService, PortariaService, CamposDoPerfilService, AniversariosService,
+    CozinhaService, VisitasService, PortaoDasCasasService, EncontrosEVisitasService, SaidasService, PortariaService, CamposDoPerfilService, AniversariosService,
     ContatosService, BenefitsService, TransfersService, AdmissionService, CredentialsService,
     DossieService, SaudeDoPerfilService, AtendimentosTecnicosService, PiaService, VencimentosService,
     ReavaliacaoService],
