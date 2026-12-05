@@ -3,7 +3,7 @@ import { TIPOS_DE_VIVENCIA } from '../../../backend/src/modules/people/dossie-ex
 import { rotuloDaRaca } from '../../../backend/src/modules/people/dados-do-cadastro.regra';
 import { FolhaDocumento, baixarArquivo, entregarArquivo } from '../documentos';
 import { Dossie, DocumentosDaCategoria, AnexosDoRegistroDeSaude } from './Dossie';
-import { FolhaReceitas } from './Saude';
+import { FolhaReceitas, FolhaPrescricao } from './Saude';
 import {
   AREAS_DO_ATENDIMENTO, MAXIMO_DE_ANEXOS_DO_ATENDIMENTO, QUEM_LE_ATENDIMENTO, QUEM_REGISTRA_ATENDIMENTO,
   ONDE_FOI_O_ATENDIMENTO, QUEM_BAIXA_ATENDIMENTOS, QUEM_REGISTRA_COMPORTAMENTAL,
@@ -194,6 +194,8 @@ interface Alteracao {
 const VE_JUDICIAL = ['equipe_tecnica', 'coordenador', 'gestor_geral'];
 /** Quem cadastra (§6.1) — a mesma regra que o banco aplica no comando. */
 const QUEM_CADASTRA = ['equipe_tecnica', 'coordenador', 'gestor_geral'];
+/** Quem cadastra esquema de medicamento: os mesmos da tela Saúde (fase 351, decisão do dono em 05/12). */
+const CADASTRA_ESQUEMA = ['enfermagem', 'coordenador', 'equipe_tecnica'];
 /*
  * alcance:acolhidos — quem registra SAÍDA e RETORNO, e quem abre o acervo.
  * Conferido contra `PeopleService.discharge/readmit/acervo`. Um líder ou um
@@ -815,6 +817,7 @@ function Perfil({ personId, houseId, papel, onVoltar }: {
   const [semJudicial, setSemJudicial] = useState(false);
   const [prazo, setPrazo] = useState<PrazoDaReavaliacao | null>(null);
   const [evolucao, setEvolucao] = useState(false);
+  const [medicando, setMedicando] = useState(false);
   /* Alergia, condição e restrição (fase 166): registrar e encerrar. */
   const [registrandoSaude, setRegistrandoSaude] = useState<'condicao' | 'restricao' | null>(null);
   const [encerrandoSaude, setEncerrandoSaude] = useState<{ qual: 'condicao' | 'restricao'; id: string; nome: string } | null>(null);
@@ -1243,6 +1246,14 @@ function Perfil({ personId, houseId, papel, onVoltar }: {
             </p>
           </>
         )}
+        {/* REGISTRAR MEDICAMENTO (fase 351, pedido do dono em 05/12): o mesmo
+            esquema da tela Saúde, com a criança já escolhida. Nasce rascunho e
+            só entra na grade com a assinatura, como lá. */}
+        {CADASTRA_ESQUEMA.includes(papel) && (
+          <button data-acolhe-abre="" className="btn sec block" onClick={() => setMedicando(true)}>
+            <Icone nome="saude_ic" /> Registrar medicamento
+          </button>
+        )}
         {ESCREVE_SAUDE.includes(papel) && (
           <div className="acoes">
             <button data-acolhe-abre="" className="btn sm sec" onClick={() => setRegistrandoSaude('condicao')}>
@@ -1391,6 +1402,22 @@ function Perfil({ personId, houseId, papel, onVoltar }: {
         </div>
       )}
 
+      {medicando && p && (
+        <FolhaPrescricao
+          acolhidos={[]} fixo={{ id: p.id, nome: p.nome }}
+          onFechar={() => setMedicando(false)}
+          onGravar={async (corpo) => {
+            setErro('');
+            try {
+              const r = await api<{ id: string; aviso?: string }>('/medications/prescriptions', {
+                method: 'POST', body: JSON.stringify({ houseId, ...corpo }) });
+              setMedicando(false);
+              setAviso(r?.aviso ?? `${String(corpo.medicamento)} entrou como rascunho. Ele só vai para a grade da casa depois de assinado na tela Saúde, em Esquemas.`);
+            } catch (e) {
+              setErro(e instanceof Error ? e.message : 'Não foi possível registrar o medicamento.');
+            }
+          }} />
+      )}
       {evolucao && p && (
         <FolhaEvolucao
           nome={p.nome} personId={p.id}

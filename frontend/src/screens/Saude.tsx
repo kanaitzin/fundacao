@@ -1754,11 +1754,13 @@ function FolhaResumo({ pessoa, onFechar, onGerar }: {
  *  * horários são a grade. Sem horário, não há dose para ninguém confirmar —
  *    e "tomar de 8 em 8 horas" não é horário: é conta que alguém faz errado.
  */
-function FolhaPrescricao({ acolhidos, onFechar, onGravar }: {
+export function FolhaPrescricao({ acolhidos, fixo, onFechar, onGravar }: {
   acolhidos: AcolhidoPainel[]; onFechar: () => void;
+  /** Aberta do perfil da criança (fase 351): a criança já vem escolhida. */
+  fixo?: { id: string; nome: string };
   onGravar: (corpo: Record<string, unknown>) => void;
 }) {
-  const [personId, setPersonId] = useState('');
+  const [personId, setPersonId] = useState(fixo?.id ?? '');
   const [tipo, setTipo] = useState('uso_continuo');
   const [medicamento, setMedicamento] = useState('');
   const [dose, setDose] = useState('');
@@ -1783,13 +1785,19 @@ function FolhaPrescricao({ acolhidos, onFechar, onGravar }: {
           Entra como <b>rascunho</b>. A grade da casa só muda depois que você assinar.
         </div>
 
-        <label className="f" htmlFor="pr-pessoa">Acolhido</label>
-        <select id="pr-pessoa" value={personId} onChange={(e) => setPersonId(e.target.value)}>
-          <option value="">Escolha…</option>
-          {acolhidos.map((k) => (
-            <option key={k.acolhidoId} value={k.acolhidoId}>{k.nome}</option>
-          ))}
-        </select>
+        {fixo ? (
+          <p className="f"><b>Acolhido:</b> {fixo.nome}</p>
+        ) : (
+          <>
+            <label className="f" htmlFor="pr-pessoa">Acolhido</label>
+            <select id="pr-pessoa" value={personId} onChange={(e) => setPersonId(e.target.value)}>
+              <option value="">Escolha…</option>
+              {acolhidos.map((k) => (
+                <option key={k.acolhidoId} value={k.acolhidoId}>{k.nome}</option>
+              ))}
+            </select>
+          </>
+        )}
 
         <label className="f">Tipo</label>
         <div className="opts">

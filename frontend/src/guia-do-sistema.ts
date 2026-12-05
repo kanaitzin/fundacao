@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 351, dia: '05/12/2026', aba: 'acolhidos',
+    texto: 'No perfil da criança, a aba Saúde ganhou o botão Registrar medicamento, para a Enfermagem, a coordenação e a equipe técnica. É o mesmo cadastro da tela Saúde, com a criança já escolhida: entra como rascunho e só vai para a grade da casa depois de assinado em Saúde, Esquemas.' },
   { fase: 350, dia: '05/12/2026', aba: 'equipe',
     texto: 'A Coordenação Geral passou a se chamar Subgerente. Só o nome mudou: quem era Coordenação Geral continua fazendo o mesmo, nas oito casas, e aparece como Subgerente na Equipe, no alto da tela e na entrada.' },
   { fase: 349, dia: '04/12/2026', aba: 'equipe',
