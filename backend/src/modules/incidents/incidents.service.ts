@@ -276,7 +276,7 @@ export class IncidentsService {
       alvos.push('enfermagem');
     }
     /* As categorias que exigem revisão técnica são as graves, e o grave das oito
-       casas chega também à Coordenação Geral (decisão de 28/09, 1635). */
+       casas chega também à Subgerência (decisão de 28/09, 1635). */
     if (cat.revisaoTecnica) alvos.push('coordenacao_geral');
     for (const level of alvos) {
       const pedido: EscalationRequest = {

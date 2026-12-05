@@ -6,11 +6,11 @@
  *  1. a coordenação da casa registra com quem trabalha na casa dela, e a pessoa é avisada;
  *  2. o educador, a técnica, o Gestor Geral, a coordenação de outra casa, e a própria
  *     pessoa consigo mesma, não registram;
- *  3. lê a pessoa, quem registrou, a coordenação da casa e a Coordenação Geral; o colega,
+ *  3. lê a pessoa, quem registrou, a coordenação da casa e a Subgerência; o colega,
  *     a técnica, o Gestor Geral e a outra casa recebem 404;
  *  4. a pessoa dá ciência uma vez, com comentário, e quem registrou é avisado;
  *  5. o adendo é de quem registrou e não muda o que estava escrito;
- *  6. a Coordenação Geral registra com a coordenação da casa e com quem atende todas as
+ *  6. a Subgerência registra com a coordenação da casa e com quem atende todas as
  *     casas, e a coordenação da casa não lê o encontro de outra coordenação;
  *  7. o dia no futuro, o próximo antes do encontro e os pontos positivos curtos são recusados;
  *  8. o relógio avisa quem registrou quando o próximo encontro chega, uma vez só;
@@ -78,12 +78,12 @@ describe('O encontro de alinhamento com quem trabalha', () => {
       t[k] = r.body.token;
       ids[k] = r.body.user.id;
     }
-    /* A Coordenação Geral, criada pelo Gestor Geral como na suíte dela. */
+    /* A Subgerência, criada pelo Gestor Geral como na suíte dela. */
     const email = `geral.encontro.${Date.now()}@paodospobres.dev`;
     const cg = await post('gestor', '/staff', {
       nome: 'Geral dos Encontros', email, cargo: 'coordenador', todasAsCasas: true,
       senhaInicial: 'Senha-geral-1!' });
-    if (cg.status !== 201) throw new Error(`a Coordenação Geral não nasceu: ${cg.status} ${JSON.stringify(cg.body)}`);
+    if (cg.status !== 201) throw new Error(`a Subgerência não nasceu: ${cg.status} ${JSON.stringify(cg.body)}`);
     ids.geral = cg.body.id;
     t.geral = await entrarPelaPrimeiraVez(http, email, 'Senha-geral-1!');
   });
@@ -122,7 +122,7 @@ describe('O encontro de alinhamento com quem trabalha', () => {
     expect((await post('coord3', '/alignments/encontros', encontro(ids.coord4))).status).toBe(403);
   });
 
-  it('lê a pessoa, quem registrou e a Coordenação Geral; o colega, a técnica, o gestor e a outra casa não', async () => {
+  it('lê a pessoa, quem registrou e a Subgerência; o colega, a técnica, o gestor e a outra casa não', async () => {
     for (const k of ['coord3', 'geral']) {
       const r = await get(k, `/alignments/encontros/pessoa/${ids.educ}`).expect(200);
       expect(r.body.encontros.map((e: any) => e.id)).toContain(ids.encontro);
@@ -194,7 +194,7 @@ describe('O encontro de alinhamento com quem trabalha', () => {
     expect(doColega.body.encontros.some((e: any) => e.id === ids.encontro)).toBe(false);
   });
 
-  it('a Coordenação Geral registra com a coordenação e com quem atende todas as casas', async () => {
+  it('a Subgerência registra com a coordenação e com quem atende todas as casas', async () => {
     const comCoord = await post('geral', '/alignments/encontros',
       encontro(ids.coord3, { periodicidade: 'trimestral' }));
     expect(comCoord.status).toBe(201);
@@ -280,7 +280,7 @@ describe('O encontro de alinhamento com quem trabalha', () => {
     }
   });
 
-  it('o próximo encontro de quem registrou e saiu fica pendente sem ninguém para receber, e sobe à Coordenação Geral se houver (1723, 1746)', async () => {
+  it('o próximo encontro de quem registrou e saiu fica pendente sem ninguém para receber, e sobe à Subgerência se houver (1723, 1746)', async () => {
     const r = await post('coord3', '/alignments/encontros',
       encontro(ids.tecnica, { dia: somar(hoje, -1), proximo: hoje }));
     expect(r.status).toBe(201);
@@ -293,8 +293,8 @@ describe('O encontro de alinhamento com quem trabalha', () => {
       await encontros.avisarProximos(quem, AI3);
       const { rows: [linha] } = await admin.query(
         `SELECT next_noticed_at FROM staff_alignment WHERE id = $1`, [id]);
-      /* Sem outra coordenação ativa na casa, o aviso sobe à Coordenação Geral (1746); sem ela,
-         fica pendente, sem se perder. A suíte cria uma Coordenação Geral, mas a ordem das
+      /* Sem outra coordenação ativa na casa, o aviso sobe à Subgerência (1746); sem ela,
+         fica pendente, sem se perder. A suíte cria uma Subgerência, mas a ordem das
          suítes decide se ela ainda está ativa aqui. */
       const { rows: [cg] } = await admin.query(
         `SELECT count(*)::int AS n FROM app_user u JOIN house h ON h.id = $1

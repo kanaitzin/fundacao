@@ -11,7 +11,7 @@
  *  - registra o uso na auditoria só com metadado, nunca com a conversa;
  *  - sem a chave, recusa e diz que responde pelo guia;
  *  - as sugestões de melhoria: com o autor, lidas pela coordenação da casa, a
- *    Coordenação Geral, o Gestor e a TI, e por quem sugeriu.
+ *    Subgerência, o Gestor e a TI, e por quem sugeriu.
  * E a lista de rotas que a tela aceita executar quando o modelo pede uma leitura.
  */
 import { Test } from '@nestjs/testing';
@@ -328,7 +328,7 @@ describe('A Acolhe+AI', () => {
     expect(await leem('gestor')).toBe(true);     // o Gestor Geral
     expect(await leem('edu2')).toBe(false);      // um colega não
     expect(await leem('coord4')).toBe(false);    // a coordenação de outra casa não
-    if (tok.cg) expect(await leem('cg')).toBe(true);  // a Coordenação Geral
+    if (tok.cg) expect(await leem('cg')).toBe(true);  // a Subgerência
 
     const lida = ((await request(http).get(`/api/v1/assistente/sugestoes?houseId=${ids.AI3}`).set(auth('coord3'))).body as any[])
       .find((s) => s.id === r.body.id);

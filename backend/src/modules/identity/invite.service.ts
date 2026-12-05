@@ -84,7 +84,7 @@ export class InviteService {
       }
       if (m.includes('conta_de_toda_a_instituicao')) {
         throw new ForbiddenException(
-          'A conta de quem atende todas as casas é alterada pelo Gestor Geral ou pela Coordenação Geral.');
+          'A conta de quem atende todas as casas é alterada pelo Gestor Geral ou pela Subgerência.');
       }
       /* A casa da pessoa, conferida no banco desde a 1570 (fase 156): antes a
          coordenação de outra casa embaralhava a senha de quem não é da equipe dela. */

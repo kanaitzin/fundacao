@@ -169,7 +169,7 @@ describe('O cargo que não veio é recusado', () => {
       expect(r).toContain('cargo_nao_registra_aparelho');
     });
 
-    it(`${quem}, criar a Coordenação Geral é recusado pelo cargo`, async () => {
+    it(`${quem}, criar a Subgerência é recusado pelo cargo`, async () => {
       const r = await tenta(id(),
         `SELECT app_create_coordenacao_geral('ninguem.1717@paodospobres.dev', 'Fulano de Tal', 'sem-senha')`);
       expect(r).toContain('so_o_gestor_marca_coordenacao_geral');

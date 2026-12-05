@@ -267,7 +267,7 @@ export class ReportsController {
     return this.metricas_.porCasa(user, de, ate);
   }
 
-  /** O ranking das casas (fase 323): só o Gestor Geral e a Coordenação Geral; o banco recusa os outros. */
+  /** O ranking das casas (fase 323): só o Gestor Geral e a Subgerência; o banco recusa os outros. */
   @Get('ranking')
   ranking(@CurrentUser() user: AuthenticatedUser,
           @Query('de', DataDoDia) de?: string, @Query('ate', DataDoDia) ate?: string) {

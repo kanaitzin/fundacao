@@ -5,7 +5,7 @@
  *  - *Por que não consigo abrir X?* tem resposta lida da MESMA regra do menu e do servidor
  *    (`identity/alcance.ts`): quem abre a tela e a quem pedir. Nunca diz que o cargo deveria ter.
  *  - O pedido que ela não entendeu vira uma sugestão que a pessoa confere antes de mandar, sem o
- *    nome das crianças da casa: quem lê a sugestão é a coordenação, a Coordenação Geral, o Gestor
+ *    nome das crianças da casa: quem lê a sugestão é a coordenação, a Subgerência, o Gestor
  *    e a TI, e o que interessa ali é o jeito de pedir.
  */
 import { readFileSync } from 'node:fs';
@@ -33,11 +33,11 @@ describe('A Acolhe+AI diz por que não consigo', () => {
     expect(r).toMatch(/coordenação da casa/);
   });
 
-  it('o ranking é da Coordenação Geral, e não da coordenação da casa, a quem se manda pedir', () => {
-    expect(quemAbre('ranking')).toContain('Coordenação Geral');
+  it('o ranking é da Subgerência, e não da coordenação da casa, a quem se manda pedir', () => {
+    expect(quemAbre('ranking')).toContain('Subgerente');
     expect(quemAbre('ranking')).not.toContain('Coordenação');
     const r = porQueNaoConsigo('por que não vejo o ranking das casas', 'coordenador', telasDe('coordenador').filter((x) => x !== 'ranking'))!;
-    expect(r).toMatch(/a Coordenação Geral pode fazer/);
+    expect(r).toMatch(/a Subgerência pode fazer/);
   });
 
   it('a quem tem a tela, dá o link e a regra do servidor para o cargo', () => {

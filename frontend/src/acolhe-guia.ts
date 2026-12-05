@@ -346,8 +346,8 @@ function primeiroOCuidado(t: string, telas: TelaDoGuia[]): string | null {
       + 'O contato com a família passa pela equipe técnica, e o que aconteceu fica registrado aqui, com o seu nome.';
   }
   /* Desde 14/11 (fase 323) o ranking das casas e da equipe existe, só para o Gestor Geral e a
-     Coordenação Geral. O que continua proibido para todos é pôr CRIANÇAS lado a lado. A frase
-     dizia que o sistema não ordena casas nem pessoas, e a Coordenação Geral pedindo o Ranking
+     Subgerência. O que continua proibido para todos é pôr CRIANÇAS lado a lado. A frase
+     dizia que o sistema não ordena casas nem pessoas, e a Subgerência pedindo o Ranking
      recebia a recusa (achado do `ensaio:acolhe` na fase 329). */
   if (COMPARAR.test(t) && CRIANCA_NA_FRASE.test(t)) {
     return 'Isso eu não faço: o sistema nunca compara nem ordena crianças, por regra da Fundação. '
@@ -357,7 +357,7 @@ function primeiroOCuidado(t: string, telas: TelaDoGuia[]): string | null {
   }
   if ((COMPARAR.test(t) || CONTAR_PESSOA.test(t)) && !telas.some((x) => x.chave === 'ranking')) {
     return 'Isso não fica comigo nem com a sua tela: comparar casas e o registro de cada pessoa da equipe é só do '
-      + 'Gestor Geral e da Coordenação Geral, no Ranking das casas, que mede o que foi registrado e não o cuidado. '
+      + 'Gestor Geral e da Subgerência, no Ranking das casas, que mede o que foi registrado e não o cuidado. '
       + 'Falta e combinado de trabalho se conversa com a pessoa e com a coordenação.'
       + (link(telas, 'periodo', 'O período da casa') || link(telas, 'escala', 'Abrir a escala'));
   }

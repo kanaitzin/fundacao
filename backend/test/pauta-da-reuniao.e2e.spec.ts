@@ -25,7 +25,7 @@ const SENHA = 'senha-dev-123';
 const adminUrl = process.env.DATABASE_URL
   ?? 'postgres://rede_admin:dev-only-change-me@127.0.0.1:5432/rede_acolher';
 const ASSUNTO = 'A troca de turno às 19h está atropelando o jantar das crianças menores.';
-const RECUSA = 'Isto é assunto da escala, e já está sendo tratado com a coordenação geral (teste).';
+const RECUSA = 'Isto é assunto da escala, e já está sendo tratado com a subgerência (teste).';
 
 describe('A pauta que o educador propõe', () => {
   let app: INestApplication, http: any, admin: Client;
@@ -173,7 +173,7 @@ describe('A pauta que o educador propõe', () => {
     const r = await corrida(admin,
       { email: 'tecnica.ai3@paodospobres.dev', sql: SQL, params: [id, 'aceita', ''] },
       { email: 'lider.ai3@paodospobres.dev', sql: SQL,
-        params: [id, 'recusada', 'A: este assunto já foi para a coordenação geral (teste).'] });
+        params: [id, 'recusada', 'A: este assunto já foi para a subgerência (teste).'] });
     expect(r).toMatch(/pauta_ja_respondida/);
 
     const { rows: [x] } = await admin.query(

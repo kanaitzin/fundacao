@@ -86,7 +86,7 @@ function tiposDoPrototipo(): Set<string> {
 
 /**
  * Os cargos de cada nível de aviso, lidos das migrações das notificações (0290 e
- * as seguintes). A Coordenação Geral não tem cargo próprio: é a coordenação com a
+ * as seguintes). A Subgerência não tem cargo próprio: é a coordenação com a
  * marca das oito casas (1634).
  */
 function cargosDosNiveis(): Map<string, string[]> {

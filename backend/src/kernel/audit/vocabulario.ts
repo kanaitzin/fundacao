@@ -376,7 +376,7 @@ export const VOCABULARIO_DA_AUDITORIA: Record<string, string> = {
   'staff.deactivate': 'Pessoa da equipe desativada',
   'staff.reactivate': 'Pessoa da equipe reativada',
   'staff.reset_password': 'Senha de pessoa da equipe redefinida',
-  /* A Coordenação Geral (fase 176): a coordenação que alcança as oito casas. */
+  /* A Subgerência (fase 176): a coordenação que alcança as oito casas. */
   'staff.coordenacao_geral': 'Coordenação geral definida ou retirada',
   'staff.email_confirmado': 'E-mail de quem atende todas as casas confirmado',
   /* Abrir o trabalho de alguém é, ele mesmo, uma ação — e ela aparece aqui,

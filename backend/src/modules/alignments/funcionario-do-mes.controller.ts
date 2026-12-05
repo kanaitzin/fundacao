@@ -7,7 +7,7 @@ import { FuncionarioDoMesService } from './funcionario-do-mes.service';
 
 /**
  * O funcionário do mês (fase 324). Ler é de quem trabalha na casa (e da Fundação, de
- * todos); escolher é da coordenação da casa e da Coordenação Geral. O banco recusa de novo.
+ * todos); escolher é da coordenação da casa e da Subgerência. O banco recusa de novo.
  */
 @Controller('alignments/funcionario-do-mes')
 @UseGuards(SessionGuard)

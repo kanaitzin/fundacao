@@ -31,4 +31,4 @@ export function rotuloDoMes(mes: string): string {
 }
 
 export const FRASE_QUEM_ESCOLHE_O_DO_MES =
-  'O funcionário do mês da casa é escolhido pela coordenação da casa, e o da Fundação pela Coordenação Geral.';
+  'O funcionário do mês da casa é escolhido pela coordenação da casa, e o da Fundação pela Subgerência.';

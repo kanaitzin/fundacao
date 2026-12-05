@@ -16,7 +16,7 @@ export interface AuthenticatedUser {
   sessionId: string;
   lastReauthAt: Date | null;
   mustChangePassword: boolean;
-  /** Coordenação Geral: coordenador que alcança as oito casas (1634). */
+  /** Subgerência: coordenador que alcança as oito casas (1634). */
   todasAsCasas?: boolean;
 }
 

@@ -4,7 +4,7 @@
  *
  * Nenhum navegador deixa a página saber do print, no celular nem no computador. O que se faz é
  * deixar o print dizer de quem saiu: o nome, o cargo, o dia e a hora de quem está olhando, em
- * todas as telas, para todos os cargos menos a coordenação (a da casa e a Coordenação Geral) e o
+ * todas as telas, para todos os cargos menos a coordenação (a da casa e a Subgerência) e o
  * Gestor Geral. Aqui se cobra, lendo o código: a regra, que ela está na moldura de toda tela, que
  * não recebe toque nem chega ao leitor de tela, e que vai ao papel.
  */

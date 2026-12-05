@@ -28,12 +28,12 @@ export const cargo = (code: string | null | undefined): string =>
 
 /**
  * O NOME QUE VAI NA ETIQUETA: a profissão de quem é da equipe técnica (Assistente social,
- * Psicóloga, pedido de 14/11) e, sem ela, o nome do cargo. A Coordenação Geral é o cargo
+ * Psicóloga, pedido de 14/11) e, sem ela, o nome do cargo. A Subgerência é o cargo
  * coordenador com a marca das oito casas.
  */
 export const rotuloDoCargo = (code: string | null | undefined, profissao?: string | null,
                               todasAsCasas?: boolean): string =>
-  (todasAsCasas && code === 'coordenador' ? 'Coordenação Geral'
+  (todasAsCasas && code === 'coordenador' ? 'Subgerente'
     : rotuloDaProfissao(code, profissao) ?? cargo(code));
 
 /**

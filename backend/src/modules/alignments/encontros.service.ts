@@ -15,8 +15,8 @@ import {
  * O ENCONTRO DE ALINHAMENTO COM QUEM TRABALHA (fase 322, decidido pelo dono em 14/11).
  *
  * A coordenação da casa registra o encontro com quem trabalha na casa dela, e a
- * Coordenação Geral com todos abaixo dela. Lê a própria pessoa, quem registrou, a
- * coordenação da casa e a Coordenação Geral. A pessoa dá ciência e pode comentar.
+ * Subgerência com todos abaixo dela. Lê a própria pessoa, quem registrou, a
+ * coordenação da casa e a Subgerência. A pessoa dá ciência e pode comentar.
  *
  * Quem decide quem registra e quem lê é o banco (`app_alinha_com`,
  * `app_le_o_alinhamento`, migração alignments/1721); aqui a recusa chega em português.
@@ -139,7 +139,7 @@ export class EncontrosService {
     melhorar?: string; combinados?: string; proximo?: string;
   }) {
     if (!QUEM_REGISTRA_ALINHAMENTO.includes(user.role)) {
-      throw new ForbiddenException('O encontro de alinhamento é registrado pela coordenação da casa ou pela Coordenação Geral.');
+      throw new ForbiddenException('O encontro de alinhamento é registrado pela coordenação da casa ou pela Subgerência.');
     }
     if (typeof input?.pessoaId !== 'string' || !/^[0-9a-f-]{36}$/i.test(input.pessoaId)) {
       throw new BadRequestException('Escolha com quem foi o encontro.');
@@ -171,7 +171,7 @@ export class EncontrosService {
     } catch (e: any) {
       const m = String(e?.message ?? '');
       if (m.includes('alinhamento_sem_alcance')) {
-        throw new ForbiddenException('Você registra o encontro com quem trabalha na sua casa; a Coordenação Geral, com todos abaixo dela.');
+        throw new ForbiddenException('Você registra o encontro com quem trabalha na sua casa; a Subgerência, com todos abaixo dela.');
       }
       if (m.includes('alinhamento_no_futuro')) throw new BadRequestException('O dia do encontro não pode ser depois de hoje.');
       if (m.includes('alinhamento_proximo_antes')) throw new BadRequestException('O próximo encontro precisa ser depois deste.');
@@ -248,7 +248,7 @@ export class EncontrosService {
       houseId: a?.house_id ?? null, entity: 'staff_alignment', entityId: id,
     });
     /* A resposta da pessoa vai a quem registrou; se saiu, à coordenação da casa do encontro, e
-       sem ela à Coordenação Geral (fase 331): antes ia à conta desativada e ninguém lia. */
+       sem ela à Subgerência (fase 331): antes ia à conta desativada e ninguém lia. */
     const destinos: string[] = daPessoa
       ? await this.db.asUser(user.id, async (c) => (await c.query(
           `SELECT q AS id FROM app_quem_recebe_a_resposta($1) AS q`, [id])).rows.map((r: any) => r.id))

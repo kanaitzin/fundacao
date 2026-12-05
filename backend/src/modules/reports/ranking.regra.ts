@@ -1,7 +1,7 @@
 /**
  * O RANKING DAS CASAS E DA EQUIPE (fase 323, pedido e decidido pelo dono em 14/11).
  *
- * Para a Coordenação Geral e o Gestor Geral: as casas em ordem pela organização
+ * Para a Subgerência e o Gestor Geral: as casas em ordem pela organização
  * documental, pelo cuidado registrado e pelo uso do sistema, o gasto de cada uma, e as
  * pessoas de cada casa pelo que registraram. **Nunca uma criança**: o número da casa
  * soma o cuidado das crianças dela e não mostra nenhuma (§5 regra 3).
@@ -11,13 +11,13 @@
  * porcentagem, a nota de cada grupo e a ordem saem daqui.
  */
 
-/** Quem vê: o Gestor Geral e a Coordenação Geral (coordenação com as oito casas). */
+/** Quem vê: o Gestor Geral e a Subgerência (coordenação com as oito casas). */
 export function veORanking(cargo: string | null | undefined, todasAsCasas?: boolean | null): boolean {
   return cargo === 'gestor_geral' || (cargo === 'coordenador' && !!todasAsCasas);
 }
 
 export const FRASE_QUEM_VE_O_RANKING =
-  'O ranking das casas é da Coordenação Geral e do Gestor Geral.';
+  'O ranking das casas é da Subgerência e do Gestor Geral.';
 
 /** O aviso que vai com o número, sempre à vista. */
 export const AVISO_DO_RANKING =

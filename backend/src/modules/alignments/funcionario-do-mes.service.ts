@@ -12,7 +12,7 @@ import {
 
 /**
  * O FUNCIONÁRIO DO MÊS (fase 324). Um por casa, da coordenação da casa, e um da Fundação,
- * da Coordenação Geral, com o porquê. Quem escolhe e quem lê é o banco (alignments/1728);
+ * da Subgerência, com o porquê. Quem escolhe e quem lê é o banco (alignments/1728);
  * aqui a recusa chega em português. Trocar não apaga: a escolha de antes fica, com o motivo.
  */
 @Injectable()
@@ -50,7 +50,7 @@ export class FuncionarioDoMesService {
                 app_escolhe_o_do_mes(NULL) AS fundacao`, [houseId]);
       /*
        * QUEM VÊ O QUÊ (fase 330, revisão de cuidado de 01/12). O histórico de doze meses e o
-       * motivo de cada troca ficam com quem escolhe (a coordenação da casa, a Coordenação Geral)
+       * motivo de cada troca ficam com quem escolhe (a coordenação da casa, a Subgerência)
        * e com o Gestor Geral; a pessoa vê sempre o que é dela, e quem foi trocada lê o motivo.
        * O resto da casa vê só quem vale no mês de agora: o histórico à vista virava a conta de
        * quem nunca foi escolhido, e o motivo da troca expunha quem foi trocada.

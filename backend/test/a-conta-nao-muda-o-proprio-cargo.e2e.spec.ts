@@ -17,7 +17,7 @@
  * pela rota e conferidas no banco.
  *
  * E a decisão de 08/11 (1683): criar conta que alcança as oito casas, ou passar alguém
- * para um desses cargos, é só do Gestor Geral e da Coordenação Geral. Antes, a técnica
+ * para um desses cargos, é só do Gestor Geral e da Subgerência. Antes, a técnica
  * da Casa 03 cadastrava uma Enfermagem com a senha que escolhia e chegava às oito.
  */
 import { Test } from '@nestjs/testing';
@@ -207,8 +207,8 @@ describe('A conta não muda o próprio cargo, nem a casa', () => {
     expect(doGestor.body.find((u: any) => u.id === enfermagem)?.editavel).toBe(true);
   });
 
-  it('a Coordenação Geral também administra a conta da Enfermagem', async () => {
-    // Dentro de uma transação desfeita: a coordenação da Casa 03 vira Coordenação Geral só aqui.
+  it('a Subgerência também administra a conta da Enfermagem', async () => {
+    // Dentro de uma transação desfeita: a coordenação da Casa 03 vira Subgerência só aqui.
     await admin.query('BEGIN');
     try {
       await admin.query(`UPDATE app_user SET todas_as_casas = true WHERE id = $1`, [coordAi3]);
@@ -219,7 +219,7 @@ describe('A conta não muda o próprio cargo, nem a casa', () => {
       expect(r.out_ok).toBe(true);
       // E cria conta de Enfermagem (1683).
       const { rows: [nova] } = await admin.query(
-        `SELECT * FROM app_create_staff('enf.pela.cg@paodospobres.dev', 'Enfermeira Pela Coordenação Geral',
+        `SELECT * FROM app_create_staff('enf.pela.cg@paodospobres.dev', 'Enfermeira Pela Subgerência',
                                         'enfermagem', NULL, 'hash-da-suite')`);
       expect(nova.out_id).toBeTruthy();
     } finally {
@@ -277,9 +277,9 @@ describe('A conta não muda o próprio cargo, nem a casa', () => {
     expect(diferentes).toEqual([]);
   });
 
-  /* Administrar as contas da instituição é do Gestor Geral e da Coordenação Geral, e a
+  /* Administrar as contas da instituição é do Gestor Geral e da Subgerência, e a
      pergunta é pela própria conta: a Enfermagem alcança as oito casas e não administra. */
-  it('quem administra as contas de toda a instituição é o Gestor Geral e a Coordenação Geral', async () => {
+  it('quem administra as contas de toda a instituição é o Gestor Geral e a Subgerência', async () => {
     const pergunta = async (quem: string | null, inst = 'minha') => {
       await admin.query('BEGIN');
       try {
@@ -356,7 +356,7 @@ describe('A conta não muda o próprio cargo, nem a casa', () => {
   });
 
   /* O mesmo pela coordenação (revisão de segurança da 289): a técnica sabe a senha de uma
-     educadora, o Gestor Geral a passa para coordenação e a marca como Coordenação Geral.
+     educadora, o Gestor Geral a passa para coordenação e a marca como Subgerência.
      Em cada passo a senha de antes deixa de valer, e a nova vai só para o Gestor Geral. */
   it('quem passa para a coordenação, e dela para as oito casas, recebe senha nova a cada passo', async () => {
     const email = 'vai.para.coordenacao@paodospobres.dev';

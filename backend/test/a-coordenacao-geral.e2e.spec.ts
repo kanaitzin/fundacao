@@ -1,5 +1,5 @@
 /**
- * A COORDENAÇÃO GERAL (fase 176, decisão de 28/09).
+ * A SUBGERÊNCIA (fase 176, decisão de 28/09).
  *
  * O cargo novo do Marcelo: a coordenação das oito casas. A Fundação decidiu que
  * ela faz tudo o que a coordenação de uma casa faz, nas oito, e que o Gestor
@@ -27,7 +27,7 @@ const SENHA = 'senha-dev-123';
 const adminUrl = process.env.DATABASE_URL
   ?? 'postgres://rede_admin:dev-only-change-me@127.0.0.1:5432/rede_acolher';
 
-describe('A Coordenação Geral', () => {
+describe('A Subgerência', () => {
   let app: INestApplication, http: any, admin: Client;
   const t: Record<string, string> = {};
   const ids: Record<string, string> = {};
@@ -64,25 +64,25 @@ describe('A Coordenação Geral', () => {
   afterAll(async () => {
     if (ids.internacao) {
       await post(t.tecnica2, `/nursing/hospitalizations/${ids.internacao}/close`,
-        { desfecho: 'alta', observacao: 'Alta fictícia, encerramento da suíte da Coordenação Geral.' });
+        { desfecho: 'alta', observacao: 'Alta fictícia, encerramento da suíte da Subgerência.' });
     }
     if (ids.crianca) {
       await post(t.tecnica2, `/people/${ids.crianca}/discharge`,
-        { motivo: 'Encerramento da suíte da Coordenação Geral (dados fictícios).' });
+        { motivo: 'Encerramento da suíte da Subgerência (dados fictícios).' });
     }
     if (ids.ataGeral) {
       await admin.query(`DELETE FROM general_night_house_entry WHERE general_ata_id = $1`, [ids.ataGeral]);
       await admin.query(`DELETE FROM general_night_ata WHERE id = $1`, [ids.ataGeral]);
     }
     for (const id of criados) {
-      await post(t.gestor, `/staff/${id}/deactivate`, { motivo: 'Conta fictícia da suíte da Coordenação Geral.' });
+      await post(t.gestor, `/staff/${id}/deactivate`, { motivo: 'Conta fictícia da suíte da Subgerência.' });
     }
     await app.close(); await admin.end();
   });
 
-  it('o gestor cadastra a Coordenação Geral sem casa, e ela alcança as oito', async () => {
+  it('o gestor cadastra a Subgerência sem casa, e ela alcança as oito', async () => {
     const email = `coordenacao.geral.${rodada}@paodospobres.dev`;
-    const r = await post(t.gestor, '/staff', { nome: 'Coordenação Geral da Suíte (fictício)',
+    const r = await post(t.gestor, '/staff', { nome: 'Subgerência da Suíte (fictício)',
       email, cargo: 'coordenador', todasAsCasas: true, senhaInicial: 'Senha-geral-1!' });
     expect(r.status).toBe(201);
     ids.geral = r.body.id;
@@ -128,7 +128,7 @@ describe('A Coordenação Geral', () => {
   });
 
   it('só o gestor põe a marca, e só em quem é da coordenação', async () => {
-    /* A coordenação de uma casa não cria nem marca a Coordenação Geral: seria
+    /* A coordenação de uma casa não cria nem marca a Subgerência: seria
        uma conta nova enxergando as oito. */
     const criar = await post(t.coord3, '/staff', { nome: 'Tentativa (fictício)',
       email: `tentativa.${rodada}@paodospobres.dev`, cargo: 'coordenador', todasAsCasas: true });

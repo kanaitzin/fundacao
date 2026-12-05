@@ -17,7 +17,7 @@ const sem = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCas
 /** A pergunta de quem tentou e não conseguiu. */
 const NAO_CONSIGO = /\b(por que|porque|pq|como assim)\b.{0,25}\bnao\b.{0,25}\b(consigo|posso|vejo|aparece|apareceu|tenho|acho|abre|abriu|deixa|deixou|entra|mostra)\b|\bnao (tenho|tem) (acesso|permissao)\b|\bsem (acesso|permissao)\b|\bnao me deixa\b|\bnao (aparece|apareceu|abre|mostra)\b.{0,30}\b(pra|para) mim\b/;
 
-/** As áreas que, na coordenação, só a Coordenação Geral abre (as mesmas do `App.tsx`). */
+/** As áreas que, na coordenação, só a Subgerência abre (as mesmas do `App.tsx`). */
 const SO_DA_COORDENACAO_GERAL = new Set(['implantacao', 'ranking']);
 
 /** Palavras que não dizem de que tela se fala. */
@@ -55,13 +55,13 @@ export function areaDoPedido(texto: string): string | null {
   return melhor;
 }
 
-/** Quem abre a área, pelo nome do cargo; a Coordenação Geral quando é só dela. */
+/** Quem abre a área, pelo nome do cargo; a Subgerência quando é só dela. */
 export function quemAbre(area: string): string[] {
   const nomes: string[] = [];
   for (const a of ALCANCE_POR_CARGO) {
     if (a.oculto || !a.areas.some((x) => x.area === area)) continue;
     nomes.push(a.cargo === 'coordenador' && SO_DA_COORDENACAO_GERAL.has(area)
-      ? 'Coordenação Geral' : ROTULO_CARGO[a.cargo] ?? a.cargo);
+      ? 'Subgerente' : ROTULO_CARGO[a.cargo] ?? a.cargo);
   }
   return nomes;
 }
@@ -71,7 +71,7 @@ const juntar = (xs: string[]) => (xs.length <= 1 ? xs[0] ?? ''
 
 /**
  * A resposta ao *por que não consigo*, ou nada quando o pedido não é esse.
- * `cargo` é o código do cargo (a Coordenação Geral chega como `coordenacao_geral`);
+ * `cargo` é o código do cargo (a Subgerência chega como `coordenacao_geral`);
  * `telas` são as chaves que a pessoa abre no menu.
  */
 export function porQueNaoConsigo(texto: string, cargo: string | undefined, telas: string[]): string | null {
@@ -91,7 +91,7 @@ export function porQueNaoConsigo(texto: string, cargo: string | undefined, telas
   }
   const quem = quemAbre(area);
   if (!quem.length) return `A tela ${titulo} não está aberta para nenhum cargo da casa. Quem cuida do sistema é a coordenação.`;
-  const pedir = codigo === 'coordenador' && cargo !== 'coordenacao_geral' ? 'a Coordenação Geral' : 'a coordenação da casa';
+  const pedir = codigo === 'coordenador' && cargo !== 'coordenacao_geral' ? 'a Subgerência' : 'a coordenação da casa';
   return `A tela ${titulo} abre para ${quem.length === 1 ? 'este cargo' : 'estes cargos'}: ${juntar(quem)}. O seu não está entre eles. `
     + `Se você precisa de algo de lá, peça a quem tem a tela; ${pedir} pode fazer ou dizer quem faz.`;
 }
@@ -99,7 +99,7 @@ export function porQueNaoConsigo(texto: string, cargo: string | undefined, telas
 /**
  * O PEDIDO QUE ELA NÃO ENTENDEU, para virar sugestão (fase 334, pauta F54b). Antes de a pessoa
  * conferir, os nomes das crianças da casa saem do texto: a sugestão é lida pela coordenação, pela
- * Coordenação Geral, pelo Gestor e pela TI, e o que importa ali é o jeito de pedir.
+ * Subgerência, pelo Gestor e pela TI, e o que importa ali é o jeito de pedir.
  */
 export function pedidoSemNomes(texto: string, criancas: { nome: string }[]): string {
   const nomes = new Set<string>();

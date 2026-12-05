@@ -11,7 +11,7 @@ import {
  * O FUNCIONÁRIO DO MÊS (fase 324, pedido e decidido pelo dono em 14/11).
  *
  * No alto dos Encontros de alinhamento: o da casa aberta, escolhido pela coordenação da
- * casa, e o da Fundação, escolhido pela Coordenação Geral, sempre com o porquê. É
+ * casa, e o da Fundação, escolhido pela Subgerência, sempre com o porquê. É
  * reconhecimento, e não nota: nada de número nem de ordem entre pessoas. Trocar a escolha
  * do mês pede o motivo, e a escolha de antes continua à vista em Os meses anteriores.
  */

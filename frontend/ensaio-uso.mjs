@@ -2533,7 +2533,7 @@ cobrar('a tela diz que nenhuma contagem é por criança',
 /* A ordem é a regra: por NOME, nunca por total. Uma lista ordenada por número
  * JÁ É a classificação, e ela apareceria sem ninguém ter decidido fazê-la. */
 /* As linhas que são só o nome de alguém (até a 277 se achavam pela marca fictícia). */
-const CARGOS_NA_TELA = /^(Líder Diurno|Líder Noturno|Coordenação|Equipe técnica|Enfermagem|Educador social|Portaria|Gestor Geral|Coordenação Geral)$/;
+const CARGOS_NA_TELA = /^(Líder Diurno|Líder Noturno|Coordenação|Equipe técnica|Enfermagem|Educador social|Portaria|Gestor Geral|Subgerência)$/;
 const nomesNaTela = [...contagens.matchAll(/^([A-ZÁÉÍÓÚÂÊÔ][a-zà-ú]+(?: (?:d[aeo]s? )?[A-ZÁÉÍÓÚÂÊÔ][a-zà-ú]+)+)$/gm)].map((x) => x[1]).filter((n) => !CARGOS_NA_TELA.test(n));
 cobrar('e a ordem é por nome, nunca por total',
   nomesNaTela.length === 0
@@ -3939,22 +3939,22 @@ cobrar('o educador folheia o arquivo, sem a leitura em sequência',
   (await pg.getByRole('button', { name: /em sequência/ }).count()) === 0);
 cobrar('nenhuma exceção na leitura em sequência', erros.length === 0, erros[0]);
 
-console.log('\n🏛️ A Coordenação Geral — as oito casas (fase 176)');
-/* O gestor vê, na Equipe, quem é a Coordenação Geral e o botão que a põe ou tira. */
+console.log('\n🏛️ A Subgerência — as oito casas (fase 176)');
+/* O gestor vê, na Equipe, quem é a Subgerência e o botão que a põe ou tira. */
 await trocar('gestor_geral');
 cargoAtual = 'gestor_geral';
 if (!(await aba('Equipe'))) await doMais('Equipe');
 const equipe176 = await conteudo();
-cobrar('a Equipe do gestor mostra a Coordenação Geral, com as oito casas',
-  /Graça Vieira/.test(equipe176) && /Coordenação Geral/.test(equipe176));
-cobrar('e oferece tornar Coordenação Geral quem é da coordenação de uma casa',
-  (await pg.getByRole('button', { name: /^Tornar Coordenação Geral$/ }).count()) > 0);
-/* A própria Coordenação Geral entra pela conta dela. Recarregar zera o
+cobrar('a Equipe do gestor mostra a Subgerência, com as oito casas',
+  /Graça Vieira/.test(equipe176) && /Subgerente/.test(equipe176));
+cobrar('e oferece tornar Subgerência quem é da coordenação de uma casa',
+  (await pg.getByRole('button', { name: /^Tornar Subgerente$/ }).count()) > 0);
+/* A própria Subgerência entra pela conta dela. Recarregar zera o
    servidor de mentira, e por isso este é o último passo. */
 erros.length = 0;
 await pg.goto(`file://${ARQUIVO}`);
 await pg.waitForTimeout(900);
-await pg.getByRole('button', { name: /^Coordenação Geral$/ }).click();
+await pg.getByRole('button', { name: /^Subgerência$/ }).click();
 await pg.getByRole('button', { name: /Entrar no sistema/i }).click();
 await pg.waitForTimeout(1400);
 cargoAtual = 'coordenacao_geral';
@@ -3963,8 +3963,8 @@ cargoAtual = 'coordenacao_geral';
   const conta = pg.getByRole('button', { name: /^Minha conta/ });
   const naFolha = await conta.isVisible();
   if (naFolha) { await conta.click(); await pg.waitForTimeout(300); }
-  cobrar('o topo diz Coordenação Geral',
-    /Coordenação Geral/.test(await pg.locator(naFolha ? '.overlay .sheet' : 'header.appbar').innerText()));
+  cobrar('o topo diz Subgerente',
+    /Subgerente/.test(await pg.locator(naFolha ? '.overlay .sheet' : 'header.appbar').innerText()));
   await fechar();
 }
 const unidades176 = await conteudo();
@@ -3973,7 +3973,7 @@ cobrar('e alcança as oito', (await pg.locator('main.conteudo button.card.row').
 await pg.locator('main.conteudo button.card.row', { hasText: 'AI3' }).first().click();
 await pg.waitForTimeout(1400);
 cobrar('escolhida a Casa 03, o dia dela abre', /AI3/.test(await conteudo()));
-cobrar('nenhuma exceção na Coordenação Geral', erros.length === 0, erros[0]);
+cobrar('nenhuma exceção na Subgerência', erros.length === 0, erros[0]);
 
 /*
  * O QUE MUDOU DESDE O MEU ÚLTIMO PLANTÃO (fase 186): um cartão no alto do Dia,
@@ -4064,12 +4064,12 @@ await trocar('gestor_geral');
 cobrar('nenhuma exceção na folha do plantão', erros.length === 0, erros[0]);
 
 /*
- * A SAÚDE DA IMPLANTAÇÃO (fase 185): da Coordenação Geral e do Gestor, e não
+ * A SAÚDE DA IMPLANTAÇÃO (fase 185): da Subgerência e do Gestor, e não
  * da coordenação de uma casa. A tela diz cada sinal com a frase do servidor, e
  * a restauração conferida há quarenta dias aparece como ATENÇÃO.
  */
 console.log('\n🩺 A saúde da implantação (fase 185)');
-cobrar('a Coordenação Geral abre a saúde da implantação', await doMais('Saúde da implantação'));
+cobrar('a Subgerência abre a saúde da implantação', await doMais('Saúde da implantação'));
 const saude185 = await conteudo();
 cobrar('ela diz o relógio, o backup, o e-mail e a fila do Drive',
   ['O relógio das 5h', 'O backup da madrugada', 'O e-mail', 'A fila do Drive', 'A restauração conferida']
@@ -4996,7 +4996,7 @@ console.log('\n🕒 O dia, em ordem, com legenda e mais curto (fase 210)');
   await pgD.goto(`file://${ARQUIVO}`); await esp(700);
   await pgD.getByRole('button', { name: 'Marcelo Barbosa', exact: true }).click();
   await pgD.getByRole('button', { name: /Entrar no sistema/i }).click(); await esp(1200);
-  /* Desde a 299 o Marcelo é a Coordenação Geral: a coordenação da Casa 03 é a da casa. */
+  /* Desde a 299 o Marcelo é a Subgerência: a coordenação da Casa 03 é a da casa. */
   await pgD.locator('select.troca-cargo-sel').selectOption('coordenador'); await esp(1000);
   cargoAtual = 'coordenador';
   await pgD.locator('nav.portas-lateral').getByRole('button', { name: 'O dia, em ordem' }).click(); await esp(1200);
@@ -6093,7 +6093,7 @@ console.log('\n📋 A Chamada e o Dia da Casa (fase 320)');
 /*
  * OS ENCONTROS DE ALINHAMENTO (fase 322, decidido pelo dono em 14/11): a coordenação da
  * casa registra pela Equipe, o educador lê o seu e dá ciência com comentário, a
- * Coordenação Geral vê a equipe e a Enfermagem, e o Gestor Geral não tem a tela.
+ * Subgerência vê a equipe e a Enfermagem, e o Gestor Geral não tem a tela.
  */
 console.log('\n🤝 Os encontros de alinhamento (fase 322)');
 {
@@ -6142,7 +6142,7 @@ console.log('\n🤝 Os encontros de alinhamento (fase 322)');
   await cargoE('coordenacao_geral');
   await portaE('Encontros de alinhamento');
   const geral = await mainE().innerText();
-  cobrar('a Coordenação Geral vê a coordenação da casa e a Enfermagem na equipe',
+  cobrar('a Subgerência vê a coordenação da casa e a Enfermagem na equipe',
     /Carla Menezes/.test(geral) && /Clara Bittencourt/.test(geral));
   await cargoE('gestor_geral');
   await pgE.locator('nav.tabbar button', { hasText: 'Mais' }).first().click(); await esp(350);
@@ -6169,7 +6169,7 @@ console.log('\n🏆 O ranking das casas e da equipe (fase 323)');
   await pgR.getByRole('button', { name: 'Marcelo Barbosa', exact: true }).click();
   await pgR.getByRole('button', { name: /Entrar no sistema/i }).click(); await esp(1200);
   await cargoR('coordenacao_geral');
-  cobrar('a Coordenação Geral tem o Ranking das casas no Mais', (await temPorta('Ranking das casas')) === 1);
+  cobrar('a Subgerência tem o Ranking das casas no Mais', (await temPorta('Ranking das casas')) === 1);
   await pgR.locator('.overlay .sheet button.card.row')
     .filter({ has: pgR.locator('b.ff', { hasText: /^\s*Ranking das casas\s*$/ }) }).first().click(); await esp(1200);
   const tela = await mainR().innerText();

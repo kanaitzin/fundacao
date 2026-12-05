@@ -17,7 +17,7 @@ interface Membro {
   corDaLinha?: string | null;
   ativo: boolean; ultimoAcesso: string | null;
   senhaInicialPendente: boolean; editavel: boolean; proprio: boolean;
-  /** A Coordenação Geral (fase 176): coordenação que alcança as oito casas. */
+  /** A Subgerência (fase 176): coordenação que alcança as oito casas. */
   todasAsCasas?: boolean;
   /** O e-mail que veio da casa, na conta promovida para todas as casas (fase 292). */
   emailAConfirmar?: boolean;
@@ -64,7 +64,7 @@ const quando = (iso: string | null) => {
  *  * só oferece os setores que ESTE cargo pode cadastrar. A coordenação monta
  *    a equipe da casa; conta que alcança as oito casas (a Enfermagem, o Líder
  *    Noturno Geral, o Gestor Geral) é criada pelo Gestor Geral e pela
- *    Coordenação Geral (decisão de 08/11).
+ *    Subgerência (decisão de 08/11).
  */
 /**
  * Os oito tons da paleta, com NOME.
@@ -242,7 +242,7 @@ export function Equipe({ papel, irPara }: { papel: string; irPara?: (aba: string
                   <dd>
                     {m.transversal || m.todasAsCasas
                       ? <span className="mutetxt">8 casas</span> : (m.casa ?? '—')}
-                    {m.todasAsCasas && <> <span className="pill c-move">Coordenação Geral</span></>}
+                    {m.todasAsCasas && <> <span className="pill c-move">Subgerente</span></>}
                   </dd>
                 </div>
                 <div>
@@ -285,7 +285,7 @@ export function Equipe({ papel, irPara }: { papel: string; irPara?: (aba: string
                       */}
                     {/* O e-mail que veio da casa, na promoção para todas as casas (fase 292):
                         quem confirma é quem pode editar esta conta, o Gestor Geral ou a
-                        Coordenação Geral. Até lá, o convite espera. */}
+                        Subgerência. Até lá, o convite espera. */}
                     {m.emailAConfirmar && m.ativo ? (
                       <button className="btn sm" onClick={() => setConfirmando(m)}>
                         Confirmar o e-mail
@@ -296,7 +296,7 @@ export function Equipe({ papel, irPara }: { papel: string; irPara?: (aba: string
                       Convidar
                     </button>
                     )}
-                    {/* A Coordenação Geral (fase 176): só o Gestor Geral põe ou
+                    {/* A Subgerência (fase 176): só o Gestor Geral põe ou
                         tira, e só em quem é da coordenação. */}
                     {ehGestor && m.cargo === 'coordenador' && m.ativo && (
                       <button className="btn sm ghost" onClick={() => {
@@ -308,7 +308,7 @@ export function Equipe({ papel, irPara }: { papel: string; irPara?: (aba: string
                             method: 'POST', body: JSON.stringify({ todas: !m.todasAsCasas }) }));
                         }
                       }}>
-                        {m.todasAsCasas ? 'Retirar da Coordenação Geral' : 'Tornar Coordenação Geral'}
+                        {m.todasAsCasas ? 'Retirar da Subgerência' : 'Tornar Subgerente'}
                       </button>
                     )}
                     <button className="btn sm ghost" onClick={() => {
@@ -515,7 +515,7 @@ function FormCadastro({ setores, casas, membro, ehGestor, onFechar, onSalvo, onE
 
   const setor = setores.find((s) => s.code === cargo);
   const editar = membro != null;
-  /* A Coordenação Geral nasce sem casa, e só pelo Gestor Geral (fase 176). */
+  /* A Subgerência nasce sem casa, e só pelo Gestor Geral (fase 176). */
   const geral = !editar && ehGestor && cargo === 'coordenador' && todas;
 
   async function salvar(e: React.FormEvent) {
@@ -585,13 +585,13 @@ function FormCadastro({ setores, casas, membro, ehGestor, onFechar, onSalvo, onE
           {!editar && ehGestor && cargo === 'coordenador' && (
             <label className="row" style={{ gap: 8, marginTop: 12 }}>
               <input type="checkbox" checked={todas} onChange={(e) => setTodas(e.target.checked)} />
-              <span>Coordena as oito casas (Coordenação Geral)</span>
+              <span>Coordena as oito casas (Subgerente)</span>
             </label>
           )}
 
           {geral ? (
             <div className="notice c-move">
-              A <b>Coordenação Geral</b> faz o que a coordenação de uma casa faz, nas oito, e não
+              O <b>Subgerente</b> faz o que a coordenação de uma casa faz, nas oito, e não
               tem casa de trabalho: não entra na escala nem nos avisos de uma casa só.
             </div>
           ) : setor?.exigeCasa ? (

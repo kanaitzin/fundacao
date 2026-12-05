@@ -75,7 +75,7 @@ export class StaffService {
       return { permitidos: new Set(rows.map((r) => r.grantable_role as string)), todas: !!eu?.todas };
     });
     /* Cargo que alcança todas as casas só é oferecido a quem também alcança todas: o Gestor
-       Geral e a Coordenação Geral (decisão de 08/11, identity/1683). */
+       Geral e a Subgerência (decisão de 08/11, identity/1683). */
     return SETORES
       .filter((s) => permitidos.has(s.code) && (!s.transversal || todas))
       .map((s) => ({ ...s, exigeCasa: !s.transversal }));
@@ -116,13 +116,13 @@ export class StaffService {
     const profissao = this.profissaoDoPedido(input);
     if (input.todasAsCasas && (input.cargo !== 'coordenador' || input.casaId)) {
       throw new BadRequestException(
-        'A Coordenação Geral é uma coordenação sem casa: escolha o cargo Coordenação e deixe a casa em branco.');
+        'A Subgerência é uma coordenação sem casa: escolha o cargo Coordenação e deixe a casa em branco.');
     }
     const senha = (input.senhaInicial ?? '').trim() || senhaInicial();
     if (!senhaAceita(senha)) throw new BadRequestException(FRASE_DA_SENHA);
     const hash = await hashPassword(senha);
 
-    /* A Coordenação Geral nasce sem casa, por uma função só dela (1634): o
+    /* A Subgerência nasce sem casa, por uma função só dela (1634): o
        cadastro comum exige casa para coordenador, e inventar uma deixaria no
        histórico uma passagem que não houve. */
     const id = input.todasAsCasas
@@ -209,7 +209,7 @@ export class StaffService {
 
   /**
    * O E-MAIL DA PROMOÇÃO (decisão de 09/11, 1685): a conta que passou a atender todas as
-   * casas fica com o e-mail que a casa digitou até o Gestor Geral ou a Coordenação Geral
+   * casas fica com o e-mail que a casa digitou até o Gestor Geral ou a Subgerência
    * confirmar ou trocar. Até lá, o esqueci minha senha não manda nada e o convite é recusado.
    */
   async confirmarEmail(user: AuthenticatedUser, id: string, email?: string) {
@@ -226,7 +226,7 @@ export class StaffService {
   }
 
   /**
-   * A COORDENAÇÃO GERAL (decisão de 28/09, 1634): coordenador que alcança as
+   * A SUBGERÊNCIA (decisão de 28/09, 1634): coordenador que alcança as
    * oito casas. Só o Gestor Geral marca ou desmarca, e fica na auditoria.
    */
   async marcarCoordenacaoGeral(user: AuthenticatedUser, id: string, todas: boolean) {
@@ -239,10 +239,10 @@ export class StaffService {
     }).catch((e: any) => {
       const m = String(e?.message ?? '');
       if (m.includes('so_o_gestor_marca_coordenacao_geral')) {
-        throw new ForbiddenException('Só o Gestor Geral define quem é a Coordenação Geral.');
+        throw new ForbiddenException('Só o Gestor Geral define quem é a Subgerência.');
       }
       if (m.includes('coordenacao_geral_so_para_coordenador')) {
-        throw new BadRequestException('A Coordenação Geral é do cargo Coordenação. Troque o cargo antes.');
+        throw new BadRequestException('A Subgerência é do cargo Coordenação. Troque o cargo antes.');
       }
       if (m.includes('profissao_invalida')) {
         throw new BadRequestException(
@@ -342,13 +342,13 @@ export class StaffService {
       }
       if (m.includes('conta_de_toda_a_instituicao')) {
         throw new ForbiddenException(
-          'A conta de quem atende todas as casas é criada e alterada pelo Gestor Geral ou pela Coordenação Geral.');
+          'A conta de quem atende todas as casas é criada e alterada pelo Gestor Geral ou pela Subgerência.');
       }
       if (m.includes('fora_de_escopo')) {
         throw new ForbiddenException('Esta casa não está no seu alcance.');
       }
       if (m.includes('so_o_gestor_marca_coordenacao_geral')) {
-        throw new ForbiddenException('Só o Gestor Geral define quem é a Coordenação Geral.');
+        throw new ForbiddenException('Só o Gestor Geral define quem é a Subgerência.');
       }
       if (m.includes('nome_insuficiente')) throw new BadRequestException('Informe o nome completo.');
       if (m.includes('email_invalido')) throw new BadRequestException('E-mail institucional inválido.');

@@ -7,7 +7,7 @@
  *  2. a coordenação da casa não escolhe a si mesma, nem gente de outra casa, nem o da
  *     Fundação, nem sem o porquê, nem um mês que não começou;
  *  3. trocar pede o motivo, e a escolha de antes continua registrada;
- *  4. a Coordenação Geral escolhe o da Fundação, e todas as casas leem; o Gestor Geral não escolhe;
+ *  4. a Subgerência escolhe o da Fundação, e todas as casas leem; o Gestor Geral não escolhe;
  *  5. ninguém grava direto na tabela, e a regra do banco é a do TypeScript.
  */
 import { Test } from '@nestjs/testing';
@@ -63,7 +63,7 @@ describe('O funcionário do mês', () => {
     const email = `geral.do-mes.${Date.now()}@paodospobres.dev`;
     const cg = await request(http).post('/api/v1/staff').set(auth('gestor')).send({
       nome: 'Geral do Mês', email, cargo: 'coordenador', todasAsCasas: true, senhaInicial: 'Senha-geral-1!' });
-    if (cg.status !== 201) throw new Error(`a Coordenação Geral não nasceu: ${cg.status} ${JSON.stringify(cg.body)}`);
+    if (cg.status !== 201) throw new Error(`a Subgerência não nasceu: ${cg.status} ${JSON.stringify(cg.body)}`);
     t.geral = await entrarPelaPrimeiraVez(http, email, 'Senha-geral-1!');
     ids.ai3 = (await admin.query(`SELECT id FROM house WHERE code = 'AI3'`)).rows[0].id;
     ids.ai4 = (await admin.query(`SELECT id FROM house WHERE code = 'AI4'`)).rows[0].id;
@@ -137,7 +137,7 @@ describe('O funcionário do mês', () => {
     expect(coordenacao.find((e: any) => e.vale).motivoDaTroca).toMatch(/antes da reunião/);
   });
 
-  it('a Coordenação Geral escolhe o da Fundação, e todas as casas leem', async () => {
+  it('a Subgerência escolhe o da Fundação, e todas as casas leem', async () => {
     const r = await post('geral', { houseId: null, mes, pessoaId: ids.enfermagem, porque });
     expect(r.status).toBe(201);
     expect((await post('geral', { houseId: ids.ai3, mes: anterior, pessoaId: ids.educ, porque })).status).toBe(403);

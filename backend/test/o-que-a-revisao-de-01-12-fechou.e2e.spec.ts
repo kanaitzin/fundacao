@@ -13,7 +13,7 @@
  * E o que a revisão do banco da fase 330 achou nas 1741 a 1745, fechado nas 1746 a 1748:
  *  - o Gestor Geral de outra instituição lia e gravava o "não se aplica" da criança desacolhida,
  *    e a cozinha lia o porquê (people/1747);
- *  - o próximo encontro da coordenação, registrado pela Coordenação Geral que saiu, não chegava a
+ *  - o próximo encontro da coordenação, registrado pela Subgerência que saiu, não chegava a
  *    ninguém quando a casa não tinha outra coordenação (alignments/1746);
  *  - o ranking creditava a atividade a quem registrou, e cada criança marcada valia um registro
  *    (reports/1748). A corrida do aviso dobrado se prova com duas conexões, fora do Jest.
@@ -153,20 +153,20 @@ describe('O que a revisão do banco de 01/12 achou, fechado', () => {
     });
   });
 
-  it('o próximo encontro da coordenação, de quem registrou e saiu, chega à Coordenação Geral (1746)', async () => {
+  it('o próximo encontro da coordenação, de quem registrou e saiu, chega à Subgerência (1746)', async () => {
     await naTransacao(async (como, dono) => {
       const { rows: [cgSaiu] } = await admin.query(
         `INSERT INTO app_user (institution_id, email, full_name, password_hash, role, todas_as_casas, active)
-         VALUES ($1, 'cg.saiu@paodospobres.dev', 'Coordenação Geral Que Saiu', 'x', 'coordenador', true, false) RETURNING id`, [id.instA]);
+         VALUES ($1, 'cg.saiu@paodospobres.dev', 'Subgerência Que Saiu', 'x', 'coordenador', true, false) RETURNING id`, [id.instA]);
       const { rows: [cgNova] } = await admin.query(
         `INSERT INTO app_user (institution_id, email, full_name, password_hash, role, todas_as_casas)
-         VALUES ($1, 'cg.nova@paodospobres.dev', 'Coordenação Geral Nova', 'x', 'coordenador', true) RETURNING id`, [id.instA]);
+         VALUES ($1, 'cg.nova@paodospobres.dev', 'Subgerência Nova', 'x', 'coordenador', true) RETURNING id`, [id.instA]);
       const { rows: [enc] } = await admin.query(
         `INSERT INTO staff_alignment (institution_id, subject_id, house_id, periodicity, met_on, positives, next_on,
                                       written_by, subject_role)
          VALUES ($1, $2, $3, 'mensal', app_hoje() - 30, 'Conduziu a casa com cuidado no mês.', app_hoje(), $4, 'coordenador')
          RETURNING id`, [id.instA, id.coord3, id.ai3, cgSaiu.id]);
-      /* Nenhuma outra coordenação ativa da casa: só a Coordenação Geral recebe. */
+      /* Nenhuma outra coordenação ativa da casa: só a Subgerência recebe. */
       await admin.query(`UPDATE app_user SET active = false
                           WHERE role = 'coordenador' AND NOT todas_as_casas AND id <> $1
                             AND id IN (SELECT user_id FROM user_house_assignment WHERE house_id = $2)`, [id.coord3, id.ai3]);
@@ -183,14 +183,14 @@ describe('O que a revisão do banco de 01/12 achou, fechado', () => {
     });
   });
 
-  it('o encontro da coordenação de quem saiu vai à Coordenação Geral, e não à colega da casa (1751)', async () => {
+  it('o encontro da coordenação de quem saiu vai à Subgerência, e não à colega da casa (1751)', async () => {
     await naTransacao(async (como, dono) => {
       const { rows: [cgSaiu] } = await admin.query(
         `INSERT INTO app_user (institution_id, email, full_name, password_hash, role, todas_as_casas, active)
-         VALUES ($1, 'cg.saiu.1751@paodospobres.dev', 'Coordenação Geral Que Saiu', 'x', 'coordenador', true, false) RETURNING id`, [id.instA]);
+         VALUES ($1, 'cg.saiu.1751@paodospobres.dev', 'Subgerência Que Saiu', 'x', 'coordenador', true, false) RETURNING id`, [id.instA]);
       const { rows: [cgNova] } = await admin.query(
         `INSERT INTO app_user (institution_id, email, full_name, password_hash, role, todas_as_casas)
-         VALUES ($1, 'cg.nova.1751@paodospobres.dev', 'Coordenação Geral Nova', 'x', 'coordenador', true) RETURNING id`, [id.instA]);
+         VALUES ($1, 'cg.nova.1751@paodospobres.dev', 'Subgerência Nova', 'x', 'coordenador', true) RETURNING id`, [id.instA]);
       /* Uma segunda coordenação ativa da casa: ela não lê o encontro da colega (1734). */
       const { rows: [colega] } = await admin.query(
         `INSERT INTO app_user (institution_id, email, full_name, password_hash, role)
@@ -203,7 +203,7 @@ describe('O que a revisão do banco de 01/12 achou, fechado', () => {
                                       written_by, subject_role)
          VALUES ($1, $2, $3, 'mensal', app_hoje() - 30, 'Conduziu a casa com cuidado no mês.', app_hoje(), $4, 'coordenador')
          RETURNING id`, [id.instA, id.coord3, id.ai3, cgSaiu.id]);
-      /* A resposta da pessoa (1750): vai à Coordenação Geral, e não à colega. */
+      /* A resposta da pessoa (1750): vai à Subgerência, e não à colega. */
       await como(id.coord3);
       const { rows: resposta } = await admin.query(`SELECT q FROM app_quem_recebe_a_resposta($1) AS q`, [enc.id]);
       expect(resposta.map((r: any) => r.q)).toContain(cgNova.id);

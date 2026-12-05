@@ -4,7 +4,7 @@
  * pedindo no Acolhe, veja se ele já cobre 100 por cento do sistema, para todos
  * os cargos, tanto por texto como por voz"*).
  *
- * Para cada cargo do protótipo, e para a Coordenação Geral, este ensaio pede à
+ * Para cada cargo do protótipo, e para a Subgerência, este ensaio pede à
  * Acolhe+AI, no modo guia (o do protótipo, sem modelo):
  *
  *  - por TEXTO e por VOZ, "me leva para" CADA tela que o cargo alcança, e
@@ -405,7 +405,7 @@ for (const cargo of CARGOS) {
   await pg.close();
 }
 if (PEDIDOS.includes('coordenacao_geral')) {
-  const { pg, erros } = await novaPagina('Coordenação Geral');
+  const { pg, erros } = await novaPagina('Subgerente');
   await percorrer(pg, 'coordenacao_geral');
   if (erros.length) achados.push(`[coordenacao_geral] exceção na página: ${erros[0]}`);
   await pg.close();

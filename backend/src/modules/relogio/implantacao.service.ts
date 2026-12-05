@@ -11,7 +11,7 @@ import { avaliar, avaliarArquivo, avaliarDrive, TITULOS, type Evento, type Sinal
  * rodando? Cada sinal diz o estado e a frase, decididos AQUI, num lugar só,
  * para a tela e o protótipo não terem regra própria.
  *
- * Quem lê, decidido em 05/10: o Gestor Geral e a Coordenação Geral (e a conta
+ * Quem lê, decidido em 05/10: o Gestor Geral e a Subgerência (e a conta
  * técnica, aposentada desde 01/09, se alguma ainda existir). O banco confere
  * de novo, na função.
  */
@@ -25,7 +25,7 @@ export class ImplantacaoService {
   async saude(user: AuthenticatedUser): Promise<{ agora: string; sinais: Sinal[] }> {
     /* alcance:implantacao — o banco confere de novo, na função. */
     if (!(['gestor_geral', 'admin_tecnico'].includes(user.role) || (user.role === 'coordenador' && user.todasAsCasas))) {
-      throw new ForbiddenException('A saúde da implantação é do Gestor Geral e da Coordenação Geral.');
+      throw new ForbiddenException('A saúde da implantação é do Gestor Geral e da Subgerência.');
     }
     const r = await this.db.asUser(user.id, (c) => c.query('SELECT app_saude_da_implantacao() AS s'));
     const s = r.rows[0].s as { agora: string; eventos: Record<string, Evento>; drive: Parameters<typeof avaliarDrive>[0];

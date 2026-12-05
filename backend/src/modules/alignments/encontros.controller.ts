@@ -10,7 +10,7 @@ import { EncontrosService } from './encontros.service';
  * Os encontros de alinhamento com quem trabalha (fase 322).
  *
  * `comigo` é de todo mundo: cada um lê os próprios. `equipe`, `pessoa` e o registro são
- * da coordenação da casa e da Coordenação Geral, e o banco recusa de novo por baixo.
+ * da coordenação da casa e da Subgerência, e o banco recusa de novo por baixo.
  */
 @Controller('alignments/encontros')
 @UseGuards(SessionGuard)

@@ -1303,7 +1303,7 @@ export class ShiftsService {
       });
     }
     /* A ATA Geral assinada com pendência é um dos graves que chegam à
-       Coordenação Geral (decisão de 28/09, 1635). Um pedido por casa pendente,
+       Subgerência (decisão de 28/09, 1635). Um pedido por casa pendente,
        e a mesma chave: vira UM aviso, com a última casa, e não oito. */
     if (abertas.length) {
       const casas = await this.db.asUser(user.id, async (c) => (await c.query(
@@ -1716,7 +1716,7 @@ export class ShiftsService {
      *
      * No DIA CORRENTE vale o mesmo recorte desde a decisão de 30/09 (1639):
      * a política das linhas entrega à casa só a linha dela, e a folha inteira
-     * fica com o Líder Noturno Geral, o Gestor Geral e a Coordenação Geral.
+     * fica com o Líder Noturno Geral, o Gestor Geral e a Subgerência.
      */
     const veFolhaCompleta = user.role === 'gestor_geral' || user.role === 'lider_noturno_geral';
     /* Quem corrige a linha depois de assinada — decisão de 21/09/2026 (1440). */

@@ -161,7 +161,7 @@ export class InternacaoService {
         throw e;
       }
     });
-    /* A Coordenação Geral recebe os graves das oito casas (decisão de 28/09, 1635),
+    /* A Subgerência recebe os graves das oito casas (decisão de 28/09, 1635),
        e internação é um deles. O aviso não diz o motivo nem o hospital: quem
        precisa saber, abre. */
     await this.bus.publish('escalation.requested', {

@@ -418,7 +418,7 @@ export class AssistenteService {
 
   /*
    * AS PALAVRAS QUE A EQUIPE ENSINA (fase 244). Quem conversa propõe; a
-   * coordenação da casa, a Coordenação Geral ou o Gestor Geral aprova ou recusa,
+   * coordenação da casa, a Subgerência ou o Gestor Geral aprova ou recusa,
    * com o motivo; só a aprovada vale. Esta é a única leitura que a Acolhe+AI faz
    * por conta própria, e é do vocabulário dela, nunca de dado de criança.
    */

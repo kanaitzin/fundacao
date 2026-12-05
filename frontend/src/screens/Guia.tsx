@@ -54,7 +54,7 @@ export function Guia({ papel, todasAsCasas, doTurno, ve, irPara, variasCasas = f
   const termo = plano(busca.trim());
   const casa = (...textos: (string | undefined)[]) => !termo || plano(textos.filter(Boolean).join(' ')).includes(termo);
   const abas = ABAS_DO_PERFIL_NO_GUIA.filter((a) => a.id !== 'atendimentos' || QUEM_LE_ATENDIMENTO.includes(papel));
-  const cargo = todasAsCasas ? 'Coordenação Geral' : (ROTULO_CARGO[papel] ?? papel);
+  const cargo = todasAsCasas ? 'Subgerente' : (ROTULO_CARGO[papel] ?? papel);
 
   const abrirAcolhe = () => document.querySelector<HTMLButtonElement>('.acolhe-botao')?.click();
 

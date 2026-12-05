@@ -67,7 +67,7 @@ interface Me {
   /** A conta ainda não tem senha nenhuma: o primeiro acesso é criá-la. */
   semSenha?: boolean;
   assignments: { code: string; name: string; role: string }[];
-  /** A Coordenação Geral (fase 176): coordenação que alcança as oito casas. */
+  /** A Subgerência (fase 176): coordenação que alcança as oito casas. */
   todasAsCasas?: boolean;
   /** A profissão de quem é da equipe técnica (identity/1722): Assistente social, Psicóloga. */
   profissao?: string | null;
@@ -120,9 +120,9 @@ const FRASE_DAS_ABAS: Record<string, string> = {
 };
 
 const CARGOS_DEMO = [
-  /* O MARCELO É A COORDENAÇÃO GERAL (plano de 06/11): o atalho dele entra nas oito casas, com a
+  /* O MARCELO É A SUBGERÊNCIA (plano de 06/11): o atalho dele entra nas oito casas, com a
      setinha da casa no alto. A coordenação de uma casa é a da Casa 03. */
-  { value: 'coordenacao_geral',   label: 'Coordenação Geral' },
+  { value: 'coordenacao_geral',   label: 'Subgerente' },
   { value: 'coordenador',         label: 'Coordenação da casa' },
   { value: 'equipe_tecnica',      label: 'Equipe técnica' },
   { value: 'educador',            label: 'Educador social' },
@@ -450,7 +450,7 @@ const CONVITE_DA_URL = (() => {
 
 /** As telas que juntam as casas: com elas abertas, o botão do alto diz *Todas as casas*. */
 const VISAO_DAS_OITO = new Set(['metricas', 'unidades', 'casas', 'impacto', 'ranking']);
-/* Na coordenação, só a Coordenação Geral alcança estas: a saúde da implantação (decisão de
+/* Na coordenação, só a Subgerência alcança estas: a saúde da implantação (decisão de
    05/10) e o ranking das casas (decisão do dono em 14/11, fase 323). O mapa é por cargo, e
    estas são as que dependem da marca. */
 const SO_DA_COORDENACAO_GERAL = new Set(['implantacao', 'ranking']);
@@ -784,7 +784,7 @@ export function App() {
    * uma casa só nunca vê nada disto.
    */
   /* A saúde da implantação é do servidor das oito: na coordenação, só a
-     Coordenação Geral a alcança (decisão de 05/10). O mapa é por cargo, e esta
+     Subgerência a alcança (decisão de 05/10). O mapa é por cargo, e esta
      é a única área que depende da marca. */
   const ve = (area: string) => (SO_DA_COORDENACAO_GERAL.has(area) && me.role === 'coordenador'
     ? !!me.todasAsCasas : alcanca(me.role, area));
@@ -871,7 +871,7 @@ export function App() {
    * quem tem o painel passa a ser o painel. Uma regra a menos, e não uma a
    * mais.
    */
-  /* A Coordenação Geral não tem casa de trabalho: abre nas Unidades, para
+  /* A Subgerência não tem casa de trabalho: abre nas Unidades, para
      escolher em qual entra, em vez de cair na primeira da lista (fase 176). */
   /* Os encontros de alinhamento (fase 322) estão em quase todo cargo, e nunca são a tela
      em que se entra: a portaria, que não tem aba do turno, abre no portão. */
@@ -942,7 +942,7 @@ export function App() {
           )}
           <span className="grow" />
           {/* OS CONTROLES DO TOPO, JUNTOS (fase 314): no monitor eles formam um bloco só,
-              à direita, e quando a linha não cabe (a Coordenação Geral, com o botão das
+              à direita, e quando a linha não cabe (a Subgerência, com o botão das
               duas visões) descem inteiros, e não um a um. No celular o bloco não existe
               para o desenho (`display:contents`): a linha continua a da fase 184. */}
           <div className="topo-controles">
@@ -1082,7 +1082,7 @@ export function App() {
       */}
       <TrocaCargo cargoAtual={me.todasAsCasas && me.role === 'coordenador' ? 'coordenacao_geral' : me.role}
                   onChange={async (escolha) => {
-        /* A Coordenação Geral é o cargo coordenador com a marca das oito casas (1634). */
+        /* A Subgerência é o cargo coordenador com a marca das oito casas (1634). */
         const role = escolha === 'coordenacao_geral' ? 'coordenador' : escolha;
         /*
          * TROCAR DE CARGO TROCA DE PESSOA — e o nome no alto tem de dizer isso.
@@ -1353,7 +1353,7 @@ export function App() {
           */}
         {/*
           * QUEM NÃO TEM CASA DE TRABALHO (Líder Noturno Geral, Enfermagem, Gestor
-          * Geral, Coordenação Geral) abre a primeira casa da lista, ou a que
+          * Geral, Subgerência) abre a primeira casa da lista, ou a que
           * escolheu, e a tela não dizia qual: a Passagem falava "nesta casa" sem
           * nome. A simulação contra o servidor viu o noturno olhando a AI1 achando
           * que olhava a dele (fase 213). O nome da casa vai no alto, com a troca.

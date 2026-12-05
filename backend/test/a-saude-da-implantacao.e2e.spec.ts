@@ -2,7 +2,7 @@
  * A SAÚDE DA IMPLANTAÇÃO (fase 185, ideia 9 de 30/09; quem vê decidido em 05/10).
  *
  * O que roda sozinho no servidor anota como terminou, e o Gestor Geral e a
- * Coordenação Geral leem num painel. Cobra-se aqui:
+ * Subgerência leem num painel. Cobra-se aqui:
  *
  *  - quem lê e quem não lê, pela rota (a coordenação de UMA casa, não);
  *  - o efeito que a pessoa vê: o e-mail que não saiu aparece PARADO no painel,
@@ -62,7 +62,7 @@ describe('A saúde da implantação', () => {
 
     const email = `coordenacao.geral.saude.${rodada}@paodospobres.dev`;
     const r = await request(http).post('/api/v1/staff').set({ Authorization: `Bearer ${t.gestor}` })
-      .send({ nome: 'Coordenação Geral da Saúde da Implantação (fictício)', email,
+      .send({ nome: 'Subgerência da Saúde da Implantação (fictício)', email,
         cargo: 'coordenador', todasAsCasas: true, senhaInicial: 'Senha-geral-1!' });
     expect(r.status).toBe(201);
     ids.geral = r.body.id;
@@ -80,7 +80,7 @@ describe('A saúde da implantação', () => {
     await app.close(); await admin.end();
   });
 
-  it('o Gestor Geral e a Coordenação Geral leem; a coordenação de uma casa e o educador, não', async () => {
+  it('o Gestor Geral e a Subgerência leem; a coordenação de uma casa e o educador, não', async () => {
     for (const quem of ['gestor', 'geral']) {
       const r = await get(t[quem], '/implantacao/saude');
       expect(r.status).toBe(200);
@@ -91,7 +91,7 @@ describe('A saúde da implantação', () => {
     for (const quem of ['coord3', 'educador']) {
       const r = await get(t[quem], '/implantacao/saude');
       expect(r.status).toBe(403);
-      expect(r.body.message).toMatch(/Gestor Geral e da Coordenação Geral/);
+      expect(r.body.message).toMatch(/Gestor Geral e da Subgerência/);
     }
   });
 

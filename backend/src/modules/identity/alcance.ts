@@ -111,7 +111,7 @@ export const AREAS = {
  * nenhuma criança é comparada com outra (a contagem de uma criança existe só no
  * perfil dela, desde 26/09), e não há pontuação de comportamento. Lista ordenada
  * por total só existe no Ranking das casas (fase 323), do Gestor Geral e da
- * Coordenação Geral, e nela nenhuma criança aparece.
+ * Subgerência, e nela nenhuma criança aparece.
  */
 const NUNCA_NINGUEM = [
   'WhatsApp ou envio de dados por WhatsApp',
@@ -123,9 +123,9 @@ const NUNCA_NINGUEM = [
   'ranking de acolhidos, ou comparação entre crianças (a contagem de uma criança fica só no perfil dela)',
   'pontuação de comportamento',
   /* Mudou em 14/11 (fase 323, decisão do dono): o Ranking das casas põe as casas e as pessoas
-     da equipe em ordem, e só o Gestor Geral e a Coordenação Geral o abrem. A frase dizia que
+     da equipe em ordem, e só o Gestor Geral e a Subgerência o abrem. A frase dizia que
      nenhuma lista saía ordenada por total, e deixou de ser verdade (revisão de 01/12). */
-  'lista ordenada por total fora do Ranking das casas, que só o Gestor Geral e a Coordenação Geral abrem',
+  'lista ordenada por total fora do Ranking das casas, que só o Gestor Geral e a Subgerência abrem',
   'decisão automática sobre diagnóstico, culpa, risco, punição, visita, medicação, destino ou transferência',
   'exclusão de registro: nada some, nem pessoa nem texto',
 ];
@@ -135,7 +135,7 @@ const NUNCA_NINGUEM = [
  * fase 119, quando a contagem por pessoa passou a existir para um cargo só.
  */
 const NUNCA_NA_CASA = [
-  'contagem do trabalho por pessoa ou por casa (a leitura mostra o que foi feito, sem somar), fora da Coordenação Geral',
+  'contagem do trabalho por pessoa ou por casa (a leitura mostra o que foi feito, sem somar), fora da Subgerência',
 ];
 
 export const ALCANCE_POR_CARGO: Alcance[] = [
@@ -147,7 +147,7 @@ export const ALCANCE_POR_CARGO: Alcance[] = [
     areas: [
       { area: 'encontros', titulo: AREAS.encontros,
         faz: 'Lê o funcionário do mês da casa e o da Fundação, com o porquê, e o registro dos próprios encontros de alinhamento com a coordenação, dá ciência e pode comentar.',
-        servidor: 'Lê só os encontros registrados com ele. Quem registra é a coordenação da casa e a Coordenação Geral.' },
+        servidor: 'Lê só os encontros registrados com ele. Quem registra é a coordenação da casa e a Subgerência.' },
       { area: 'cozinha', titulo: AREAS.cozinha,
         faz: 'Pede lanche e cesta básica à cozinha, e gera as folhas em Word: a '
           + 'solicitação de lanche, a de cesta e a tabela de restrições da casa.',
@@ -209,7 +209,7 @@ export const ALCANCE_POR_CARGO: Alcance[] = [
           + 'correção guarda o antes, a nota retirada fica na lista, e reabrir pede o motivo.' },
       { area: 'encontros', titulo: AREAS.encontros,
         faz: 'Lê o funcionário do mês da casa e o da Fundação, com o porquê, e o registro dos próprios encontros de alinhamento com a coordenação, dá ciência e pode comentar.',
-        servidor: 'Lê só os encontros registrados com ele. Quem registra é a coordenação da casa e a Coordenação Geral.' },
+        servidor: 'Lê só os encontros registrados com ele. Quem registra é a coordenação da casa e a Subgerência.' },
       { area: 'cozinha', titulo: AREAS.cozinha,
         faz: 'Pede lanche e cesta básica à cozinha, e gera as folhas em Word: a '
           + 'solicitação de lanche, a de cesta e a tabela de restrições da casa.',
@@ -292,7 +292,7 @@ export const ALCANCE_POR_CARGO: Alcance[] = [
           + 'correção guarda o antes, a nota retirada fica na lista, e reabrir pede o motivo.' },
       { area: 'encontros', titulo: AREAS.encontros,
         faz: 'Lê o funcionário do mês da casa e o da Fundação, com o porquê, e o registro dos próprios encontros de alinhamento com a coordenação, dá ciência e pode comentar.',
-        servidor: 'Lê só os encontros registrados com ele. Quem registra é a coordenação da casa e a Coordenação Geral.' },
+        servidor: 'Lê só os encontros registrados com ele. Quem registra é a coordenação da casa e a Subgerência.' },
       { area: 'portaria', titulo: AREAS.portaria,
         faz: 'Marca, no contato da criança, quem está autorizado a visitar, com CPF e foto 3×4, '
           + 'e gera a folha em Word que vai para a guarita.',
@@ -402,7 +402,7 @@ export const ALCANCE_POR_CARGO: Alcance[] = [
     areas: [
       { area: 'encontros', titulo: AREAS.encontros,
         faz: 'Lê o funcionário do mês da casa e o da Fundação, com o porquê, e o registro dos próprios encontros de alinhamento com a coordenação, dá ciência e pode comentar.',
-        servidor: 'Lê só os encontros registrados com ele. Quem registra é a coordenação da casa e a Coordenação Geral.' },
+        servidor: 'Lê só os encontros registrados com ele. Quem registra é a coordenação da casa e a Subgerência.' },
       { area: 'cozinha', titulo: AREAS.cozinha,
         faz: 'Vê nome, restrição e substituição orientada.',
         servidor: 'Sem perfil, sem CPF, sem diagnóstico, sem caso, sem histórico. A lista traz '
@@ -431,7 +431,7 @@ export const ALCANCE_POR_CARGO: Alcance[] = [
     areas: [
       { area: 'encontros', titulo: AREAS.encontros,
         faz: 'Lê o funcionário do mês da casa e o da Fundação, com o porquê, e o registro dos próprios encontros de alinhamento com a coordenação, dá ciência e pode comentar.',
-        servidor: 'Lê só os encontros registrados com ele. Quem registra é a coordenação da casa e a Coordenação Geral.' },
+        servidor: 'Lê só os encontros registrados com ele. Quem registra é a coordenação da casa e a Subgerência.' },
       { area: 'portaria', titulo: AREAS.portaria,
         faz: 'Confere quem chega pela foto e pelo documento, e registra a entrada e a saída da visita.',
         servidor: 'Fora do dia, do horário ou da validade combinados, a entrada é recusada. A '
@@ -450,11 +450,11 @@ export const ALCANCE_POR_CARGO: Alcance[] = [
     cargo: 'enfermagem',
     transversal: true,
     resumo: 'Saúde das oito unidades. Alcança mais de uma casa pela função, como o Líder '
-      + 'Noturno Geral e a Coordenação Geral.',
+      + 'Noturno Geral e a Subgerência.',
     areas: [
       { area: 'encontros', titulo: AREAS.encontros,
         faz: 'Lê o funcionário do mês da casa e o da Fundação, com o porquê, e o registro dos próprios encontros de alinhamento com a coordenação, dá ciência e pode comentar.',
-        servidor: 'Lê só os encontros registrados com ele. Quem registra é a coordenação da casa e a Coordenação Geral.' },
+        servidor: 'Lê só os encontros registrados com ele. Quem registra é a coordenação da casa e a Subgerência.' },
       { area: 'internacao', titulo: AREAS.internacao,
         faz: 'Acompanha a criança internada, registra a medicação que o hospital deu e baixa o '
           + 'relatório completo da internação.',
@@ -489,7 +489,7 @@ export const ALCANCE_POR_CARGO: Alcance[] = [
     areas: [
       { area: 'encontros', titulo: AREAS.encontros,
         faz: 'Lê o funcionário do mês da casa e o da Fundação, com o porquê, e o registro dos próprios encontros de alinhamento com a coordenação, dá ciência e pode comentar.',
-        servidor: 'Lê só os encontros registrados com ele. Quem registra é a coordenação da casa e a Coordenação Geral.' },
+        servidor: 'Lê só os encontros registrados com ele. Quem registra é a coordenação da casa e a Subgerência.' },
       { area: 'cozinha', titulo: AREAS.cozinha,
         faz: 'Pede lanche e cesta básica à cozinha, e gera as folhas em Word: a '
           + 'solicitação de lanche, a de cesta e a tabela de restrições da casa.',
@@ -544,22 +544,22 @@ export const ALCANCE_POR_CARGO: Alcance[] = [
           + 'Fundação e os da casa; o fechamento no dia que a casa escolhe trava o período. Nada se apaga: a '
           + 'correção guarda o antes, a nota retirada fica na lista, e reabrir pede o motivo.' },
       { area: 'ranking', titulo: AREAS.ranking,
-        faz: 'Só a Coordenação Geral: as casas em ordem pela organização documental, pelo cuidado registrado e pelo uso do '
+        faz: 'Só a Subgerência: as casas em ordem pela organização documental, pelo cuidado registrado e pelo uso do '
           + 'sistema, o gasto de cada casa e, dentro de cada casa, o que cada pessoa registrou.',
         servidor: 'Decisão do dono em 14/11: o ranking das casas e da equipe é do Gestor Geral e da '
-          + 'Coordenação Geral. Mede o registro, não o cuidado, e a tela diz isso. Nenhuma criança '
+          + 'Subgerência. Mede o registro, não o cuidado, e a tela diz isso. Nenhuma criança '
           + 'aparece, nem contagem por criança. Abrir fica registrado.' },
       { area: 'encontros', titulo: AREAS.encontros,
         faz: 'Registra o encontro de alinhamento com quem trabalha na casa (mensal, trimestral, semestral ou '
           + 'anual), com os pontos positivos, o que podemos melhorar e os combinados, e lê os de antes. A '
-          + 'Coordenação Geral registra com todos abaixo dela. E lê os próprios encontros. Escolhe o funcionário do mês: a '
-          + 'coordenação da casa, o da casa; a Coordenação Geral, o da Fundação, sempre com o porquê.',
+          + 'Subgerência registra com todos abaixo dela. E lê os próprios encontros. Escolhe o funcionário do mês: a '
+          + 'coordenação da casa, o da casa; a Subgerência, o da Fundação, sempre com o porquê.',
         servidor: 'Não há nota nem pontuação. O registro não se reescreve: a correção é um adendo. A coordenação '
           + 'da casa não lê o encontro de outra coordenação; quem lê é a pessoa, quem registrou, a coordenação da '
-          + 'casa e a Coordenação Geral.' },
+          + 'casa e a Subgerência.' },
       { area: 'sugestoes', titulo: AREAS.sugestoes,
         faz: 'Lê as sugestões de melhoria que a equipe da casa deixou com a Acolhe+AI, com o nome '
-          + 'de quem sugeriu. A Coordenação Geral lê as das oito casas.',
+          + 'de quem sugeriu. A Subgerência lê as das oito casas.',
         servidor: 'Ninguém sugere em nome de outro, e nada se apaga. Quem sugeriu lê as suas.' },
       { area: 'campos_do_perfil', titulo: AREAS.campos_do_perfil,
         faz: 'Liga e desliga, na própria casa, os campos do perfil que o educador em plantão vê: '
@@ -613,7 +613,7 @@ export const ALCANCE_POR_CARGO: Alcance[] = [
         faz: 'Resolve os conflitos de registro feitos sem sinal, escrevendo o que valeu.',
         servidor: 'Nenhuma versão é descartada; a decisão é um registro novo.' },
       { area: 'implantacao', titulo: AREAS.implantacao,
-        faz: 'Só a Coordenação Geral: vê se o que roda sozinho no servidor está rodando: '
+        faz: 'Só a Subgerência: vê se o que roda sozinho no servidor está rodando: '
           + 'o relógio das 5h, o aviso de meia hora, o backup, a restauração conferida, o '
           + 'e-mail e a fila do Drive.',
         servidor: 'A coordenação de uma casa não alcança: o servidor é das oito. Só '
@@ -621,7 +621,7 @@ export const ALCANCE_POR_CARGO: Alcance[] = [
       { area: 'painel', titulo: AREAS.painel,
         faz: 'Abre o quadro da casa: ocupação, entradas e saídas, ATAs fechadas e o que está '
           + 'esperando alguém.',
-        servidor: 'O Painel não põe casas em ordem nem conta por educador (§3.3); o ranking mora na própria tela, só para a Coordenação Geral.' },
+        servidor: 'O Painel não põe casas em ordem nem conta por educador (§3.3); o ranking mora na própria tela, só para a Subgerência.' },
       { area: 'transferencias', titulo: AREAS.transferencias,
         faz: 'Pede, aceita e recusa com motivo.',
         servidor: 'A criança só muda de casa no aceite; recusar exige motivo, e o motivo '
@@ -675,7 +675,7 @@ export const ALCANCE_POR_CARGO: Alcance[] = [
           + 'sistema, o gasto de cada casa e, dentro de cada casa, o que cada pessoa registrou, '
           + 'com a finalidade escrita. E lê o funcionário do mês da Fundação e o de cada casa.',
         servidor: 'Decisão do dono em 14/11: o ranking das casas e da equipe é do Gestor Geral e da '
-          + 'Coordenação Geral. Mede o registro, não o cuidado, e a tela diz isso. Nenhuma criança '
+          + 'Subgerência. Mede o registro, não o cuidado, e a tela diz isso. Nenhuma criança '
           + 'aparece, nem contagem por criança. Abrir fica registrado, e o registro de cada pessoa '
           + 'pede a finalidade (fase 330).' },
       { area: 'sugestoes', titulo: AREAS.sugestoes,

@@ -2,7 +2,7 @@
  * O RANKING DAS CASAS E DA EQUIPE (fase 323, reports/1727, pedido e decidido pelo dono em 14/11).
  *
  * O que esta suíte cobra:
- *  1. o Gestor Geral e a Coordenação Geral leem as oito casas, com o aviso de que se mede
+ *  1. o Gestor Geral e a Subgerência leem as oito casas, com o aviso de que se mede
  *     o registro e não o cuidado; nenhuma criança aparece na resposta;
  *  2. a coordenação de uma casa, a técnica e o educador são recusados com frase, no
  *     servidor e no banco;
@@ -67,14 +67,14 @@ describe('O ranking das casas e da equipe', () => {
     const email = `geral.ranking.${Date.now()}@paodospobres.dev`;
     const cg = await request(http).post('/api/v1/staff').set(auth('gestor')).send({
       nome: 'Geral do Ranking', email, cargo: 'coordenador', todasAsCasas: true, senhaInicial: 'Senha-geral-1!' });
-    if (cg.status !== 201) throw new Error(`a Coordenação Geral não nasceu: ${cg.status} ${JSON.stringify(cg.body)}`);
+    if (cg.status !== 201) throw new Error(`a Subgerência não nasceu: ${cg.status} ${JSON.stringify(cg.body)}`);
     t.geral = await entrarPelaPrimeiraVez(http, email, 'Senha-geral-1!');
     ids.casa = (await admin.query(`SELECT id FROM house WHERE code = 'AI3'`)).rows[0].id;
   });
 
   afterAll(async () => { await app.close(); await admin.end(); });
 
-  it('o Gestor Geral e a Coordenação Geral leem as oito casas, com o aviso, e nenhuma criança', async () => {
+  it('o Gestor Geral e a Subgerência leem as oito casas, com o aviso, e nenhuma criança', async () => {
     const { rows: criancas } = await admin.query(
       `SELECT p.id, p.full_name FROM person p JOIN house_stay s ON s.person_id = p.id AND s.status = 'ativa'`);
     for (const quem of ['gestor', 'geral']) {

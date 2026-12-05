@@ -454,7 +454,7 @@ const USUARIOS: Record<string, { id: string; fullName: string; role: string; sen
   'gestor@paodospobres.dev': { id: 'u11', fullName: 'Gilberto Assis', role: 'gestor_geral', senha: 'senha-dev-123' },
   /* A portaria entra com login mínimo desde a fase 160 (decisão de 26/09). */
   'portaria.ai3@paodospobres.dev': { id: 'u12', fullName: 'Paulo Brandão', role: 'portaria', senha: 'senha-dev-123' },
-  /* A Coordenação Geral (fase 176): o cargo coordenador com a marca das oito
+  /* A Subgerência (fase 176): o cargo coordenador com a marca das oito
      casas. Desde a 299 o Marcelo também é (plano de 06/11); esta conta continua
      para quem entra pelo e-mail. */
   'coordenacao.geral@paodospobres.dev': { id: 'u13', fullName: 'Graça Vieira', role: 'coordenador', senha: 'senha-dev-123' },
@@ -472,7 +472,7 @@ const TODAS_AS_CASAS = new Set<string>(['u0', 'u13']);
 
 /**
  * OS ENCONTROS DE ALINHAMENTO, semeados (fase 322). A Carla com o Mário (esperando a ciência
- * dele) e com a Joana (com ciência), e o Marcelo, Coordenação Geral, com a Carla.
+ * dele) e com a Joana (com ciência), e o Marcelo, Subgerência, com a Carla.
  */
 const diaAntes = (dias: number) => {
   const d = new Date(isoNaInstituicao(HOJE)); d.setDate(d.getDate() - dias);
@@ -505,7 +505,7 @@ const ENCONTROS: {
     proximo: diaAntes(-50), em: isoNaInstituicao(diaAntes(40), '10:00'), ciencia: null, adendos: [] },
 ];
 /* O e-mail que veio da casa, na conta promovida para todas as casas (identity/1685):
-   até o Gestor Geral ou a Coordenação Geral confirmar, o esqueci e o convite esperam. */
+   até o Gestor Geral ou a Subgerência confirmar, o esqueci e o convite esperam. */
 const EMAIL_A_CONFIRMAR = new Set<string>();
 /** O cargo de uma pessoa do protótipo pelo nome, como o `app_user_cargo` do servidor (fase 172). */
 function cargoPeloNome(nome?: string | null): string | null {
@@ -783,7 +783,7 @@ const TRABALHO_DA_EQUIPE: {
  * fase 83, não do banco.
  */
 const PESSOA_DO_CARGO: Record<string, { id: string; fullName: string; role: string; senha: string | null }> = {
-  /* O Marcelo é a Coordenação Geral (plano de 06/11, fase 299); a coordenação de uma casa é a
+  /* O Marcelo é a Subgerência (plano de 06/11, fase 299); a coordenação de uma casa é a
      Carla, da Casa 03. */
   coordenacao_geral: USUARIOS['mbarbosa@paodospobres.com.br'],
   coordenador: USUARIOS['coord.ai3@paodospobres.dev'],
@@ -910,7 +910,7 @@ const PAUTAS: {
     texto: 'Rever quem acompanha as idas ao dentista às terças de manhã.',
     contexto: null,
     situacao: 'recusada',
-    resposta: 'Isto é assunto da escala, e já está sendo tratado com a coordenação geral. '
+    resposta: 'Isto é assunto da escala, e já está sendo tratado com a subgerência. '
       + 'Volto com a resposta na reunião do mês que vem.',
     respondidaPor: 'Equipe técnica', respondidaEm: emHoras(14, 0),
     /* Proposta ONTEM: `emHoras` é hora do dia, não horas atrás — 30 ali gerava
@@ -1082,14 +1082,14 @@ const TIPOS_SETOR = [
 ];
 
 /* Quem alcança todas as casas, e quem pode criar ou alterar conta que alcança todas: o
-   Gestor Geral e a Coordenação Geral (identity/1681 a 1683, decisão de 08/11). */
+   Gestor Geral e a Subgerência (identity/1681 a 1683, decisão de 08/11). */
 function cargoDeTodasAsCasas(cargo?: string | null): boolean {
   return !!cargo && (TIPOS_SETOR.find((t) => t.code === cargo)?.transversal ?? false);
 }
 function alcancoTodasAsCasas(eu: { id: string; role: string }): boolean {
   return eu.role === 'gestor_geral' || TODAS_AS_CASAS.has(eu.id);
 }
-/* A conta já atende todas as casas: pelo cargo, ou pela marca da Coordenação Geral, que é
+/* A conta já atende todas as casas: pelo cargo, ou pela marca da Subgerência, que é
    coordenador (o `app_conta_de_toda_a_instituicao` do banco faz as duas perguntas). */
 function contaDeTodasAsCasas(id: string): boolean {
   if (TODAS_AS_CASAS.has(id)) return true;
@@ -6444,7 +6444,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       id: eu.id, email: Object.keys(USUARIOS).find((e) => USUARIOS[e].id === eu.id),
       fullName: eu.fullName, role: eu.role,
       mustChangePassword: false, semSenha: eu.senha === null,
-      /* A Coordenação Geral não tem casa de trabalho (1634), e quem atende todas as casas
+      /* A Subgerência não tem casa de trabalho (1634), e quem atende todas as casas
          por função (Gestor Geral, Enfermagem, Líder Noturno Geral) também não: como no
          servidor, o vínculo de casa é de quem trabalha numa casa (fase 315). */
       assignments: TODAS_AS_CASAS.has(eu.id) || ['gestor_geral', 'enfermagem', 'lider_noturno_geral'].includes(eu.role)
@@ -7057,7 +7057,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
 
   if (rota === '/implantacao/saude' && metodo === 'GET') {
     if (!(eu.role === 'gestor_geral' || (eu.role === 'coordenador' && TODAS_AS_CASAS.has(eu.id)))) {
-      throw new Error('A saúde da implantação é do Gestor Geral e da Coordenação Geral.');
+      throw new Error('A saúde da implantação é do Gestor Geral e da Subgerência.');
     }
     const agora = Date.now();
     const antes = (horas: number) => new Date(agora - horas * 3_600_000).toISOString();
@@ -7546,10 +7546,10 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     }
     if (seg.length === 2 && metodo === 'POST') {
       if (eu.role !== 'coordenador') {
-        return new Recusa(403, 'O encontro de alinhamento é registrado pela coordenação da casa ou pela Coordenação Geral.');
+        return new Recusa(403, 'O encontro de alinhamento é registrado pela coordenação da casa ou pela Subgerência.');
       }
       if (!alinhaCom(String(b.pessoaId ?? ''))) {
-        return new Recusa(403, 'Você registra o encontro com quem trabalha na sua casa; a Coordenação Geral, com todos abaixo dela.');
+        return new Recusa(403, 'Você registra o encontro com quem trabalha na sua casa; a Subgerência, com todos abaixo dela.');
       }
       if (!['mensal', 'trimestral', 'semestral', 'anual'].includes(String(b.periodicidade))) {
         return new Recusa(400, 'Escolha se o encontro é mensal, trimestral, semestral ou anual.');
@@ -7592,14 +7592,14 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
   }
   if (rota === '/staff' && metodo === 'POST') {
     if (b.todasAsCasas && eu.role !== 'gestor_geral') {
-      return new Recusa(403, 'Só o Gestor Geral define quem é a Coordenação Geral.');
+      return new Recusa(403, 'Só o Gestor Geral define quem é a Subgerência.');
     }
     if (b.todasAsCasas && (b.cargo !== 'coordenador' || b.casaId)) {
-      return new Recusa(400, 'A Coordenação Geral é uma coordenação sem casa: escolha o cargo '
+      return new Recusa(400, 'A Subgerência é uma coordenação sem casa: escolha o cargo '
         + 'Coordenação e deixe a casa em branco.');
     }
     if (cargoDeTodasAsCasas(b.cargo) && !alcancoTodasAsCasas(eu)) {
-      return new Recusa(403, 'A conta de quem atende todas as casas é criada e alterada pelo Gestor Geral ou pela Coordenação Geral.');
+      return new Recusa(403, 'A conta de quem atende todas as casas é criada e alterada pelo Gestor Geral ou pela Subgerência.');
     }
     const senha = String(b.senha ?? '').trim() || senhaInicialDoPrototipo();
     if (!senhaAceita(senha)) return new Recusa(400, FRASE_DA_SENHA);
@@ -7609,13 +7609,13 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
   }
   if (seg[0] === 'staff' && seg[2] === 'coordenacao-geral' && metodo === 'POST') {
     if (eu.role !== 'gestor_geral') {
-      return new Recusa(403, 'Só o Gestor Geral define quem é a Coordenação Geral.');
+      return new Recusa(403, 'Só o Gestor Geral define quem é a Subgerência.');
     }
     const alvo = Object.values(USUARIOS).find((u) => u.id === seg[1])
       ?? EQUIPE_CASA.map((m) => ({ id: m.id, fullName: m.nome, role: m.cargo })).find((m) => m.id === seg[1]);
     if (!alvo) return new Recusa(404, 'Pessoa não encontrada.');
     if (alvo.role !== 'coordenador') {
-      return new Recusa(400, 'A Coordenação Geral é do cargo Coordenação. Troque o cargo antes.');
+      return new Recusa(400, 'A Subgerência é do cargo Coordenação. Troque o cargo antes.');
     }
     const todas = b.todas !== false;
     /* A senha de antes não acompanha a conta para as oito casas (identity/1683). */
@@ -7633,7 +7633,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
   }
   if (rota === '/staff') {
     const podeEditar = ['coordenador', 'gestor_geral', 'equipe_tecnica'].includes(eu.role);
-    /* A Coordenação Geral aparece para quem cadastra coordenação: o Gestor Geral. */
+    /* A Subgerência aparece para quem cadastra coordenação: o Gestor Geral. */
     const geral = eu.role === 'gestor_geral'
       ? [...TODAS_AS_CASAS].map((id) => Object.values(USUARIOS).find((u) => u.id === id)!)
           .filter(Boolean).map((u) => ({
@@ -7658,7 +7658,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       ultimoAcesso: null,
       senhaInicialPendente: false,
       /* A conta de quem atende todas as casas só é alterada por quem também alcança
-         todas (identity/1681 e 1682): o Gestor Geral e a Coordenação Geral. */
+         todas (identity/1681 e 1682): o Gestor Geral e a Subgerência. */
       editavel: podeEditar && (!(TIPOS_SETOR.find((t) => t.code === m.cargo)?.transversal ?? false)
         || eu.role === 'gestor_geral' || TODAS_AS_CASAS.has(eu.id)),
       proprio: m.id === eu.id,
@@ -7799,7 +7799,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
    * formato do servidor (`code`, não `cod`). A coordenação e a técnica montam a
    * equipe da casa; conta que alcança as oito casas (a Enfermagem, o Líder
    * Noturno Geral, o Gestor Geral) é criada só por quem também alcança as oito:
-   * o Gestor Geral e a Coordenação Geral (decisão de 08/11, identity/1683).
+   * o Gestor Geral e a Subgerência (decisão de 08/11, identity/1683).
    */
   if (rota === '/staff/sectors') {
     const podeCadastrar: Record<string, string[]> = {
@@ -7823,12 +7823,12 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
    */
   if (seg[0] === 'staff' && seg[2] === 'confirm-email' && metodo === 'POST') {
     /* A mesma pergunta do servidor (identity/1686): só a conta que ficou a confirmar, e só
-       quem administra aquele cargo (a Coordenação Geral confirma a Enfermagem; a Coordenação
+       quem administra aquele cargo (a Subgerência confirma a Enfermagem; a Coordenação
        Geral e o Líder Noturno Geral, só o Gestor Geral). */
     if (!alcancoTodasAsCasas(eu) || !EMAIL_A_CONFIRMAR.has(seg[1])) return new Recusa(404, 'Usuário não encontrado.');
     if (seg[1] === eu.id) return new Recusa(403, 'A sua própria conta é alterada por quem administra a equipe.');
     if (eu.role !== 'gestor_geral' && TODAS_AS_CASAS.has(seg[1])) {
-      return new Recusa(403, 'O e-mail da Coordenação Geral é confirmado pelo Gestor Geral.');
+      return new Recusa(403, 'O e-mail da Subgerência é confirmado pelo Gestor Geral.');
     }
     const email = String(b.email ?? '').trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return new Recusa(400, 'E-mail institucional inválido.');
@@ -7842,14 +7842,14 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       return new Recusa(403, 'Administrar a equipe é da coordenação, da gestão ou da '
         + 'equipe técnica.');
     }
-    if (contaDeTodasAsCasas(seg[1]) && !alcancoTodasAsCasas(eu)) return new Recusa(403, 'A conta de quem atende todas as casas é criada e alterada pelo Gestor Geral ou pela Coordenação Geral.');
+    if (contaDeTodasAsCasas(seg[1]) && !alcancoTodasAsCasas(eu)) return new Recusa(403, 'A conta de quem atende todas as casas é criada e alterada pelo Gestor Geral ou pela Subgerência.');
     DESATIVADOS.add(seg[1]);
     return { ok: true, ativo: false,
       aviso: 'Desativado, e as sessões abertas foram encerradas. O histórico e a autoria '
         + 'de tudo o que registrou permanecem — o sistema não apaga pessoas.' };
   }
   if (seg[0] === 'staff' && seg[2] === 'reactivate' && metodo === 'POST') {
-    if (contaDeTodasAsCasas(seg[1]) && !alcancoTodasAsCasas(eu)) return new Recusa(403, 'A conta de quem atende todas as casas é criada e alterada pelo Gestor Geral ou pela Coordenação Geral.');
+    if (contaDeTodasAsCasas(seg[1]) && !alcancoTodasAsCasas(eu)) return new Recusa(403, 'A conta de quem atende todas as casas é criada e alterada pelo Gestor Geral ou pela Subgerência.');
     DESATIVADOS.delete(seg[1]);
     return { ok: true, ativo: true, aviso: 'Reativado. O histórico dele nunca deixou de existir.' };
   }
@@ -7858,7 +7858,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       return new Recusa(403, 'Redefinir senha é da coordenação, da gestão ou da '
         + 'equipe técnica.');
     }
-    if (contaDeTodasAsCasas(seg[1]) && !alcancoTodasAsCasas(eu)) return new Recusa(403, 'A conta de quem atende todas as casas é criada e alterada pelo Gestor Geral ou pela Coordenação Geral.');
+    if (contaDeTodasAsCasas(seg[1]) && !alcancoTodasAsCasas(eu)) return new Recusa(403, 'A conta de quem atende todas as casas é criada e alterada pelo Gestor Geral ou pela Subgerência.');
     const senha = String(b.senha ?? '').trim() || senhaInicialDoPrototipo();
     if (!senhaAceita(senha)) return new Recusa(400, FRASE_DA_SENHA);
     return { senhaInicial: senha,
@@ -7869,7 +7869,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
   if (seg[0] === 'staff' && seg.length === 2 && metodo === 'PATCH') {
     if (seg[1] === eu.id) return new Recusa(403, 'A sua própria conta é alterada por quem administra a equipe.');
     if ((cargoDeTodasAsCasas(b.cargo) || contaDeTodasAsCasas(seg[1])) && !alcancoTodasAsCasas(eu)) {
-      return new Recusa(403, 'A conta de quem atende todas as casas é criada e alterada pelo Gestor Geral ou pela Coordenação Geral.');
+      return new Recusa(403, 'A conta de quem atende todas as casas é criada e alterada pelo Gestor Geral ou pela Subgerência.');
     }
     /* A senha de antes não acompanha a conta para um cargo que quem a sabia não
        administra (identity/1683): de uma casa para todas, ou para a coordenação, que só o

@@ -4,7 +4,7 @@
  * Nenhum navegador deixa a página saber do print, no celular nem no computador, e a foto da tela
  * com outro aparelho passa por qualquer bloqueio. O que se faz é deixar o print dizer de quem saiu:
  * o nome, o cargo, o dia e a hora de quem está olhando, claros e repetidos, em todas as telas.
- * A coordenação da casa, a Coordenação Geral (que é coordenação com as oito casas) e o Gestor Geral
+ * A coordenação da casa, a Subgerência (que é coordenação com as oito casas) e o Gestor Geral
  * não a recebem: são quem responde pelo que sai.
  *
  * Não importa nada: a suíte do servidor lê a mesma regra.

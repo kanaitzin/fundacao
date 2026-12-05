@@ -25,7 +25,7 @@ export class UsersController {
     return {
       id: user.id, email: user.email, fullName: user.fullName,
       role: user.role, mustChangePassword: user.mustChangePassword,
-      /* A Coordenação Geral não tem vínculo com uma casa: alcança as oito (1634). */
+      /* A Subgerência não tem vínculo com uma casa: alcança as oito (1634). */
       todasAsCasas: !!user.todasAsCasas,
       /* A profissão de quem é da equipe técnica (identity/1722): o topo a diz no lugar do cargo. */
       profissao: assignments.profissao,

@@ -11,7 +11,7 @@ import { FuncionarioDoMes } from '../funcionario-do-mes';
  * OS ENCONTROS DE ALINHAMENTO (fase 322, pedido e decisões do dono em 14/11).
  *
  * Mensal, trimestral, semestral ou anual: a coordenação da casa senta com quem trabalha
- * na casa, e a Coordenação Geral com todos abaixo dela, e o encontro fica escrito com os
+ * na casa, e a Subgerência com todos abaixo dela, e o encontro fica escrito com os
  * pontos positivos, o que podemos melhorar e os combinados. A pessoa lê o registro aqui,
  * dá ciência e pode comentar. Sem nota e sem pontuação: o encontro é texto, com a
  * intenção de alinhar a casa.
@@ -84,7 +84,7 @@ export function Encontros({ meuId, ve, irPara, casaId = null }: {
           O registro de cada encontro com a coordenação, com os pontos positivos, o que podemos
           melhorar e os combinados. Mensal, trimestral, semestral ou anual. Você lê o seu, dá
           ciência e pode escrever um comentário. Leem também quem registrou, a coordenação da
-          casa e a Coordenação Geral. Não há nota nem pontuação.
+          casa e a Subgerência. Não há nota nem pontuação.
         </Explica>
         {erro && <div className="notice c-crit" role="alert">{erro}</div>}
         {recado && <div className="notice c-ok recado-da-vez" role="status">{recado}</div>}

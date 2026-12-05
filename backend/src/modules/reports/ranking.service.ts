@@ -13,7 +13,7 @@ import {
  * O RANKING DAS CASAS E DA EQUIPE (fase 323, pedido e decidido pelo dono em 14/11).
  *
  * O banco devolve contagens (`app_ranking_das_casas`, `app_ranking_das_pessoas`,
- * reports/1727) e recusa quem não é o Gestor Geral nem a Coordenação Geral; a nota e a
+ * reports/1727) e recusa quem não é o Gestor Geral nem a Subgerência; a nota e a
  * ordem saem do `ranking.regra.ts`, a mesma conta do protótipo. Nenhuma criança aparece.
  */
 @Injectable()

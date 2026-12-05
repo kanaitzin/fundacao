@@ -7,7 +7,7 @@ import { Explica } from '../explica';
  * AS SUGESTÕES DE MELHORIA (fase 192; quem lê decidido em 08/10).
  *
  * O que a equipe pediu à Acolhe+AI para o sistema melhorar, com o nome de quem
- * pediu. A coordenação da casa lê as da casa; a Coordenação Geral, o Gestor
+ * pediu. A coordenação da casa lê as da casa; a Subgerência, o Gestor
  * Geral e a TI leem as das oito. É lista corrida, mais nova primeiro: não há
  * contagem por pessoa nem por casa, porque sugestão não é desempenho.
  */
@@ -31,7 +31,7 @@ const SITUACAO: Record<Palavra['situacao'], string> = {
 
 /**
  * AS PALAVRAS QUE A EQUIPE ENSINA (fase 244). Quem decide (a coordenação, a
- * Coordenação Geral e o Gestor Geral) aprova ou recusa, com o motivo para
+ * Subgerência e o Gestor Geral) aprova ou recusa, com o motivo para
  * recusar, e pode retirar a aprovada. Nada se apaga: cada decisão é uma linha.
  */
 function PalavrasEnsinadas() {

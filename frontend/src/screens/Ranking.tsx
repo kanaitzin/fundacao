@@ -14,7 +14,7 @@ import {
 /**
  * O RANKING DAS CASAS E DA EQUIPE (fase 323, pedido e decidido pelo dono em 14/11).
  *
- * Só o Gestor Geral e a Coordenação Geral chegam aqui. As casas em ordem pela organização
+ * Só o Gestor Geral e a Subgerência chegam aqui. As casas em ordem pela organização
  * documental, pelo cuidado registrado e pelo uso do sistema; o gasto da casa; e, ao
  * abrir uma casa, o que cada pessoa da equipe registrou. **Nenhuma criança aparece**: a
  * proibição de ranking protege as crianças (§5 regra 3).

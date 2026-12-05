@@ -65,7 +65,7 @@ const MENINOS_DO_MODELO = ['Bruno', 'Caio', 'Davi', 'Enzo', 'Felipe', 'Igor', 'K
  * A equipe da casa-modelo: o nome inteiro, o primeiro nome que aparece nos
  * relatos, o cargo e se a pessoa é mulher (para o nome novo e o "fictícia").
  * Quem é da instituição e não da casa (Enfermagem, Líder Noturno Geral,
- * Gestor, Coordenação Geral, Marcelo) não está aqui: é a mesma pessoa nas oito.
+ * Gestor, Subgerência, Marcelo) não está aqui: é a mesma pessoa nas oito.
  */
 const EQUIPE_DO_MODELO: { nome: string; curto: string; cargo: string; f: boolean }[] = [
   { nome: 'Carla Menezes', curto: 'Carla', cargo: 'coordenador', f: true },

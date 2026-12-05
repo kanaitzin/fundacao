@@ -8,9 +8,9 @@
  *  2. a edição que não muda a casa nem o cargo não mexe na senha;
  *  3. a conta promovida para todas as casas fica com o e-mail a confirmar: o esqueci
  *     minha senha não manda nada (com a mesma resposta) e o convite é recusado;
- *  4. só o Gestor Geral e a Coordenação Geral confirmam ou trocam, nunca o próprio, e
+ *  4. só o Gestor Geral e a Subgerência confirmam ou trocam, nunca o próprio, e
  *     depois o esqueci volta a mandar;
- *  5. a marca da Coordenação Geral também deixa o e-mail a confirmar.
+ *  5. a marca da Subgerência também deixa o e-mail a confirmar.
  *
  * As contas desta suíte são fictícias e ficam desativadas no fim: nada se apaga.
  */
@@ -147,7 +147,7 @@ describe('A conta que muda de casa, e o e-mail da promoção', () => {
     expect(convite.body.message).toMatch(/Confirme o e-mail/);
   });
 
-  it('só o Gestor Geral e a Coordenação Geral confirmam, nunca o próprio, e o esqueci volta a mandar', async () => {
+  it('só o Gestor Geral e a Subgerência confirmam, nunca o próprio, e o esqueci volta a mandar', async () => {
     /* A coordenação da casa de onde ela veio não confirma. */
     expect((await post(t.coord, `/staff/${ids.promovida}/confirm-email`,
       { email: `outro.${rodada}@paodospobres.dev` })).status).toBe(404);
@@ -176,7 +176,7 @@ describe('A conta que muda de casa, e o e-mail da promoção', () => {
     expect(await pedidosDeSenha(ids.promovida)).toBe(antes + 1);
   });
 
-  it('a marca da Coordenação Geral também deixa o e-mail a confirmar', async () => {
+  it('a marca da Subgerência também deixa o e-mail a confirmar', async () => {
     const email = `coord.promovida.${rodada}@paodospobres.dev`;
     const r = await post(t.gestor, '/staff', { nome: 'Coordenação promovida às oito (fictício)',
       email, cargo: 'coordenador', casaId: ids.AI4, senhaInicial: 'Senha-da-coord-4!' });
@@ -192,11 +192,11 @@ describe('A conta que muda de casa, e o e-mail da promoção', () => {
     expect((await naLista(r.body.id)).emailAConfirmar).toBe(false);
   });
 
-  it('a Coordenação Geral não troca o e-mail do Gestor Geral, nem o de outra Coordenação Geral', async () => {
+  it('a Subgerência não troca o e-mail do Gestor Geral, nem o de outra Subgerência', async () => {
     /* O caminho que as revisões provaram na 1685: a CG trocava o e-mail do Gestor para uma
        caixa dela e recebia o link do esqueci (1686). */
     const email = `cg.da.suite.${rodada}@paodospobres.dev`;
-    const r = await post(t.gestor, '/staff', { nome: 'Coordenação Geral da suíte 292 (fictício)',
+    const r = await post(t.gestor, '/staff', { nome: 'Subgerência da suíte 292 (fictício)',
       email, cargo: 'coordenador', casaId: ids.AI3, senhaInicial: 'Senha-da-cg-292!' });
     expect(r.status).toBe(201);
     criados.push(r.body.id);

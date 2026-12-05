@@ -77,7 +77,7 @@ describe('Equipe — cadastro por setor e aparelho institucional', () => {
     expect(daCoord.status).toBe(200);
     const cargos = daCoord.body.map((s: any) => s.code);
     // A coordenação monta a equipe da casa. A Enfermagem, que atende as oito, é
-    // cadastrada pelo Gestor Geral ou pela Coordenação Geral (decisão de 08/11, 1683).
+    // cadastrada pelo Gestor Geral ou pela Subgerência (decisão de 08/11, 1683).
     expect(cargos).toEqual(expect.arrayContaining(
       ['educador', 'lider_diurno', 'equipe_tecnica', 'cozinha']));
     expect(cargos).not.toContain('enfermagem');
