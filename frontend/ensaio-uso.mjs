@@ -3675,7 +3675,7 @@ cobrar('a portaria vê a foto, e não tem como anexar',
 cobrar('nenhuma exceção nos temas e no portão', erros.length === 0, erros[0]);
 
 /* O PORTÃO DAS OITO CASAS (fase 354): a portaria vê cada casa com a cor e o nome, abre o portão de
-   outra casa, vê quem aguarda e as métricas por casa; a Subgerência e o Gestor Geral definem o limite. */
+   outra casa, vê quem aguarda e as métricas por casa; a gestão, a Subgerência, a coordenação da casa e o líder da portaria definem o limite. */
 console.log('\n🚪 O portão das oito casas (fase 354)');
 cobrar('a portaria vê as oito casas no alto, cada uma com o nome', (await pg.locator('.casa-do-portao').count()) === 8
   && (await pg.locator('.casa-do-portao', { hasText: 'ARM4' }).count()) === 1);
@@ -3683,8 +3683,10 @@ cobrar('quem aguarda a casa aparece com a casa escrita', (await pg.locator('.esp
 await pg.locator('.casa-do-portao', { hasText: 'ARM2' }).click(); await pg.waitForTimeout(900);
 cobrar('um toque abre o portão de outra casa', /ARM2/.test(await pg.locator('.visitas-de-hoje .eyebrow').innerText().catch(() => '')));
 await pg.getByRole('tab', { name: 'Métricas' }).click(); await pg.waitForTimeout(1500);
-cobrar('as métricas mostram cada casa, e a portaria não define o limite',
-  (await pg.locator('.cartao-da-casa').count()) === 8 && (await pg.locator('.limite-por-hora').count()) === 0);
+/* A portaria do protótipo é o Paulo, o líder da portaria: desde 06/12 (fase 355) ele também
+   define o limite, nas oito casas. */
+cobrar('as métricas mostram cada casa, e o líder da portaria define o limite',
+  (await pg.locator('.cartao-da-casa').count()) === 8 && (await pg.locator('.limite-por-hora').count()) === 1);
 cobrar('as métricas não falam de criança', !/acolhid|criança [A-Z]/.test(await pg.locator('.cartoes-das-casas').innerText()));
 await pg.getByRole('tab', { name: 'Visitantes' }).click(); await pg.waitForTimeout(500);
 await pg.locator('.casa-do-portao', { hasText: 'AI3' }).click(); await pg.waitForTimeout(700);
