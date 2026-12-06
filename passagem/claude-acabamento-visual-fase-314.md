@@ -4,14 +4,14 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-06T03:10-03:00
+- **Atualizado em:** 2026-12-06T05:30-03:00
 - **Situação:** 350 a 354 publicadas; 355 (as revisões da 1760) em andamento.
 - **Fase:** 355.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
 
-O relato pedido em 06/12 (*procure e pondere melhorias em todos os setores*) está em `docs/historico/melhorias-para-ponderar-06-12.md`, sem código, esperando o dono escolher. A 355, pedido do dono em 06/12 (*rode os ensaios que não rodaram e as revisões da 1760*): as duas revisões voltaram e o conserto está APLICADO e testado (people/1761, `portao-das-casas.service.ts`, `visitas.service.ts`, tela, protótipo; a suíte `a-portaria-das-oito-casas` com 13 de 13). Decidido pelo dono em 06/12 (não pergunte de novo): a portaria lê só a observação da portaria; a saída das crianças vale nas oito; o Líder Noturno Geral libera e é avisado; só a portaria registra o desfecho; o histórico fica como está; e o limite também é da coordenação (a sua casa) e do líder da portaria, com a exceção que a casa abre passando pela hora cheia e contando nela (minha leitura da resposta *a casa decide aceitar ou não... deixa o líder da portaria e o sub gestor, coordenadores decidir o limite*; dizer ao dono no relatório). O do celular rodou (420 telas, sem achado). `ensaio:cabe` (duas filas) e `ensaio:acolhe` rodando soltos, log em `/tmp/e355/`, fim em `/tmp/e355/estado`. A suíte inteira no relógio real: 1764 de 1766, as duas reprovações eram a guarda do cargo nulo (1717) em duas funções da 1761, consertadas (o arquivo da 1761 mudou depois de aplicado só neste ambiente; a soma foi refeita). A suíte inteira verde nas DUAS condições (1766 de 1766 nas duas). O `ensaio:uso` achou só a cobrança antiga (a portaria do protótipo é o líder, que agora define o limite), corrigida, e a segunda rodada passou. O `ensaio:acolhe` achou que a Acolhe+AI não abria o *Não liberar* da Subgerente (a palavra *não* saía da conta e ela não olhava as abas): consertado no `abrirOFormulario` (`acolhe.tsx`), conferindo de novo. Falta: o `ensaio:uso`, a simulação contra o servidor (`SIM_CASAS=AI3 bash scripts/simulacao-da-casa.sh 30`, recria o banco: só depois da suíte), o bloco FEITO da 355 no CLAUDE.md e o commit de fechamento.
+A 355 está medida e o FEITO dela escrito no CLAUDE.md: suíte nas duas condições (1766 de 1766), `ensaio:uso`, `ensaio:acolhe` nos nove cargos, `ensaio:cabe` nos nove cargos e três larguras, a Casa 03 em trinta dias contra o servidor (sem achado). Falta só a Subgerente no `ensaio:cabe` corrigido a 390 e 1366 px (log em `/tmp/e355/cabe-sub.log`); passando, o commit de fechamento sem `[skip ci]` e o push para os dois branches. O relato de melhorias de 06/12 está em `docs/historico/melhorias-para-ponderar-06-12.md`, esperando o dono escolher.
 
 ## Onde parou, e o próximo passo
 
