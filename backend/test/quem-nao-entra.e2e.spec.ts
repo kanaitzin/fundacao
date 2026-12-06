@@ -38,13 +38,13 @@ describe('Quem não entra', () => {
   const get = (k: string, url: string) => request(http).get(`/api/v1${url}`).set(auth(k));
   const post = (k: string, url: string, body: any = {}) => request(http).post(`/api/v1${url}`).set(auth(k)).send(body);
 
-  const visitante = async (nome: string) => {
+  const visitante = async (nome: string, crianca?: string, cpf?: string) => {
     const { rows: [r] } = await admin.query(
       `INSERT INTO person_contact (person_id, name, bond, visit_authorized, visit_authorized_by,
                                    visit_authorized_at, visit_weekdays, visit_from, visit_to,
-                                   created_by, updated_by)
-       VALUES ($1, $2, 'tio', true, $3, now(), '{0,1,2,3,4,5,6}', '00:00', '23:59', $3, $3)
-       RETURNING id`, [ids.crianca, nome, ids.gestorId]);
+                                   created_by, updated_by, cpf)
+       VALUES ($1, $2, 'tio', true, $3, now(), '{0,1,2,3,4,5,6}', '00:00', '23:59', $3, $3, $4)
+       RETURNING id`, [crianca ?? ids.crianca, nome, ids.gestorId, cpf ?? null]);
     criados.push(r.id);
     return r.id as string;
   };
@@ -69,7 +69,11 @@ describe('Quem não entra', () => {
     ({ rows: [{ person_id: ids.crianca }] } = await admin.query(
       `SELECT person_id FROM house_stay
         WHERE house_id = $1 AND status = 'ativa' AND NOT app_ausente_da_casa(person_id, app_hoje())
-        ORDER BY person_id LIMIT 1`, [ids.AI3]));
+        ORDER BY person_id LIMIT 2`, [ids.AI3]));
+    ({ rows: [, { person_id: ids.irmao }] } = await admin.query(
+      `SELECT person_id FROM house_stay
+        WHERE house_id = $1 AND status = 'ativa' AND NOT app_ausente_da_casa(person_id, app_hoje())
+        ORDER BY person_id LIMIT 2`, [ids.AI3]));
     const email = `portaria.356.${Date.now()}@paodospobres.dev`;
     const r = await post('coord3', '/staff',
       { nome: 'Porteiro de Quem Não Entra (fictício)', email, cargo: 'portaria', casaId: ids.AI3 });
@@ -78,6 +82,10 @@ describe('Quem não entra', () => {
     t.portaria = await entrarPelaPrimeiraVez(http, email, r.body.senhaInicial);
     ids.v1 = await visitante('Padrasto Impedido (fictício)');
     ids.v2 = await visitante('Tio Liberado (fictício)');
+    /* A mesma pessoa, pelo CPF, como contato de duas crianças da casa. */
+    ids.v3 = await visitante('Pai Dos Dois (fictício)', ids.crianca, '52998224725');
+    ids.v3irmao = await visitante('Pai Dos Dois (fictício)', ids.irmao, '52998224725');
+    ids.v4 = await visitante('Tia Que Estava Dentro (fictícia)');
   });
 
   afterAll(async () => {
@@ -202,11 +210,53 @@ describe('Quem não entra', () => {
     expect(e.status).toBe(201);
   });
 
+  it('as revisões: o corpo com tipo errado, o CPF, a mesma pessoa no contato do irmão, a espera e a folha', async () => {
+    expect((await post('tecnica3', `/people/contacts/${ids.v3}/impedir`, { motivo: 12345678901 })).status).toBe(400);
+    /* Quem aguardava a casa vai embora quando é impedido. */
+    const { rows: [w] } = await admin.query(
+      `INSERT INTO visit_wait (house_id, person_id, contact_id, document_checked, arrived_by)
+       VALUES ($1, $2, $3, 'RG', $4) RETURNING id`, [ids.AI3, ids.crianca, ids.v3, ids.portariaId]);
+    expect((await post('tecnica3', `/people/contacts/${ids.v3}/impedir`, { motivo: MOTIVO })).status).toBe(201);
+    const { rows: [fim] } = await admin.query(`SELECT outcome FROM visit_wait WHERE id = $1`, [w.id]);
+    expect(fim.outcome).toBe('foi_embora');
+    /* O mesmo CPF, como contato do irmão na mesma casa, também não entra. */
+    const irmao = await post('portaria', '/people/portaria/visitas', { contatoId: ids.v3irmao, documento: 'RG' });
+    expect(irmao.status).toBe(403);
+    const hoje = await get('portaria', `/people/portaria/hoje?houseId=${ids.AI3}`);
+    expect(hoje.body.visitantes.map((v: any) => v.contatoId)).not.toContain(ids.v3irmao);
+    /* O CPF inteiro de quem não entra não se abre no portão. */
+    expect((await post('portaria', `/people/portaria/visitante/${ids.v3}/cpf`)).status).toBe(404);
+    /* A folha em papel da guarita não lista quem não entra. */
+    const folha = await get('coord3', `/people/portaria/folha?houseId=${ids.AI3}`);
+    expect(folha.status).toBe(200);
+    expect(JSON.stringify(folha.body)).not.toContain('Pai Dos Dois');
+    expect(JSON.stringify(folha.body)).toContain('Tio Liberado');
+  });
+
+  it('quem foi impedido com a visita aberta continua no portão até a saída, e a portaria não lê a criança', async () => {
+    const e = await post('portaria', '/people/portaria/visitas', { contatoId: ids.v4, documento: 'RG' });
+    expect(e.status).toBe(201);
+    expect((await post('coord3', `/people/contacts/${ids.v4}/impedir`, { motivo: MOTIVO })).status).toBe(201);
+    const hoje = await get('portaria', `/people/portaria/hoje?houseId=${ids.AI3}`);
+    const v = hoje.body.visitantes.find((x: any) => x.contatoId === ids.v4);
+    expect(v?.visitaAberta?.id).toBeTruthy();
+    expect(v.foraDoCombinado).toMatch(/Não pode entrar/);
+    const dia = await get('portaria', `/people/portaria/visitas-do-dia?houseId=${ids.AI3}`);
+    const linha = (dia.body.visitas ?? dia.body).find((x: any) => x.visitante === 'Tia Que Estava Dentro (fictícia)');
+    expect(linha).toBeTruthy();
+    expect(linha.acolhido).toBeNull();
+    expect((await post('portaria', `/people/portaria/visitas/${v.visitaAberta.id}/saida`, {})).status).toBe(201);
+    const depois = await get('portaria', `/people/portaria/hoje?houseId=${ids.AI3}`);
+    expect(depois.body.visitantes.map((x: any) => x.contatoId)).not.toContain(ids.v4);
+  });
+
   it('a aplicação não lê nem escreve a tabela direto', async () => {
     const { rows } = await admin.query(
       `SELECT has_table_privilege('rede_app', 'contact_bar', 'SELECT') AS le,
               has_table_privilege('rede_app', 'contact_bar', 'INSERT') AS escreve,
-              has_function_privilege('rede_app', 'app_contato_impedido(uuid)', 'EXECUTE') AS ajudante`);
-    expect(rows[0]).toEqual({ le: false, escreve: false, ajudante: false });
+              has_function_privilege('rede_app', 'app_marca_quem_nao_entra(uuid)', 'EXECUTE') AS ajudante,
+              has_function_privilege('rede_app', 'app_contato_impedido(uuid)', 'EXECUTE') AS sim_ou_nao`);
+    /* O sim ou não do impedimento é da aplicação desde a revisão da 356: a folha em papel o usa. */
+    expect(rows[0]).toEqual({ le: false, escreve: false, ajudante: false, sim_ou_nao: true });
   });
 });

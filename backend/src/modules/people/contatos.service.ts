@@ -189,13 +189,15 @@ export class ContatosService {
    * entrar na casa, com o motivo e, se houver, até quando. O banco recusa a entrada e a espera
    * dele por qualquer caminho, e a portaria passa a ver só o nome, a foto e até quando.
    */
-  async impedir(user: AuthenticatedUser, contatoId: string, input: { motivo?: string; ate?: string | null }) {
-    const motivo = (input.motivo ?? '').trim();
+  async impedir(user: AuthenticatedUser, contatoId: string, input: { motivo?: unknown; ate?: unknown }) {
+    if (input.motivo != null && typeof input.motivo !== 'string') throw new BadRequestException('O motivo precisa ser um texto.');
+    if (input.ate != null && typeof input.ate !== 'string') throw new BadRequestException('A data de até quando não é uma data.');
+    const motivo = ((input.motivo as string) ?? '').trim();
     if (motivo.length < 10) {
       throw new BadRequestException('Escreva por que esta pessoa não pode entrar (pelo menos 10 caracteres). Só a equipe técnica e a coordenação leem.');
     }
     if (motivo.length > 500) throw new BadRequestException('O motivo passa de 500 caracteres.');
-    const ate = (input.ate ?? '') || null;
+    const ate = ((input.ate as string) ?? '') || null;
     if (ate && !/^\d{4}-\d{2}-\d{2}$/.test(ate)) throw new BadRequestException('A data de até quando não é uma data.');
     return this.db.asUser(user.id, async (c) => {
       await c.query(`SELECT app_impedir_contato($1, $2::date, $3)`, [contatoId, ate, motivo]);
@@ -203,8 +205,9 @@ export class ContatosService {
     }).catch((e) => this.traduzImpedimento(e));
   }
 
-  async encerrarImpedimento(user: AuthenticatedUser, contatoId: string, input: { motivo?: string }) {
-    const motivo = (input.motivo ?? '').trim();
+  async encerrarImpedimento(user: AuthenticatedUser, contatoId: string, input: { motivo?: unknown }) {
+    if (input.motivo != null && typeof input.motivo !== 'string') throw new BadRequestException('O motivo precisa ser um texto.');
+    const motivo = ((input.motivo as string) ?? '').trim();
     if (motivo.length < 10) {
       throw new BadRequestException('Escreva por que a pessoa volta a poder entrar (pelo menos 10 caracteres).');
     }

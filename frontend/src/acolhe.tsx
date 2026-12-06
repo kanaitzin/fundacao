@@ -294,7 +294,9 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
       setLendo(typeof entrada.motivo === 'string' ? entrada.motivo : 'lendo o sistema');
       try {
         const r = await api<unknown>(rota);
-        const s = JSON.stringify(r);
+        /* O motivo de quem não pode entrar na casa não vai ao modelo (fase 356). */
+        const s = JSON.stringify(r, (k, v) => (k === 'naoPodeEntrar' && v && typeof v === 'object'
+          ? { ...v, motivo: v.motivo ? 'reservado à equipe técnica e à coordenação' : null } : v));
         return { conteudo: s.length > LIMITE_RESULTADO ? `${s.slice(0, LIMITE_RESULTADO)} …(cortado)` : s };
       } catch (e) {
         const status = (e as { status?: number })?.status ?? 0;

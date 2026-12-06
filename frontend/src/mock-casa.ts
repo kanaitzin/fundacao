@@ -12044,7 +12044,9 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     return VISITAS.filter((v) => diaDaInstituicao(v.entrou) === dia && Date.parse(v.entrou) <= Date.now())
       .sort((x, y) => y.entrou.localeCompare(x.entrou)).map((v) => {
         const c = acharContato(v.contatoId); const k = todosKids().find((x) => x.id === v.kidId);
-        return { id: v.id, visitante: (c as any)?.nomeSocial || c?.nome || 'Visitante', acolhido: k?.nome ?? '',
+        return { id: v.id, visitante: (c as any)?.nomeSocial || c?.nome || 'Visitante',
+          /* De quem hoje não pode entrar, a portaria não lê a criança (revisões da 356). */
+          acolhido: eu.role === 'portaria' && impedido(c) ? null : (k?.nome ?? ''),
           entrouEm: v.entrou, saiuEm: v.saiu,
           minutos: Math.round(((v.saiu ? Date.parse(v.saiu) : Date.now()) - Date.parse(v.entrou)) / 60000),
           ...(() => {
@@ -12223,6 +12225,11 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       const agora = new Date().toISOString();
       c.impedimentos = [...(c.impedimentos ?? []), ...(c.impedimento ? [{ ...c.impedimento, fim: agora, motivoDoFim: 'Venceu, e um novo impedimento foi marcado.' }] : [])];
       c.impedimento = { ate, desde: agora, por: eu.fullName, motivo };
+      /* Quem aguardava a casa vai embora (revisões da 356). */
+      semearEsperas();
+      for (const w of ESPERAS.filter((x) => x.contatoId === c.id && !x.desfecho)) {
+        w.desfecho = 'foi_embora'; w.desfechoEm = agora; (w as any).notaDoDesfecho = 'Encerrada: a pessoa não pode entrar nesta casa.';
+      }
       return { ok: true };
     }
     if (!c.impedimento) return new Recusa(404, 'Esta pessoa não está marcada como quem não pode entrar.');
@@ -12238,7 +12245,8 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     /* Fase 277: a lista vem com o CPF e o RG escondidos para todos; o inteiro sai
        um visitante por vez, pela rota do documento logo abaixo, como no servidor. */
     const visitantes = todosKids().slice().sort((a, z) => a.nome.localeCompare(z.nome)).flatMap((k) =>
-      contatosDe(k.id).filter((c) => c.ativo && c.autorizadoAVisitar && !c.restrito && !impedido(c)).map((c) => {
+      contatosDe(k.id).filter((c) => (c.ativo && c.autorizadoAVisitar && !c.restrito && !impedido(c))
+        || VISITAS.some((v) => v.contatoId === c.id && !v.saiu)).map((c) => {
         const aberta = VISITAS.find((v) => v.contatoId === c.id && !v.saiu);
         return {
           contatoId: c.id, nome: c.nome, nomeSocial: (c as any).nomeSocial ?? null,
@@ -12249,7 +12257,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
           dias: c.visita?.dias?.length ? diasEscritos(c.visita.dias) : null,
           de: c.visita?.de ?? null, ate: c.visita?.ate ?? null,
           validoDe: (c as any).validoDe ?? null, validoAte: (c as any).validoAte ?? null, observacao: c.visita?.observacao ?? null,
-          foraDoCombinado: foraDoCombinado(c),
+          foraDoCombinado: impedido(c) ? 'Não pode entrar nesta casa. Registre a saída e chame a equipe da casa.' : foraDoCombinado(c),
           visitaAberta: aberta ? { id: aberta.id, entrouEm: aberta.entrou } : null,
         };
       }));
@@ -12263,7 +12271,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       return new Recusa(403, 'O CPF inteiro do visitante é visto pela portaria, pela equipe técnica ou pela coordenação.');
     }
     const c = acharContato(seg[3]);
-    if (!c || !c.autorizadoAVisitar || !c.ativo) return new Recusa(404, 'Visitante não encontrado, ou fora do seu alcance.');
+    if (!c || !c.autorizadoAVisitar || !c.ativo || impedido(c)) return new Recusa(404, 'Visitante não encontrado, ou fora do seu alcance.');
     return { cpf: c.cpf ?? null, rg: (c as any).rg ?? null, aviso: 'A abertura ficou registrada com o seu nome.' };
   }
   if (seg[0] === 'people' && seg[1] === 'portaria' && seg[2] === 'visitante' && seg[4] === 'foto') {

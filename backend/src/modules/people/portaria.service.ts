@@ -82,7 +82,7 @@ export class PortariaService {
            JOIN house_stay s ON s.person_id = p.id AND s.status = 'ativa'
            LEFT JOIN person_contact ct
                   ON ct.person_id = p.id AND ct.active AND ct.visit_authorized
-                 AND NOT ct.restricted
+                 AND NOT ct.restricted AND NOT app_contato_impedido(ct.id)
           WHERE s.house_id = $1
           ORDER BY crianca, ct.name`, [houseId]);
       return { rotulo: casa.rotulo as string, rows };

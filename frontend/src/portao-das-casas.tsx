@@ -37,7 +37,7 @@ export interface Espera {
   decididoEm: string | null; decididoPor: string | null; notaDaCasa: string | null;
 }
 interface VisitaDoDia {
-  id: string; visitante: string; acolhido: string; entrouEm: string; saiuEm: string | null;
+  id: string; visitante: string; acolhido: string | null; entrouEm: string; saiuEm: string | null;
   minutos: number; notaEntrada: string | null; notaSaida: string | null;
   excecao: boolean; pelaEspera: boolean;
   /* Para a portaria: a equipe da casa deixou observação, cujo texto é da casa (06/12). */
@@ -268,7 +268,7 @@ export function VisitasDeHoje({ casa, volta }: { casa: CasaDoPortao; volta: numb
             <li key={v.id}>
               <span className="lv-hora">{hora(v.entrouEm)}{v.saiuEm ? `–${hora(v.saiuEm)}` : ''}</span>
               <span className="lv-corpo">
-                <b>{v.visitante}</b> <span className="mutetxt">para {v.acolhido}</span>
+                <b>{v.visitante}</b>{v.acolhido && <span className="mutetxt"> para {v.acolhido}</span>}
                 <span className="lv-tags">
                   <span className={`pill ${v.saiuEm ? 'c-ok' : 'c-info'}`}>
                     {v.saiuEm ? duracao(v.minutos) : `na casa há ${duracao(v.minutos)}`}

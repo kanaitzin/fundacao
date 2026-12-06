@@ -94,6 +94,8 @@ export const VOCABULARIO_DA_AUDITORIA: Record<string, string> = {
   'visita.correcao': 'Horário de visita corrigido',
   'visita.limite': 'Limite de visitas por hora definido',
   'visita.espera': 'Visita aguardando a casa',
+  'visita.impedimento': 'Marcado que a pessoa não pode entrar na casa',
+  'visita.impedimento_fim': 'Encerrado o impedimento de entrar na casa',
   'visita.espera_decisao': 'Casa respondeu à visita que aguardava',
   'visita.espera_desfecho': 'Visita que aguardava entrou ou foi embora',
   'saida.registrada': 'Saída de acolhido registrada no portão',

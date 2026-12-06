@@ -203,7 +203,7 @@ hoje. Os números 1 a 30 são os de 21/10; os que saíram estão no fim.
 16. Uma lista corrida das ocorrências da criança no perfil, só para técnica e coordenação? (no Dia a dia do perfil, dia por dia, aparecem a categoria e a situação, sem o texto, para qualquer cargo que abre o perfil; §4.18)
 17. As amizades na Vida na casa? (não existe; é registro sobre duas crianças; §4.21)
 18. A foto de identificação continua sem botão de baixar? (sem baixar; §4.5, pergunta 3)
-19. ~~Uma segunda lista na portaria, de quem não entra, só com nome e foto?~~ **Feito na 356** (escolhido pelo dono em 06/12): a técnica e a coordenação marcam no contato, a portaria vê nome, foto e até quando, sem a criança nem o motivo. **Falta o DPO ver** o nome e a foto de quem não é acolhido à vista da portaria (§3, pergunta 6)
+19. ~~Uma segunda lista na portaria, de quem não entra, só com nome e foto?~~ **Feito na 356** (escolhido pelo dono em 06/12): a técnica e a coordenação marcam no contato, a portaria vê nome, foto e até quando, sem a criança nem o motivo. **Falta o DPO ver** o nome e a foto de quem não é acolhido à vista da portaria, a base legal (art. 7º e 14), o prazo de guarda dos impedimentos encerrados e a resposta ao titular impedido que pede acesso sem expor a criança (§3, pergunta 6)
 20. O estatuto da casa: existe assembleia das crianças? (o estatuto é escrito pela coordenação; §3, pergunta 8)
 37. A referência familiar escrita no cadastro aparece também na Geral e na Família e visitas, enquanto não houver contato? (só no Judiciário; §4.37)
 38. O prazo da reavaliação ao Juízo: três meses, aviso quinze dias antes, o prazo passado sem aviso, os dezoito meses como informação? (assim; §4.38)
@@ -298,7 +298,7 @@ Conferido em 10/11 contra o código, e nada disso volta à mesa:
   196 também dentro do perfil da criança (*quero registrar a alergia do Bruno*), do dossiê, da
   internação aberta e do acervo: os 36 formulários do sistema. **Para o DPO:**
   o ditado usa o reconhecimento do navegador; no Chrome, o áudio vai ao Google.
-- **356 fases.** 204 suítes e 1763 testes; a suíte inteira, verde em duas condições de
+- **356 fases.** 204 suítes e 1765 testes; a suíte inteira, verde em duas condições de
   relógio a cada fase desde a 290, antes e depois da virada do UTC, que em Porto Alegre é às 21h.
 - **O aviso no celular** (fase 189, decidido em 06/10): quem liga na Minha conta
   recebe no celular todos os avisos do sino, mesmo com o sistema fechado. Na

@@ -1045,7 +1045,7 @@ ensinou, quem decide e a TI; **a palavra aprovada**, todos, porque é ela que a 
 de todos entende. Nada se apaga nem se reescreve: aprovar e recusar só o que espera,
 retirar só o aprovado (gatilho `app_ordem_da_decisao_da_palavra`).
 
-## Inventário — 169 tabelas por partição
+## Inventário — 170 tabelas por partição
 
 | Partição | Tabelas |
 |---|---|
@@ -1654,7 +1654,7 @@ A equipe técnica ou a coordenação marca, no contato da criança, que a pessoa
 people/1762, escolhido pelo dono em 06/12; era o F19). Uma linha é o contato (`contact_id`), a criança
 (`person_id`), a casa em que ela estava (`house_id`), até quando (`valid_to`, NULL sem data), o motivo (`reason`,
 de 10 a 500 caracteres), `created_by` e `created_at`; e o fim (`ended_at`, `ended_by`, `end_reason`, os três juntos).
-Um impedimento aberto por contato; o vencido deixa de valer sozinho e fecha quando outro é marcado. **Quem grava:**
+Um impedimento aberto por contato; o vencido deixa de valer sozinho e fecha quando outro é marcado. Vale também para a mesma pessoa cadastrada como contato de outra criança da mesma casa, pelo CPF (`app_contato_impedido`, que a aplicação pergunta para a folha em papel), e marcar fecha a espera aberta dela como *foi embora*. **Quem grava:**
 técnica e coordenação ativas, com a criança no alcance (`app_impedir_contato`, `app_encerrar_impedimento`); a
 aplicação não lê nem escreve a tabela, e nada se apaga. **Quem lê:** no perfil, quem lê os contatos vê a marca e até
 quando, e o motivo só a técnica, a coordenação e a gestão (`app_impedimentos_da_crianca`); no portão, só o nome, a

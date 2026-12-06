@@ -543,9 +543,12 @@ function QuemNaoEntra({ houseId, busca, sem }: { houseId: string; busca: string;
   const [pessoas, setPessoas] = useState<PessoaQueNaoEntra[] | null>(null);
   const [fotos, setFotos] = useState<Record<string, string>>({});
   const [grande, setGrande] = useState<{ nome: string; src: string } | null>(null);
+  /* Recolhida (revisão de segurança da 356): quem está na fila do portão não vê os rostos. Abre
+     num toque, ou sozinha quando a busca acha o nome. */
+  const [aberta, setAberta] = useState(false);
   useEffect(() => {
     let vivo = true;
-    setPessoas(null);
+    setPessoas(null); setAberta(false);
     api<{ pessoas: PessoaQueNaoEntra[] }>(`/people/portaria/quem-nao-entra?houseId=${houseId}`)
       .then(async (r) => {
         if (!vivo) return;
@@ -573,10 +576,16 @@ function QuemNaoEntra({ houseId, busca, sem }: { houseId: string; busca: string;
           Não registre a entrada e chame a equipe da casa.
         </div>
       )}
-      <div className="eyebrow">Quem não entra nesta casa · {pessoas.length}</div>
+      <div className="row">
+        <div className="eyebrow grow">Quem não entra nesta casa · {pessoas.length}</div>
+        <button type="button" className="btn sm ghost" aria-expanded={aberta || achou.length > 0}
+                onClick={() => setAberta((x) => !x)}>
+          {aberta || achou.length > 0 ? 'Recolher' : 'Ver quem não entra'}
+        </button>
+      </div>
       <p className="mutetxt">Se uma destas pessoas chegar, não registre a entrada e chame a equipe da casa.</p>
-      <ul className="visitantes">
-        {pessoas.map((p) => {
+      {(aberta || achou.length > 0) && <ul className="visitantes">
+        {(aberta ? pessoas : achou).map((p) => {
           const nome = p.nomeSocial || p.nome;
           const foto = fotos[p.contatoId];
           return (
@@ -608,7 +617,7 @@ function QuemNaoEntra({ houseId, busca, sem }: { houseId: string; busca: string;
             </li>
           );
         })}
-      </ul>
+      </ul>}
       {grande && <FotoAmpliada nome={grande.nome} src={grande.src} onFechar={() => setGrande(null)} />}
     </section>
   );

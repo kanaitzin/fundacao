@@ -697,13 +697,13 @@ export class PeopleController {
   /* Marcar e encerrar quem não pode entrar (fase 356): técnica e coordenação, com o motivo. */
   @Post('contacts/:contactId/impedir')
   impedirContato(@CurrentUser() user: AuthenticatedUser,
-                 @Param('contactId', ParseUUIDPipe) contactId: string, @Body() body: any) {
+                 @Param('contactId', ParseUUIDPipe) contactId: string, @Body(CorpoConferido) body: any) {
     return this.contatos.impedir(user, contactId, body ?? {});
   }
 
   @Post('contacts/:contactId/impedimento/encerrar')
   encerrarImpedimento(@CurrentUser() user: AuthenticatedUser,
-                      @Param('contactId', ParseUUIDPipe) contactId: string, @Body() body: any) {
+                      @Param('contactId', ParseUUIDPipe) contactId: string, @Body(CorpoConferido) body: any) {
     return this.contatos.encerrarImpedimento(user, contactId, body ?? {});
   }
 

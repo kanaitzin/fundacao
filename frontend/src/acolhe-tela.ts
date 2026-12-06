@@ -107,7 +107,14 @@ export function botoesDaTela(): BotaoDaTela[] {
 }
 
 export function textoDaTela(max = 6000): string {
-  const t = (raizDaTela().innerText ?? '').replace(/\n{3,}/g, '\n\n').trim();
+  /* O que a tela marca com `data-acolhe-nao-le` não vai ao modelo (fase 356: o motivo de quem não
+     pode entrar na casa). */
+  let bruto = raizDaTela().innerText ?? '';
+  for (const el of Array.from(raizDaTela().querySelectorAll<HTMLElement>('[data-acolhe-nao-le]'))) {
+    const x = el.innerText?.trim();
+    if (x) bruto = bruto.split(x).join('[reservado à equipe técnica e à coordenação]');
+  }
+  const t = bruto.replace(/\n{3,}/g, '\n\n').trim();
   return t.length > max ? `${t.slice(0, max)} …(cortado)` : t;
 }
 

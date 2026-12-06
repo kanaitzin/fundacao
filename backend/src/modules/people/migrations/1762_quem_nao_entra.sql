@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS contact_bar (
 COMMENT ON TABLE contact_bar IS
   'Quem não pode entrar na casa (fase 356): um impedimento por contato de cada vez; só cresce, e o fim guarda quem encerrou e o motivo.';
 CREATE UNIQUE INDEX IF NOT EXISTS uq_contact_bar_aberto ON contact_bar (contact_id) WHERE ended_at IS NULL;
+CREATE INDEX IF NOT EXISTS ix_contact_bar_contato ON contact_bar (contact_id);
 CREATE INDEX IF NOT EXISTS ix_contact_bar_pessoa ON contact_bar (person_id);
 CREATE INDEX IF NOT EXISTS ix_contact_bar_casa ON contact_bar (house_id);
 CREATE INDEX IF NOT EXISTS ix_contact_bar_created_by ON contact_bar (created_by);
@@ -45,14 +46,24 @@ ALTER TABLE contact_bar ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON contact_bar FROM PUBLIC;
 REVOKE ALL ON contact_bar FROM rede_app;
 
--- O impedimento que vale hoje. Ajudante sem alcance: só as funções o chamam.
+-- O impedimento que vale hoje: o do próprio contato, e o da MESMA PESSOA cadastrada como
+-- contato de outra criança da mesma casa (o irmão), reconhecida pelo CPF. Sem isso, o pai
+-- impedido para um filho entrava pelo cadastro do outro (revisão do banco da 356).
+-- Responde só sim ou não; a aplicação o usa na folha em papel da guarita.
 CREATE OR REPLACE FUNCTION app_contato_impedido(p_contact uuid) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp
 AS $$
   SELECT coalesce(EXISTS (
     SELECT 1 FROM contact_bar b
-     WHERE b.contact_id = p_contact AND b.ended_at IS NULL
-       AND (b.valid_to IS NULL OR b.valid_to >= app_hoje())), false)
+     WHERE b.ended_at IS NULL AND (b.valid_to IS NULL OR b.valid_to >= app_hoje())
+       AND (b.contact_id = p_contact
+            OR EXISTS (
+              SELECT 1 FROM person_contact eu
+                JOIN person_contact ele ON ele.id = b.contact_id
+                JOIN house_stay se ON se.person_id = eu.person_id AND se.status = 'ativa'
+                JOIN house_stay sb ON sb.person_id = ele.person_id AND sb.status = 'ativa'
+                                  AND sb.house_id = se.house_id
+               WHERE eu.id = p_contact AND nullif(eu.cpf, '') IS NOT NULL AND eu.cpf = ele.cpf))), false)
 $$;
 REVOKE ALL ON FUNCTION app_contato_impedido(uuid) FROM PUBLIC;
 
@@ -85,11 +96,19 @@ BEGIN
   IF length(btrim(coalesce(p_motivo, ''))) < 10 THEN RAISE EXCEPTION 'motivo_obrigatorio'; END IF;
   IF length(btrim(p_motivo)) > 500 THEN RAISE EXCEPTION 'texto_longo'; END IF;
   IF p_ate IS NOT NULL AND p_ate < app_hoje() THEN RAISE EXCEPTION 'data_passada'; END IF;
-  IF app_contato_impedido(p_contact) THEN RAISE EXCEPTION 'ja_impedido'; END IF;
+  IF EXISTS (SELECT 1 FROM contact_bar b WHERE b.contact_id = p_contact AND b.ended_at IS NULL
+                AND (b.valid_to IS NULL OR b.valid_to >= app_hoje())) THEN
+    RAISE EXCEPTION 'ja_impedido';
+  END IF;
   -- O impedimento vencido e não encerrado fecha antes de o novo abrir (o índice é um por contato).
+  -- Quem aparece como quem encerrou é quem marcou o novo, e o texto diz isso.
   UPDATE contact_bar SET ended_at = clock_timestamp(), ended_by = app_current_user(),
-         end_reason = 'Venceu, e um novo impedimento foi marcado.'
+         end_reason = 'Já tinha vencido; fechado quando um novo impedimento foi marcado.'
    WHERE contact_id = p_contact AND ended_at IS NULL;
+  -- Quem estava aguardando a casa vai embora: a espera não pode mais virar entrada.
+  UPDATE visit_wait SET outcome = 'foi_embora', outcome_at = clock_timestamp(),
+         outcome_by = app_current_user(), outcome_note = 'Encerrada: a pessoa não pode entrar nesta casa.'
+   WHERE contact_id = p_contact AND outcome IS NULL;
   INSERT INTO contact_bar (contact_id, person_id, house_id, valid_to, reason, created_by)
   VALUES (p_contact, c.person_id, v_casa, p_ate, btrim(p_motivo), app_current_user())
   RETURNING id INTO v_id;
@@ -155,7 +174,7 @@ BEGIN
     SELECT DISTINCT ON (c.id) c.id, c.name, nullif(c.social_name, ''), c.photo_key IS NOT NULL, b.valid_to
       FROM contact_bar b
       JOIN person_contact c ON c.id = b.contact_id
-      JOIN house_stay s ON s.person_id = b.person_id AND s.house_id = p_house AND s.status = 'ativa'
+      JOIN house_stay s ON s.person_id = c.person_id AND s.house_id = p_house AND s.status = 'ativa'
      WHERE b.ended_at IS NULL AND (b.valid_to IS NULL OR b.valid_to >= app_hoje())
      ORDER BY c.id;
 END $$;
@@ -195,13 +214,17 @@ BEGIN
            c.photo_key IS NOT NULL,
            coalesce(nullif(p.social_name, ''), p.full_name), p.id,
            c.visit_weekdays, c.visit_from, c.visit_to, c.visit_valid_from, c.visit_valid_to,
-           c.visit_note, app_fora_do_combinado(c.id, now()),
+           c.visit_note,
+           CASE WHEN app_contato_impedido(c.id) THEN 'Não pode entrar nesta casa. Registre a saída e chame a equipe da casa.'
+                ELSE app_fora_do_combinado(c.id, now()) END,
            v.id, v.started_at
       FROM person_contact c
       JOIN person p ON p.id = c.person_id
       JOIN house_stay s ON s.person_id = p.id AND s.house_id = p_house AND s.status = 'ativa'
       LEFT JOIN visit v ON v.contact_id = c.id AND v.ended_at IS NULL
-     WHERE c.active AND c.visit_authorized AND NOT app_contato_impedido(c.id)
+     -- Quem está dentro continua aqui até a saída, mesmo impedido no meio da visita: sem a
+     -- linha, a portaria não teria como registrar que saiu (revisões da 356).
+     WHERE (c.active AND c.visit_authorized AND NOT app_contato_impedido(c.id)) OR v.id IS NOT NULL
      ORDER BY 9, 2;
 END $$;
 
@@ -221,8 +244,71 @@ BEGIN
   RETURN QUERY SELECT c.photo_key, c.photo_mime FROM person_contact c WHERE c.id = p_contact;
 END $$;
 
+-- O CPF inteiro do visitante (1672): de quem não entra, não; a portaria não vai registrar entrada.
+CREATE OR REPLACE FUNCTION app_cpf_do_visitante(p_contact uuid)
+RETURNS TABLE (cpf text, rg text, house_id uuid)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp
+AS $$
+DECLARE v_casa uuid;
+BEGIN
+  IF coalesce(app_current_role()::text, '') NOT IN ('portaria', 'equipe_tecnica', 'coordenador') THEN
+    RAISE EXCEPTION 'sem_permissao_cpf_inteiro' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  SELECT s.house_id INTO v_casa FROM person_contact c
+    JOIN house_stay s ON s.person_id = c.person_id AND s.status = 'ativa'
+   WHERE c.id = p_contact AND c.visit_authorized AND c.active AND NOT app_contato_impedido(c.id);
+  IF v_casa IS NULL OR NOT app_registra_visita(v_casa) THEN
+    RAISE EXCEPTION 'visitante_inexistente' USING ERRCODE = 'no_data_found';
+  END IF;
+  RETURN QUERY SELECT c.cpf, c.rg, v_casa FROM person_contact c WHERE c.id = p_contact;
+END $$;
+
+-- As visitas do dia no portão (1761): para a portaria, a linha de quem hoje não pode entrar sai
+-- sem a criança. Sem isso, cruzar o nome da lista de quem não entra com as visitas de outro dia
+-- dizia de qual criança ele era visitante (revisão de segurança da 356).
+CREATE OR REPLACE FUNCTION app_visitas_do_dia_no_portao(p_house uuid, p_dia date)
+RETURNS TABLE (id uuid, visitante text, acolhido text, entrou_em timestamptz, saiu_em timestamptz,
+               minutos integer, nota_entrada text, nota_saida text, excecao boolean, pela_espera boolean,
+               nota_entrada_da_casa boolean, nota_saida_da_casa boolean)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp
+AS $$
+DECLARE v_portaria boolean := coalesce(app_current_role()::text, '') = 'portaria';
+BEGIN
+  IF NOT app_registra_visita(p_house) THEN
+    RAISE EXCEPTION 'fora_de_escopo' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  RETURN QUERY
+    SELECT x.id, x.visitante,
+           CASE WHEN v_portaria AND x.impedido THEN NULL ELSE x.acolhido END,
+           x.entrou_em, x.saiu_em, x.minutos,
+           CASE WHEN v_portaria AND NOT x.entrada_portaria THEN NULL ELSE x.start_note END,
+           CASE WHEN v_portaria AND NOT x.saida_portaria THEN NULL ELSE x.end_note END,
+           x.excecao, x.pela_espera,
+           v_portaria AND NOT x.entrada_portaria AND x.start_note IS NOT NULL,
+           v_portaria AND NOT x.saida_portaria AND x.end_note IS NOT NULL
+      FROM (
+        SELECT v.id, coalesce(nullif(c.social_name, ''), c.name) AS visitante,
+               coalesce(nullif(p.social_name, ''), p.full_name) AS acolhido,
+               v.started_at AS entrou_em, v.ended_at AS saiu_em,
+               (extract(epoch FROM coalesce(v.ended_at, now()) - v.started_at) / 60)::integer AS minutos,
+               v.start_note, v.end_note, v.exception_reason IS NOT NULL AS excecao,
+               EXISTS (SELECT 1 FROM visit_wait w WHERE w.visit_id = v.id) AS pela_espera,
+               coalesce(app_user_cargo_em(v.started_by, v.started_at) = 'portaria', false) AS entrada_portaria,
+               coalesce(app_user_cargo_em(v.ended_by, v.ended_at) = 'portaria', false) AS saida_portaria,
+               app_contato_impedido(c.id) AS impedido
+          FROM visit v
+          JOIN person_contact c ON c.id = v.contact_id
+          JOIN person p ON p.id = v.person_id
+         WHERE v.house_id = p_house
+           AND (v.started_at AT TIME ZONE app_fuso())::date = coalesce(p_dia, app_hoje())
+      ) x
+     ORDER BY x.entrou_em DESC;
+END $$;
+
 REVOKE ALL ON FUNCTION app_marca_quem_nao_entra(uuid), app_impedir_contato(uuid, date, text),
   app_encerrar_impedimento(uuid, text), app_impedimentos_da_crianca(uuid), app_quem_nao_entra(uuid),
   app_trava_quem_nao_entra() FROM PUBLIC;
+-- Sim ou não, para a folha em papel da guarita deixar de fora quem não entra.
+GRANT EXECUTE ON FUNCTION app_contato_impedido(uuid) TO rede_app;
 GRANT EXECUTE ON FUNCTION app_impedir_contato(uuid, date, text), app_encerrar_impedimento(uuid, text),
   app_impedimentos_da_crianca(uuid), app_quem_nao_entra(uuid) TO rede_app;

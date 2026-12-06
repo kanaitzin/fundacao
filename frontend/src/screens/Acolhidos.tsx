@@ -4082,7 +4082,8 @@ function Contatos({ perfil, papel, onMudou }: {
               <div className="notice c-crit">
                 <b>Não pode entrar na casa{c.naoPodeEntrar.ate ? ` até ${dia(c.naoPodeEntrar.ate)}` : ''}.</b>{' '}
                 A portaria vê o nome e a foto, sem o motivo.
-                {c.naoPodeEntrar.motivo && <div>Motivo: {c.naoPodeEntrar.motivo}</div>}
+                {/* O motivo não vai à Acolhe+AI (revisão de segurança da 356). */}
+                {c.naoPodeEntrar.motivo && <div data-acolhe-nao-le="">Motivo: {c.naoPodeEntrar.motivo}</div>}
                 {c.naoPodeEntrar.por && (
                   <div className="mutetxt">Marcado por {c.naoPodeEntrar.por} em {dia(c.naoPodeEntrar.desde)}</div>
                 )}
@@ -4096,8 +4097,8 @@ function Contatos({ perfil, papel, onMudou }: {
                     Encerrar o impedimento
                   </button>
                 ) : (
-                  <button data-acolhe-abre="" className="btn sm ghost" onClick={() => setImpedindo(c)}
-                          aria-label={`Marcar que ${c.nome} não pode entrar`}>
+                  <button data-acolhe-abre="" className="btn sm ghost" aria-label={`Marcar que ${c.nome} não pode entrar`}
+                          onClick={() => setImpedindo(c)}>
                     Não pode entrar
                   </button>
                 )}
