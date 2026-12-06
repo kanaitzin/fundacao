@@ -255,6 +255,9 @@ for (const largura of LARGURAS) {
     if (!(await abrirTela(tela))) return false;
     for (const p of passos) {
       const alvo = pg.locator('main.conteudo').locator(p.sel).filter({ visible: true }).filter({ hasText: p.texto });
+      /* A lista que chega com a resposta (a Portaria das oito casas, fase 355) pode passar dos
+         800 ms com a máquina ocupada: espera até 3 s pelo passo antes de dizer que não achou. */
+      await alvo.nth(p.n).waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
       const achou = (await alvo.count()) > p.n
         && await alvo.nth(p.n).click({ timeout: 5000 }).then(() => true).catch(() => false);
       /* O que se abriu da vez anterior continua aberto quando a tela volta (um
