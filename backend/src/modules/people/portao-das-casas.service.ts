@@ -5,7 +5,7 @@ import { DatabaseService } from '../../kernel/database/database.service';
 import { EventBus } from '../../kernel/events/event-bus.service';
 import { AuthenticatedUser } from '../../kernel/contracts';
 import { hojeNaInstituicao } from '../../kernel/common/tempo';
-import { DECIDE_A_ESPERA, LE_METRICAS_DE_VISITA } from './portao-das-casas.regra';
+import { DECIDE_A_ESPERA, LE_METRICAS_DE_VISITA, REGISTRA_O_DESFECHO } from './portao-das-casas.regra';
 
 /**
  * O PORTÃO DAS OITO CASAS (fase 354, pedido de 05/12).
@@ -84,7 +84,13 @@ export class PortaoDasCasasService {
       throw new ForbiddenException('A casa ainda não liberou esta visita.');
     }
     if (m.includes('limite_e_da_gestao')) {
-      throw new ForbiddenException('O limite de visitas por hora é do Gestor Geral e da Subgerência.');
+      throw new ForbiddenException('O limite de visitas por hora desta casa é da gestão, da coordenação dela e do líder da portaria.');
+    }
+    if (m.includes('desfecho_da_portaria')) {
+      throw new ForbiddenException('Quem registra se a pessoa entrou ou foi embora é a portaria.');
+    }
+    if (e?.code === '23505') {
+      throw new ConflictException('Isto acabou de ser registrado por outra pessoa. Atualize a tela.');
     }
     if (m.includes('limite_invalido')) {
       throw new BadRequestException('O limite vai de 1 a 60 visitas por hora, ou fica sem limite.');
@@ -101,9 +107,13 @@ export class PortaoDasCasasService {
   /** As casas do portão de quem pergunta, com o resumo de agora. */
   async casas(user: AuthenticatedUser) {
     const rows = await this.db.asUser(user.id, async (c) =>
-      (await c.query(`SELECT * FROM app_portao_das_casas()`)).rows);
+      (await c.query(`SELECT p.*, app_define_limite_de_visitas(p.house_id) AS define
+                         FROM app_portao_das_casas() p`)).rows);
     return {
-      podeDefinirLimite: user.role === 'gestor_geral' || (user.role === 'coordenador' && !!user.todasAsCasas),
+      // Quem define o limite (06/12): a gestão e a Subgerência, a coordenação na sua casa e o
+      // líder da portaria. O banco diz, casa por casa, e confere de novo ao gravar.
+      podeDefinirLimite: rows.some((r: any) => r.define === true),
+      podeRegistrarDesfecho: REGISTRA_O_DESFECHO.includes(user.role),
       podeVerMetricas: LE_METRICAS_DE_VISITA.includes(user.role),
       podeDecidirEspera: DECIDE_A_ESPERA.includes(user.role),
       casas: rows.map((r: any) => ({
@@ -112,6 +122,7 @@ export class PortaoDasCasasService {
         entradasNaHora: Number(r.na_hora), naCasaAgora: Number(r.na_casa),
         aguardando: Number(r.aguardando), visitasHoje: Number(r.visitas_hoje),
         horaCheia: r.limite !== null && Number(r.na_hora) >= Number(r.limite),
+        podeDefinirLimite: r.define === true,
       })),
     };
   }
@@ -209,7 +220,7 @@ export class PortaoDasCasasService {
       : 'Registrado que a pessoa foi embora.' };
   }
 
-  /** O limite de entradas por hora de uma casa, pelo Gestor Geral ou pela Subgerência. */
+  /** O limite de entradas por hora de uma casa: gestão, Subgerência, coordenação dela, líder da portaria. */
   async definirLimite(user: AuthenticatedUser, input: { houseId?: string; porHora?: number | null; motivo?: string }) {
     if (!input.houseId) throw new BadRequestException('Escolha a casa.');
     if (input.porHora !== null && input.porHora !== undefined && typeof input.porHora !== 'number') {

@@ -11,7 +11,7 @@ import { corDaUnidade } from './cores-das-unidades';
  *
  * Decidido pelo dono no mesmo dia: com a hora cheia, a portaria registra que a pessoa aguarda, a
  * casa é avisada e libera ou não, e a portaria registra se ela entrou ou foi embora; o limite por
- * hora é do Gestor Geral e da Subgerência; as métricas são da portaria (as oito casas), da
+ * hora é da gestão, da Subgerência, da coordenação da casa e do líder da portaria; as métricas são da portaria (as oito casas), da
  * coordenação (a sua) e da gestão (as oito), sempre por CASA, nunca por criança.
  *
  * A cor de cada casa vem de `cores-das-unidades.ts` e só pinta a borda e o ponto: o nome vem
@@ -22,9 +22,13 @@ export interface CasaDoPortao {
   id: string; codigo: string; nome: string;
   limitePorHora: number | null; entradasNaHora: number; naCasaAgora: number;
   aguardando: number; visitasHoje: number; horaCheia: boolean;
+  /** Quem pode mudar o limite desta casa (06/12: gestão, Subgerência, a coordenação dela, o líder da portaria). */
+  podeDefinirLimite?: boolean;
 }
 export interface PortaoDasCasas {
   podeDefinirLimite: boolean; podeVerMetricas: boolean; podeDecidirEspera: boolean;
+  /** Só a portaria registra se a pessoa entrou ou foi embora (decisão de 06/12). */
+  podeRegistrarDesfecho?: boolean;
   casas: CasaDoPortao[];
 }
 export interface Espera {
@@ -118,8 +122,9 @@ export function FaixaDasCasas({ casas, ativa, onEscolher }: {
  * Quem aguarda a casa no portão. A equipe da casa libera ou não; a portaria diz se a pessoa
  * entrou ou foi embora. O que já terminou sai da lista (e fica nas visitas de hoje e nas métricas).
  */
-export function AguardandoACasa({ esperas, casas, podeDecidir, onFeito }: {
-  esperas: Espera[]; casas: CasaDoPortao[]; podeDecidir: boolean; onFeito: (msg: string) => void;
+export function AguardandoACasa({ esperas, casas, podeDecidir, podeRegistrar, onFeito }: {
+  esperas: Espera[]; casas: CasaDoPortao[]; podeDecidir: boolean; podeRegistrar: boolean;
+  onFeito: (msg: string) => void;
 }) {
   const [negando, setNegando] = useState<Espera | null>(null);
   const [erro, setErro] = useState('');
@@ -173,7 +178,7 @@ export function AguardandoACasa({ esperas, casas, podeDecidir, onFeito }: {
                 </p>
               )}
               <div className="row espera-acoes">
-                {deOutroDia && (
+                {deOutroDia && podeRegistrar && (
                   <button type="button" className="btn sm sec" onClick={() => desfecho(w, false)}>
                     Encerrar: a pessoa foi embora
                   </button>
@@ -186,13 +191,13 @@ export function AguardandoACasa({ esperas, casas, podeDecidir, onFeito }: {
                     </button>
                   </>
                 )}
-                {!deOutroDia && w.decisao === 'liberada' && (
+                {!deOutroDia && w.decisao === 'liberada' && podeRegistrar && (
                   <button type="button" className="btn sm" onClick={() => desfecho(w, true)}>Entrou</button>
                 )}
-                {!deOutroDia && w.decisao !== null && (
+                {!deOutroDia && w.decisao !== null && podeRegistrar && (
                   <button type="button" className="btn sm sec" onClick={() => desfecho(w, false)}>Foi embora</button>
                 )}
-                {!deOutroDia && w.decisao === null && !podeDecidir && (
+                {!deOutroDia && w.decisao === null && podeRegistrar && (
                   <button type="button" className="btn sm ghost" onClick={() => desfecho(w, false)}>
                     Desistiu de esperar
                   </button>
@@ -461,14 +466,16 @@ export function MetricasDasVisitas({ portao, onLimite }: { portao: PortaoDasCasa
             ))}
           </div>
 
-          {portao.podeDefinirLimite && <LimitePorHora casas={casas} onFeito={onLimite} />}
+          {portao.podeDefinirLimite && (
+            <LimitePorHora casas={casas.filter((c) => c.podeDefinirLimite !== false)} onFeito={onLimite} />
+          )}
         </>
       )}
     </section>
   );
 }
 
-/** O limite de visitas por hora, casa por casa: do Gestor Geral e da Subgerência. */
+/** O limite de visitas por hora, casa por casa: da gestão, da Subgerência, da coordenação da casa e do líder da portaria. */
 function LimitePorHora({ casas, onFeito }: { casas: CasaDoPortao[]; onFeito: () => void }) {
   const [casaId, setCasaId] = useState(casas[0]?.id ?? '');
   const atual = casas.find((c) => c.id === casaId);

@@ -9,6 +9,9 @@ export const DECIDE_A_ESPERA: readonly string[] = [
   'educador', 'lider_diurno', 'lider_noturno_geral', 'equipe_tecnica', 'coordenador',
 ];
 
+/** Só a portaria registra se a pessoa entrou ou foi embora (decisão de 06/12). */
+export const REGISTRA_O_DESFECHO: readonly string[] = ['portaria'];
+
 /** As métricas das visitas: a portaria e a gestão as oito casas, a coordenação a sua. */
 export const LE_METRICAS_DE_VISITA: readonly string[] = ['portaria', 'coordenador', 'gestor_geral'];
 

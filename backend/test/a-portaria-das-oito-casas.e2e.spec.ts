@@ -6,14 +6,17 @@
  *  1. A PORTARIA É UMA SÓ PARA TODAS AS CASAS: ela abre o portão de cada casa da instituição,
  *     com a cor e o nome de cada uma, e registra a entrada de qualquer uma. Só o portão: a
  *     criança de lá continua fora do alcance dela.
- *  2. O LIMITE DE VISITAS POR HORA é do Gestor Geral e da Subgerência; a coordenação da casa não
- *     define. Nada se apaga: cada limite novo é uma linha.
+ *  2. O LIMITE DE VISITAS POR HORA é do Gestor Geral e da Subgerência, da coordenação da casa (a
+ *     sua) e do líder da portaria (decidido em 06/12, fase 355). Nada se apaga: cada limite novo é
+ *     uma linha.
  *  3. COM A HORA CHEIA, a entrada é recusada, a portaria registra que a pessoa aguarda, a casa é
  *     avisada e libera ou não (com o motivo); a portaria registra se a pessoa entrou ou foi
  *     embora. A portaria não decide pela casa.
  *  5. AS REVISÕES DA 1760 (fase 355, decidido pelo dono em 06/12): a espera vale no dia em que a
  *     pessoa chegou; *entrou* confere de novo a autorização e o combinado; os textos têm tamanho;
- *     a portaria lê só a observação que a portaria escreveu; o Líder Noturno Geral é avisado.
+ *     a portaria lê só a observação que a portaria escreveu; o Líder Noturno Geral é avisado; só a
+ *     portaria registra se a pessoa entrou ou foi embora; quem aguarda não entra por fora da
+ *     espera; a exceção que a casa abre não é barrada pela hora cheia, e conta nela.
  *  4. AS MÉTRICAS são por casa (quantas visitas, quanto tempo, a hora de pico, as esperas), para
  *     a portaria, a coordenação e a gestão; o educador não lê. Nunca por criança.
  *
@@ -91,6 +94,9 @@ describe('A portaria das oito casas', () => {
     ids.v3 = await visitante('Tio Três das Oito (fictício)', ids.crianca4);
     ids.v4 = await visitante('Tia Quatro das Oito (fictícia)', ids.crianca4);
     ids.v5 = await visitante('Avô Cinco das Oito (fictício)', ids.crianca4);
+    /* Um visitante sem dia combinado hoje: só entra por exceção. */
+    ids.v6 = await visitante('Madrinha Seis das Oito (fictícia)', ids.crianca4);
+    await admin.query(`UPDATE person_contact SET visit_weekdays = '{}' WHERE id = $1`, [ids.v6]);
     ({ rows: [{ id: ids.noturnoId }] } = await admin.query(
       `SELECT id FROM app_user WHERE email='lider.noturno@paodospobres.dev'`));
   });
@@ -138,11 +144,14 @@ describe('A portaria das oito casas', () => {
     expect(linha.saiuEm).toBeNull();
   });
 
-  it('o limite por hora é do Gestor Geral e da Subgerência; a coordenação e a portaria não definem', async () => {
-    for (const k of ['coord4', 'portaria']) {
-      const r = await post(k, '/people/portaria/limite', { houseId: ids.AI4, porHora: 5 });
-      expect(r.status).toBe(403);
-    }
+  it('o limite por hora é da gestão, da coordenação da casa e do líder da portaria; o porteiro não define', async () => {
+    expect((await post('portaria', '/people/portaria/limite', { houseId: ids.AI4, porHora: 5 })).status).toBe(403);
+    /* A coordenação define o da sua casa, e não o de outra. */
+    expect((await post('coord3', '/people/portaria/limite', { houseId: ids.AI4, porHora: 5 })).status).toBe(403);
+    const c4 = await get('coord4', '/people/portaria/casas');
+    expect(c4.body.podeDefinirLimite).toBe(true);
+    expect((await post('coord4', '/people/portaria/limite',
+      { houseId: ids.AI4, porHora: 5, motivo: 'Dia de festa no pátio (fictício).' })).status).toBe(201);
     expect((await post('gestor', '/people/portaria/limite', { houseId: ids.AI4, porHora: 0 })).status).toBe(400);
     expect((await post('gestor', '/people/portaria/limite', { houseId: ids.AI4, porHora: 61 })).status).toBe(400);
     const ok = await post('gestor', '/people/portaria/limite',
@@ -164,6 +173,10 @@ describe('A portaria das oito casas', () => {
     expect(w.status).toBe(201);
     ids.espera2 = w.body.id; esperas.push(w.body.id);
     expect((await post('portaria', '/people/portaria/esperas', { contatoId: ids.v2, documento: 'RG' })).status).toBe(409);
+    /* Quem aguarda não entra por fora da espera. */
+    const direta = await post('portaria', '/people/portaria/visitas', { contatoId: ids.v2, documento: 'RG' });
+    expect(direta.status).toBe(409);
+    expect(direta.body.horaCheia).toBeFalsy();
     const lista = await get('portaria', '/people/portaria/esperas');
     expect(lista.body.find((x: any) => x.id === ids.espera2)?.decisao).toBeNull();
     const { rows } = await admin.query(
@@ -204,6 +217,19 @@ describe('A portaria das oito casas', () => {
     expect((await post('portaria', `/people/portaria/esperas/${ids.espera2}/desfecho`, { entrou: false })).status).toBe(409);
   });
 
+  it('a exceção que a casa abre não é barrada pela hora cheia, e conta nela', async () => {
+    const antes = (await get('portaria', '/people/portaria/casas')).body.casas.find((c: any) => c.codigo === 'AI4');
+    expect(antes.horaCheia).toBe(true);
+    /* A portaria não abre a exceção; a coordenação da casa abre, com o motivo. */
+    expect((await post('portaria', '/people/portaria/visitas', { contatoId: ids.v6, documento: 'RG' })).status).toBe(403);
+    const e = await post('coord4', '/people/portaria/visitas',
+      { contatoId: ids.v6, documento: 'RG', excecao: 'A madrinha veio de longe, a casa aceita (fictício).' });
+    expect(e.status).toBe(201);
+    expect(e.body.excecao).toBe(true);
+    const depois = (await get('portaria', '/people/portaria/casas')).body.casas.find((c: any) => c.codigo === 'AI4');
+    expect(depois.entradasNaHora).toBe(antes.entradasNaHora + 1);
+  });
+
   it('não liberada, a pessoa vai embora, com a nota da casa à vista da portaria', async () => {
     const w = await post('portaria', '/people/portaria/esperas', { contatoId: ids.v3, documento: 'CPF' });
     expect(w.status).toBe(201);
@@ -212,6 +238,10 @@ describe('A portaria das oito casas', () => {
       { liberar: false, nota: 'A criança está dormindo, pode voltar amanhã.' });
     expect(d.status).toBe(201);
     expect((await post('portaria', `/people/portaria/esperas/${w.body.id}/desfecho`, { entrou: true })).status).toBe(403);
+    /* Só a portaria registra o desfecho: a casa, que decidiu, não. */
+    const casa = await post('coord4', `/people/portaria/esperas/${w.body.id}/desfecho`, { entrou: false });
+    expect(casa.status).toBe(403);
+    expect(casa.body.message).toMatch(/portaria/);
     const lista = await get('portaria', '/people/portaria/esperas');
     const x = lista.body.find((e: any) => e.id === w.body.id);
     expect(x.decisao).toBe('nao_liberada');

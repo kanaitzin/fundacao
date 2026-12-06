@@ -68,6 +68,9 @@ export class VisitasService {
       throw new ConflictException('Este visitante já está com uma visita aberta. Registre a saída antes.');
     }
     if (m.includes('visita_ja_encerrada')) throw new ConflictException('Esta visita já foi encerrada.');
+    if (m.includes('espera_ja_aberta')) {
+      throw new ConflictException('Esta pessoa está aguardando a casa. A entrada é registrada pela espera, em Aguardando a casa.');
+    }
     if (m.includes('excecao_sem_motivo:')) {
       throw new BadRequestException(`${m.split('excecao_sem_motivo:')[1].trim()} Para abrir a `
         + 'exceção, escreva o motivo (pelo menos 10 caracteres). Ele fica registrado.');

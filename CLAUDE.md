@@ -295,7 +295,7 @@ tinham fechado sem o relógio adiantado).
 pauta arrumada para o Marcelo; e a setinha de trocar de casa e o 1.0, com o `implantacao`.
 **Se o dono preferir outra ordem, vale a dele**, e este bloco se reescreve.
 
-### Onde estamos — 05/12/2026, fase 354
+### Onde estamos — 06/12/2026, fase 355
 
 **Não falta código para o piloto.** O Grupo 1 do §9 está vazio desde a fase 139.
 A frente do visual (150 e 151) está FEITA. **A lista de rotas sem teste do §9
@@ -513,8 +513,9 @@ as quatro últimas fases acharam defeito em código que compilava e passava.
 | 352 | **encontros e visitas familiares e visitas institucionais** (pedido de 05/12) na aba Família do perfil: o dia, onde foi, quem esteve e o relato; a visita institucional diz o órgão e se ele veio à casa ou a criança foi a ele; nada se apaga (`encontro_ou_visita`, people/1758) |
 | 353 | **o líder da portaria** (pedido de 05/12): conta da portaria com a marca `lider_da_portaria`, escolhida pelo Gestor Geral ou pela Subgerência na Equipe; cadastra, desativa com o motivo e reativa os porteiros das oito casas, pela aba Porteiros da Portaria; não mexe na conta de outro líder nem na própria (identity/1759, `porteiros.tsx`) |
 | 354 | **a portaria das oito casas** (pedido de 05/12): a portaria registra em toda casa, cada casa com a sua cor e o nome no alto (`cores-das-unidades.ts`); o limite de visitas por hora pelo Gestor Geral e pela Subgerência; com a hora cheia a pessoa aguarda, a casa libera ou não e a portaria registra se entrou (`visit_wait`, `house_visit_limit`, people/1760); a saída com observação, as visitas de hoje com o tempo e a aba Métricas por casa (`portao-das-casas.tsx`) |
+| 355 | **as revisões da 1760, e a portaria como o dono decidiu em 06/12**: a espera aberta de um dia para o outro deixava entrar no dia seguinte, *entrou* não conferia de novo a autorização, a portaria lia a observação da equipe da casa, os textos não tinham tamanho e quem aguardava entrava também por fora da espera (e dava 500); hoje só a portaria registra o desfecho, o limite também é da coordenação da casa e do líder da portaria, e a exceção que a casa abre passa pela hora cheia e conta nela (people/1761) |
 
-**Medido no fim da 354:** 300 migrações, 169 tabelas, 203 suítes, 1751 testes; nas 237 e 238, a suíte inteira
+**Medido no fim da 355:** 301 migrações, 169 tabelas, 203 suítes, 1755 testes; nas 237 e 238, a suíte inteira
 verde (1363 de 1363, depois de consertar as três conferências que o relatório das vivências deixou soltas) e o
 `ensaio:uso` (739 cobranças, sem reprovação, com o relatório das vivências aberto e o Word baixado); **não rodou**
 nas 237 e 238 o relógio adiantado, o do celular, o de acessibilidade, o `ensaio:acolhe` nem a simulação contra o servidor;

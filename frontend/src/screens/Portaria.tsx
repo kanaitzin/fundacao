@@ -207,6 +207,7 @@ export function Portaria({ houseId: casaDeTrabalho, casaLabel: rotuloDeTrabalho,
 
       {aba === 'visitantes' && casas && (
         <AguardandoACasa esperas={esperas} casas={casas.casas} podeDecidir={casas.podeDecidirEspera}
+          podeRegistrar={!!casas.podeRegistrarDesfecho}
                          onFeito={(msg) => recarregar(msg)} />
       )}
 

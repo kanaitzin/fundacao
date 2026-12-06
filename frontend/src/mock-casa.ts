@@ -98,7 +98,7 @@ import { idDoPrototipo, sorteioDoPrototipo, sorteioFixo } from './prototipo-guar
 import { FRASE_NAO_ACOMPANHA, acompanhaCrianca } from '../../backend/src/modules/identity/quem-acompanha.regra';
 import { isoNaInstituicao } from '../../backend/src/kernel/common/tempo';
 import { ESCREVE_ENCONTRO, LE_ENCONTRO, TIPOS_DE_ENCONTRO, rotuloDoLocal } from '../../backend/src/modules/people/encontros-e-visitas.regra';
-import { DECIDE_A_ESPERA, LE_METRICAS_DE_VISITA } from '../../backend/src/modules/people/portao-das-casas.regra';
+import { DECIDE_A_ESPERA, LE_METRICAS_DE_VISITA, REGISTRA_O_DESFECHO } from '../../backend/src/modules/people/portao-das-casas.regra';
 
 /** A senha inicial do protótipo, sorteada como no servidor (fase 291). */
 function senhaInicialDoPrototipo(): string {
@@ -11985,6 +11985,10 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
 
   /* ---------------- As visitas (fase 160) — o portão e o perfil, com as recusas do servidor ---------------- */
   /* ---------------- O portão das oito casas (fase 354) ---------------- */
+  /* Quem define o limite (06/12): a gestão e a Subgerência, a coordenação da casa (cada cópia é uma
+     casa, e a coordenação de uma casa só pede à dela) e o líder da portaria. */
+  const defineLimite = () => eu.role === 'gestor_geral' || eu.role === 'coordenador'
+    || (eu.role === 'portaria' && LIDER_DA_PORTARIA.has(eu.id) && !DESATIVADOS.has(eu.id));
   if (rota === '/people/portaria/casas' && metodo === 'GET') {
     const registra = REGISTRA_VISITA.includes(eu.role);
     if (registra) { semearVisitas(); semearEsperas(); }
@@ -11992,7 +11996,8 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     const naHora = registra ? entradasNestaHora() : 0;
     const hoje = diaDaInstituicao(new Date().toISOString());
     return {
-      podeDefinirLimite: eu.role === 'gestor_geral' || (eu.role === 'coordenador' && TODAS_AS_CASAS.has(eu.id)),
+      podeDefinirLimite: registra && defineLimite(),
+      podeRegistrarDesfecho: REGISTRA_O_DESFECHO.includes(eu.role),
       podeVerMetricas: LE_METRICAS_DE_VISITA.includes(eu.role),
       podeDecidirEspera: DECIDE_A_ESPERA.includes(eu.role),
       casas: registra ? [{
@@ -12000,7 +12005,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
         naCasaAgora: VISITAS.filter((v) => !v.saiu).length,
         aguardando: ESPERAS.filter((w) => !w.desfecho).length,
         visitasHoje: VISITAS.filter((v) => diaDaInstituicao(v.entrou) === hoje).length,
-        horaCheia: lim !== null && naHora >= lim,
+        horaCheia: lim !== null && naHora >= lim, podeDefinirLimite: defineLimite(),
       }] : [],
     };
   }
@@ -12092,6 +12097,9 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     semearEsperas();
     const w = REGISTRA_VISITA.includes(eu.role) ? ESPERAS.find((x) => x.id === seg[3]) : undefined;
     if (!w) return new Recusa(404, 'Esta espera não foi encontrada.');
+    if (!REGISTRA_O_DESFECHO.includes(eu.role)) {
+      return new Recusa(403, 'Quem registra se a pessoa entrou ou foi embora é a portaria.');
+    }
     if (typeof b.entrou !== 'boolean') return new Recusa(400, 'Diga se a pessoa entrou ou foi embora.');
     if (w.desfecho) return new Recusa(409, 'Esta espera já terminou.');
     if (String(b.nota ?? '').trim().length > 500) return new Recusa(400, MUITO_LONGO_NO_PORTAO);
@@ -12121,8 +12129,8 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     return { ok: true, visitaId: null, aviso: 'Registrado que a pessoa foi embora.' };
   }
   if (rota === '/people/portaria/limite' && metodo === 'POST') {
-    if (!(eu.role === 'gestor_geral' || (eu.role === 'coordenador' && TODAS_AS_CASAS.has(eu.id)))) {
-      return new Recusa(403, 'O limite de visitas por hora é do Gestor Geral e da Subgerência.');
+    if (!defineLimite()) {
+      return new Recusa(403, 'O limite de visitas por hora desta casa é da gestão, da coordenação dela e do líder da portaria.');
     }
     if (b.porHora !== null && b.porHora !== undefined && typeof b.porHora !== 'number') {
       return new Recusa(400, 'O limite vai de 1 a 60 visitas por hora, ou fica sem limite.');
@@ -12220,6 +12228,11 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     if (VISITAS.some((v) => v.contatoId === c.id && !v.saiu)) {
       return new Recusa(409, 'Este visitante já está com uma visita aberta. Registre a saída antes.');
     }
+    /* Quem aguarda a casa entra pela espera, não por fora dela (fase 355). */
+    semearEsperas();
+    if (ESPERAS.some((w) => w.contatoId === c.id && !w.desfecho)) {
+      return new Recusa(409, 'Este visitante já está aguardando a casa.');
+    }
     const fora = foraDoCombinado(c);
     const excecao = String(b.excecao ?? '').trim();
     if (fora && !ABRE_EXCECAO.includes(eu.role)) {
@@ -12230,9 +12243,10 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       return new Recusa(400, `${fora} Para abrir a exceção, escreva o motivo (pelo menos 10 `
         + 'caracteres). Ele fica registrado.');
     }
-    /* A hora cheia (fase 354): depois do combinado, como o servidor. */
+    /* A hora cheia (fase 354): depois do combinado, como o servidor. A exceção é a casa decidindo
+       (06/12): não é barrada pela hora cheia, e conta na hora. */
     const lim = limiteDeVisitas();
-    if (lim !== null && entradasNestaHora() >= lim) {
+    if (!fora && lim !== null && entradasNestaHora() >= lim) {
       return new Recusa(409, `A casa já recebeu ${lim} ${lim === 1 ? 'visita' : 'visitas'} nesta hora, que é o limite. `
         + 'Registre que a pessoa aguarda, e a casa decide se ela entra.');
     }
