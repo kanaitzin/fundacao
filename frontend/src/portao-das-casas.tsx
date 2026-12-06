@@ -167,7 +167,7 @@ export function AguardandoACasa({ esperas, casas, podeDecidir, onFeito }: {
                 {w.decisao === null && podeDecidir && (
                   <>
                     <button type="button" className="btn sm" onClick={() => decidir(w, true)}>Liberar a visita</button>
-                    <button type="button" className="btn sm sec" data-acolhe-abre onClick={() => setNegando(w)}>
+                    <button data-acolhe-abre="" type="button" className="btn sm sec" onClick={() => setNegando(w)}>
                       Não liberar
                     </button>
                   </>

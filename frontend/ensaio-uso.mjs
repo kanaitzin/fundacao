@@ -3250,7 +3250,12 @@ cobrar('a busca pelo nome encurta a lista', /Simoni/.test(await conteudo()) && !
 await pg.locator('#port-busca').fill('');
 cobrar('registra a saída de quem está dentro',
   await clicar(/^Registrar a saída de /));
-await pg.waitForTimeout(600);
+await pg.waitForTimeout(400);
+/* Desde a 354 a saída abre a folha com a observação, e a duração vem na resposta. */
+cobrar('a saída pede a observação, opcional', (await pg.locator('#sai-nota').count()) === 1);
+await pg.locator('#sai-nota').fill('Saiu contente, combinou de voltar no sábado.');
+await pg.locator('.overlay .sheet').getByRole('button', { name: 'Registrar a saída', exact: true }).click();
+await pg.waitForTimeout(700);
 cobrar('e diz quanto tempo a visita durou', /A visita durou/.test(await conteudo()));
 
 await trocar('coordenador');

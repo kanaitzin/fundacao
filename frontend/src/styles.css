@@ -3351,16 +3351,14 @@ main.conteudo:focus { outline: none; }
 }
 .casa-do-portao{
   position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:6px;
-  text-align:left; padding:12px 12px 12px 18px; min-height:44px; cursor:pointer;
+  text-align:left; padding:12px 12px 12px 12px; min-height:44px; cursor:pointer;
   background:var(--surface); color:var(--ink); border:1px solid var(--line);
-  border-radius:var(--r-md); box-shadow:var(--shadow-1); overflow:hidden; font:inherit;
+  border-left:6px solid var(--cor-casa);
+  border-radius:var(--r-md); box-shadow:var(--shadow-1); font:inherit;
 }
-.casa-do-portao::before{
-  content:""; position:absolute; left:0; top:0; bottom:0; width:6px; background:var(--cor-casa);
-}
-.casa-do-portao.on{ border-color:var(--cor-casa); box-shadow:0 0 0 2px var(--cor-casa) inset, var(--shadow-1) }
+.casa-do-portao.on{ border-color:var(--cor-casa); border-left-width:6px; box-shadow:0 0 0 2px var(--cor-casa) inset, var(--shadow-1) }
 .casa-do-portao-nome{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0 }
-.casa-do-portao-sub{ color:var(--ink-2); font-size:13px; overflow-wrap:anywhere }
+.casa-do-portao-sub{ color:var(--ink); font-size:13px; overflow-wrap:anywhere }
 .casa-do-portao-numeros{ display:flex; flex-wrap:wrap; gap:4px 10px; font-size:13px; color:var(--muted) }
 .casa-do-portao-numeros b{ color:var(--ink) }
 
@@ -3424,7 +3422,7 @@ main.conteudo:focus { outline: none; }
 .limite-campos{ display:grid; gap:4px; margin-bottom:12px; max-width:520px }
 @media (max-width:600px){
   .faixa-das-casas{ gap:8px; margin-bottom:12px }
-  .casa-do-portao{ padding:8px 8px 8px 14px; gap:3px }
+  .casa-do-portao{ padding:8px; gap:3px }
   .casa-do-portao-sub{ font-size:12px }
   .casa-do-portao-numeros{ font-size:12px; gap:2px 8px }
 }

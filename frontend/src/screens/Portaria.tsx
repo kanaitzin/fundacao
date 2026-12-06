@@ -161,7 +161,11 @@ export function Portaria({ houseId: casaDeTrabalho, casaLabel: rotuloDeTrabalho,
   const recolhida = ninguemAgora && !verTodos;
 
   return (
-    <>
+    /* A tela inteira num invólucro que nasce com ela (fase 354): filho direto do conteúdo entra
+       esmaecendo (mov-aparece), e a faixa das casas, a espera e a lista, que chegam com a resposta
+       de oito casas, esmaeciam DEPOIS, com a letra clara no meio do caminho (o ensaio de
+       acessibilidade mediu o AI1 a 1,28:1). Esmaece uma vez, ao abrir. */
+    <div className="tela-da-portaria">
       <h2 className="ff">Portaria</h2>
       {casas && casas.casas.length > 1 && (
         <FaixaDasCasas casas={casas.casas} ativa={houseId} onEscolher={(id) => { setEscolhida(id); setBusca(''); }} />
@@ -222,7 +226,7 @@ export function Portaria({ houseId: casaDeTrabalho, casaLabel: rotuloDeTrabalho,
                 {dentro.map((v) => (
                   <CartaoDoVisitante key={v.contatoId} v={v} foto={fotos[v.contatoId]}
                     podeVerCpf={!!portao.podeVerCpfInteiro} onVerFoto={() => verFoto(v)}>
-                    <button className="btn block" data-acolhe-abre onClick={() => setSaindo(v)}>
+                    <button data-acolhe-abre="" className="btn block" onClick={() => setSaindo(v)}>
                       Registrar a saída de {v.nomeSocial || v.nome}
                     </button>
                     {portao.podeAbrirExcecao && (
@@ -312,7 +316,7 @@ export function Portaria({ houseId: casaDeTrabalho, casaLabel: rotuloDeTrabalho,
                       legenda="Confira o rosto com o documento que a pessoa mostrou."
                       onFechar={() => setFoto(null)} />
       )}
-    </>
+    </div>
   );
 }
 
