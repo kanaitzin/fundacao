@@ -3691,6 +3691,61 @@ cobrar('as métricas não falam de criança', !/acolhid|criança [A-Z]/.test(awa
 await pg.getByRole('tab', { name: 'Visitantes' }).click(); await pg.waitForTimeout(500);
 await pg.locator('.casa-do-portao', { hasText: 'AI3' }).click(); await pg.waitForTimeout(700);
 
+/* QUEM NÃO ENTRA (fase 356): a técnica marca, no contato da criança, que a pessoa não pode entrar,
+   com o motivo; a portaria vê só o nome, a foto e até quando, sem a criança e sem o motivo, e a
+   pessoa sai da lista de quem pode entrar. No fim, a técnica encerra a marca, para o resto do
+   percurso continuar com a madrinha autorizada. */
+console.log('\n⛔ Quem não entra (fase 356)');
+{
+  await trocar('equipe_tecnica'); erros.length = 0;
+  await aba('Acolhidos');
+  await pg.locator('main.conteudo button', { hasText: 'Alice' }).first().click(); await pg.waitForTimeout(1300);
+  await pg.getByRole('tab', { name: /Família e visitas/ }).click(); await pg.waitForTimeout(700);
+  const cartao = pg.locator('main.conteudo .card').filter({ hasText: /Simoni/ }).first();
+  const marcar = cartao.getByRole('button', { name: /^Marcar que .* não pode entrar$/ });
+  cobrar('a técnica tem, no contato, o Não pode entrar', (await marcar.count()) === 1
+    && (await marcar.getAttribute('data-acolhe-abre')) !== null);
+  await marcar.click(); await pg.waitForTimeout(400);
+  const folha = pg.locator('.overlay .sheet').filter({ hasText: /não pode entrar/ });
+  cobrar('a folha diz o que falta antes do motivo',
+    (await folha.getByRole('button', { name: 'Marcar que não pode entrar' }).isDisabled()));
+  await folha.locator('#qne-motivo').fill('Medida protetiva de afastamento (fictícia).');
+  await folha.getByRole('button', { name: 'Marcar que não pode entrar' }).click(); await pg.waitForTimeout(1200);
+  const txt = await cartao.innerText();
+  cobrar('o contato passa a dizer que não pode entrar, com o motivo para a técnica',
+    /Não pode entrar na casa/.test(txt) && /Medida protetiva/.test(txt) && !/Autorizado a visitar/.test(txt), txt.slice(0, 200));
+  await trocar('educador');
+  await aba('Acolhidos');
+  await pg.locator('main.conteudo button', { hasText: 'Alice' }).first().click(); await pg.waitForTimeout(1300);
+  await pg.getByRole('tab', { name: /Família e visitas/ }).click(); await pg.waitForTimeout(700);
+  const doEducador = await pg.locator('main.conteudo .card').filter({ hasText: /Simoni/ }).first().innerText();
+  cobrar('o educador lê a marca e não o motivo', /Não pode entrar na casa/.test(doEducador) && !/Medida protetiva/.test(doEducador));
+  await trocar('portaria'); await fechar();
+  await pg.locator('.casa-do-portao', { hasText: 'AI3' }).click().catch(() => {}); await pg.waitForTimeout(900);
+  const qne = pg.locator('.quem-nao-entra');
+  const tq = await qne.innerText().catch(() => '');
+  cobrar('a portaria vê quem não entra, com o nome e sem a criança nem o motivo',
+    /Quem não entra nesta casa/.test(tq) && /Simoni/.test(tq) && !/Alice|protetiva/.test(tq), tq.slice(0, 200));
+  await pg.locator('#port-busca').fill('Simoni'); await pg.waitForTimeout(400);
+  cobrar('procurar pelo nome avisa que a pessoa não pode entrar, e ela não está entre os autorizados',
+    (await qne.locator('[role=alert]').count()) === 1
+    && (await pg.locator('.crianca-do-portao', { hasText: 'Simoni' }).count()) === 0);
+  await pg.locator('#port-busca').fill('');
+  await trocar('equipe_tecnica');
+  await aba('Acolhidos');
+  await pg.locator('main.conteudo button', { hasText: 'Alice' }).first().click(); await pg.waitForTimeout(1300);
+  await pg.getByRole('tab', { name: /Família e visitas/ }).click(); await pg.waitForTimeout(700);
+  await pg.locator('main.conteudo .card').filter({ hasText: /Simoni/ }).first()
+    .getByRole('button', { name: /^Encerrar o impedimento de/ }).click(); await pg.waitForTimeout(400);
+  const fim = pg.locator('.overlay .sheet').filter({ hasText: /volta a poder entrar/ });
+  await fim.locator('#qne-motivo').fill('A medida foi revogada (fictício).');
+  await fim.getByRole('button', { name: 'Encerrar o impedimento' }).click(); await pg.waitForTimeout(1200);
+  cobrar('encerrar a marca devolve a autorização de visita ao contato',
+    /Autorizado a visitar/.test(await pg.locator('main.conteudo .card').filter({ hasText: /Simoni/ }).first().innerText()));
+  cobrar('nenhuma exceção em quem não entra', erros.length === 0, erros[0]);
+  await trocar('portaria'); await fechar();
+}
+
 /*
  * O MÊS COMO RASCUNHO E O RELATÓRIO DA INTERNAÇÃO (fase 165).
  *

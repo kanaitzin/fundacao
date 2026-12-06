@@ -4,14 +4,14 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-06T06:10-03:00
-- **Situação:** 350 a 355 publicadas.
-- **Fase:** 355.
+- **Atualizado em:** 2026-12-06T12:00-03:00
+- **Situação:** 350 a 355 publicadas; a 356 em fechamento.
+- **Fase:** 356.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
 
-Nada em andamento. A 355 fechou e foi publicada (as revisões da 1760 e as decisões de 06/12 na portaria); a Subgerente passou no `ensaio:cabe` corrigido nas três larguras. Esperando o dono: confirmar a leitura do limite (a coordenação e o líder da portaria também mudam o limite; a exceção que a casa abre passa pela hora cheia e conta nela) e escolher no relato `docs/historico/melhorias-para-ponderar-06-12.md`.
+A 356, quem não entra (escolhida pelo dono em 06/12, junto com a 357, a folha da noite, e a 358, a linha da ATA e a ocorrência na fila sem sinal; nessa ordem). A leitura do limite foi confirmada pelo dono (*Está certo*). Código, suíte nova (8 de 8), protótipo e documentos feitos; faltam a suíte inteira nas duas condições, os ensaios e as revisões do banco e de segurança sobre a 1762.
 
 ## Onde parou, e o próximo passo
 

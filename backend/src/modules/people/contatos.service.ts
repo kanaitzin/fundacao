@@ -1,6 +1,7 @@
 import {
-  BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException,
+  BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException,
 } from '@nestjs/common';
+import { MARCA_QUEM_NAO_ENTRA } from './portao-das-casas.regra';
 import { QUEM_POE_FOTO } from './foto.regra';
 import { TODOS_OS_VINCULOS, VINCULOS_DO_CONTATO, rotuloDoVinculo } from './vinculo.regra';
 import { createHash } from 'node:crypto';
@@ -34,6 +35,24 @@ export const COLUNAS_DO_CONTATO = `id, name, bond, bond_other, phone, note, rest
        app_user_display_name(visit_authorized_by) AS autorizado_por,
        photo_key IS NOT NULL AS tem_foto,
        app_user_display_name(created_by) AS por, created_at`;
+
+/** Quem não pode entrar (fase 356): a marca e até quando para todos que leem os contatos; o
+ *  motivo, o banco só entrega à técnica, à coordenação e à gestão (people/1762). */
+export const SQL_DOS_IMPEDIMENTOS =
+  `SELECT contact_id, ate::text AS ate, desde, por, motivo FROM app_impedimentos_da_crianca($1)`;
+
+export function contatosComImpedimento(rows: any[], impedimentos: any[], papel: string) {
+  const porContato = new Map(impedimentos.map((i: any) => [i.contact_id, i]));
+  const podeMarcar = MARCA_QUEM_NAO_ENTRA.includes(papel);
+  return rows.map((r) => {
+    const i: any = porContato.get(r.id);
+    return {
+      ...contatoParaTela(r, papel),
+      naoPodeEntrar: i ? { ate: i.ate ?? null, desde: i.desde, por: i.por, motivo: i.motivo ?? null } : null,
+      podeMarcarQueNaoEntra: podeMarcar && !!r.active,
+    };
+  });
+}
 
 export function contatoParaTela(r: any, papel: string) {
   /*
@@ -158,8 +177,60 @@ export class ContatosService {
         `SELECT ${COLUNAS_DO_CONTATO}
            FROM person_contact WHERE person_id = $1
           ORDER BY active DESC, restricted DESC, name`, [personId]);
-      return rows.map((r) => contatoParaTela(r, user.role));
+      /* Quem não pode entrar (fase 356): a marca e até quando para todos que leem os
+         contatos; o motivo só para a técnica, a coordenação e a gestão (o banco decide). */
+      const { rows: imp } = await c.query(SQL_DOS_IMPEDIMENTOS, [personId]);
+      return contatosComImpedimento(rows, imp, user.role);
     });
+  }
+
+  /**
+   * QUEM NÃO ENTRA (fase 356): a técnica ou a coordenação marca que este contato não pode
+   * entrar na casa, com o motivo e, se houver, até quando. O banco recusa a entrada e a espera
+   * dele por qualquer caminho, e a portaria passa a ver só o nome, a foto e até quando.
+   */
+  async impedir(user: AuthenticatedUser, contatoId: string, input: { motivo?: string; ate?: string | null }) {
+    const motivo = (input.motivo ?? '').trim();
+    if (motivo.length < 10) {
+      throw new BadRequestException('Escreva por que esta pessoa não pode entrar (pelo menos 10 caracteres). Só a equipe técnica e a coordenação leem.');
+    }
+    if (motivo.length > 500) throw new BadRequestException('O motivo passa de 500 caracteres.');
+    const ate = (input.ate ?? '') || null;
+    if (ate && !/^\d{4}-\d{2}-\d{2}$/.test(ate)) throw new BadRequestException('A data de até quando não é uma data.');
+    return this.db.asUser(user.id, async (c) => {
+      await c.query(`SELECT app_impedir_contato($1, $2::date, $3)`, [contatoId, ate, motivo]);
+      return { ok: true };
+    }).catch((e) => this.traduzImpedimento(e));
+  }
+
+  async encerrarImpedimento(user: AuthenticatedUser, contatoId: string, input: { motivo?: string }) {
+    const motivo = (input.motivo ?? '').trim();
+    if (motivo.length < 10) {
+      throw new BadRequestException('Escreva por que a pessoa volta a poder entrar (pelo menos 10 caracteres).');
+    }
+    if (motivo.length > 500) throw new BadRequestException('O motivo passa de 500 caracteres.');
+    return this.db.asUser(user.id, async (c) => {
+      await c.query(`SELECT app_encerrar_impedimento($1, $2)`, [contatoId, motivo]);
+      return { ok: true };
+    }).catch((e) => this.traduzImpedimento(e));
+  }
+
+  private traduzImpedimento(e: any): never {
+    const m = String(e?.message ?? '');
+    if (m.includes('contato_inexistente')) throw new NotFoundException('Contato não encontrado, ou fora do seu alcance.');
+    if (m.includes('impedimento_da_casa')) {
+      throw new ForbiddenException('Marcar quem não pode entrar é da equipe técnica e da coordenação.');
+    }
+    if (m.includes('crianca_sem_casa')) throw new BadRequestException('A criança não está numa casa agora.');
+    if (m.includes('motivo_obrigatorio')) throw new BadRequestException('Escreva o motivo (pelo menos 10 caracteres).');
+    if (m.includes('texto_longo')) throw new BadRequestException('O motivo passa de 500 caracteres.');
+    if (m.includes('data_passada')) throw new BadRequestException('A data de até quando já passou.');
+    if (m.includes('ja_impedido')) throw new ConflictException('Esta pessoa já está marcada como quem não pode entrar.');
+    if (m.includes('sem_impedimento')) throw new NotFoundException('Esta pessoa não está marcada como quem não pode entrar.');
+    if (m.includes('invalid input syntax for type date') || m.includes('date/time field value out of range')) {
+      throw new BadRequestException('A data de até quando não é uma data.');
+    }
+    throw e;
   }
 
 

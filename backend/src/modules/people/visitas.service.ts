@@ -14,6 +14,7 @@ import { QUEM_LE_O_ULTIMO_CONTATO, UltimoContato, VINCULO_QUE_NAO_CONTA, ultimoC
 import { ESCREVE_CONTATO, rotuloDoVinculo } from './contatos.service';
 import { QUEM_VE_CPF_INTEIRO } from './cpf-na-portaria.regra';
 import { QUEM_POE_FOTO } from './foto.regra';
+import { NAO_PODE_ENTRAR } from './portao-das-casas.regra';
 
 /**
  * A VISITA QUE ENTRA E SAI (fase 160).
@@ -54,6 +55,7 @@ export class VisitasService {
       throw new NotFoundException('Visitante não encontrado, ou fora do seu alcance.');
     }
     if (m.includes('visita_inexistente')) throw new NotFoundException('Visita não encontrada.');
+    if (m.includes('nao_pode_entrar')) throw new ForbiddenException(NAO_PODE_ENTRAR);
     if (m.includes('hora_cheia:')) {
       /* A hora desta casa está cheia (fase 354): a tela oferece Aguardar a casa. */
       const lim = m.split('hora_cheia:')[1].trim().split(/\s/)[0];
@@ -153,6 +155,23 @@ export class VisitasService {
       detail: { temCpf: !!r.cpf, temRg: !!r.rg },
     });
     return { cpf: r.cpf ?? null, rg: r.rg ?? null, aviso: 'A abertura ficou registrada com o seu nome.' };
+  }
+
+  /**
+   * QUEM NÃO ENTRA nesta casa (fase 356): só o nome, a foto e até quando. Nem a criança nem
+   * o motivo, que ficam com a equipe da casa. Não vai à folha impressa da guarita.
+   */
+  async quemNaoEntra(user: AuthenticatedUser, houseId: string) {
+    const rows = await this.db.asUser(user.id, async (c) => {
+      const { rows } = await c.query(`SELECT * FROM app_quem_nao_entra($1)`, [houseId]);
+      return rows;
+    }).catch((e) => this.traduz(e));
+    return {
+      pessoas: rows.map((r: any) => ({
+        contatoId: r.contact_id, nome: r.nome, nomeSocial: r.nome_social ?? null,
+        temFoto: r.tem_foto, ate: r.ate ?? null,
+      })).sort((a: any, b: any) => a.nome.localeCompare(b.nome, 'pt-BR')),
+    };
   }
 
   async fotoDoVisitante(user: AuthenticatedUser, contatoId: string) {

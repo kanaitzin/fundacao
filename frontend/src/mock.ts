@@ -256,7 +256,8 @@ async function mockApiNaCasa<T>(path: string, init?: RequestInit): Promise<T> {
  */
 const PORTAO_DAS_OITO = ['/people/portaria/casas', '/people/portaria/esperas', '/people/portaria/metricas'];
 /* As listas de um portão levam o identificador com a casa, para o toque seguinte ir a ela. */
-const PORTAO_DE_UMA_CASA = ['/people/portaria/hoje', '/people/portaria/acolhidos', '/people/portaria/visitas-do-dia'];
+const PORTAO_DE_UMA_CASA = ['/people/portaria/hoje', '/people/portaria/acolhidos', '/people/portaria/visitas-do-dia',
+  '/people/portaria/quem-nao-entra'];
 function comACasaNosIds(casaId: string, v: unknown): unknown {
   if (Array.isArray(v)) return v.map((x) => comACasaNosIds(casaId, x));
   if (v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) {

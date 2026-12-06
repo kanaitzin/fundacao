@@ -98,7 +98,7 @@ import { idDoPrototipo, sorteioDoPrototipo, sorteioFixo } from './prototipo-guar
 import { FRASE_NAO_ACOMPANHA, acompanhaCrianca } from '../../backend/src/modules/identity/quem-acompanha.regra';
 import { isoNaInstituicao } from '../../backend/src/kernel/common/tempo';
 import { ESCREVE_ENCONTRO, LE_ENCONTRO, TIPOS_DE_ENCONTRO, rotuloDoLocal } from '../../backend/src/modules/people/encontros-e-visitas.regra';
-import { DECIDE_A_ESPERA, LE_METRICAS_DE_VISITA, REGISTRA_O_DESFECHO } from '../../backend/src/modules/people/portao-das-casas.regra';
+import { DECIDE_A_ESPERA, LE_METRICAS_DE_VISITA, LE_O_MOTIVO_DO_IMPEDIMENTO, MARCA_QUEM_NAO_ENTRA, NAO_PODE_ENTRAR, REGISTRA_O_DESFECHO } from '../../backend/src/modules/people/portao-das-casas.regra';
 
 /** A senha inicial do protótipo, sorteada como no servidor (fase 291). */
 function senhaInicialDoPrototipo(): string {
@@ -5789,6 +5789,24 @@ function familiaDe(id: string) {
     segundoVinculo: seg[1], segundoRotulo: seg[2],
     restrito: n(7) % 4 === 0,
     diaDaMae: [0, 6, 0, 3][n(9) % 4], diaDoSegundo: [5, 3, 6, 2][n(11) % 4],
+  };
+}
+
+/*
+ * QUEM NÃO ENTRA (fase 356), como o servidor (people/1762): a marca mora no contato, o motivo
+ * só sai para a técnica, a coordenação e a gestão, e a que venceu deixa de valer sozinha.
+ */
+function impedido(c: any): boolean {
+  const i = c?.impedimento;
+  return !!i && (!i.ate || i.ate >= diaDaInstituicao(new Date().toISOString()));
+}
+function contatoComImpedimento(c: any, papel: string) {
+  const { impedimento: _i, impedimentos: _h, ...resto } = c;
+  return {
+    ...resto,
+    naoPodeEntrar: impedido(c) ? { ate: c.impedimento.ate ?? null, desde: c.impedimento.desde,
+      por: c.impedimento.por, motivo: LE_O_MOTIVO_DO_IMPEDIMENTO.includes(papel) ? c.impedimento.motivo : null } : null,
+    podeMarcarQueNaoEntra: MARCA_QUEM_NAO_ENTRA.includes(papel) && !!c.ativo,
   };
 }
 
@@ -12047,6 +12065,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
   if (rota === '/people/portaria/esperas' && metodo === 'POST') {
     const c = REGISTRA_VISITA.includes(eu.role) ? acharContato(String(b.contatoId ?? '')) : null;
     if (!c || !c.autorizadoAVisitar) return new Recusa(404, 'Visitante não encontrado, ou fora do seu alcance.');
+    if (impedido(c)) return new Recusa(403, NAO_PODE_ENTRAR);
     if (String(b.documento ?? '').trim().length < 2) {
       return new Recusa(400, 'Diga qual documento foi conferido no portão (ex.: RG, CPF).');
     }
@@ -12178,13 +12197,48 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       porDiaDaSemana: [...porDia.entries()].map(([dia, visitas]) => ({ casaId: CASA.id, dia, visitas })),
     };
   }
+  if (rota === '/people/portaria/quem-nao-entra' && metodo === 'GET') {
+    if (!REGISTRA_VISITA.includes(eu.role)) return new Recusa(404, 'Visitante não encontrado, ou fora do seu alcance.');
+    const pessoas = todosKids().flatMap((k) => contatosDe(k.id).filter((c: any) => impedido(c)))
+      .map((c: any) => ({ contatoId: c.id, nome: c.nome, nomeSocial: c.nomeSocial ?? null,
+                         temFoto: !!c.temFoto, ate: c.impedimento.ate ?? null }))
+      .sort((a, z) => a.nome.localeCompare(z.nome, 'pt-BR'));
+    return { pessoas };
+  }
+  if (seg[0] === 'people' && seg[1] === 'contacts' && (seg[3] === 'impedir' || (seg[3] === 'impedimento' && seg[4] === 'encerrar'))
+      && metodo === 'POST') {
+    const c = acharContato(seg[2]);
+    if (!c || eu.role === 'portaria' || eu.role === 'cozinha') return new Recusa(404, 'Contato não encontrado, ou fora do seu alcance.');
+    if (!MARCA_QUEM_NAO_ENTRA.includes(eu.role)) {
+      return new Recusa(403, 'Marcar quem não pode entrar é da equipe técnica e da coordenação.');
+    }
+    const motivo = String(b.motivo ?? '').trim();
+    if (seg[3] === 'impedir') {
+      if (motivo.length < 10) return new Recusa(400, 'Escreva por que esta pessoa não pode entrar (pelo menos 10 caracteres). Só a equipe técnica e a coordenação leem.');
+      if (motivo.length > 500) return new Recusa(400, 'O motivo passa de 500 caracteres.');
+      const ate = String(b.ate ?? '') || null;
+      if (ate && !/^\d{4}-\d{2}-\d{2}$/.test(ate)) return new Recusa(400, 'A data de até quando não é uma data.');
+      if (ate && ate < diaDaInstituicao(new Date().toISOString())) return new Recusa(400, 'A data de até quando já passou.');
+      if (impedido(c)) return new Recusa(409, 'Esta pessoa já está marcada como quem não pode entrar.');
+      const agora = new Date().toISOString();
+      c.impedimentos = [...(c.impedimentos ?? []), ...(c.impedimento ? [{ ...c.impedimento, fim: agora, motivoDoFim: 'Venceu, e um novo impedimento foi marcado.' }] : [])];
+      c.impedimento = { ate, desde: agora, por: eu.fullName, motivo };
+      return { ok: true };
+    }
+    if (!c.impedimento) return new Recusa(404, 'Esta pessoa não está marcada como quem não pode entrar.');
+    if (motivo.length < 10) return new Recusa(400, 'Escreva por que a pessoa volta a poder entrar (pelo menos 10 caracteres).');
+    if (motivo.length > 500) return new Recusa(400, 'O motivo passa de 500 caracteres.');
+    c.impedimentos = [...(c.impedimentos ?? []), { ...c.impedimento, fim: new Date().toISOString(), motivoDoFim: motivo, encerrouPor: eu.fullName }];
+    c.impedimento = null;
+    return { ok: true };
+  }
   if (rota === '/people/portaria/hoje' && metodo === 'GET') {
     if (!REGISTRA_VISITA.includes(eu.role)) return new Recusa(404, 'Visitante não encontrado, ou fora do seu alcance.');
     semearVisitas();
     /* Fase 277: a lista vem com o CPF e o RG escondidos para todos; o inteiro sai
        um visitante por vez, pela rota do documento logo abaixo, como no servidor. */
     const visitantes = todosKids().slice().sort((a, z) => a.nome.localeCompare(z.nome)).flatMap((k) =>
-      contatosDe(k.id).filter((c) => c.ativo && c.autorizadoAVisitar && !c.restrito).map((c) => {
+      contatosDe(k.id).filter((c) => c.ativo && c.autorizadoAVisitar && !c.restrito && !impedido(c)).map((c) => {
         const aberta = VISITAS.find((v) => v.contatoId === c.id && !v.saiu);
         return {
           contatoId: c.id, nome: c.nome, nomeSocial: (c as any).nomeSocial ?? null,
@@ -12214,7 +12268,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
   }
   if (seg[0] === 'people' && seg[1] === 'portaria' && seg[2] === 'visitante' && seg[4] === 'foto') {
     const c = REGISTRA_VISITA.includes(eu.role) ? acharContato(seg[3]) : null;
-    if (!c || !c.autorizadoAVisitar) return new Recusa(404, 'Visitante não encontrado, ou fora do seu alcance.');
+    if (!c || !((c.autorizadoAVisitar && c.ativo) || impedido(c))) return new Recusa(404, 'Visitante não encontrado, ou fora do seu alcance.');
     if (!c.foto) return new Recusa(404, 'Este visitante ainda não tem foto.');
     return { nome: 'visitante', tipo: /^data:([^;]+)/.exec(c.foto)?.[1] ?? 'image/png',
              conteudo: c.foto.replace(/^data:[^;]+;base64,/, '') };
@@ -12222,6 +12276,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
   if (rota === '/people/portaria/visitas' && metodo === 'POST') {
     const c = REGISTRA_VISITA.includes(eu.role) ? acharContato(String(b.contatoId ?? '')) : null;
     if (!c || !c.autorizadoAVisitar) return new Recusa(404, 'Visitante não encontrado, ou fora do seu alcance.');
+    if (impedido(c)) return new Recusa(403, NAO_PODE_ENTRAR);
     if (String(b.documento ?? '').trim().length < 2) {
       return new Recusa(400, 'Diga qual documento foi conferido no portão (ex.: RG, CPF).');
     }
@@ -12512,7 +12567,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
      * saem pela rota da foto, uma de cada vez. Mandá-la aqui encheria a lista
      * de base64 e faria o protótipo mentir sobre o tamanho da resposta. */
     return contatosDe(seg[1]).map(({ foto: _foto, validoDe, validoAte, ...c }: any) =>
-      ({ ...c, cpf: cpfParaTela(c.cpf, eu.role),
+      ({ ...contatoComImpedimento(c, eu.role), cpf: cpfParaTela(c.cpf, eu.role),
          /* A validade viaja DENTRO da visita, como no servidor (fase 160). */
          visita: c.visita ? { ...c.visita, validoDe: validoDe ?? null, validoAte: validoAte ?? null } : c.visita }));
   }
@@ -12708,7 +12763,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
          coordenação desligou para o plantão (fase 93). */
       contatos: campoLiberado('contatos', eu.role)
         ? contatosDe(k.id).filter((c: any) => c.ativo)
-            .map((c) => ({ ...c, cpf: cpfParaTela(c.cpf, eu.role) }))
+            .map((c) => ({ ...contatoComImpedimento(c, eu.role), cpf: cpfParaTela(c.cpf, eu.role) }))
         : [],
       camposDesligados: eu.role === 'educador'
         ? CAMPOS_DO_PERFIL.filter((c) => CAMPOS_DESLIGADOS[c.code])

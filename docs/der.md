@@ -1050,7 +1050,7 @@ retirar só o aprovado (gatilho `app_ordem_da_decisao_da_palavra`).
 | Partição | Tabelas |
 |---|---|
 | identity (19) | institution, house, app_user, user_house_assignment, work_schedule, shift_assignment, user_session, login_attempt, audit_event, institutional_device, staff_role_grant, house_capacity_change, user_invite, house_shift_hours, app_user_role_period, shift_draft, shift_draft_item, auth_segredo, reset_request |
-| people (43) | person, care_episode, house_stay, profile_detail, health_condition, food_restriction, document, document_version, benefit_record, memory_record, memory_photo, transfer_request, transfer_message, admission_record, judicial_record, person_credential, person_correction, profile_detail_change, person_contact, family_stay, family_stay_note, outing_permission, kitchen_request, house_field_permission, birthday_ack, contact_visit_change, visit, visit_correction, kitchen_request_change, pia_aviso, document_due_notice, child_outing, memory_photo_person, person_contact_change, technical_session, technical_session_attachment, document_text, reavaliacao_aviso, photo_change, cadastro_nao_se_aplica, encontro_ou_visita, house_visit_limit, visit_wait |
+| people (44) | person, care_episode, house_stay, profile_detail, health_condition, food_restriction, document, document_version, benefit_record, memory_record, memory_photo, transfer_request, transfer_message, admission_record, judicial_record, person_credential, person_correction, profile_detail_change, person_contact, family_stay, family_stay_note, outing_permission, kitchen_request, house_field_permission, birthday_ack, contact_visit_change, visit, visit_correction, kitchen_request_change, pia_aviso, document_due_notice, child_outing, memory_photo_person, person_contact_change, technical_session, technical_session_attachment, document_text, reavaliacao_aviso, photo_change, cadastro_nao_se_aplica, encontro_ou_visita, house_visit_limit, visit_wait, contact_bar |
 | shifts (16) | shift, handover, handover_receipt, handover_note, ata, ata_note, ata_note_attachment, ata_addendum, ata_episode, ata_episode_ack, general_night_ata, general_night_house_entry, general_night_house_amendment, ata_read_request, ata_write_request, shift_fim_aviso |
 | incidents (7) | incident, incident_person, incident_protected, incident_restraint, incident_synthesis, external_communication, incident_attachment |
 | medications (18) | prescription, medication_schedule, medication_administration, medication_stock, medication_stock_movement, medication_protocol, medication_authorization, medication_protocol_change, prescription_restriction_change, medication_purchase, medication_purchase_item, medication_purchase_change, medication_purchase_document, house_expense_kind, house_closing_day, house_closing, prescription_document, family_stay_medication |
@@ -1648,6 +1648,18 @@ nota (`note`), `arrived_at` e `arrived_by`; a resposta da casa (`decision`: `lib
 aberta por visitante. **Quem grava:** a portaria (`app_visita_aguardar`, `app_visita_desfecho`) e a equipe da
 casa (`app_visita_decidir`: educador, líderes, técnica e coordenação); a aplicação não escreve direto, e nada se
 apaga. **Quem lê:** a portaria pelo portão (`app_esperas_do_portao`) e quem alcança a casa.
+
+### `contact_bar` — quem não pode entrar na casa
+A equipe técnica ou a coordenação marca, no contato da criança, que a pessoa não pode entrar (fase 356,
+people/1762, escolhido pelo dono em 06/12; era o F19). Uma linha é o contato (`contact_id`), a criança
+(`person_id`), a casa em que ela estava (`house_id`), até quando (`valid_to`, NULL sem data), o motivo (`reason`,
+de 10 a 500 caracteres), `created_by` e `created_at`; e o fim (`ended_at`, `ended_by`, `end_reason`, os três juntos).
+Um impedimento aberto por contato; o vencido deixa de valer sozinho e fecha quando outro é marcado. **Quem grava:**
+técnica e coordenação ativas, com a criança no alcance (`app_impedir_contato`, `app_encerrar_impedimento`); a
+aplicação não lê nem escreve a tabela, e nada se apaga. **Quem lê:** no perfil, quem lê os contatos vê a marca e até
+quando, e o motivo só a técnica, a coordenação e a gestão (`app_impedimentos_da_crianca`); no portão, só o nome, a
+foto e até quando, sem a criança e sem o motivo (`app_quem_nao_entra`). Um gatilho na `visit` e na `visit_wait`
+recusa a entrada e a espera do contato impedido (`nao_pode_entrar`), também pela exceção da casa.
 
 ### `document.mirror_of` e `prescription_document.kind` — o espelho no dossiê
 Nenhuma tabela nova: a fase 125 é **uma coluna em cada lado** e uma função.

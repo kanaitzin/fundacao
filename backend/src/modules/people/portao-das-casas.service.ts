@@ -5,7 +5,7 @@ import { DatabaseService } from '../../kernel/database/database.service';
 import { EventBus } from '../../kernel/events/event-bus.service';
 import { AuthenticatedUser } from '../../kernel/contracts';
 import { hojeNaInstituicao } from '../../kernel/common/tempo';
-import { DECIDE_A_ESPERA, LE_METRICAS_DE_VISITA, REGISTRA_O_DESFECHO } from './portao-das-casas.regra';
+import { DECIDE_A_ESPERA, LE_METRICAS_DE_VISITA, NAO_PODE_ENTRAR, REGISTRA_O_DESFECHO } from './portao-das-casas.regra';
 
 /**
  * O PORTÃO DAS OITO CASAS (fase 354, pedido de 05/12).
@@ -47,6 +47,7 @@ export class PortaoDasCasasService {
     if (m.includes('fora_de_escopo') || m.includes('visitante_inexistente')) {
       throw new NotFoundException('Visitante não encontrado, ou fora do seu alcance.');
     }
+    if (m.includes('nao_pode_entrar')) throw new ForbiddenException(NAO_PODE_ENTRAR);
     if (m.includes('espera_inexistente')) throw new NotFoundException('Esta espera não foi encontrada.');
     if (m.includes('documento_obrigatorio')) {
       throw new BadRequestException('Diga qual documento foi conferido no portão (ex.: RG, CPF).');

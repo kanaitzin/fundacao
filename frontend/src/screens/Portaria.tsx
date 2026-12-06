@@ -219,6 +219,8 @@ export function Portaria({ houseId: casaDeTrabalho, casaLabel: rotuloDeTrabalho,
           <input id="port-busca" type="search" className="busca-grande" value={busca}
                  onChange={(e) => setBusca(e.target.value)} placeholder="Ex.: Simoni, ou Alice" />
 
+          <QuemNaoEntra houseId={houseId} busca={termo} sem={sem} />
+
           <div className="eyebrow">Na casa agora · {dentro.length}</div>
           {dentro.length === 0
             ? <p className="mutetxt">Nenhum visitante dentro da casa agora.</p>
@@ -530,6 +532,88 @@ function FolhaEmPapel({ houseId }: { houseId: string }) {
  * eram três frases emendadas, e a Fundação disse que estava apertado; e as
  * ações embaixo, na largura toda, que é o alvo que o polegar acerta.
  */
+/**
+ * QUEM NÃO ENTRA NESTA CASA (fase 356): a equipe técnica ou a coordenação marcou, no contato da
+ * criança, que a pessoa não pode entrar. A portaria vê só o nome, a foto e até quando; nem a
+ * criança nem o motivo. O sistema recusa a entrada e a espera dela. Não vai à folha em papel.
+ */
+type PessoaQueNaoEntra = { contatoId: string; nome: string; nomeSocial: string | null; temFoto: boolean; ate: string | null };
+
+function QuemNaoEntra({ houseId, busca, sem }: { houseId: string; busca: string; sem: (t: string) => string }) {
+  const [pessoas, setPessoas] = useState<PessoaQueNaoEntra[] | null>(null);
+  const [fotos, setFotos] = useState<Record<string, string>>({});
+  const [grande, setGrande] = useState<{ nome: string; src: string } | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    setPessoas(null);
+    api<{ pessoas: PessoaQueNaoEntra[] }>(`/people/portaria/quem-nao-entra?houseId=${houseId}`)
+      .then(async (r) => {
+        if (!vivo) return;
+        setPessoas(r.pessoas);
+        for (const p of r.pessoas) {
+          if (!p.temFoto) continue;
+          try {
+            const f = await api<{ tipo: string; conteudo: string }>(`/people/portaria/visitante/${p.contatoId}/foto`);
+            if (!vivo) return;
+            setFotos((x) => ({ ...x, [p.contatoId]: `data:${f.tipo};base64,${f.conteudo}` }));
+          } catch { /* sem a foto, fica o nome */ }
+        }
+      })
+      .catch(() => { if (vivo) setPessoas([]); });
+    return () => { vivo = false; };
+  }, [houseId]);
+  if (!pessoas || pessoas.length === 0) return null;
+  const achou = busca ? pessoas.filter((p) => [p.nome, p.nomeSocial ?? ''].some((t) => sem(t).includes(busca))) : [];
+  const ate = (d: string | null) => d ? `até ${d.split('-').reverse().join('/')}` : 'sem data para terminar';
+  return (
+    <section className="quem-nao-entra" aria-label="Quem não entra nesta casa">
+      {achou.length > 0 && (
+        <div className="notice c-crit" role="alert">
+          <b>{achou.map((p) => p.nomeSocial || p.nome).join(', ')} não pode entrar nesta casa.</b>{' '}
+          Não registre a entrada e chame a equipe da casa.
+        </div>
+      )}
+      <div className="eyebrow">Quem não entra nesta casa · {pessoas.length}</div>
+      <p className="mutetxt">Se uma destas pessoas chegar, não registre a entrada e chame a equipe da casa.</p>
+      <ul className="visitantes">
+        {pessoas.map((p) => {
+          const nome = p.nomeSocial || p.nome;
+          const foto = fotos[p.contatoId];
+          return (
+            <li key={p.contatoId} className="visitante">
+              <div className="visitante-foto">
+                {foto
+                  ? (
+                    <button type="button" className="foto34" onClick={() => setGrande({ nome, src: foto })}
+                            aria-label={`Ver a foto de ${nome} em tamanho grande`}>
+                      <img src={foto} alt="" />
+                    </button>
+                  )
+                  : (
+                    <div className="foto34 vazia" role="img"
+                         aria-label={p.temFoto ? `Carregando a foto de ${nome}` : `${nome} não tem foto`}>
+                      <Icone nome="acolhidos" tamanho={26} />
+                      <small>{p.temFoto ? 'carregando' : 'sem foto'}</small>
+                    </div>
+                  )}
+              </div>
+              <div className="visitante-corpo">
+                <div className="visitante-topo">
+                  <b className="visitante-nome">{nome}</b>
+                  <span className="pill c-crit">Não entra</span>
+                </div>
+                {p.nomeSocial && <div className="mutetxt">Nome no documento: {p.nome}</div>}
+                <div className="mutetxt">{ate(p.ate)}</div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {grande && <FotoAmpliada nome={grande.nome} src={grande.src} onFechar={() => setGrande(null)} />}
+    </section>
+  );
+}
+
 function CartaoDoVisitante({ v, foto, podeVerCpf, onVerFoto, onAnexar, children }: {
   v: Visitante; foto?: string; podeVerCpf: boolean; onVerFoto: () => void; onAnexar?: () => void;
   children?: React.ReactNode;

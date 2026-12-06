@@ -1,4 +1,4 @@
-import { COLUNAS_DO_CONTATO, contatoParaTela } from './contatos.service';
+import { COLUNAS_DO_CONTATO, SQL_DOS_IMPEDIMENTOS, contatosComImpedimento } from './contatos.service';
 import { CAMPOS_DO_PERFIL } from './campos-do-perfil';
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '../../kernel/database/database.service';
@@ -76,7 +76,7 @@ export class ProfileService {
 
       // Um cliente pg executa uma consulta por vez: sequencial, não Promise.all.
       const [stay, detail, conditions, restrictions, episodes, docs, memories,
-             contacts, desligados, naoSeAplica] = await seq([
+             contacts, desligados, naoSeAplica, impedimentos] = await seq([
         () => c.query(`SELECT s.house_id, h.code, h.name, s.started_at
                  -- rls-join-ok (house): permanência ATIVA — a casa é a atual do acolhido.
                  FROM house_stay s JOIN house h ON h.id = s.house_id
@@ -128,12 +128,15 @@ export class ProfileService {
                      FROM cadastro_nao_se_aplica WHERE person_id = $1
                     ORDER BY item, written_at DESC) x
                   WHERE NOT x.volta ORDER BY x.written_at`, [personId]),
+        /* Quem não pode entrar (fase 356). */
+        () => c.query(SQL_DOS_IMPEDIMENTOS, [personId]),
       ]);
       const { rows: [rc] } = await c.query(`SELECT app_count_restricted_docs($1) AS n`, [personId]);
       return { p, stay: stay.rows[0], detail: detail.rows[0], conditions: conditions.rows,
                restrictions: restrictions.rows, episodes: episodes.rows, docs: docs.rows,
                memories: memories.rows, contacts: contacts.rows, restritos: rc.n,
-               desligados: desligados.rows, naoSeAplica: naoSeAplica.rows };
+               desligados: desligados.rows, naoSeAplica: naoSeAplica.rows,
+               impedimentos: impedimentos.rows };
     });
 
     // Fora do escopo o RLS não devolve a linha: 404 igual a inexistente,
@@ -215,7 +218,7 @@ export class ProfileService {
         : null,
       /* Na forma que a tela lê — a mesma da lista de contatos (fase 92). */
       contatos: liberado('contatos')
-        ? data.contacts.map((r: any) => contatoParaTela(r, user.role)) : [],
+        ? contatosComImpedimento(data.contacts, data.impedimentos, user.role) : [],
       /* O que não se aplica no cadastro (fase 330): o cartão do que falta não o pede mais. */
       naoSeAplica: data.naoSeAplica.map((r: any) => ({ item: r.item, motivo: r.reason, por: r.por, em: r.written_at })),
       casaAtual: data.stay ? { id: data.stay.house_id, codigo: data.stay.code, nome: data.stay.name, desde: data.stay.started_at } : null,

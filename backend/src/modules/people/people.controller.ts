@@ -324,6 +324,15 @@ export class PeopleController {
     return this.visitas.cpfInteiro(user, contactId);
   }
 
+  /* Quem não entra nesta casa (fase 356): só o nome, a foto e até quando. */
+  @CasaConferidaNoServico('O portão confere pela casa (app_registra_visita): a portaria não '
+    + 'alcança a casa pela regra geral.')
+  @Get('portaria/quem-nao-entra')
+  quemNaoEntra(@CurrentUser() user: AuthenticatedUser,
+               @Query('houseId', ParseUUIDPipe) houseId: string) {
+    return this.visitas.quemNaoEntra(user, houseId);
+  }
+
   @Get('portaria/visitante/:contactId/foto')
   fotoNoPortao(@CurrentUser() user: AuthenticatedUser,
                @Param('contactId', ParseUUIDPipe) contactId: string) {
@@ -683,6 +692,19 @@ export class PeopleController {
   correcoesDoContato(@CurrentUser() user: AuthenticatedUser,
                      @Param('contactId', ParseUUIDPipe) contactId: string) {
     return this.contatos.correcoesDoContato(user, contactId);
+  }
+
+  /* Marcar e encerrar quem não pode entrar (fase 356): técnica e coordenação, com o motivo. */
+  @Post('contacts/:contactId/impedir')
+  impedirContato(@CurrentUser() user: AuthenticatedUser,
+                 @Param('contactId', ParseUUIDPipe) contactId: string, @Body() body: any) {
+    return this.contatos.impedir(user, contactId, body ?? {});
+  }
+
+  @Post('contacts/:contactId/impedimento/encerrar')
+  encerrarImpedimento(@CurrentUser() user: AuthenticatedUser,
+                      @Param('contactId', ParseUUIDPipe) contactId: string, @Body() body: any) {
+    return this.contatos.encerrarImpedimento(user, contactId, body ?? {});
   }
 
   @Post('contacts/:contactId/end')

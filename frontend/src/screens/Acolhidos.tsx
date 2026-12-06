@@ -102,6 +102,9 @@ interface Contato {
              de: string | null; ate: string | null;
              observacao: string | null; combinado: boolean;
              validoDe?: string | null; validoAte?: string | null } | null;
+  /* Quem não pode entrar (fase 356): o motivo só chega à técnica, à coordenação e à gestão. */
+  naoPodeEntrar?: { ate: string | null; desde: string; por: string | null; motivo: string | null } | null;
+  podeMarcarQueNaoEntra?: boolean;
 }
 interface Perfil {
   id: string; nome: string; nomeCivil: string; idade: number; nascimento: string;
@@ -4022,6 +4025,9 @@ function Contatos({ perfil, papel, onMudou }: {
   /* A foto do familiar (fase 274): pôr, trocar e tirar, só técnica e coordenação. */
   const [fotoDe, setFotoDe] = useState<Contato | null>(null);
   const [tirandoFotoDe, setTirandoFotoDe] = useState<Contato | null>(null);
+  /* Quem não pode entrar (fase 356): marcar e encerrar, só técnica e coordenação. */
+  const [impedindo, setImpedindo] = useState<Contato | null>(null);
+  const [liberando, setLiberando] = useState<Contato | null>(null);
   const podeEscrever = QUEM_CADASTRA.includes(papel);
   const podePorFoto = QUEM_POE_FOTO.includes(papel);
   const ativos = (perfil.contatos ?? []).filter((c) => c.ativo);
@@ -4049,7 +4055,7 @@ function Contatos({ perfil, papel, onMudou }: {
             </div>
             {c.cpf && <div className="mutetxt">CPF {c.cpf}</div>}
             {c.observacao && <div className="mutetxt">{c.observacao}</div>}
-            {c.autorizadoAVisitar && (
+            {c.autorizadoAVisitar && !c.naoPodeEntrar && (
               <>
                 <div className="row">
                   <span className="pill c-ok">Autorizado a visitar</span>
@@ -4070,6 +4076,31 @@ function Contatos({ perfil, papel, onMudou }: {
             {c.restrito && (
               <div className="notice c-crit" role="alert">
                 <b>Aproximação restrita.</b> {c.motivoDaRestricao}
+              </div>
+            )}
+            {c.naoPodeEntrar && (
+              <div className="notice c-crit">
+                <b>Não pode entrar na casa{c.naoPodeEntrar.ate ? ` até ${dia(c.naoPodeEntrar.ate)}` : ''}.</b>{' '}
+                A portaria vê o nome e a foto, sem o motivo.
+                {c.naoPodeEntrar.motivo && <div>Motivo: {c.naoPodeEntrar.motivo}</div>}
+                {c.naoPodeEntrar.por && (
+                  <div className="mutetxt">Marcado por {c.naoPodeEntrar.por} em {dia(c.naoPodeEntrar.desde)}</div>
+                )}
+              </div>
+            )}
+            {c.podeMarcarQueNaoEntra && (
+              <div className="acoes">
+                {c.naoPodeEntrar ? (
+                  <button className="btn sm ghost" onClick={() => setLiberando(c)}
+                          aria-label={`Encerrar o impedimento de ${c.nome}`}>
+                    Encerrar o impedimento
+                  </button>
+                ) : (
+                  <button data-acolhe-abre="" className="btn sm ghost" onClick={() => setImpedindo(c)}
+                          aria-label={`Marcar que ${c.nome} não pode entrar`}>
+                    Não pode entrar
+                  </button>
+                )}
               </div>
             )}
             {podePorFoto && (
@@ -4204,6 +4235,24 @@ function Contatos({ perfil, papel, onMudou }: {
           }} />
       )}
 
+      {impedindo && (
+        <FolhaQuemNaoEntra contato={impedindo} onFechar={() => setImpedindo(null)}
+          onGravar={async (motivo, ate) => {
+            await api(`/people/contacts/${impedindo.id}/impedir`, {
+              method: 'POST', body: JSON.stringify({ motivo, ate: ate || null }),
+            });
+            setImpedindo(null); onMudou();
+          }} />
+      )}
+      {liberando && (
+        <FolhaQuemNaoEntra contato={liberando} encerrar onFechar={() => setLiberando(null)}
+          onGravar={async (motivo) => {
+            await api(`/people/contacts/${liberando.id}/impedimento/encerrar`, {
+              method: 'POST', body: JSON.stringify({ motivo }),
+            });
+            setLiberando(null); onMudou();
+          }} />
+      )}
       {encerrando && (
         <FolhaEncerrarContato
           contato={encerrando}
@@ -4760,6 +4809,58 @@ function FolhaCorrigirContato({ contato, onFechar, onSalvar }: {
             </ul>
           </>
         )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * QUEM NÃO ENTRA (fase 356): marcar que a pessoa não pode entrar na casa, com o motivo e, se
+ * houver, até quando; ou encerrar a marca, com o motivo. O motivo fica com a técnica, a
+ * coordenação e a gestão; a portaria vê só o nome, a foto e até quando.
+ */
+function FolhaQuemNaoEntra({ contato, encerrar, onFechar, onGravar }: {
+  contato: Contato; encerrar?: boolean; onFechar: () => void;
+  onGravar: (motivo: string, ate: string) => Promise<void>;
+}) {
+  const [motivo, setMotivo] = useState('');
+  const [ate, setAte] = useState('');
+  const [erro, setErro] = useState('');
+  const hoje = hojeNaInstituicao();
+  const falta = [
+    motivo.trim().length < 10 && 'escrever o motivo, com pelo menos 10 letras',
+    !encerrar && ate && ate < hoje && 'escolher uma data de hoje em diante, ou deixar sem data',
+  ];
+  return (
+    <div className="overlay" role="dialog" aria-modal="true"
+         onClick={(e) => { if (e.target === e.currentTarget) onFechar(); }}>
+      <div className="sheet">
+        <h3>{encerrar ? `${contato.nome} volta a poder entrar` : `${contato.nome} não pode entrar`}</h3>
+        <p className="mutetxt">
+          {encerrar
+            ? 'A marca termina hoje e fica no cadastro, com quem encerrou e o motivo.'
+            : 'O sistema recusa a entrada e a espera desta pessoa no portão, também pela exceção. '
+              + 'A portaria vê o nome, a foto e até quando, sem a criança e sem o motivo.'}
+        </p>
+        <label className="f" htmlFor="qne-motivo">Por quê (só a equipe técnica, a coordenação e a gestão leem)</label>
+        <textarea id="qne-motivo" value={motivo} maxLength={500} onChange={(e) => setMotivo(e.target.value)}
+                  placeholder={encerrar ? 'Ex.: a medida protetiva foi revogada.' : 'Ex.: medida protetiva de afastamento.'} />
+        {!encerrar && (
+          <>
+            <label className="f" htmlFor="qne-ate">Até quando (deixe vazio se não houver data)</label>
+            <input id="qne-ate" type="date" min={hoje} value={ate} onChange={(e) => setAte(e.target.value)} />
+          </>
+        )}
+        {erro && <div className="notice c-crit" role="alert">{erro}</div>}
+        <OQueFalta itens={falta} />
+        <div className="row rodape">
+          <button className="btn sec grow" onClick={onFechar}>Cancelar</button>
+          <button className="btn grow" disabled={falta.some(Boolean)}
+                  onClick={async () => {
+                    try { await onGravar(motivo.trim(), ate); }
+                    catch (e) { setErro(e instanceof Error ? e.message : 'Não foi possível.'); }
+                  }}>{encerrar ? 'Encerrar o impedimento' : 'Marcar que não pode entrar'}</button>
+        </div>
       </div>
     </div>
   );
