@@ -553,6 +553,27 @@ export class ShiftsService {
     const lista = Array.isArray(input.anexos) ? input.anexos : [];
     const recusa = recusaDosAnexos(lista.map((a) => bytesDoBase64(String(a?.conteudo ?? ''))));
     if (recusa) throw new BadRequestException(recusa);
+    /* O Gestor Geral lê a ATA e não escreve nela (decisão de 25/10). A rota tem a
+       guarda na porta; a fila do aparelho chega por aqui, e a guarda vale também
+       para ela (revisão de segurança da 358). */
+    if (user.role === 'gestor_geral') {
+      throw new ForbiddenException('O Gestor Geral acompanha esta parte e não registra nela. Quem registra é a equipe da casa.');
+    }
+    /* O identificador da fila (fase 358). O reenvio se reconhece ANTES de qualquer
+       outra conferência: a linha já gravada há mais de três dias, reenviada, é a
+       mesma linha, e não um conflito para a coordenação. */
+    const clientOpId = input.clientOpId != null ? String(input.clientOpId) : null;
+    if (clientOpId != null && (clientOpId.length < 8 || clientOpId.length > 100)) {
+      throw new BadRequestException('O identificador da linha não é válido. Escreva a linha de novo.');
+    }
+    if (clientOpId) {
+      const ja = await this.db.asUser(user.id, async (c) => {
+        const { rows: [r] } = await c.query(
+          `SELECT id FROM ata_note WHERE client_op_id = $1 AND author_id = app_current_user()`, [clientOpId]);
+        return r?.id as string | undefined;
+      });
+      if (ja) return { id: ja, anexos: 0, duplicada: true, aviso: 'Esta linha já estava registrada.' };
+    }
     /* A hora do aparelho (fase 358). Até aqui o corpo dizia qualquer hora, e a linha
        podia nascer com data de um mês atrás no meio de uma ATA de outro dia. O banco
        confere de novo (`trg_hora_da_linha`); aqui ela ganha a frase. */
@@ -566,15 +587,6 @@ export class ShiftsService {
         throw new BadRequestException(
           'A linha foi escrita há mais de três dias. Escreva o que for preciso na ATA de hoje, dizendo o dia do fato.');
       }
-    }
-    const clientOpId = input.clientOpId ? String(input.clientOpId).slice(0, 100) : null;
-    if (clientOpId) {
-      const ja = await this.db.asUser(user.id, async (c) => {
-        const { rows: [r] } = await c.query(
-          `SELECT id FROM ata_note WHERE client_op_id = $1 AND author_id = app_current_user()`, [clientOpId]);
-        return r?.id as string | undefined;
-      });
-      if (ja) return { id: ja, anexos: 0, duplicada: true, aviso: 'Esta linha já estava registrada.' };
     }
     /* A ATA FECHADA não recebe linha (fase 358). A tela já escondia o campo, e a rota
        gravava assim mesmo: a mesma falha que os episódios tinham até 01/09, agora
@@ -621,9 +633,17 @@ export class ShiftsService {
       if (/hora_da_linha_(no_futuro|antiga)/.test(String(e?.message ?? ''))) {
         throw new BadRequestException('A hora da linha está fora do que se aceita. Confira o relógio do aparelho.');
       }
-      /* Duas abas mandaram a mesma operação ao mesmo tempo: a outra gravou. */
-      if (e?.code === '23505' && clientOpId) {
-        return { id: '', anexos: 0, duplicada: true, aviso: 'Esta linha já estava registrada.' };
+      /* A ATA fechou entre a conferência e a gravação (1765): o banco recusa. */
+      if (String(e?.message ?? '').includes('ata_fechada')) {
+        throw new BadRequestException('Esta ATA já foi fechada e não recebe linha nova. Escreva na ATA do turno que está aberto, '
+      + 'dizendo a hora do fato. Se o que falta é nesta ATA, a coordenação reabre e deixa adendo.');
+      }
+      /* Duas abas mandaram a mesma operação ao mesmo tempo: a outra gravou. Só a
+         restrição do identificador, e só se a linha é de quem envia (1765). */
+      if (e?.code === '23505' && clientOpId && e?.constraint === 'uq_ata_note_autor_client_op') {
+        const { rows: [ja] } = await this.db.asUser(user.id, (c) => c.query(
+          `SELECT id FROM ata_note WHERE client_op_id = $1 AND author_id = app_current_user()`, [clientOpId]));
+        if (ja) return { id: ja.id, anexos: 0, duplicada: true, aviso: 'Esta linha já estava registrada.' };
       }
       if (e?.code === '42501' || /row-level security/i.test(e?.message ?? '')) {
         /* Duas recusas caem aqui, e a frase diz qual: escrever em nome de

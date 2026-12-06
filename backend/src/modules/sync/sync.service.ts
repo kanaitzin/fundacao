@@ -174,7 +174,9 @@ export class SyncService {
           await this.abrirConflito(user, {
             houseId: op.houseId, entity: op.kind, kind: 'estado_divergente',
             description: `Operação offline não pôde ser aplicada: ${e?.message ?? 'erro'}`,
-            versionA: { origem: 'aparelho', ...op },
+            /* A versão A é a do aparelho: a política dos conflitos (1694) lê o
+               sigilo nela. A tela diz qual é qual pela `origem` (fase 358). */
+            versionA: { origem: 'aparelho', ...semOProtegido(op) },
             versionB: { origem: 'servidor', observacao: 'estado atual no servidor difere do esperado' },
           });
         }
@@ -222,7 +224,7 @@ export class SyncService {
          -- apagando o applied_at. O servidor passava a dizer que a operação
          -- nunca tinha sido aplicada.
          WHERE offline_operation.status <> 'aplicada'`,
-        [op.clientOpId, user.id, op.houseId ?? null, op.kind, JSON.stringify(op.payload ?? {}),
+        [op.clientOpId, user.id, op.houseId ?? null, op.kind, JSON.stringify(semOProtegido(op).payload ?? {}),
          op.happenedAt, op.queuedAt ?? op.happenedAt, status, op.device ?? null,
          op.institutionalDevice ?? false, error ?? null]);
     });
@@ -323,4 +325,31 @@ export class SyncService {
       };
     });
   }
+}
+
+/**
+ * O QUE DA FILA SE GUARDA NO SERVIDOR (revisão de segurança da 358).
+ *
+ * A cópia da operação vai para `offline_operation` e, quando ela não entra, para
+ * o conflito que a técnica, a coordenação e o Gestor Geral leem, e nenhum dos dois
+ * se apaga. A fala espontânea e os sinais da ocorrência, o relato da ocorrência
+ * que nasce restrita e o texto da linha restrita da ATA ficariam ali para sempre,
+ * lidos por quem não os lê na origem. Saem daqui: no lugar, só que existiam e o
+ * tamanho. O texto continua no aparelho de quem escreveu até a decisão. E o código
+ * do aparelho, que é credencial, não vai ao conflito.
+ */
+const CATEGORIAS_QUE_NASCEM_RESTRITAS = ['violencia_ou_suspeita', 'contencao'];
+const tamanho = (v: unknown) => (typeof v === 'string' ? { tinha: true, caracteres: v.length } : undefined);
+export function semOProtegido(op: OfflineOp): OfflineOp {
+  const { deviceToken: _d, ...resto } = op as any;
+  const p = { ...((op.payload ?? {}) as Record<string, unknown>) };
+  if (op.kind === 'incident.open') {
+    const tirar = ['falaEspontanea', 'sinaisObservados'];
+    if (CATEGORIAS_QUE_NASCEM_RESTRITAS.includes(String(p.categoria))) {
+      tirar.push('fato', 'medidasImediatas', 'presentes', 'contatos', 'pendencias', 'acolhidos');
+    }
+    for (const k of tirar) if (k in p) { p[k] = tamanho(p[k]) ?? { tinha: true }; }
+  }
+  if (op.kind === 'ata.note' && p.restrita === true && 'texto' in p) p.texto = tamanho(p.texto);
+  return { ...resto, payload: p } as OfflineOp;
 }

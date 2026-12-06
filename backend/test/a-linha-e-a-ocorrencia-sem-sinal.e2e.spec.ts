@@ -57,6 +57,7 @@ describe('A linha da ATA e a ocorrência sem sinal', () => {
     http = app.getHttpServer();
     tokens.educador = await login('educador.ai4@paodospobres.dev');
     tokens.coord = await login('coord.ai4@paodospobres.dev');
+    tokens.gestor = await login('gestor@paodospobres.dev');
     ({ rows: [{ id: ids.AI4 }] } = await admin.query(`SELECT id FROM house WHERE code='AI4'`));
     ({ rows: [{ id: ids.educador }] } = await admin.query(
       `SELECT id FROM app_user WHERE email='educador.ai4@paodospobres.dev'`));
@@ -114,6 +115,36 @@ describe('A linha da ATA e a ocorrência sem sinal', () => {
     expect(velha.body.message).toMatch(/três dias/i);
   });
 
+  it('pela rota, a linha nunca é marcada como escrita sem sinal, e o mesmo identificador não grava duas', async () => {
+    const clientOpId = `fase358-${randomUUID()}`;
+    const corpo = { texto: 'Fase 358: a resposta não chegou, e a tela mandou de novo.', offline: true, clientOpId };
+    const r1 = await request(http).post(`/api/v1/shifts/ata/${ids.ata}/notes`).set(auth(tokens.educador)).send(corpo);
+    expect(r1.status).toBe(201);
+    const r2 = await request(http).post(`/api/v1/shifts/ata/${ids.ata}/notes`).set(auth(tokens.educador)).send(corpo);
+    expect(r2.body.duplicada).toBe(true);
+    const { rows } = await admin.query(`SELECT offline FROM ata_note WHERE client_op_id = $1`, [clientOpId]);
+    expect(rows).toEqual([{ offline: false }]);
+  });
+
+  it('o identificador de outra pessoa não faz a linha sumir como já registrada', async () => {
+    const clientOpId = `fase358-${randomUUID()}`;
+    await push(tokens.educador, [linha('Fase 358: a linha do educador.', minutosAtras(5), clientOpId)]);
+    const daCoord = await request(http).post(`/api/v1/shifts/ata/${ids.ata}/notes`).set(auth(tokens.coord))
+      .send({ texto: 'Fase 358: a linha da coordenação com o mesmo identificador.', clientOpId });
+    expect(daCoord.status).toBe(201);
+    expect(daCoord.body.duplicada).toBeFalsy();
+    const { rows: [n] } = await admin.query(`SELECT count(*)::int AS n FROM ata_note WHERE client_op_id = $1`, [clientOpId]);
+    expect(n.n).toBe(2);
+  });
+
+  it('o Gestor Geral não escreve na ATA também pela fila', async () => {
+    const op = linha('Fase 358: linha do Gestor Geral pela fila.', minutosAtras(5));
+    const r = await push(tokens.gestor, [op]);
+    expect(r.body.resultados[0].status).not.toMatch(/aplicada|duplicada/);
+    const { rows: [n] } = await admin.query(`SELECT count(*)::int AS n FROM ata_note WHERE client_op_id = $1`, [op.clientOpId]);
+    expect(n.n).toBe(0);
+  });
+
   it('a ATA fechada não recebe linha nova: pela fila vira conflito, pela rota a recusa diz o caminho', async () => {
     const fechou = await request(http).post(`/api/v1/shifts/ata/${ids.ata}/close`)
       .set(auth(tokens.coord)).send({ pendencias: 'Fechada pela suíte da fase 358.' });
@@ -164,5 +195,35 @@ describe('A linha da ATA e a ocorrência sem sinal', () => {
       `SELECT count(*)::int AS n FROM (SELECT user_id FROM notification WHERE entity_id = $1
          GROUP BY user_id HAVING count(*) > 1) x`, [rows[0].id]);
     expect(rep.n).toBe(0);
+  });
+
+  it('o banco recusa a linha na ATA fechada, mesmo que o servidor tenha conferido antes', async () => {
+    await admin.query('BEGIN');
+    try {
+      await admin.query(`SELECT set_config('app.user_id', $1, true)`, [ids.educador]);
+      await expect(admin.query(
+        `INSERT INTO ata_note (ata_id, house_id, author_id, body, happened_at)
+         VALUES ($1,$2,$3,'Fase 358: linha que passou pela conferência e chegou depois do fechamento.', now())`,
+        [ids.ata, ids.AI4, ids.educador])).rejects.toThrow(/ata_fechada/);
+    } finally { await admin.query('ROLLBACK'); }
+  });
+
+  it('o que não entra não deixa a fala da criança nem o código do aparelho no servidor', async () => {
+    const op = {
+      clientOpId: `fase358-${randomUUID()}`, kind: 'incident.open', houseId: ids.AI4,
+      happenedAt: minutosAtras(30), deviceToken: 'codigo-do-aparelho-358',
+      payload: { categoria: 'categoria_que_nao_existe', quando: minutosAtras(30),
+                 fato: 'Fase 358: fato da ocorrência que não vai entrar.',
+                 falaEspontanea: 'FALA-358-QUE-NAO-PODE-FICAR', sinaisObservados: 'SINAIS-358' },
+    };
+    const r = await push(tokens.educador, [op]);
+    expect(r.body.resultados[0].status).toBe('conflito');
+    const { rows: [fila] } = await admin.query(
+      `SELECT payload::text AS p FROM offline_operation WHERE client_op_id = $1`, [op.clientOpId]);
+    expect(fila.p).not.toMatch(/FALA-358|SINAIS-358/);
+    const { rows: conflitos } = await admin.query(
+      `SELECT version_a::text AS a FROM sync_conflict WHERE version_a #>> '{clientOpId}' = $1`, [op.clientOpId]);
+    expect(conflitos).toHaveLength(1);
+    expect(conflitos[0].a).not.toMatch(/FALA-358|SINAIS-358|codigo-do-aparelho-358/);
   });
 });

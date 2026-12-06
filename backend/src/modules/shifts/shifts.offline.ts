@@ -1,4 +1,4 @@
-import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { SyncService, OfflineOp } from '../sync';
 import { AuthenticatedUser } from '../../kernel/contracts';
 import { ShiftsService } from './shifts.service';
@@ -32,7 +32,11 @@ export class ShiftsOfflineHandlers implements OnModuleInit {
    */
   private async note(user: AuthenticatedUser, op: OfflineOp) {
     const p = op.payload as any;
-    const r = await this.shifts.escreverNaAta(user, String(p?.ataId ?? ''), {
+    const ataId = String(p?.ataId ?? '');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ataId)) {
+      throw new BadRequestException('A linha guardada não diz de qual ATA é. Escreva de novo na ATA aberta.');
+    }
+    const r = await this.shifts.escreverNaAta(user, ataId, {
       texto: p?.texto, restrita: p?.restrita === true,
       happenedAt: op.happenedAt, offline: true, clientOpId: op.clientOpId,
     });

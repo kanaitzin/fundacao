@@ -9686,7 +9686,8 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     /* A linha que sobe pela fila (fase 358) traz a hora do aparelho e o
        identificador; o reenvio encontra a linha. */
     const daFila = b.__daFila === true;
-    if (daFila && LINHAS_ATA.some((l: any) => l.clientOpId && l.clientOpId === b.__clientOpId)) {
+    const opId = String(b.__clientOpId ?? b.clientOpId ?? '');
+    if (opId && LINHAS_ATA.some((l: any) => l.clientOpId === opId && l.autorId === eu.id)) {
       return { duplicada: true, aviso: 'Esta linha já estava registrada.' };
     }
     if (ATAS.find((x) => x.id === seg[2])?.status === 'fechada') {
@@ -9719,7 +9720,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       cargo: eu.role, texto, restrita,
       quando: daFila && b.__quando ? String(b.__quando) : new Date().toISOString(),
       escritaEm: new Date().toISOString(), anexos,
-      ...(daFila ? { semSinal: true, clientOpId: String(b.__clientOpId) } : {}) } as any);
+      ...(opId ? { clientOpId: opId } : {}), ...(daFila ? { semSinal: true } : {}) } as any);
     return { id: idLinha, anexos: anexos.length,
       aviso: restrita
         ? 'Linha registrada, restrita à coordenação, à equipe técnica e aos líderes. Quem não a '
@@ -14412,7 +14413,8 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
   }
 
   if (rota === '/incidents' && metodo === 'POST') {
-    if (b.__daFila === true && OCORRENCIAS.some((o: any) => o.clientOpId === b.__clientOpId)) {
+    const opIdOc = String(b.__clientOpId ?? b.clientOpId ?? '');
+    if (opIdOc && OCORRENCIAS.some((o: any) => o.clientOpId === opIdOc && o.abertaPor === eu.fullName)) {
       return { duplicada: true, aviso: 'Esta ocorrência já estava registrada.' };
     }
     if (!['educador', 'lider_diurno', 'lider_noturno_geral', 'equipe_tecnica', 'coordenador', 'enfermagem'].includes(eu.role)) {
@@ -14442,7 +14444,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       contatos: String(b.contatos ?? '').trim() || null,
       pendencias: String(b.pendencias ?? '').trim() || null,
       status: 'aberta', avisados, sinteses: [],
-      ...(b.__daFila === true ? { clientOpId: String(b.__clientOpId), semSinal: true } : {}),
+      ...(opIdOc ? { clientOpId: opIdOc } : {}), ...(b.__daFila === true ? { semSinal: true } : {}),
     } as Ocorrencia;
     OCORRENCIAS = [nova, ...OCORRENCIAS];
     return { id: nova.id, avisados, exigeRevisao: cat.exigeRevisao,

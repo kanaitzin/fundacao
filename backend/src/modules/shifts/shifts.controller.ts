@@ -237,7 +237,10 @@ export class ShiftsController {
   @OGestorSoLe()
   escrever(@CurrentUser() user: AuthenticatedUser,
            @Param('ataId', ParseUUIDPipe) ataId: string, @Body() body: any) {
-    return this.shifts.escreverNaAta(user, ataId, body);
+    /* Pela rota, a linha nunca é "escrita sem sinal": a marca vem só da fila
+       (fase 358). O identificador vem, para o reenvio da tela não gravar duas. */
+    const { offline: _offline, ...resto } = body ?? {};
+    return this.shifts.escreverNaAta(user, ataId, resto);
   }
 
   /** Um anexo de uma linha da ATA (fase 233). Palavra fixa, antes do `@Get(':id')`. */

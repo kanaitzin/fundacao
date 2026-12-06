@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, apiOuFila } from '../api';
+import { novoId } from '../fila-offline';
 import { AnexosDaMensagem, BotaoOlho, Escolhido, QuadroDoPdf, paraEnviar } from '../anexos';
 import { recusaDosAnexos } from '../../../backend/src/kernel/arquivos/anexos-da-mensagem.regra';
 import { FolhaDocumento } from '../documentos';
@@ -877,9 +878,12 @@ export function Ocorrencias({ houseId, papel }: { houseId: string; papel: string
                      const grave = catalogo.categorias.find((c) => c.code === corpo.categoria)?.revisaoTecnica;
                      setErro(''); setAviso('');
                      try {
+                       /* O mesmo identificador no pedido e na fila: a resposta que não
+                          chega não abre a ocorrência duas vezes. */
+                       const clientOpId = novoId();
                        const r = await apiOuFila<{ aviso?: string }>('/incidents',
-                         { method: 'POST', body: JSON.stringify({ houseId, ...corpo }) },
-                         { kind: 'incident.open', houseId, payload: { ...corpo },
+                         { method: 'POST', body: JSON.stringify({ houseId, ...corpo, clientOpId }) },
+                         { kind: 'incident.open', houseId, clientOpId, payload: { ...corpo },
                            happenedAt: String(corpo.quando ?? new Date().toISOString()) });
                        if (r.recusa) { setErro(r.recusa); return; }
                        setAbrindo(false);

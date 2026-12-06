@@ -180,6 +180,16 @@ export class IncidentsService {
     if (quandoMs > Date.now() + 5 * 60_000) {
       throw new BadRequestException('A hora do fato ainda não chegou. Confira o dia e a hora.');
     }
+    /* A ocorrência guardada sem sinal (fase 358) tem o mesmo teto da linha da ATA:
+       de mais de três dias, ela não sobe pela fila, e a cobrança de relato não vai
+       a quem estava num turno antigo (revisão de segurança da 358). */
+    if (input.offline && quandoMs < Date.now() - 72 * 3_600_000) {
+      throw new BadRequestException(
+        'A ocorrência guardada no aparelho é de mais de três dias. Registre de novo em Ocorrências, com a data do fato.');
+    }
+    if (input.clientOpId != null && (String(input.clientOpId).length < 8 || String(input.clientOpId).length > 100)) {
+      throw new BadRequestException('O identificador da ocorrência não é válido. Registre de novo.');
+    }
 
     /* Quem a cobrança acabou de pedir o relato (1666), para o aviso de cada um. */
     let cobrados: string[] = [];
@@ -187,7 +197,8 @@ export class IncidentsService {
     let duplicada = false;
     const id = await this.db.asUser(user.id, async (c) => {
       if (input.clientOpId) {
-        const { rows: [dup] } = await c.query(`SELECT id FROM incident WHERE client_op_id = $1`, [input.clientOpId]);
+        const { rows: [dup] } = await c.query(
+          `SELECT id FROM incident WHERE client_op_id = $1 AND opened_by = app_current_user()`, [input.clientOpId]);
         if (dup) { duplicada = true; return dup.id as string; }
       }
       const { rows: [r] } = await c.query(
@@ -242,17 +253,15 @@ export class IncidentsService {
       if (e?.code === '42501' || /row-level security/i.test(e?.message ?? '')) {
         throw new ForbiddenException('Você não tem função para abrir ocorrência nesta casa.');
       }
-      if (e?.code === '23505' && input.clientOpId && /client_op_id/.test(e?.constraint ?? e?.detail ?? '')) {
+      if (e?.code === '23505' && input.clientOpId && e?.constraint === 'uq_incident_autor_client_op') {
         duplicada = true; return '';
       }
       throw e;
     });
-    if (duplicada) {
-      const dupId = id || (await this.db.asUser(user.id, (c) => c.query(
-        `SELECT id FROM incident WHERE client_op_id = $1`, [input.clientOpId]))).rows[0]?.id;
-      return { id: dupId, categoria: cat.label, duplicada: true,
-               aviso: 'Esta ocorrência já estava registrada.' };
-    }
+    const dupId: string = !duplicada ? id : id || (await this.db.asUser(user.id, (c) => c.query(
+      `SELECT id FROM incident WHERE client_op_id = $1 AND opened_by = app_current_user()`,
+      [input.clientOpId]))).rows[0]?.id;
+    if (duplicada && !dupId) throw new BadRequestException('Não foi possível registrar a ocorrência. Tente de novo.');
 
     /*
      * A OCORRÊNCIA QUE CHEGA ATRASADA (fase 358). Escrita sem sinal, ela sobe
@@ -265,9 +274,9 @@ export class IncidentsService {
       ? ` Registrada sem internet: o fato foi ${dataNaInstituicao(quandoFoi) === dataNaInstituicao(new Date()) ? 'hoje' : 'em ' + dataNaInstituicao(quandoFoi).split('-').reverse().join('/')} às ${horaNaInstituicao(quandoFoi)} e o aviso só saiu quando o sinal voltou.`
       : '';
 
-    await this.audit.log({
+    if (!duplicada) await this.audit.log({
       action: 'incident.open', actorId: user.id, houseId: input.houseId,
-      entity: 'incident', entityId: id,
+      entity: 'incident', entityId: dupId,
       // Metadados. O fato em si nunca vai para o log (§20).
       detail: { categoria: input.categoria, acolhidos: (input.acolhidos ?? []).length,
                 saude: input.saude ?? false, medicamento: input.medicamento ?? false,
@@ -282,13 +291,13 @@ export class IncidentsService {
      * pessoa cobrada recebe o seu aviso, sem o fato; quem abriu a ocorrência já
      * está nela e não é avisado de novo.
      */
-    for (const pessoa of cobrados.filter((u) => u !== user.id)) {
+    for (const pessoa of duplicada ? [] : cobrados.filter((u) => u !== user.id)) {
       await this.bus.publish('notice.requested', {
         userId: pessoa,
         title: 'O seu relato foi pedido',
         body: `Houve uma ocorrência na casa em que a equipe do turno é chamada a relatar (${cat.label}). `
           + 'Escreva o que você viu em Ocorrências. Se não presenciou, marque Não presenciei.',
-        priority: 'alta', entity: 'incident', entityId: id,
+        priority: 'alta', entity: 'incident', entityId: dupId,
       }, { actorId: user.id, houseId: input.houseId });
     }
 
@@ -304,16 +313,23 @@ export class IncidentsService {
     if (cat.revisaoTecnica) alvos.push('coordenacao_geral');
     for (const level of alvos) {
       const pedido: EscalationRequest = {
-        level, entity: 'incident', entityId: id, reason: `ocorrencia:${input.categoria}`,
+        level, entity: 'incident', entityId: dupId, reason: `ocorrencia:${input.categoria}`,
         title: `Ocorrência aberta — ${cat.label}`,
         // O corpo da notificação não carrega o fato: quem precisa saber, abre.
         body: 'Uma ocorrência foi registrada e aguarda acompanhamento. Abra na Rede Acolher para ver os detalhes.' + notaDoAtraso,
         priority: cat.revisaoTecnica ? 'critica' : 'alta',
-        groupKey: `incident:${id}:${level}`,
+        groupKey: `incident:${dupId}:${level}`,
       };
       await this.bus.publish('escalation.requested', pedido, { actorId: user.id, houseId: input.houseId });
     }
 
+    /* O reenvio republica o pedido de escalonamento, que é um por ocorrência e
+       nível (`app_emit_escalation`): se a primeira tentativa gravou e caiu antes
+       de avisar, o aviso sai agora, e não sai duas vezes (revisão do banco da 358). */
+    if (duplicada) {
+      return { id: dupId, categoria: cat.label, duplicada: true,
+               aviso: 'Esta ocorrência já estava registrada.' };
+    }
     return {
       id, categoria: cat.label,
       revisaoTecnicaObrigatoria: cat.revisaoTecnica,

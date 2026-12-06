@@ -186,6 +186,9 @@ export interface AoEnfileirar {
   payload: Record<string, unknown>;
   /** Quando o ato aconteceu. Padrão: agora. */
   happenedAt?: string;
+  /** O identificador que o pedido direto já levou (fase 358): se a resposta não
+   *  chegou mas a gravação sim, o reenvio da fila é reconhecido pelo servidor. */
+  clientOpId?: string;
 }
 
 /**
@@ -212,7 +215,7 @@ export async function enfileirar(op: AoEnfileirar): Promise<OperacaoLocal> {
   const agora = new Date().toISOString();
   const registro: OperacaoLocal = {
     autorId: autorAtual ?? undefined,
-    clientOpId: novoId(),
+    clientOpId: op.clientOpId ?? novoId(),
     kind: op.kind,
     houseId: op.houseId,
     payload: op.payload,
@@ -241,7 +244,7 @@ export async function enfileirar(op: AoEnfileirar): Promise<OperacaoLocal> {
 }
 
 /** `crypto.randomUUID` não existe em contexto inseguro; o sorteio serve. */
-function novoId(): string {
+export function novoId(): string {
   const c = globalThis.crypto as Crypto | undefined;
   if (c?.randomUUID) return c.randomUUID();
   return 'op-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);

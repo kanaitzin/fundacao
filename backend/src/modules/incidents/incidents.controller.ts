@@ -22,7 +22,10 @@ export class IncidentsController {
 
   @Post()
   open(@CurrentUser() user: AuthenticatedUser, @Body() body: any) {
-    return this.incidents.open(user, body);
+    /* Pela rota, a ocorrência nunca é "registrada sem internet": a marca vem só da
+       fila (fase 358). O identificador vem, para o reenvio da tela não abrir duas. */
+    const { offline: _offline, ...resto } = body ?? {};
+    return this.incidents.open(user, resto);
   }
 
   // ---------- Comunicação externa (rotas fixas antes de :id) ----------

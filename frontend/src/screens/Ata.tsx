@@ -3,7 +3,7 @@ import { dia } from '../rotulos';
 import { EtiquetaDoCargo } from '../cargos';
 import { ConvivenciasDoTurno, ConvivenciaDoTurno } from '../convivencias';
 import { api, apiOuFila, SemConexao } from '../api';
-import { observarFila, filaAtual } from '../fila-offline';
+import { observarFila, filaAtual, novoId } from '../fila-offline';
 import type { OperacaoLocal } from '../fila-offline';
 import { tomDoAutor } from '../rotulos';
 import { FolhaDocumento, PapelDoDocumento } from '../documentos';
@@ -1147,9 +1147,12 @@ export function Ata({ houseId, papel, casaLabel = 'Casa 03 (piloto)' }: {
                               setErro(''); setAviso('');
                               try {
                                 const texto = linha.trim();
+                                /* O mesmo identificador no pedido e na fila: se a resposta
+                                   não chegou mas a linha gravou, o reenvio não grava outra. */
+                                const clientOpId = novoId();
                                 const r = await apiOuFila<{ aviso?: string }>(`/shifts/ata/${ataId}/notes`,
-                                  { method: 'POST', body: JSON.stringify({ texto, restrita: linhaRestrita }) },
-                                  { kind: 'ata.note', houseId, payload: { ataId, texto, restrita: linhaRestrita } });
+                                  { method: 'POST', body: JSON.stringify({ texto, restrita: linhaRestrita, clientOpId }) },
+                                  { kind: 'ata.note', houseId, clientOpId, payload: { ataId, texto, restrita: linhaRestrita } });
                                 if (r.recusa) { setErro(r.recusa); return; }
                                 limpar();
                                 if (r.enfileirada) {

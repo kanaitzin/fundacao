@@ -212,8 +212,15 @@ export function Sincronizacao({ houseId, casaLabel, papel }: {
 
             {/* As duas versões, íntegras e SEM destaque para nenhuma. Marcar
                 uma como "provável" seria o sistema decidindo por baixo. */}
-            <Versao titulo="Versão que já estava no servidor" dados={c.versaoA} />
-            <Versao titulo="Versão que chegou do aparelho" dados={c.versaoB} />
+            {/* Qual é qual vem da `origem` que o servidor escreve em cada versão
+                (fase 358): no servidor a A é a do aparelho, e a tela dizia o contrário. */}
+            {(c.versaoA as any)?.origem === 'aparelho' ? (<>
+              <Versao titulo="Versão que já estava no servidor" dados={c.versaoB} />
+              <Versao titulo="Versão que chegou do aparelho" dados={c.versaoA} />
+            </>) : (<>
+              <Versao titulo="Versão que já estava no servidor" dados={c.versaoA} />
+              <Versao titulo="Versão que chegou do aparelho" dados={c.versaoB} />
+            </>)}
 
             <Explica className="notice c-info">{c.aviso}</Explica>
 
