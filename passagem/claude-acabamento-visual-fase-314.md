@@ -5,13 +5,13 @@
 
 - **Branch:** `claude/acabamento-visual-fase-314`
 - **Atualizado em:** 2026-12-06T18:00-03:00
-- **Situação:** 350 a 356 publicadas; 357 em andamento.
+- **Situação:** 350 a 357 publicadas.
 - **Fase:** 357.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
 
-A 357, a folha da noite (decidido pelo dono em 06/12: escrevem a técnica, a coordenação da casa e a Subgerência, conteúdo livre). Feitos: identity/1763 (`house_night_sheet`, `app_folha_da_noite`, `app_gravar_folha_da_noite`), a regra `houses/folha-da-noite.regra.ts`, as rotas `GET`/`POST /houses/:id/folha-da-noite`, a suíte `a-folha-da-noite` (9 de 9), o cartão no Dia (`frontend/src/folha-da-noite.tsx`) com Ver e imprimir e a folha de escrever, o protótipo, o bloco do `ensaio:uso`, as Novidades e os documentos. As revisões do banco e de segurança voltaram sem nada grave, e os achados estão consertados na própria 1763 (teto em bytes com frase, versão aberta e trava por casa com 409, gatilho contra UPDATE e DELETE, `numeroParaLigar`, a casa no papel, o aviso de não escrever nome de criança, e a marca d'água que saía do papel com folha aberta); a suíte nova tem 13 casos. A segunda rodada da suíte inteira com o relógio real deu 1788 de 1789: a conferência da marca d'água da 345 proibia citá-la no bloco do papel, e era o que deixava o defeito passar (hoje cobra que ela só apareça como exceção). O relógio adiantado deu 1789 de 1789. O `ensaio:uso` achou que, com o cartão novo no Dia, *faz um relatório completo da Alice* pedia licença para mexer na tela (o relatório no chat ainda procurava botão; consertado no `acolhe.tsx`). Falta: a terceira rodada do `ensaio:uso` (em andamento) e o commit que fecha, com o USO357 do CLAUDE.md preenchido. A 358 (a linha da ATA e a ocorrência na fila sem sinal) vem depois.
+A 357 (a folha da noite) fechou e foi publicada, com os consertos das revisões do banco e de segurança, a marca d'água que saía do papel com folha aberta (de antes, desde a 345) e a Acolhe+AI que pedia licença para mexer na tela no relatório pelo chat. Medido: suíte 1788 de 1789 no relógio real (a reprovação era a conferência da marca d'água, reescrita e verde sozinha) e 1789 de 1789 no adiantado; `ensaio:uso` com 1069 cobranças sem reprovação. Não rodaram: o do celular, o de acessibilidade, o `ensaio:cabe`, o `ensaio:acolhe` e a simulação. A próxima é a 358, a linha da ATA e a ocorrência na fila sem sinal.
 
 ## Onde parou, e o próximo passo
 
