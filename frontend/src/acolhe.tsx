@@ -692,7 +692,8 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
        completo da internação, porque o botão tem a palavra (achado do ensaio:acolhe). */
     const doNomeDaTela = (w: string) => daTela.some((d) => d.length > 3 && d.slice(0, 5) === w.slice(0, 5));
     const palavras = sem(pedido).split(/[^a-z]+/)
-      .filter((w) => w.length > 3 && !ignorar.includes(w) && !(entrar && GENERICAS.test(w))
+      /* O "não" fica: no nome do botão ele diz o que o botão faz ("Não liberar", fase 355). */
+      .filter((w) => (w.length > 3 || w === 'nao') && !ignorar.includes(w) && !(entrar && GENERICAS.test(w))
         && !(entrar && nomeDaCrianca && doNomeDaTela(w)));
     const tem = (texto: string) => palavras.filter((w) => sem(texto).includes(w.slice(0, 5))).length;
     /* O que o pedido diz além do nome da tela e dos verbos: "me leva para a Cozinha" não diz nada. */
@@ -723,12 +724,21 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
       const doNome = nomeDaCrianca && nivel === 0
         ? caminhos.find((el) => el.hasAttribute('data-acolhe-entra') && sem(el.innerText).includes(sem(nomeDaCrianca).split(/[^a-z0-9]+/)[0]))
         : undefined;
-      const form = melhor(formularios);
+      /* O pedido que diz o botão inteiro ("quero não liberar"): a palavra curta ("não") saía da
+         conta das palavras, e o botão de duas palavras nunca chegava às duas em comum (achado do
+         ensaio:acolhe na fase 355). Só para botão de duas palavras ou mais. */
+      const pedidoSem = ` ${sem(pedido).replace(/[^a-z0-9]+/g, ' ').trim()} `;
+      const peloNome = formularios.find((el) => {
+        const nome = sem(el.innerText).replace(/[^a-z0-9]+/g, ' ').trim();
+        return nome.includes(' ') && pedidoSem.includes(` ${nome} `);
+      });
+      const form = peloNome ?? melhor(formularios);
       const caminho = caminhos.reduce<HTMLElement | undefined>((m, el) => (!m || temNoCaminho(el.innerText) > temNoCaminho(m.innerText) ? el : m), undefined);
       const pf = form ? tem(form.innerText) : 0;
       const pc = caminho ? temNoCaminho(caminho.innerText) : 0;
       let alvo: HTMLElement | undefined;
       if (doNome) alvo = doNome;
+      else if (peloNome) alvo = peloNome;
       else if (form && pf >= minimo && pf >= pc) alvo = form;
       else if (caminho && pc >= 1) alvo = caminho;
       /* Pediu para criar sem dizer o quê ("quero registrar na Cozinha"): o primeiro
