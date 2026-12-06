@@ -5,13 +5,13 @@
 
 - **Branch:** `claude/acabamento-visual-fase-314`
 - **Atualizado em:** 2026-12-06T01:10-03:00
-- **Situação:** 350 a 353 publicadas; 354 (a portaria das oito casas) em fechamento.
+- **Situação:** 350 a 354 publicadas. Sem trabalho em andamento; esperar o próximo pedido.
 - **Fase:** 354.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
 
-A 354, a portaria das oito casas (pedido de 05/12): código, suíte nova e tela prontos; rodando a suíte inteira nas duas condições e o `ensaio:uso` antes de publicar.
+Nada. A 354 fechou: suíte 1762 de 1762 nas duas condições, `ensaio:uso` 1042 sem reprovação, acessibilidade 1491 telas sem violação.
 
 ## Onde parou, e o próximo passo
 
