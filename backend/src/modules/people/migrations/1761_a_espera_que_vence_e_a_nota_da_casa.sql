@@ -144,7 +144,7 @@ RETURNS TABLE (id uuid, visitante text, acolhido text, entrou_em timestamptz, sa
                nota_entrada_da_casa boolean, nota_saida_da_casa boolean)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp
 AS $$
-DECLARE v_portaria boolean := coalesce(app_current_role()::text = 'portaria', false);
+DECLARE v_portaria boolean := coalesce(app_current_role()::text, '') = 'portaria';
 BEGIN
   IF NOT app_registra_visita(p_house) THEN
     RAISE EXCEPTION 'fora_de_escopo' USING ERRCODE = 'insufficient_privilege';
@@ -385,12 +385,12 @@ END $$;
 CREATE OR REPLACE FUNCTION app_define_limite_de_visitas(p_house uuid) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp
 AS $$
-  SELECT app_quem_chama_esta_ativo()
+  SELECT coalesce(app_quem_chama_esta_ativo()
      AND EXISTS (SELECT 1 FROM house h WHERE h.id = p_house
                    AND h.institution_id = (SELECT u.institution_id FROM app_user u WHERE u.id = app_current_user()))
      AND (coalesce(app_eu_alcanco_toda_a_instituicao(), false)
           OR coalesce(app_eu_sou_lider_da_portaria(), false)
-          OR (coalesce(app_current_role()::text, '') = 'coordenador' AND coalesce(app_house_in_scope(p_house), false)))
+          OR (coalesce(app_current_role()::text, '') = 'coordenador' AND coalesce(app_house_in_scope(p_house), false))), false)
 $$;
 
 ALTER TABLE house_visit_limit ALTER COLUMN set_at SET DEFAULT clock_timestamp();
