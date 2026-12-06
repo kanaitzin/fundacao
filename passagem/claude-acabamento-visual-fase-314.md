@@ -11,7 +11,7 @@
 
 ## O que está sendo feito agora
 
-A 357 (a folha da noite) fechou e foi publicada, com os consertos das revisões do banco e de segurança, a marca d'água que saía do papel com folha aberta (de antes, desde a 345) e a Acolhe+AI que pedia licença para mexer na tela no relatório pelo chat. Medido: suíte 1788 de 1789 no relógio real (a reprovação era a conferência da marca d'água, reescrita e verde sozinha) e 1789 de 1789 no adiantado; `ensaio:uso` com 1069 cobranças sem reprovação. Não rodaram: o do celular, o de acessibilidade, o `ensaio:cabe`, o `ensaio:acolhe` e a simulação. A próxima é a 358, a linha da ATA e a ocorrência na fila sem sinal.
+A 357 (a folha da noite) fechou e foi publicada, com os consertos das revisões do banco e de segurança, a marca d'água que saía do papel com folha aberta (de antes, desde a 345) e a Acolhe+AI que pedia licença para mexer na tela no relatório pelo chat. Medido: suíte 1788 de 1789 no relógio real (a reprovação era a conferência da marca d'água, reescrita e verde sozinha) e 1789 de 1789 no adiantado; `ensaio:uso` com 1069 cobranças sem reprovação. Depois, a pedido (*rode o que falta*), rodaram sem achado o do celular (420 telas), o de acessibilidade (1491 telas), o `ensaio:acolhe` (nove cargos), o `ensaio:cabe` (nove cargos, 360, 390 e 1366 px) e a Casa 03 em trinta dias contra o servidor (doze contas, 378 telas, só a recusa conhecida das vagas, a Acolhe+AI com o modelo toda verde). A próxima é a 358, a linha da ATA e a ocorrência na fila sem sinal.
 
 ## Onde parou, e o próximo passo
 
