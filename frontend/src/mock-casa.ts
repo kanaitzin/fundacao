@@ -5530,6 +5530,9 @@ const REGISTRA_VISITA = ['portaria', 'educador', 'lider_diurno', 'lider_noturno_
 const ABRE_EXCECAO = ['coordenador', 'equipe_tecnica', 'lider_diurno', 'lider_noturno_geral'];
 const VISITAS: { id: string; kidId: string; contatoId: string; documento: string; entrou: string;
   saiu: string | null; por: string; saidaPor: string | null; nota: string | null;
+  /* O cargo de quem registrou a entrada e a saída: a portaria lê só a observação da portaria
+     (decisão de 06/12). Sem o campo, a semente: o Paulo é o porteiro. */
+  porCargo?: string; saidaCargo?: string | null;
   excecao: string | null; corrigida: boolean;
   correcoes?: { antes: { entrouEm: string; saiuEm: string | null };
                 depois: { entrouEm: string; saiuEm: string | null };
@@ -5629,6 +5632,11 @@ function foraDoCombinado(c: { ativo: boolean; autorizadoAVisitar: boolean;
  * (`portao-das-casas.regra.ts`). A hora é a do relógio da instituição.
  */
 const LIMITES_DE_VISITA: { porHora: number | null; motivo: string | null; por: string; em: string }[] = [];
+const MUITO_LONGO_NO_PORTAO = 'O texto passa do tamanho. Escreva o essencial, em poucas linhas.';
+const ESPERA_VENCIDA = 'Esta espera é de outro dia. Registre que a pessoa foi embora; se ela voltou, comece de novo.';
+/** A espera vale no dia em que a pessoa chegou (fase 355), como no servidor. */
+const esperaDeHoje = (chegou: string) =>
+  diaDaInstituicao(chegou) === diaDaInstituicao(new Date().toISOString());
 const ESPERAS: { id: string; kidId: string; contatoId: string; documento: string; nota: string | null;
   chegou: string; por: string; porId: string; decisao: 'liberada' | 'nao_liberada' | null; decidiu: string | null;
   decididoPor: string | null; notaDaCasa: string | null; desfecho: 'entrou' | 'foi_embora' | null;
@@ -12016,7 +12024,18 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
         return { id: v.id, visitante: (c as any)?.nomeSocial || c?.nome || 'Visitante', acolhido: k?.nome ?? '',
           entrouEm: v.entrou, saiuEm: v.saiu,
           minutos: Math.round(((v.saiu ? Date.parse(v.saiu) : Date.now()) - Date.parse(v.entrou)) / 60000),
-          notaEntrada: v.nota, notaSaida: (v as any).notaSaida ?? null, excecao: !!v.excecao,
+          ...(() => {
+            /* A portaria lê só a observação que a portaria escreveu (decisão de 06/12). */
+            const daPortaria = (cargo: string | null | undefined, nome: string | null) =>
+              cargo ? cargo === 'portaria' : nome === 'Paulo Brandão';
+            const souPortaria = eu.role === 'portaria';
+            const ent = v.nota ?? null; const sai = (v as any).notaSaida ?? null;
+            const escondeEnt = souPortaria && !!ent && !daPortaria(v.porCargo, v.por);
+            const escondeSai = souPortaria && !!sai && !daPortaria(v.saidaCargo, v.saidaPor);
+            return { notaEntrada: escondeEnt ? null : ent, notaSaida: escondeSai ? null : sai,
+              notaEntradaDaCasa: escondeEnt, notaSaidaDaCasa: escondeSai };
+          })(),
+          excecao: !!v.excecao,
           pelaEspera: ESPERAS.some((w) => w.visitaId === v.id) };
       });
   }
@@ -12026,6 +12045,10 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     if (String(b.documento ?? '').trim().length < 2) {
       return new Recusa(400, 'Diga qual documento foi conferido no portão (ex.: RG, CPF).');
     }
+    if (String(b.documento).trim().length > 60) {
+      return new Recusa(400, 'O documento conferido passa do tamanho. Escreva só o tipo e o número.');
+    }
+    if (String(b.nota ?? '').trim().length > 500) return new Recusa(400, MUITO_LONGO_NO_PORTAO);
     if (VISITAS.some((v) => v.contatoId === c.id && !v.saiu)) {
       return new Recusa(409, 'Este visitante já está com uma visita aberta. Registre a saída antes.');
     }
@@ -12054,7 +12077,9 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     if (!DECIDE_A_ESPERA.includes(eu.role)) return new Recusa(403, 'Quem libera a visita é a equipe da casa.');
     if (w.desfecho) return new Recusa(409, 'Esta espera já terminou.');
     if (w.decisao) return new Recusa(409, 'A casa já respondeu sobre esta espera.');
+    if (!esperaDeHoje(w.chegou)) return new Recusa(409, ESPERA_VENCIDA);
     const nota = String(b.nota ?? '').trim();
+    if (nota.length > 500) return new Recusa(400, MUITO_LONGO_NO_PORTAO);
     if (!b.liberar && nota.length < 5) {
       return new Recusa(400, 'Para não liberar, escreva o motivo. A portaria vai dizer à pessoa.');
     }
@@ -12069,7 +12094,18 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     if (!w) return new Recusa(404, 'Esta espera não foi encontrada.');
     if (typeof b.entrou !== 'boolean') return new Recusa(400, 'Diga se a pessoa entrou ou foi embora.');
     if (w.desfecho) return new Recusa(409, 'Esta espera já terminou.');
+    if (String(b.nota ?? '').trim().length > 500) return new Recusa(400, MUITO_LONGO_NO_PORTAO);
     if (b.entrou && w.decisao !== 'liberada') return new Recusa(403, 'A casa ainda não liberou esta visita.');
+    if (b.entrou && !esperaDeHoje(w.chegou)) return new Recusa(409, ESPERA_VENCIDA);
+    if (b.entrou) {
+      /* O que valia quando a pessoa chegou, conferido de novo na hora de entrar (fase 355). */
+      const c = acharContato(w.contatoId);
+      if (!c || !c.autorizadoAVisitar) {
+        return new Recusa(403, 'A autorização de visita desta pessoa mudou depois que a casa liberou. Fale com a casa.');
+      }
+      const fora = foraDoCombinado(c);
+      if (fora) return new Recusa(403, `${fora} A entrada fora do combinado só com exceção da coordenação, da equipe técnica ou do líder.`);
+    }
     w.desfecho = b.entrou ? 'entrou' : 'foi_embora'; w.desfechoEm = new Date().toISOString();
     if (b.entrou) {
       if (VISITAS.some((v) => v.contatoId === w.contatoId && !v.saiu)) {
@@ -12077,7 +12113,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
         return new Recusa(409, 'Este visitante já está com uma visita aberta. Registre a saída antes.');
       }
       const v = { id: `vis-${uid()}`, kidId: w.kidId, contatoId: w.contatoId, documento: w.documento,
-        entrou: w.desfechoEm, saiu: null as string | null, por: eu.fullName, saidaPor: null as string | null,
+        entrou: w.desfechoEm, saiu: null as string | null, por: eu.fullName, porCargo: eu.role, saidaPor: null as string | null,
         nota: String(b.nota ?? '').trim() || w.nota, excecao: null, corrigida: false };
       VISITAS.push(v); w.visitaId = v.id;
       return { ok: true, visitaId: v.id, aviso: 'Entrada registrada, liberada pela casa.' };
@@ -12088,6 +12124,10 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     if (!(eu.role === 'gestor_geral' || (eu.role === 'coordenador' && TODAS_AS_CASAS.has(eu.id)))) {
       return new Recusa(403, 'O limite de visitas por hora é do Gestor Geral e da Subgerência.');
     }
+    if (b.porHora !== null && b.porHora !== undefined && typeof b.porHora !== 'number') {
+      return new Recusa(400, 'O limite vai de 1 a 60 visitas por hora, ou fica sem limite.');
+    }
+    if (String(b.motivo ?? '').trim().length > 300) return new Recusa(400, MUITO_LONGO_NO_PORTAO);
     const por = b.porHora === null || b.porHora === undefined ? null : Number(b.porHora);
     if (por !== null && (!Number.isInteger(por) || por < 1 || por > 60)) {
       return new Recusa(400, 'O limite vai de 1 a 60 visitas por hora, ou fica sem limite.');
@@ -12198,7 +12238,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     }
     const kidId = todosKids().find((k) => contatosDe(k.id).includes(c))?.id ?? '';
     const v = { id: `vis-${uid()}`, kidId, contatoId: c.id, documento: String(b.documento).trim(),
-                entrou: new Date().toISOString(), saiu: null as string | null, por: eu.fullName,
+                entrou: new Date().toISOString(), saiu: null as string | null, por: eu.fullName, porCargo: eu.role,
                 saidaPor: null as string | null, nota: String(b.nota ?? '').trim() || null,
                 excecao: fora ? excecao : null, corrigida: false };
     VISITAS.push(v);
@@ -12211,7 +12251,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     const v = REGISTRA_VISITA.includes(eu.role) ? VISITAS.find((x) => x.id === seg[3]) : undefined;
     if (!v) return new Recusa(404, 'Visita não encontrada.');
     if (v.saiu) return new Recusa(409, 'Esta visita já foi encerrada.');
-    v.saiu = new Date().toISOString(); v.saidaPor = eu.fullName;
+    v.saiu = new Date().toISOString(); v.saidaPor = eu.fullName; v.saidaCargo = eu.role;
     (v as any).notaSaida = String(b.nota ?? '').trim() || null;
     const min = Math.round((Date.parse(v.saiu) - Date.parse(v.entrou)) / 60000);
     return { saiuEm: v.saiu, minutos: min, aviso: `Saída registrada. A visita durou ${duracaoDaVisita(min)}.` };

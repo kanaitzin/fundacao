@@ -26,6 +26,15 @@ function diasAntes(dia: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+const MUITO_LONGO = 'O texto passa do tamanho. Escreva o essencial, em poucas linhas.';
+
+/** Texto livre do portão com tamanho (fase 355): a nota volta em toda leitura das oito casas. */
+function textoCurto(v: unknown, max: number, frase = MUITO_LONGO) {
+  if (v === undefined || v === null) return;
+  if (typeof v !== 'string') throw new BadRequestException('O texto veio num formato que o sistema não lê.');
+  if (v.trim().length > max) throw new BadRequestException(frase);
+}
+
 @Injectable()
 export class PortaoDasCasasService {
   constructor(
@@ -61,6 +70,16 @@ export class PortaoDasCasasService {
     if (m.includes('motivo_obrigatorio')) {
       throw new BadRequestException('Para não liberar, escreva o motivo. A portaria vai dizer à pessoa.');
     }
+    if (m.includes('espera_vencida')) {
+      throw new ConflictException('Esta espera é de outro dia. Registre que a pessoa foi embora; se ela voltou, comece de novo.');
+    }
+    if (m.includes('crianca_nao_esta_na_casa')) {
+      throw new ConflictException('A criança não está mais nesta casa. A entrada não pode ser registrada por esta espera.');
+    }
+    if (m.includes('visitante_sem_autorizacao')) {
+      throw new ForbiddenException('A autorização de visita desta pessoa mudou depois que a casa liberou. Fale com a casa.');
+    }
+    if (m.includes('texto_longo')) throw new BadRequestException(MUITO_LONGO);
     if (m.includes('espera_nao_liberada')) {
       throw new ForbiddenException('A casa ainda não liberou esta visita.');
     }
@@ -119,19 +138,25 @@ export class PortaoDasCasasService {
       entrouEm: r.entrou_em, saiuEm: r.saiu_em, minutos: Number(r.minutos),
       notaEntrada: r.nota_entrada, notaSaida: r.nota_saida,
       excecao: r.excecao, pelaEspera: r.pela_espera,
+      /* Para a portaria, a observação da equipe da casa vem só como *a casa deixou observação*
+         (decisão de 06/12): o texto é da casa. */
+      notaEntradaDaCasa: !!r.nota_entrada_da_casa, notaSaidaDaCasa: !!r.nota_saida_da_casa,
     }));
   }
 
   /** A hora está cheia: a pessoa aguarda, e a casa é avisada. */
   async aguardar(user: AuthenticatedUser, input: { contatoId?: string; documento?: string; nota?: string }) {
+    textoCurto(input.documento, 60, 'O documento conferido passa do tamanho. Escreva só o tipo e o número.');
+    textoCurto(input.nota, 500);
     const r = await this.db.asUser(user.id, async (c) => {
       const { rows: [x] } = await c.query(`SELECT * FROM app_visita_aguardar($1, $2, $3)`,
         [input.contatoId, input.documento ?? '', input.nota ?? null]);
       return x;
     }).catch((e) => this.traduz(e));
-    /* A casa: a equipe de plantão e a técnica e a coordenação. Sem o nome do visitante nem o
-       da criança no aviso: quem abre o sino vê na Portaria. */
-    for (const level of ['equipe', 'tecnica_coordenacao']) {
+    /* A casa: a equipe de plantão, a técnica e a coordenação, e o Líder Noturno Geral, que também
+       libera e responde pela noite das oito (decisão de 06/12). Sem o nome do visitante nem o da
+       criança no aviso: quem abre o sino vê na Portaria. */
+    for (const level of ['equipe', 'tecnica_coordenacao', 'lider_noturno']) {
       await this.bus.publish('escalation.requested', {
         level, entity: 'visit_wait', entityId: r.espera,
         reason: 'visita aguardando a casa',
@@ -148,6 +173,7 @@ export class PortaoDasCasasService {
     if (typeof input.liberar !== 'boolean') {
       throw new BadRequestException('Diga se a visita está liberada ou não.');
     }
+    textoCurto(input.nota, 500);
     const w = await this.db.asUser(user.id, async (c) => {
       await c.query(`SELECT app_visita_decidir($1, $2, $3)`, [esperaId, input.liberar, input.nota ?? null]);
       const { rows: [x] } = await c.query(
@@ -172,6 +198,7 @@ export class PortaoDasCasasService {
     if (typeof input.entrou !== 'boolean') {
       throw new BadRequestException('Diga se a pessoa entrou ou foi embora.');
     }
+    textoCurto(input.nota, 500);
     const visita = await this.db.asUser(user.id, async (c) => {
       const { rows: [x] } = await c.query(`SELECT app_visita_desfecho($1, $2, $3) AS v`,
         [esperaId, input.entrou, input.nota ?? null]);
@@ -185,7 +212,11 @@ export class PortaoDasCasasService {
   /** O limite de entradas por hora de uma casa, pelo Gestor Geral ou pela Subgerência. */
   async definirLimite(user: AuthenticatedUser, input: { houseId?: string; porHora?: number | null; motivo?: string }) {
     if (!input.houseId) throw new BadRequestException('Escolha a casa.');
-    const por = input.porHora === null || input.porHora === undefined ? null : Number(input.porHora);
+    if (input.porHora !== null && input.porHora !== undefined && typeof input.porHora !== 'number') {
+      throw new BadRequestException('O limite vai de 1 a 60 visitas por hora, ou fica sem limite.');
+    }
+    textoCurto(input.motivo, 300);
+    const por = input.porHora === null || input.porHora === undefined ? null : input.porHora;
     if (por !== null && (!Number.isInteger(por) || por < 1 || por > 60)) {
       throw new BadRequestException('O limite vai de 1 a 60 visitas por hora, ou fica sem limite.');
     }

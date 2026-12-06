@@ -4,14 +4,14 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-06T01:10-03:00
-- **Situação:** 350 a 354 publicadas. Sem trabalho em andamento; esperar o próximo pedido.
+- **Atualizado em:** 2026-12-06T03:30-03:00
+- **Situação:** 350 a 354 publicadas; 355 (as revisões da 1760) em andamento.
 - **Fase:** 354.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
 
-Nada. A 354 fechou: suíte 1762 de 1762 nas duas condições, `ensaio:uso` 1042 sem reprovação, acessibilidade 1491 telas sem violação.
+A 355, pedido do dono em 06/12 (*rode os ensaios que não rodaram e as revisões da 1760*): a revisão de segurança voltou (sem crítico nem alto); o conserto está escrito (people/1761, serviço, tela, protótipo e a suíte), ainda NÃO aplicado nem testado, esperando a revisão do banco. Decidido pelo dono: a portaria lê só a observação da portaria; a saída das crianças vale nas oito; o Líder Noturno Geral libera e é avisado. O do celular rodou (420 telas, sem achado); `ensaio:cabe` e `ensaio:acolhe` rodando; a simulação depois da revisão do banco.
 
 ## Onde parou, e o próximo passo
 

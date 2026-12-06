@@ -11,6 +11,9 @@
  *  3. COM A HORA CHEIA, a entrada é recusada, a portaria registra que a pessoa aguarda, a casa é
  *     avisada e libera ou não (com o motivo); a portaria registra se a pessoa entrou ou foi
  *     embora. A portaria não decide pela casa.
+ *  5. AS REVISÕES DA 1760 (fase 355, decidido pelo dono em 06/12): a espera vale no dia em que a
+ *     pessoa chegou; *entrou* confere de novo a autorização e o combinado; os textos têm tamanho;
+ *     a portaria lê só a observação que a portaria escreveu; o Líder Noturno Geral é avisado.
  *  4. AS MÉTRICAS são por casa (quantas visitas, quanto tempo, a hora de pico, as esperas), para
  *     a portaria, a coordenação e a gestão; o educador não lê. Nunca por criança.
  *
@@ -63,6 +66,7 @@ describe('A portaria das oito casas', () => {
     for (const [k, email] of Object.entries({
       gestor: 'gestor@paodospobres.dev', coord3: 'coord.ai3@paodospobres.dev',
       coord4: 'coord.ai4@paodospobres.dev', educador3: 'educador.ai3@paodospobres.dev',
+      noturno: 'lider.noturno@paodospobres.dev',
     })) t[k] = await login(email);
     ({ rows: [{ id: ids.AI3 }] } = await admin.query(`SELECT id FROM house WHERE code='AI3'`));
     ({ rows: [{ id: ids.AI4 }] } = await admin.query(`SELECT id FROM house WHERE code='AI4'`));
@@ -85,6 +89,10 @@ describe('A portaria das oito casas', () => {
     ids.v1 = await visitante('Primo Um das Oito (fictício)', ids.crianca4);
     ids.v2 = await visitante('Prima Dois das Oito (fictícia)', ids.crianca4);
     ids.v3 = await visitante('Tio Três das Oito (fictício)', ids.crianca4);
+    ids.v4 = await visitante('Tia Quatro das Oito (fictícia)', ids.crianca4);
+    ids.v5 = await visitante('Avô Cinco das Oito (fictício)', ids.crianca4);
+    ({ rows: [{ id: ids.noturnoId }] } = await admin.query(
+      `SELECT id FROM app_user WHERE email='lider.noturno@paodospobres.dev'`));
   });
 
   afterAll(async () => {
@@ -161,6 +169,11 @@ describe('A portaria das oito casas', () => {
     const { rows } = await admin.query(
       `SELECT count(*)::int AS n FROM notification WHERE entity = 'visit_wait' AND entity_id = $1`, [ids.espera2]);
     expect(rows[0].n).toBeGreaterThan(0);
+    /* O Líder Noturno Geral também libera, nas oito, e é avisado (decisão de 06/12). */
+    const { rows: [noite] } = await admin.query(
+      `SELECT count(*)::int AS n FROM notification WHERE user_id = $1 AND entity = 'visit_wait' AND entity_id = $2`,
+      [ids.noturnoId, ids.espera2]);
+    expect(noite.n).toBeGreaterThan(0);
   });
 
   it('a portaria não decide pela casa, e a outra casa não decide; não liberar pede o motivo', async () => {
@@ -185,6 +198,7 @@ describe('A portaria das oito casas', () => {
       { entrou: true, nota: 'Entrou às pressas.' });
     expect(r.status).toBe(201);
     expect(r.body.visitaId).toBeTruthy();
+    ids.visita2 = r.body.visitaId;
     const dia = await get('portaria', `/people/portaria/visitas-do-dia?houseId=${ids.AI4}`);
     expect(dia.body.find((v: any) => v.id === r.body.visitaId)?.pelaEspera).toBe(true);
     expect((await post('portaria', `/people/portaria/esperas/${ids.espera2}/desfecho`, { entrou: false })).status).toBe(409);
@@ -205,6 +219,56 @@ describe('A portaria das oito casas', () => {
     expect((await post('portaria', `/people/portaria/esperas/${w.body.id}/desfecho`, { entrou: false })).status).toBe(201);
     const depois = await get('portaria', '/people/portaria/esperas');
     expect(depois.body.some((e: any) => e.id === w.body.id)).toBe(false);
+  });
+
+  it('liberada, a pessoa só entra se a autorização ainda vale; a espera de outro dia vence', async () => {
+    /* Liberada, e a técnica tira a autorização antes de a pessoa entrar. */
+    const w = await post('portaria', '/people/portaria/esperas', { contatoId: ids.v4, documento: 'RG' });
+    expect(w.status).toBe(201); esperas.push(w.body.id);
+    expect((await post('noturno', `/people/portaria/esperas/${w.body.id}/decisao`, { liberar: true })).status).toBe(201);
+    await admin.query(`UPDATE person_contact SET visit_authorized = false WHERE id = $1`, [ids.v4]);
+    expect((await post('portaria', `/people/portaria/esperas/${w.body.id}/desfecho`, { entrou: true })).status).toBe(403);
+    expect((await post('portaria', `/people/portaria/esperas/${w.body.id}/desfecho`, { entrou: false })).status).toBe(201);
+    /* A espera que ficou aberta desde ontem: ninguém decide nem entra por ela; só se encerra. */
+    const v = await post('portaria', '/people/portaria/esperas', { contatoId: ids.v5, documento: 'RG' });
+    expect(v.status).toBe(201); esperas.push(v.body.id);
+    await admin.query(`UPDATE visit_wait SET arrived_at = arrived_at - interval '1 day' WHERE id = $1`, [v.body.id]);
+    expect((await post('coord4', `/people/portaria/esperas/${v.body.id}/decisao`, { liberar: true })).status).toBe(409);
+    expect((await post('portaria', `/people/portaria/esperas/${v.body.id}/desfecho`, { entrou: false })).status).toBe(201);
+  });
+
+  it('os textos do portão têm tamanho, e o formato errado é recusado sem 500', async () => {
+    const longo = 'a'.repeat(501);
+    expect((await post('portaria', '/people/portaria/esperas',
+      { contatoId: ids.v5, documento: 'RG', nota: longo })).status).toBe(400);
+    expect((await post('portaria', '/people/portaria/esperas',
+      { contatoId: ids.v5, documento: 'R'.repeat(61) })).status).toBe(400);
+    expect((await post('portaria', '/people/portaria/esperas', { contatoId: 'x', documento: 'RG' })).status).toBe(400);
+    expect((await post('gestor', '/people/portaria/limite', { houseId: ids.AI4, porHora: true })).status).toBe(400);
+    expect((await post('gestor', '/people/portaria/limite', { houseId: ids.AI4, porHora: '5' })).status).toBe(400);
+    expect((await post('gestor', '/people/portaria/limite',
+      { houseId: ids.AI4, porHora: 1, motivo: 'm'.repeat(301) })).status).toBe(400);
+    /* O educador de outra casa não vê nem decide a espera da Casa 04. */
+    const lista = await get('educador3', '/people/portaria/esperas');
+    expect(lista.status).toBe(200);
+    expect(lista.body.some((x: any) => x.casaId === ids.AI4)).toBe(false);
+    expect([403, 404]).toContain((await post('educador3',
+      `/people/portaria/esperas/${esperas[esperas.length - 1]}/decisao`, { liberar: true })).status);
+  });
+
+  it('a portaria lê a observação da portaria; a da equipe da casa, só que existe', async () => {
+    const s = await post('coord4', `/people/portaria/visitas/${ids.visita2}/saida`,
+      { nota: 'Saiu chorando, a técnica conversa amanhã (fictício).' });
+    expect(s.status).toBe(201);
+    const pela = await get('portaria', `/people/portaria/visitas-do-dia?houseId=${ids.AI4}`);
+    const linha = pela.body.find((v: any) => v.id === ids.visita2);
+    expect(linha.notaEntrada).toMatch(/pressas/);
+    expect(linha.notaEntradaDaCasa).toBe(false);
+    expect(linha.notaSaida).toBeNull();
+    expect(linha.notaSaidaDaCasa).toBe(true);
+    expect(JSON.stringify(pela.body)).not.toMatch(/chorando/);
+    const casa = await get('coord4', `/people/portaria/visitas-do-dia?houseId=${ids.AI4}`);
+    expect(casa.body.find((v: any) => v.id === ids.visita2).notaSaida).toMatch(/chorando/);
   });
 
   it('a saída devolve a duração, e as métricas são por casa, para quem pode', async () => {

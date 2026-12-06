@@ -373,7 +373,7 @@ function Entrada({ v, onFechar, onFeito }: {
         )}
 
         <label className="f" htmlFor="ent-doc">Documento conferido <small>— qual você olhou</small></label>
-        <input id="ent-doc" value={documento} onChange={(e) => setDocumento(e.target.value)}
+        <input id="ent-doc" maxLength={60} value={documento} onChange={(e) => setDocumento(e.target.value)}
                placeholder="Ex.: RG, CPF, CNH" />
         <div className="row">
           {['RG', 'CPF', 'CNH'].map((d) => (
@@ -382,7 +382,7 @@ function Entrada({ v, onFechar, onFeito }: {
         </div>
 
         <label className="f" htmlFor="ent-nota">Observação <small>— opcional</small></label>
-        <input id="ent-nota" value={nota} onChange={(e) => setNota(e.target.value)}
+        <input id="ent-nota" maxLength={500} value={nota} onChange={(e) => setNota(e.target.value)}
                placeholder="Ex.: trouxe um livro para a criança" />
 
         {v.foraDoCombinado && (

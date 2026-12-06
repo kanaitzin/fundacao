@@ -36,6 +36,8 @@ interface VisitaDoDia {
   id: string; visitante: string; acolhido: string; entrouEm: string; saiuEm: string | null;
   minutos: number; notaEntrada: string | null; notaSaida: string | null;
   excecao: boolean; pelaEspera: boolean;
+  /* Para a portaria: a equipe da casa deixou observação, cujo texto é da casa (06/12). */
+  notaEntradaDaCasa?: boolean; notaSaidaDaCasa?: boolean;
 }
 interface MetricaDaCasa {
   casaId: string; visitas: number; minutosMedio: number | null; minutosMaisLonga: number | null;
@@ -61,6 +63,8 @@ export function duracao(min: number | null | undefined): string {
   const h = Math.floor(m / 60); const r = m % 60;
   return r ? `${h} h ${r} min` : `${h} h`;
 }
+/** O dia de um instante no fuso da instituição, para saber se a espera é de hoje. */
+const diaDe = (iso: string | Date) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 const haQuanto = (iso: string) => duracao((Date.now() - new Date(iso).getTime()) / 60000);
 const visitasPor = (n: number) => `${n} ${n === 1 ? 'visita' : 'visitas'}`;
 
@@ -146,6 +150,8 @@ export function AguardandoACasa({ esperas, casas, podeDecidir, onFeito }: {
       <ul className="lista-espera">
         {esperas.map((w) => {
           const c = casa(w.casaId);
+          /* A espera vale no dia em que a pessoa chegou (fase 355): a de outro dia só se encerra. */
+          const deOutroDia = diaDe(w.chegouEm) !== diaDe(new Date());
           return (
             <li key={w.id} className="espera" style={{ ['--cor-casa' as string]: corDaUnidade(c?.codigo).hex }}>
               <div className="espera-topo">
@@ -155,7 +161,10 @@ export function AguardandoACasa({ esperas, casas, podeDecidir, onFeito }: {
                 {w.decisao === 'nao_liberada' && <span className="pill c-warn">a casa não liberou</span>}
               </div>
               <p className="espera-quem"><b>{w.visitante}</b> para ver {w.acolhido}</p>
-              <p className="mutetxt">Chegou às {hora(w.chegouEm)}, aguarda há {haQuanto(w.chegouEm)}
+              <p className="mutetxt">
+                {deOutroDia
+                  ? `Chegou em ${diaDe(w.chegouEm).slice(0, 5)} às ${hora(w.chegouEm)}. Esta espera é de outro dia e ficou aberta`
+                  : `Chegou às ${hora(w.chegouEm)}, aguarda há ${haQuanto(w.chegouEm)}`}
                 {w.nota ? `. ${w.nota}` : ''}</p>
               {w.decisao && (
                 <p className="espera-resposta">
@@ -164,7 +173,12 @@ export function AguardandoACasa({ esperas, casas, podeDecidir, onFeito }: {
                 </p>
               )}
               <div className="row espera-acoes">
-                {w.decisao === null && podeDecidir && (
+                {deOutroDia && (
+                  <button type="button" className="btn sm sec" onClick={() => desfecho(w, false)}>
+                    Encerrar: a pessoa foi embora
+                  </button>
+                )}
+                {!deOutroDia && w.decisao === null && podeDecidir && (
                   <>
                     <button type="button" className="btn sm" onClick={() => decidir(w, true)}>Liberar a visita</button>
                     <button data-acolhe-abre="" type="button" className="btn sm sec" onClick={() => setNegando(w)}>
@@ -172,13 +186,13 @@ export function AguardandoACasa({ esperas, casas, podeDecidir, onFeito }: {
                     </button>
                   </>
                 )}
-                {w.decisao === 'liberada' && (
+                {!deOutroDia && w.decisao === 'liberada' && (
                   <button type="button" className="btn sm" onClick={() => desfecho(w, true)}>Entrou</button>
                 )}
-                {w.decisao !== null && (
+                {!deOutroDia && w.decisao !== null && (
                   <button type="button" className="btn sm sec" onClick={() => desfecho(w, false)}>Foi embora</button>
                 )}
-                {w.decisao === null && !podeDecidir && (
+                {!deOutroDia && w.decisao === null && !podeDecidir && (
                   <button type="button" className="btn sm ghost" onClick={() => desfecho(w, false)}>
                     Desistiu de esperar
                   </button>
@@ -208,7 +222,7 @@ function FolhaNaoLiberar({ w, onFechar, onEnviar, erro }: {
         <h3 id="t-nao-liberar">Não liberar a visita de {w.visitante}</h3>
         <p className="mutetxt">A portaria lê o motivo e avisa a pessoa no portão.</p>
         <label className="f" htmlFor="nl-nota">Motivo</label>
-        <textarea id="nl-nota" value={nota} onChange={(e) => setNota(e.target.value)}
+        <textarea id="nl-nota" maxLength={500} value={nota} onChange={(e) => setNota(e.target.value)}
                   placeholder="Ex.: a criança está dormindo, pode voltar amanhã à tarde." />
         {erro && <div className="notice c-crit" role="alert">{erro}</div>}
         {!pode && <p className="mutetxt">Escreva o motivo para registrar.</p>}
@@ -258,7 +272,9 @@ export function VisitasDeHoje({ casa, volta }: { casa: CasaDoPortao; volta: numb
                   {v.excecao && <span className="pill">com exceção</span>}
                 </span>
                 {v.notaEntrada && <small className="lv-nota">Na entrada: {v.notaEntrada}</small>}
+                {v.notaEntradaDaCasa && <small className="lv-nota">Na entrada, a casa deixou observação.</small>}
                 {v.notaSaida && <small className="lv-nota">Na saída: {v.notaSaida}</small>}
+                {v.notaSaidaDaCasa && <small className="lv-nota">Na saída, a casa deixou observação.</small>}
               </span>
             </li>
           ))}
@@ -281,7 +297,7 @@ export function FolhaSaida({ nome, entrouEm, onFechar, onEnviar }: {
         <h3 id="t-saida">Saída de {nome}</h3>
         <p className="mutetxt">Entrou às {hora(entrouEm)}, está na casa há {haQuanto(entrouEm)}. A hora da saída é a de agora.</p>
         <label className="f" htmlFor="sai-nota">Observação <small>opcional</small></label>
-        <textarea id="sai-nota" value={nota} onChange={(e) => setNota(e.target.value)}
+        <textarea id="sai-nota" maxLength={500} value={nota} onChange={(e) => setNota(e.target.value)}
                   placeholder="Ex.: saiu mais cedo, combinou de voltar no sábado." />
         {erro && <div className="notice c-crit" role="alert">{erro}</div>}
         <div className="row rodape">
@@ -489,7 +505,7 @@ function LimitePorHora({ casas, onFeito }: { casas: CasaDoPortao[]; onFeito: () 
         <input id="lim-n" inputMode="numeric" value={valor} onChange={(e) => setValor(e.target.value.replace(/\D/g, ''))}
                placeholder="Sem limite" />
         <label className="f" htmlFor="lim-motivo">Por quê <small>opcional</small></label>
-        <input id="lim-motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)}
+        <input id="lim-motivo" maxLength={300} value={motivo} onChange={(e) => setMotivo(e.target.value)}
                placeholder="Ex.: a sala de visitas tem lugar para três famílias." />
       </div>
       {!valido && <p className="mutetxt">O limite vai de 1 a 60.</p>}
