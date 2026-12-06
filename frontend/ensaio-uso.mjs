@@ -3752,6 +3752,55 @@ console.log('\n⛔ Quem não entra (fase 356)');
   await trocar('portaria'); await fechar();
 }
 
+console.log('\n🌙 A folha da noite (fase 357)');
+{
+  await trocar('educador'); erros.length = 0;
+  await aba('Dia');
+  const card = pg.locator('main.conteudo .folha-da-noite');
+  await card.waitFor({ timeout: 5000 }).catch(() => {});
+  cobrar('o Dia da Casa tem a folha da noite', (await card.count()) === 1);
+  cobrar('o educador lê e não escreve a folha',
+    (await card.getByRole('button', { name: /folha da noite/ }).count()) === 0);
+  const ver = card.getByRole('button', { name: 'Ver os telefones' });
+  if (await ver.count()) { await ver.click(); await pg.waitForTimeout(300); }
+  cobrar('os telefones se ligam com um toque', (await card.locator('a[href="tel:192"]').count()) === 1);
+  await card.getByRole('button', { name: 'Ver e imprimir' }).click(); await pg.waitForTimeout(400);
+  const papel = pg.locator('.overlay .folha-da-noite-papel');
+  const tp = await papel.innerText().catch(() => '');
+  cobrar('a folha inteira abre, com os telefones, o que fazer e quem escreveu',
+    /SAMU/.test(tp) && /Faltou luz/.test(tp) && /Escrita por/.test(tp), tp.slice(0, 200));
+  await pg.emulateMedia({ media: 'print' });
+  cobrar('no papel sai a folha, sem os botões e sem a tela de baixo',
+    (await papel.isVisible()) && !(await papel.locator('.rodape').isVisible())
+    && !(await pg.locator('main.conteudo .roteiro-do-turno, main.conteudo nav.filtros').first().isVisible().catch(() => false)));
+  await pg.emulateMedia({ media: 'screen' });
+  await papel.getByRole('button', { name: 'Fechar' }).click(); await pg.waitForTimeout(300);
+
+  await trocar('equipe_tecnica');
+  await aba('Dia');
+  await card.waitFor({ timeout: 5000 }).catch(() => {});
+  const mudar = card.getByRole('button', { name: 'Mudar a folha da noite' });
+  cobrar('a técnica escreve a folha, por um botão que só abre',
+    (await mudar.count()) === 1 && (await mudar.getAttribute('data-acolhe-abre')) !== null);
+  await mudar.click(); await pg.waitForTimeout(400);
+  const ed = pg.locator('.overlay .sheet').filter({ hasText: 'A folha da noite da casa' });
+  await ed.getByRole('button', { name: 'Acrescentar telefone' }).click();
+  const n = await ed.locator('input[id^="fn-nome-"]').count();
+  await ed.locator(`#fn-nome-${n - 1}`).fill('Plantão da Defesa Civil');
+  cobrar('a folha diz o que falta antes de gravar',
+    (await ed.getByRole('button', { name: 'Gravar a folha da noite' }).isDisabled())
+    && /Falta completar o nome e o número/.test(await ed.innerText()));
+  await ed.locator(`#fn-numero-${n - 1}`).fill('199');
+  await ed.getByRole('button', { name: 'Gravar a folha da noite' }).click(); await pg.waitForTimeout(1200);
+  const v2 = card.getByRole('button', { name: 'Ver os telefones' });
+  if (await v2.count()) { await v2.click(); await pg.waitForTimeout(300); }
+  cobrar('o telefone novo aparece na folha', /Defesa Civil/.test(await card.innerText()));
+  await card.getByRole('button', { name: 'Ver e imprimir' }).click(); await pg.waitForTimeout(400);
+  cobrar('a versão nova diz quem escreveu', /Escrita por Tatiane/.test(await papel.innerText().catch(() => '')));
+  await papel.getByRole('button', { name: 'Fechar' }).click(); await pg.waitForTimeout(300);
+  cobrar('nenhuma exceção na folha da noite', erros.length === 0, erros[0]);
+}
+
 /*
  * O MÊS COMO RASCUNHO E O RELATÓRIO DA INTERNAÇÃO (fase 165).
  *

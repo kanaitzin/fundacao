@@ -1,4 +1,5 @@
 import { OQueMudou } from './OQueMudou';
+import { FolhaDaNoite } from '../folha-da-noite';
 import { CATEGORIA, ICONE, categoriaDe } from '../categorias-do-dia';
 import { FINALIZADOS_DO_DIA } from '../acolhe-que-le';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
@@ -494,9 +495,14 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
           porque é a primeira coisa que quem chega precisa saber. */}
       <OQueMudou pessoa={pessoa} papel={papel} houseId={houseId} irPara={irPara} alcanca={alcanca} />
 
+      {/* A folha da noite (fase 357): os telefones e o que fazer, escritos pela casa. À noite,
+          aberta logo aqui; de dia, numa linha, depois do Foi à aula. */}
+      {noite && <FolhaDaNoite houseId={houseId} noite />}
+
       {/* Foi à aula? (fase 283): os vínculos com aula hoje, para o plantão marcar. À noite
           ele desce para depois do dia (fase 330). */}
       {!noite && <FoiAAula houseId={houseId} />}
+      {!noite && <FolhaDaNoite houseId={houseId} noite={false} />}
 
       <nav className="filtros" aria-label="Filtro do dia">
         {([['pendentes', 'Pendentes'], ['tudo', 'Toda a rotina'], ['minhas', 'Minhas'],

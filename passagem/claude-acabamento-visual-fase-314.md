@@ -4,14 +4,14 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-06T12:00-03:00
-- **Situação:** 350 a 356 publicadas.
-- **Fase:** 356.
+- **Atualizado em:** 2026-12-06T18:00-03:00
+- **Situação:** 350 a 356 publicadas; 357 em andamento.
+- **Fase:** 357.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
 
-A 356 (quem não entra) fechou e foi publicada, com os consertos das revisões do banco e de segurança. A próxima é a 357, a folha da noite (telefones e o que fazer na emergência, por casa), e depois a 358, a linha da ATA e a ocorrência na fila sem sinal; as duas escolhidas pelo dono em 06/12. Não rodaram na 356: o do celular, o de acessibilidade, o `ensaio:cabe`, o `ensaio:acolhe` e a simulação.
+A 357, a folha da noite (decidido pelo dono em 06/12: escrevem a técnica, a coordenação da casa e a Subgerência, conteúdo livre). Feitos: identity/1763 (`house_night_sheet`, `app_folha_da_noite`, `app_gravar_folha_da_noite`), a regra `houses/folha-da-noite.regra.ts`, as rotas `GET`/`POST /houses/:id/folha-da-noite`, a suíte `a-folha-da-noite` (9 de 9), o cartão no Dia (`frontend/src/folha-da-noite.tsx`) com Ver e imprimir e a folha de escrever, o protótipo, o bloco do `ensaio:uso`, as Novidades e os documentos. Falta: a suíte inteira nas duas condições, o `ensaio:uso` e as revisões do banco e de segurança; depois o commit que fecha. A 358 (a linha da ATA e a ocorrência na fila sem sinal) vem depois.
 
 ## Onde parou, e o próximo passo
 

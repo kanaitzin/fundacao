@@ -6,6 +6,7 @@ import { SessionGuard, CurrentUser } from '../identity';
 import { AuthenticatedUser } from '../../kernel/contracts';
 import { HousesService } from './houses.service';
 import { OGestorSoLe } from '../../kernel/common/o-gestor-so-le.guard';
+import { CorpoConferido } from '../../kernel/common/data-do-dia.pipe';
 
 @Controller('houses')
 @UseGuards(SessionGuard)
@@ -48,6 +49,20 @@ export class HousesController {
   definirTurnos(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string,
                 @Body() body: { diurnoDe?: string; diurnoAte?: string; motivo?: string }) {
     return this.houses.definirTurnos(user, id, body ?? {});
+  }
+
+  /* A folha da noite (fase 357): telefones e orientações da casa. */
+  @RegistroDaRota('id', 'house')
+  @Get(':id/folha-da-noite')
+  folhaDaNoite(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.houses.folhaDaNoite(user, id);
+  }
+
+  @Post(':id/folha-da-noite')
+  @OGestorSoLe()
+  gravarFolhaDaNoite(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string,
+                     @Body(CorpoConferido) body: any) {
+    return this.houses.gravarFolhaDaNoite(user, id, body ?? {});
   }
 
   @Post(':id/capacity')

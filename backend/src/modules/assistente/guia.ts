@@ -262,6 +262,7 @@ Ninguém no sistema é anônimo e nada se apaga: tudo tem autor e histórico.
 - /houses/ID/occupancy  ocupação da casa
 - /houses/ID/capacity-history  histórico da capacidade
 - /houses/ID/turnos  horário dos turnos da casa
+- /houses/ID/folha-da-noite  a folha da noite da casa: os telefones e o que fazer em cada situação, escritos pela técnica, pela coordenação e pela Subgerência
 - /staff?houseId=  equipe da casa (só para quem administra)
 - /staff/alcance  o que cada cargo alcança
 - /staff/porteiros  os porteiros das oito casas, para o líder da portaria, o Gestor Geral e a Subgerência

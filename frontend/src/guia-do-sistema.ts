@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 357, dia: '06/12/2026', aba: 'dia',
+    texto: 'A folha da noite. No Dia da Casa, cada casa tem a sua folha com os telefones de quem chamar e o que fazer em cada situação, como a febre de madrugada, a falta de luz ou a criança que não voltou. À noite ela aparece aberta no alto, e o número se liga com um toque no celular; de dia, fica numa linha mais abaixo. Ver e imprimir abre a folha inteira para pôr na parede. Quem escreve é a equipe técnica e a coordenação da casa, e a Subgerência, com o que a casa precisar; cada gravação vira uma versão nova, com quem escreveu e quando, e a de antes fica guardada.' },
   { fase: 356, dia: '06/12/2026', aba: 'portaria',
     texto: 'Quem não pode entrar. No perfil da criança, na aba Família e visitas, a equipe técnica ou a coordenação toca em Não pode entrar no cartão do familiar, escreve o motivo e, se houver, até quando. A pessoa sai da lista de quem pode visitar, e a entrada e a espera dela no portão ficam recusadas, também como exceção. Na Portaria aparece Quem não entra nesta casa, só com o nome, a foto e até quando, sem a criança e sem o motivo; procurar o nome dela avisa na hora. No perfil, toda a equipe vê a marca, e o motivo só a técnica, a coordenação e a gestão. Encerrar o impedimento também pede o motivo, e nada se apaga.' },
   { fase: 355, dia: '06/12/2026', aba: 'portaria',

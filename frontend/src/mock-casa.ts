@@ -99,6 +99,7 @@ import { FRASE_NAO_ACOMPANHA, acompanhaCrianca } from '../../backend/src/modules
 import { isoNaInstituicao } from '../../backend/src/kernel/common/tempo';
 import { ESCREVE_ENCONTRO, LE_ENCONTRO, TIPOS_DE_ENCONTRO, rotuloDoLocal } from '../../backend/src/modules/people/encontros-e-visitas.regra';
 import { DECIDE_A_ESPERA, LE_METRICAS_DE_VISITA, LE_O_MOTIVO_DO_IMPEDIMENTO, MARCA_QUEM_NAO_ENTRA, NAO_PODE_ENTRAR, REGISTRA_O_DESFECHO } from '../../backend/src/modules/people/portao-das-casas.regra';
+import { folhaDaNoiteLimpa, oQueFaltaNaFolhaDaNoite, podeEscreverAFolhaDaNoite } from '../../backend/src/modules/houses/folha-da-noite.regra';
 
 /** A senha inicial do protótipo, sorteada como no servidor (fase 291). */
 function senhaInicialDoPrototipo(): string {
@@ -537,6 +538,35 @@ const EQUIPE_CASA = [
   { id: 'u9', nome: 'Cida Prado', cargo: 'cozinha' },
   ...cfg.equipeQueCompleta,
 ];
+
+/*
+ * A FOLHA DA NOITE (fase 357): as versões da casa, a mais nova primeiro. Nasce com uma,
+ * escrita pela coordenação da casa há dez dias, para a demonstração ter o que ler e
+ * imprimir; os números de serviço público são os de verdade, os da casa são de mentira.
+ */
+const FOLHA_DA_NOITE: {
+  telefones: { nome: string; numero: string; nota?: string }[];
+  orientacoes: { titulo: string; texto: string }[];
+  por: string; em: string;
+}[] = [{
+  telefones: [
+    { nome: 'Conselho Tutelar de plantão', numero: '(51) 99999-0101', nota: 'Atende a noite toda e nos fins de semana' },
+    { nome: 'Sobreaviso da equipe técnica', numero: '(51) 99999-0102' },
+    { nome: 'Sobreaviso da coordenação', numero: '(51) 99999-0103', nota: 'Ligue em toda urgência com criança' },
+    { nome: 'SAMU', numero: '192' },
+    { nome: 'Brigada Militar', numero: '190' },
+    { nome: 'Bombeiros', numero: '193' },
+    { nome: 'Plantão da companhia de energia', numero: '(51) 99999-0104' },
+  ],
+  orientacoes: [
+    { titulo: 'Criança com febre de madrugada', texto: 'Meça a temperatura e anote na ATA. Se passar de 38,5 ou a criança estiver muito abatida, ligue para o SAMU e depois para o sobreaviso da coordenação. Remédio só o que estiver na receita.' },
+    { titulo: 'Faltou luz', texto: 'As lanternas ficam na despensa, na prateleira de cima. Confira se todas as crianças estão bem e ligue para o plantão da companhia de energia. Avise a coordenação de manhã.' },
+    { titulo: 'Criança não voltou ou saiu sem avisar', texto: 'Confira a casa toda e a rua da frente. Ligue para o sobreaviso da coordenação e para o Conselho Tutelar de plantão, e registre a ocorrência com o horário.' },
+    { titulo: 'Alguém no portão dizendo ser da família', texto: 'Não abra. Ninguém entra à noite sem a coordenação autorizar. Converse pelo portão e ligue para o sobreaviso da coordenação.' },
+  ],
+  por: EQUIPE_CASA.find((m) => m.cargo === 'coordenador')?.nome ?? 'Coordenação da casa',
+  em: new Date(Date.now() - 10 * 86400_000).toISOString(),
+}];
 
 /**
  * OS RELATOS DA CONVIVÊNCIA, semeados (fase 122).
@@ -6396,7 +6426,7 @@ const GESTOR_SO_LE: RegExp[] = [
   /^\/routine\/versions$/, /^\/routine\/versions\/[^/]+\/items$/,
   /^\/escala$/, /^\/escala\/rascunho$/, /^\/escala\/rascunho\/itens\/[^/]+\/retirar$/,
   /^\/escala\/rascunho\/[^/]+\/(itens|publicar|descartar)$/, /^\/escala\/[^/]+\/(substituir|revogar)$/,
-  /^\/houses\/[^/]+\/turnos$/,
+  /^\/houses\/[^/]+\/turnos$/, /^\/houses\/[^/]+\/folha-da-noite$/,
 ];
 
 function responder(rota: string, seg: string[], q: URLSearchParams,
@@ -6614,6 +6644,28 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
    * isso o horário de hoje continua o padrão, e o cartão mostra "a partir de
    * amanhã" com o que foi gravado. É o que o servidor faz, e não um atalho.
    */
+  /* A FOLHA DA NOITE (fase 357): o mesmo contrato e a mesma regra do servidor. */
+  if (/^\/houses\/[^/]+\/folha-da-noite$/.test(rota)) {
+    const folha = () => {
+      const f = FOLHA_DA_NOITE[0];
+      return {
+        telefones: f?.telefones ?? [], orientacoes: f?.orientacoes ?? [],
+        escritaPor: f?.por ?? null, escritaEm: f?.em ?? null, versoes: FOLHA_DA_NOITE.length,
+        podeEscrever: podeEscreverAFolhaDaNoite(eu.role),
+      };
+    };
+    if (metodo === 'GET') return folha();
+    if (metodo === 'POST') {
+      if (!podeEscreverAFolhaDaNoite(eu.role)) {
+        return new Recusa(403, 'A folha da noite é escrita pela equipe técnica e pela coordenação da casa, e pela Subgerência.');
+      }
+      const falta = oQueFaltaNaFolhaDaNoite(b.telefones, b.orientacoes);
+      if (falta) return new Recusa(400, falta);
+      const limpa = folhaDaNoiteLimpa(b.telefones, b.orientacoes);
+      FOLHA_DA_NOITE.unshift({ ...limpa, por: eu.fullName, em: new Date().toISOString() });
+      return { ...folha(), aviso: 'Folha da noite gravada. A versão de antes fica guardada.' };
+    }
+  }
   if (/^\/houses\/[^/]+\/turnos$/.test(rota) && metodo === 'GET') {
     const ultima = HORARIOS_DA_CASA[0];
     const turno = (de: string, ate: string) => ({

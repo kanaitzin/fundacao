@@ -4,6 +4,9 @@ import {
 import { DatabaseService } from '../../kernel/database/database.service';
 import { AuditService } from '../../kernel/audit/audit.service';
 import { AuthenticatedUser } from '../../kernel/contracts';
+import {
+  folhaDaNoiteLimpa, oQueFaltaNaFolhaDaNoite, podeEscreverAFolhaDaNoite,
+} from './folha-da-noite.regra';
 
 /**
  * Matriz de escopo (§5.13): para educador, líder diurno, equipe técnica e
@@ -155,6 +158,52 @@ export class HousesService {
           + 'continuam com o horário que tinham.',
       };
     });
+  }
+
+  /** A folha da noite que vale na casa (fase 357). */
+  async folhaDaNoite(user: AuthenticatedUser, houseId: string) {
+    const r = await this.db.asUser(user.id, async (c) => {
+      const { rows: [row] } = await c.query(
+        `SELECT telefones, orientacoes, por, em, versoes, pode_escrever FROM app_folha_da_noite($1)`, [houseId]);
+      return row;
+    }).catch((e: any) => {
+      if (String(e?.message ?? '').includes('fora_de_escopo')) {
+        throw new NotFoundException('Casa não encontrada, ou fora do seu alcance.');
+      }
+      throw e;
+    });
+    return {
+      telefones: r?.telefones ?? [],
+      orientacoes: r?.orientacoes ?? [],
+      escritaPor: r?.por ?? null,
+      escritaEm: r?.em ?? null,
+      versoes: r?.versoes ?? 0,
+      podeEscrever: !!r?.pode_escrever,
+    };
+  }
+
+  async gravarFolhaDaNoite(user: AuthenticatedUser, houseId: string, body: any) {
+    if (!podeEscreverAFolhaDaNoite(user.role)) {
+      throw new ForbiddenException('A folha da noite é escrita pela equipe técnica e pela coordenação da casa, e pela Subgerência.');
+    }
+    const falta = oQueFaltaNaFolhaDaNoite(body?.telefones, body?.orientacoes);
+    if (falta) throw new BadRequestException(falta);
+    const limpa = folhaDaNoiteLimpa(body.telefones, body.orientacoes);
+    await this.db.asUser(user.id, (c) => c.query(
+      `SELECT app_gravar_folha_da_noite($1, $2::jsonb, $3::jsonb)`,
+      [houseId, JSON.stringify(limpa.telefones), JSON.stringify(limpa.orientacoes)]))
+      .catch((e: any) => {
+        const m = String(e?.message ?? '');
+        if (m.includes('fora_de_escopo')) throw new NotFoundException('Casa não encontrada, ou fora do seu alcance.');
+        if (m.includes('sem_permissao_folha_da_noite')) {
+          throw new ForbiddenException('Seu cargo não escreve a folha da noite desta casa.');
+        }
+        if (/folha_|telefone_invalido|orientacao_invalida/.test(m)) {
+          throw new BadRequestException('A folha tem um telefone ou uma orientação que não pôde ser gravado. Confira os campos.');
+        }
+        throw e;
+      });
+    return { ...(await this.folhaDaNoite(user, houseId)), aviso: 'Folha da noite gravada. A versão de antes fica guardada.' };
   }
 
   async definirTurnos(user: AuthenticatedUser, houseId: string,

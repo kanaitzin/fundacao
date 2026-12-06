@@ -3426,3 +3426,19 @@ main.conteudo:focus { outline: none; }
   .casa-do-portao-sub{ font-size:12px }
   .casa-do-portao-numeros{ font-size:12px; gap:2px 8px }
 }
+
+/* A FOLHA DA NOITE (fase 357): os telefones em linha, o número grande para o toque de
+   ligar, e cada linha da folha de escrever num quadro. */
+.folha-noite-telefones { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
+.folha-noite-telefones li { display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.folha-noite-telefones li .grow { min-width: 0; overflow-wrap: anywhere; flex: 1 1 12em; }
+.folha-noite-numero { font-weight: 700; font-size: 1.1em; white-space: nowrap; min-height: 24px;
+  display: inline-flex; align-items: center; }
+.folha-noite-linha { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px 10px; margin: 0 0 10px; min-width: 0; }
+.folha-noite-linha > .btn { margin-top: 8px; }
+.folha-noite-orientacao { margin: 0 0 10px; overflow-wrap: anywhere; }
+@media print {
+  .folha-da-noite-papel .rodape { display: none !important; }
+  .folha-da-noite-papel .folha-noite-numero { font-size: 14pt; }
+}
