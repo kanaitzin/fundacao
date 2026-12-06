@@ -3769,10 +3769,14 @@ console.log('\n🌙 A folha da noite (fase 357)');
   const tp = await papel.innerText().catch(() => '');
   cobrar('a folha inteira abre, com os telefones, o que fazer e quem escreveu',
     /SAMU/.test(tp) && /Faltou luz/.test(tp) && /Escrita por/.test(tp), tp.slice(0, 200));
+  cobrar('a folha diz de qual casa é, para o papel na parede', /A folha da noite · \S/.test(tp));
   await pg.emulateMedia({ media: 'print' });
   cobrar('no papel sai a folha, sem os botões e sem a tela de baixo',
     (await papel.isVisible()) && !(await papel.locator('.rodape').isVisible())
     && !(await pg.locator('main.conteudo .roteiro-do-turno, main.conteudo nav.filtros').first().isVisible().catch(() => false)));
+  cobrar('a marca d\'água vai ao papel também com a folha aberta',
+    (await pg.locator('.marca-dagua').count()) === 0
+    || await pg.locator('.marca-dagua').first().evaluate((e) => getComputedStyle(e).display !== 'none'));
   await pg.emulateMedia({ media: 'screen' });
   await papel.getByRole('button', { name: 'Fechar' }).click(); await pg.waitForTimeout(300);
 
@@ -3784,6 +3788,8 @@ console.log('\n🌙 A folha da noite (fase 357)');
     (await mudar.count()) === 1 && (await mudar.getAttribute('data-acolhe-abre')) !== null);
   await mudar.click(); await pg.waitForTimeout(400);
   const ed = pg.locator('.overlay .sheet').filter({ hasText: 'A folha da noite da casa' });
+  cobrar('a folha de escrever avisa que vai para a parede, sem nome de criança',
+    /vai para a parede/.test(await ed.innerText()) && /Não escreva nome de criança/.test(await ed.innerText()));
   await ed.getByRole('button', { name: 'Acrescentar telefone' }).click();
   const n = await ed.locator('input[id^="fn-nome-"]').count();
   await ed.locator(`#fn-nome-${n - 1}`).fill('Plantão da Defesa Civil');

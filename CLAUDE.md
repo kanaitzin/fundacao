@@ -517,7 +517,7 @@ as quatro últimas fases acharam defeito em código que compilava e passava.
 | 356 | **quem não entra** (escolhido pelo dono em 06/12, era o F19): a técnica e a coordenação marcam no contato da criança que a pessoa não pode entrar, com o motivo e até quando; a portaria vê só o nome, a foto e até quando, e um gatilho recusa a entrada e a espera por qualquer caminho, inclusive a exceção (people/1762) |
 | 357 | **a folha da noite** (escolhida pelo dono em 06/12): os telefones e o que fazer em cada situação, escritos pela técnica, pela coordenação e pela Subgerência, sem lista fixa; no Dia da Casa, aberta à noite com o toque de ligar, e Ver e imprimir; cada gravação é uma versão (identity/1763) |
 
-**Medido no fim da 357:** 303 migrações, 171 tabelas, 205 suítes, 1774 testes; nas 237 e 238, a suíte inteira
+**Medido no fim da 357:** 303 migrações, 171 tabelas, 205 suítes, 1778 testes; nas 237 e 238, a suíte inteira
 verde (1363 de 1363, depois de consertar as três conferências que o relatório das vivências deixou soltas) e o
 `ensaio:uso` (739 cobranças, sem reprovação, com o relatório das vivências aberto e o Word baixado); **não rodou**
 nas 237 e 238 o relógio adiantado, o do celular, o de acessibilidade, o `ensaio:acolhe` nem a simulação contra o servidor;

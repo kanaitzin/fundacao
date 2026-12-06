@@ -547,8 +547,9 @@ const EQUIPE_CASA = [
 const FOLHA_DA_NOITE: {
   telefones: { nome: string; numero: string; nota?: string }[];
   orientacoes: { titulo: string; texto: string }[];
-  por: string; em: string;
+  id: string; por: string; em: string;
 }[] = [{
+  id: `fn-${cfg.casa.code}-1`,
   telefones: [
     { nome: 'Conselho Tutelar de plantão', numero: '(51) 99999-0101', nota: 'Atende a noite toda e nos fins de semana' },
     { nome: 'Sobreaviso da equipe técnica', numero: '(51) 99999-0102' },
@@ -6649,7 +6650,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     const folha = () => {
       const f = FOLHA_DA_NOITE[0];
       return {
-        telefones: f?.telefones ?? [], orientacoes: f?.orientacoes ?? [],
+        versao: f?.id ?? null, telefones: f?.telefones ?? [], orientacoes: f?.orientacoes ?? [],
         escritaPor: f?.por ?? null, escritaEm: f?.em ?? null, versoes: FOLHA_DA_NOITE.length,
         podeEscrever: podeEscreverAFolhaDaNoite(eu.role),
       };
@@ -6661,8 +6662,11 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       }
       const falta = oQueFaltaNaFolhaDaNoite(b.telefones, b.orientacoes);
       if (falta) return new Recusa(400, falta);
+      if ((b.versao ?? null) !== (FOLHA_DA_NOITE[0]?.id ?? null)) {
+        return new Recusa(409, 'Outra pessoa gravou a folha da noite antes de você. Feche, abra de novo e escreva por cima da versão nova.');
+      }
       const limpa = folhaDaNoiteLimpa(b.telefones, b.orientacoes);
-      FOLHA_DA_NOITE.unshift({ ...limpa, por: eu.fullName, em: new Date().toISOString() });
+      FOLHA_DA_NOITE.unshift({ ...limpa, id: `fn-${cfg.casa.code}-${FOLHA_DA_NOITE.length + 1}`, por: eu.fullName, em: new Date().toISOString() });
       return { ...folha(), aviso: 'Folha da noite gravada. A versão de antes fica guardada.' };
     }
   }

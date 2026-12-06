@@ -3289,7 +3289,7 @@ main.conteudo:focus { outline: none; }
   .card, .cartao-linha, li, tr, figure, .bloco, details { break-inside: avoid; }
   h1, h2, h3, h4 { break-after: avoid; }
   /* A folha aberta sai no lugar da tela. */
-  body:has(.overlay):not(:has(.trava-tempo)) #root *:not(:has(.overlay)):not(.overlay):not(.overlay *) { display: none !important; }
+  body:has(.overlay):not(:has(.trava-tempo)) #root *:not(:has(.overlay)):not(.overlay):not(.overlay *):not(.marca-dagua):not(.marca-dagua *) { display: none !important; }
   body:has(.overlay):not(:has(.trava-tempo)) #root *:has(.overlay) { padding: 0 !important; margin: 0 !important; border: 0 !important;
     box-shadow: none !important; background: none !important; }
   .overlay { position: static !important; background: none !important; padding: 0 !important; display: block !important; }

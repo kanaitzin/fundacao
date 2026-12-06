@@ -17,6 +17,8 @@ export const LIMITES_DA_FOLHA_DA_NOITE = {
   nota: 200,
   titulo: [2, 80],
   texto: [2, 1500],
+  /** O teto da folha inteira em bytes, o mesmo do banco: o acento ocupa dois. */
+  bytes: 200000,
 } as const;
 
 export interface TelefoneDaNoite { nome: string; numero: string; nota?: string }
@@ -52,7 +54,21 @@ export function oQueFaltaNaFolhaDaNoite(telefones: unknown, orientacoes: unknown
     if (tam(o.titulo) < L.titulo[0] || tam(o.titulo) > L.titulo[1]) return `Escreva a situação da orientação ${n}, com até ${L.titulo[1]} letras.`;
     if (tam(o.texto) < L.texto[0] || tam(o.texto) > L.texto[1]) return `Escreva o que fazer na orientação ${n}, com até ${L.texto[1]} letras.`;
   }
+  const bytes = new TextEncoder().encode(JSON.stringify(telefones) + JSON.stringify(orientacoes)).length;
+  if (bytes > L.bytes) return 'A folha ficou longa demais. Encurte as orientações.';
   return null;
+}
+
+/**
+ * O número para o toque de ligar: só até o primeiro separador (ramal, barra, vírgula, ou),
+ * e só quando sobram de 3 a 15 dígitos. Fora disso, a tela mostra o texto sem o toque,
+ * para nunca ligar para um número colado de dois.
+ */
+export function numeroParaLigar(numero: string): string | null {
+  const primeiro = numero.split(/\s*(?:\/|,|;|\bou\b|\bramal\b|\br\.|\bramais\b)\s*/i)[0] ?? '';
+  const mais = primeiro.trim().startsWith('+') ? '+' : '';
+  const digitos = primeiro.replace(/\D/g, '');
+  return digitos.length >= 3 && digitos.length <= 15 ? mais + digitos : null;
 }
 
 /** Tira os espaços das pontas e a observação vazia, antes de gravar. */

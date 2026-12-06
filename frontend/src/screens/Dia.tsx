@@ -497,12 +497,12 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
 
       {/* A folha da noite (fase 357): os telefones e o que fazer, escritos pela casa. À noite,
           aberta logo aqui; de dia, numa linha, depois do Foi à aula. */}
-      {noite && <FolhaDaNoite houseId={houseId} noite />}
+      {noite && <FolhaDaNoite houseId={houseId} noite casaLabel={casaLabel} />}
 
       {/* Foi à aula? (fase 283): os vínculos com aula hoje, para o plantão marcar. À noite
           ele desce para depois do dia (fase 330). */}
       {!noite && <FoiAAula houseId={houseId} />}
-      {!noite && <FolhaDaNoite houseId={houseId} noite={false} />}
+      {!noite && <FolhaDaNoite houseId={houseId} noite={false} casaLabel={casaLabel} />}
 
       <nav className="filtros" aria-label="Filtro do dia">
         {([['pendentes', 'Pendentes'], ['tudo', 'Toda a rotina'], ['minhas', 'Minhas'],

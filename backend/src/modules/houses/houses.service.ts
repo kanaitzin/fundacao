@@ -1,5 +1,5 @@
 import {
-  BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException,
+  BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException,
 } from '@nestjs/common';
 import { DatabaseService } from '../../kernel/database/database.service';
 import { AuditService } from '../../kernel/audit/audit.service';
@@ -164,7 +164,7 @@ export class HousesService {
   async folhaDaNoite(user: AuthenticatedUser, houseId: string) {
     const r = await this.db.asUser(user.id, async (c) => {
       const { rows: [row] } = await c.query(
-        `SELECT telefones, orientacoes, por, em, versoes, pode_escrever FROM app_folha_da_noite($1)`, [houseId]);
+        `SELECT versao, telefones, orientacoes, por, em, versoes, pode_escrever FROM app_folha_da_noite($1)`, [houseId]);
       return row;
     }).catch((e: any) => {
       if (String(e?.message ?? '').includes('fora_de_escopo')) {
@@ -173,6 +173,7 @@ export class HousesService {
       throw e;
     });
     return {
+      versao: r?.versao ?? null,
       telefones: r?.telefones ?? [],
       orientacoes: r?.orientacoes ?? [],
       escritaPor: r?.por ?? null,
@@ -188,16 +189,24 @@ export class HousesService {
     }
     const falta = oQueFaltaNaFolhaDaNoite(body?.telefones, body?.orientacoes);
     if (falta) throw new BadRequestException(falta);
+    const base = body?.versao ?? null;
+    if (base !== null && (typeof base !== 'string' || !/^[0-9a-f-]{36}$/i.test(base))) {
+      throw new BadRequestException('A folha veio sem a versão que foi aberta. Abra a folha de novo.');
+    }
     const limpa = folhaDaNoiteLimpa(body.telefones, body.orientacoes);
     await this.db.asUser(user.id, (c) => c.query(
-      `SELECT app_gravar_folha_da_noite($1, $2::jsonb, $3::jsonb)`,
-      [houseId, JSON.stringify(limpa.telefones), JSON.stringify(limpa.orientacoes)]))
+      `SELECT app_gravar_folha_da_noite($1, $2::uuid, $3::jsonb, $4::jsonb)`,
+      [houseId, base, JSON.stringify(limpa.telefones), JSON.stringify(limpa.orientacoes)]))
       .catch((e: any) => {
         const m = String(e?.message ?? '');
         if (m.includes('fora_de_escopo')) throw new NotFoundException('Casa não encontrada, ou fora do seu alcance.');
         if (m.includes('sem_permissao_folha_da_noite')) {
           throw new ForbiddenException('Seu cargo não escreve a folha da noite desta casa.');
         }
+        if (m.includes('folha_mudou')) {
+          throw new ConflictException('Outra pessoa gravou a folha da noite antes de você. Feche, abra de novo e escreva por cima da versão nova.');
+        }
+        if (m.includes('folha_longa')) throw new BadRequestException('A folha ficou longa demais. Encurte as orientações.');
         if (/folha_|telefone_invalido|orientacao_invalida/.test(m)) {
           throw new BadRequestException('A folha tem um telefone ou uma orientação que não pôde ser gravado. Confira os campos.');
         }

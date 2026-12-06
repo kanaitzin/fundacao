@@ -1222,14 +1222,18 @@ vale a mais nova, e nada se apaga.
 |---|---|---|
 | `id` | uuid | |
 | `house_id` | uuid | a casa |
-| `phones` | jsonb | lista de `{nome, numero, nota?}`, até 40 |
+| `phones` | jsonb | lista de `{nome, numero, nota?}`, até 40 (a folha inteira até 200000 bytes) |
 | `guidance` | jsonb | lista de `{titulo, texto}`, até 20 |
 | `written_by` / `written_at` | | quem escreveu e quando |
 
 A aplicação não lê nem escreve a tabela: lê pela `app_folha_da_noite` (quem está ativo e
 alcança a casa) e grava pela `app_gravar_folha_da_noite` (equipe técnica e coordenação ativas
 na casa, a Subgerência incluída), que confere cada campo e audita `house.folha_da_noite` com as
-contagens, nunca os números nem os textos.
+contagens, nunca os números nem os textos. A gravação diz a versão que a pessoa abriu
+(`p_base`), trava a casa (`pg_advisory_xact_lock`) e recusa com `folha_mudou` (409) quando outra
+pessoa gravou depois; um gatilho (`trg_folha_da_noite_nao_muda`) recusa UPDATE e DELETE de qualquer
+papel. As versões antigas são só de guarda: nenhuma tela as lê, e a pergunta de quanto tempo guardar
+o celular pessoal de sobreaviso está com o DPO (PARA-A-REUNIAO C14).
 
 ### `kitchen_request_change` — e o que a fase 162 mudou na cozinha
 O HISTÓRICO DE CADA PEDIDO EDITADO (people/1610): `request_id`, `house_id`,

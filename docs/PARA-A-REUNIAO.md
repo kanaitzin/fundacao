@@ -132,6 +132,7 @@ o público (crianças, adolescentes ou jovens), o endereço e o número de vagas
 | C11 | **Os dados novos do cadastro do acolhido** (fase 326): a raça/cor autodeclarada, o RG, o cartão SUS e a filiação aparecem inteiros a todo cargo que abre o perfil, o educador e os cargos que atendem todas as casas inclusive, e a Acolhe+AI os lê pelo perfil (com o Claude, vão para fora do país). Base legal e finalidade da raça/cor de criança, e quem precisa ler cada um | fase 328 |
 | C12 | **A avaliação de quem trabalha** (fases 322 a 324): os encontros de alinhamento, o ranking por pessoa (quem não registrou aparece com zero) e o funcionário do mês. Os trabalhadores são informados? Pode ser usado em decisão de RH? Por quanto tempo se guarda, e como quem foi desligado pede o que foi registrado sobre ele, já que a conta desativada não lê? | fase 328 |
 | C13 | **O que as revisões de 01/12 (fase 331) mostraram para o DPO:** o registro por pessoa do Ranking é monitoramento de empregado (a base legal, o prazo de guarda da finalidade na auditoria e se a pessoa sabe que o registro dela foi aberto); o motivo da troca do funcionário do mês é lido também por quem foi escolhida; o porquê do *não se aplica* no item família pode descrever a situação da família e não se apaga; o relatório de visitas leva nomes de familiares ao Judiciário (a base legal no RIPD), e qualquer cargo que alcança a criança o gera; as respostas e os adendos dos encontros ficam para sempre. Hoje o motivo da troca e o da substituição são escondidos só pelo servidor, sem a segunda camada no banco | F53 |
+| C14 | **A folha da noite** (fase 357): os telefones e o que fazer, escritos pela casa e impressos para a parede. A folha avisa para não escrever nome de criança, diagnóstico nem remédio, mas o texto é livre. Cinco perguntas: a **portaria da noite** deve ler os telefones (hoje não lê, porque não alcança a casa)? O **suporte técnico** (`admin_tecnico`) deve ler? Por quanto tempo uma versão antiga guarda o **celular pessoal** de quem faz sobreaviso, mesmo depois que a pessoa sai? O texto vai ao **modelo da Acolhe+AI** quando ela lê a folha (com o Claude, para fora do país)? E **sem sinal às 3h** a folha não abre na tela: guardar uma cópia no aparelho, ou o papel na parede basta? | fase 357 |
 
 ### D. Para assinar, antes do piloto
 
@@ -298,7 +299,7 @@ Conferido em 10/11 contra o código, e nada disso volta à mesa:
   196 também dentro do perfil da criança (*quero registrar a alergia do Bruno*), do dossiê, da
   internação aberta e do acervo: os 36 formulários do sistema. **Para o DPO:**
   o ditado usa o reconhecimento do navegador; no Chrome, o áudio vai ao Google.
-- **357 fases.** 205 suítes e 1774 testes; a suíte inteira, verde em duas condições de
+- **357 fases.** 205 suítes e 1778 testes; a suíte inteira, verde em duas condições de
   relógio a cada fase desde a 290, antes e depois da virada do UTC, que em Porto Alegre é às 21h.
 - **O aviso no celular** (fase 189, decidido em 06/10): quem liga na Minha conta
   recebe no celular todos os avisos do sino, mesmo com o sistema fechado. Na

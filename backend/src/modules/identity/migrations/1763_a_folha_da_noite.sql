@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS house_night_sheet (
   guidance     jsonb NOT NULL CHECK (jsonb_typeof(guidance) = 'array' AND jsonb_array_length(guidance) <= 20),
   written_by   uuid NOT NULL REFERENCES app_user(id),
   written_at   timestamptz NOT NULL DEFAULT clock_timestamp(),
-  CONSTRAINT house_night_sheet_tamanho CHECK (octet_length(phones::text) + octet_length(guidance::text) <= 60000)
+  CONSTRAINT house_night_sheet_tamanho CHECK (octet_length(phones::text) + octet_length(guidance::text) <= 200000)
 );
 COMMENT ON TABLE house_night_sheet IS
   'A folha da noite de cada casa (fase 357): telefones e orientações escritos pela técnica, pela coordenação e pela Subgerência; cada gravação é uma versão, vale a mais nova, nada se apaga.';
@@ -29,6 +29,17 @@ CREATE INDEX IF NOT EXISTS ix_house_night_sheet_autor ON house_night_sheet (writ
 
 -- A aplicação lê e escreve só pelas funções abaixo.
 ALTER TABLE house_night_sheet ENABLE ROW LEVEL SECURITY;
+
+-- Nada se apaga nem se reescreve, nem por uma função futura: cada versão fica como nasceu.
+CREATE OR REPLACE FUNCTION app_folha_da_noite_nao_muda() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp
+AS $$
+BEGIN
+  RAISE EXCEPTION 'folha_da_noite_nao_muda' USING ERRCODE = 'insufficient_privilege';
+END $$;
+DROP TRIGGER IF EXISTS trg_folha_da_noite_nao_muda ON house_night_sheet;
+CREATE TRIGGER trg_folha_da_noite_nao_muda BEFORE UPDATE OR DELETE ON house_night_sheet
+  FOR EACH ROW EXECUTE FUNCTION app_folha_da_noite_nao_muda();
 REVOKE ALL ON house_night_sheet FROM PUBLIC;
 REVOKE ALL ON house_night_sheet FROM rede_app;
 
@@ -44,8 +55,9 @@ REVOKE ALL ON FUNCTION app_escreve_a_folha_da_noite(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app_escreve_a_folha_da_noite(uuid) TO rede_app;
 
 -- A folha que vale, com quem escreveu, e quantas versões a casa já teve.
+DROP FUNCTION IF EXISTS app_folha_da_noite(uuid);
 CREATE OR REPLACE FUNCTION app_folha_da_noite(p_house uuid)
-RETURNS TABLE (telefones jsonb, orientacoes jsonb, por text, em timestamptz, versoes integer, pode_escrever boolean)
+RETURNS TABLE (versao uuid, telefones jsonb, orientacoes jsonb, por text, em timestamptz, versoes integer, pode_escrever boolean)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
@@ -53,20 +65,23 @@ BEGIN
     RAISE EXCEPTION 'fora_de_escopo' USING ERRCODE = 'insufficient_privilege';
   END IF;
   RETURN QUERY
-    SELECT f.phones, f.guidance, app_user_display_name(f.written_by), f.written_at,
+    SELECT f.id, f.phones, f.guidance, app_user_display_name(f.written_by), f.written_at,
            (SELECT count(*)::integer FROM house_night_sheet x WHERE x.house_id = p_house),
            app_escreve_a_folha_da_noite(p_house)
       FROM (SELECT 1) um
       LEFT JOIN LATERAL (
         SELECT * FROM house_night_sheet s WHERE s.house_id = p_house
-         ORDER BY s.written_at DESC LIMIT 1) f ON true;
+         ORDER BY s.written_at DESC, s.id DESC LIMIT 1) f ON true;
 END $$;
 
-CREATE OR REPLACE FUNCTION app_gravar_folha_da_noite(p_house uuid, p_telefones jsonb, p_orientacoes jsonb)
+-- p_base: a versão que a pessoa abriu (NULL quando a casa não tinha folha). Se outra pessoa
+-- gravou depois disso, a gravação é recusada, em vez de apagar a dela sem aviso.
+DROP FUNCTION IF EXISTS app_gravar_folha_da_noite(uuid, jsonb, jsonb);
+CREATE OR REPLACE FUNCTION app_gravar_folha_da_noite(p_house uuid, p_base uuid, p_telefones jsonb, p_orientacoes jsonb)
 RETURNS uuid
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp
 AS $$
-DECLARE v_id uuid; e jsonb;
+DECLARE v_id uuid; v_atual uuid; e jsonb;
 BEGIN
   IF NOT coalesce(app_house_in_scope(p_house), false) THEN
     RAISE EXCEPTION 'fora_de_escopo' USING ERRCODE = 'insufficient_privilege';
@@ -78,6 +93,9 @@ BEGIN
     RAISE EXCEPTION 'folha_invalida';
   END IF;
   IF jsonb_array_length(p_telefones) > 40 OR jsonb_array_length(p_orientacoes) > 20 THEN
+    RAISE EXCEPTION 'folha_longa';
+  END IF;
+  IF octet_length(p_telefones::text) + octet_length(p_orientacoes::text) > 200000 THEN
     RAISE EXCEPTION 'folha_longa';
   END IF;
   IF jsonb_array_length(p_telefones) + jsonb_array_length(p_orientacoes) = 0 THEN
@@ -105,6 +123,13 @@ BEGIN
       RAISE EXCEPTION 'orientacao_invalida';
     END IF;
   END LOOP;
+  -- Uma gravação por casa de cada vez; a que vale é sempre a que gravou por último.
+  PERFORM pg_advisory_xact_lock(hashtext('folha-da-noite:' || p_house::text));
+  SELECT s.id INTO v_atual FROM house_night_sheet s WHERE s.house_id = p_house
+   ORDER BY s.written_at DESC, s.id DESC LIMIT 1;
+  IF v_atual IS DISTINCT FROM p_base THEN
+    RAISE EXCEPTION 'folha_mudou';
+  END IF;
   INSERT INTO house_night_sheet (house_id, phones, guidance, written_by)
   VALUES (p_house, p_telefones, p_orientacoes, app_current_user())
   RETURNING id INTO v_id;
@@ -115,5 +140,6 @@ BEGIN
   RETURN v_id;
 END $$;
 
-REVOKE ALL ON FUNCTION app_folha_da_noite(uuid), app_gravar_folha_da_noite(uuid, jsonb, jsonb) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_folha_da_noite(uuid), app_gravar_folha_da_noite(uuid, jsonb, jsonb) TO rede_app;
+REVOKE ALL ON FUNCTION app_folha_da_noite_nao_muda() FROM PUBLIC;
+REVOKE ALL ON FUNCTION app_folha_da_noite(uuid), app_gravar_folha_da_noite(uuid, uuid, jsonb, jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION app_folha_da_noite(uuid), app_gravar_folha_da_noite(uuid, uuid, jsonb, jsonb) TO rede_app;

@@ -15,11 +15,12 @@ import { api } from './api';
 import { Icone } from './icones';
 import { OQueFalta } from './o-que-falta';
 import {
-  LIMITES_DA_FOLHA_DA_NOITE as L, oQueFaltaNaFolhaDaNoite,
+  LIMITES_DA_FOLHA_DA_NOITE as L, numeroParaLigar, oQueFaltaNaFolhaDaNoite,
 } from '../../backend/src/modules/houses/folha-da-noite.regra';
 import type { OrientacaoDaNoite, TelefoneDaNoite } from '../../backend/src/modules/houses/folha-da-noite.regra';
 
 export interface FolhaDaNoiteDados {
+  versao: string | null;
   telefones: TelefoneDaNoite[];
   orientacoes: OrientacaoDaNoite[];
   escritaPor: string | null;
@@ -32,28 +33,28 @@ const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR', {
   timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
 });
 
-/** O número para o toque de ligar: só os dígitos e o + do começo. */
-const paraLigar = (numero: string) => numero.replace(/(?!^\+)[^\d]/g, '');
-
 function ListaDeTelefones({ telefones }: { telefones: TelefoneDaNoite[] }) {
   return (
     <ul className="folha-noite-telefones">
-      {telefones.map((t, i) => (
+      {telefones.map((t, i) => {
+        const ligar = numeroParaLigar(t.numero);
+        return (
         <li key={i}>
           <span className="grow">
             <b>{t.nome}</b>
             {t.nota && <small className="mutetxt"> {t.nota}</small>}
           </span>
-          {paraLigar(t.numero).length >= 3
-            ? <a className="folha-noite-numero" href={`tel:${paraLigar(t.numero)}`}>{t.numero}</a>
+          {ligar
+            ? <a className="folha-noite-numero" href={`tel:${ligar}`}>{t.numero}</a>
             : <span className="folha-noite-numero">{t.numero}</span>}
         </li>
-      ))}
+        );
+      })}
     </ul>
   );
 }
 
-export function FolhaDaNoite({ houseId, noite }: { houseId: string; noite: boolean }) {
+export function FolhaDaNoite({ houseId, noite, casaLabel }: { houseId: string; noite: boolean; casaLabel?: string }) {
   const [dados, setDados] = useState<FolhaDaNoiteDados | null>(null);
   const [carregou, setCarregou] = useState(false);
   const [vendo, setVendo] = useState(false);
@@ -116,7 +117,7 @@ export function FolhaDaNoite({ houseId, noite }: { houseId: string; noite: boole
           </button>
         )}
       </div>
-      {vendo && <VerAFolha dados={dados} onFechar={() => setVendo(false)} />}
+      {vendo && <VerAFolha dados={dados} casaLabel={casaLabel} onFechar={() => setVendo(false)} />}
       {escrevendo && (
         <EscreverAFolha houseId={houseId} dados={dados} onFechar={() => setEscrevendo(false)}
           onGravou={(d) => { setDados(d); setEscrevendo(false); }} />
@@ -125,7 +126,7 @@ export function FolhaDaNoite({ houseId, noite }: { houseId: string; noite: boole
   );
 }
 
-function VerAFolha({ dados, onFechar }: { dados: FolhaDaNoiteDados; onFechar: () => void }) {
+function VerAFolha({ dados, casaLabel, onFechar }: { dados: FolhaDaNoiteDados; casaLabel?: string; onFechar: () => void }) {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onFechar(); };
     window.addEventListener('keydown', esc);
@@ -135,7 +136,7 @@ function VerAFolha({ dados, onFechar }: { dados: FolhaDaNoiteDados; onFechar: ()
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="t-ver-folha-noite"
          onClick={(e) => { if (e.target === e.currentTarget) onFechar(); }}>
       <div className="sheet folha-da-noite-papel">
-        <h3 id="t-ver-folha-noite">A folha da noite</h3>
+        <h3 id="t-ver-folha-noite">A folha da noite{casaLabel ? ` · ${casaLabel}` : ''}</h3>
         {dados.telefones.length > 0 && (
           <>
             <h4>Telefones</h4>
@@ -204,6 +205,10 @@ function EscreverAFolha({ houseId, dados, onFechar, onGravou }: {
           Os telefones e o que fazer em cada situação, para quem está no plantão. Gravar faz uma
           versão nova; a de antes fica guardada, com quem escreveu.
         </p>
+        <p className="notice c-warn">
+          Esta folha vai para a parede e é lida por toda a equipe. Não escreva nome de criança,
+          diagnóstico nem remédio de alguém. Prefira o número do plantão ao celular pessoal.
+        </p>
 
         <h4>Telefones</h4>
         {telefones.map((t, i) => (
@@ -259,6 +264,7 @@ function EscreverAFolha({ houseId, dados, onFechar, onGravou }: {
                       onGravou(await api<FolhaDaNoiteDados>(`/houses/${houseId}/folha-da-noite`, {
                         method: 'POST',
                         body: JSON.stringify({
+                          versao: dados.versao,
                           telefones: tels.map((t) => ({ nome: t.nome, numero: t.numero, ...(t.nota?.trim() ? { nota: t.nota } : {}) })),
                           orientacoes: oris,
                         }),
