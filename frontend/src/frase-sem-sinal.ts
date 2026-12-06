@@ -5,6 +5,9 @@
  * linha da ATA, a ocorrência e o resto ouviam que ficou guardado e não ficou
  * em lugar nenhum. A frase agora diz o que aconteceu: a escrita NÃO foi salva,
  * e a leitura não chegou.
+ *
+ * Desde a fase 358 a linha da ATA (sem anexo) e a ocorrência também vão à
+ * fila, com a frase delas; esta continua valendo para o resto.
  */
 export function fraseSemSinal(metodo?: string): string {
   return (metodo ?? 'GET').toUpperCase() === 'GET'

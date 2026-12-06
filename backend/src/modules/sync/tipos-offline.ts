@@ -36,12 +36,14 @@ export interface TipoOffline {
 }
 
 export const TIPOS_OFFLINE: readonly TipoOffline[] = [
+  { kind: 'ata.note',             rotulo: 'Linha da ATA',                 foraDaFilaOffline: false },
   { kind: 'activity.record',      rotulo: 'Registro de atividade',        foraDaFilaOffline: false },
   { kind: 'activity.acknowledge', rotulo: 'Ciência de atividade',         foraDaFilaOffline: false },
   { kind: 'check.mark',           rotulo: 'Marcação de chamada',          foraDaFilaOffline: false },
   { kind: 'handover.sign',        rotulo: 'Assinatura da passagem',       foraDaFilaOffline: false },
   { kind: 'handover.receipt',     rotulo: 'Recebimento da passagem',      foraDaFilaOffline: false },
   { kind: 'health.evolution',     rotulo: 'Evolução de saúde',            foraDaFilaOffline: false },
+  { kind: 'incident.open',        rotulo: 'Ocorrência',                   foraDaFilaOffline: false },
   { kind: 'medication.confirm',   rotulo: 'Confirmação de dose',          foraDaFilaOffline: true  },
 ] as const;
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from '../api';
+import { api, apiOuFila } from '../api';
 import { AnexosDaMensagem, BotaoOlho, Escolhido, QuadroDoPdf, paraEnviar } from '../anexos';
 import { recusaDosAnexos } from '../../../backend/src/kernel/arquivos/anexos-da-mensagem.regra';
 import { FolhaDocumento } from '../documentos';
@@ -871,9 +871,28 @@ export function Ocorrencias({ houseId, papel }: { houseId: string; papel: string
         <FolhaNova categorias={catalogo.categorias} pessoas={pessoas}
                    onFechar={() => setAbrindo(false)}
                    onAbrir={async (corpo) => {
-                     const ok = await acao(() => api('/incidents', {
-                       method: 'POST', body: JSON.stringify({ houseId, ...corpo }) }));
-                     if (ok) setAbrindo(false);
+                     /* A OCORRÊNCIA SEM SINAL (fase 358): fica guardada aqui com a
+                        hora do fato e sobe quando a internet volta; o aviso à equipe
+                        diz que ela chegou depois. A grave pede telefone agora. */
+                     const grave = catalogo.categorias.find((c) => c.code === corpo.categoria)?.revisaoTecnica;
+                     setErro(''); setAviso('');
+                     try {
+                       const r = await apiOuFila<{ aviso?: string }>('/incidents',
+                         { method: 'POST', body: JSON.stringify({ houseId, ...corpo }) },
+                         { kind: 'incident.open', houseId, payload: { ...corpo },
+                           happenedAt: String(corpo.quando ?? new Date().toISOString()) });
+                       if (r.recusa) { setErro(r.recusa); return; }
+                       setAbrindo(false);
+                       if (r.enfileirada) {
+                         setAviso('Sem internet. A ocorrência ficou guardada neste aparelho, com a hora do fato, e a equipe só é avisada quando o sinal voltar.'
+                           + (grave ? ' Como esta é grave, ligue agora para a liderança ou a coordenação: os telefones estão na folha da noite, no Dia da Casa.' : ''));
+                         return;
+                       }
+                       if (r.resposta?.aviso) setAviso(r.resposta.aviso);
+                       await carregar();
+                     } catch (e) {
+                       setErro(e instanceof Error ? e.message : 'Não foi possível abrir a ocorrência.');
+                     }
                    }} />
       )}
 

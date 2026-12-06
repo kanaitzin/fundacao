@@ -9,6 +9,7 @@ import { ArquivoGuardado, ArquivosService } from '../../kernel/arquivos/arquivos
 import { bytesDoBase64, recusaDosAnexos } from '../../kernel/arquivos/anexos-da-mensagem.regra';
 import { cargoNoDocumento } from '../../kernel/documentos/folha';
 import { folhaDaOcorrencia } from './ocorrencia-folha';
+import { dataNaInstituicao, horaNaInstituicao } from '../../kernel/common/tempo';
 
 /** Situações que abrem fluxo especial (§13.1). */
 export const CATEGORIAS = [
@@ -182,10 +183,12 @@ export class IncidentsService {
 
     /* Quem a cobrança acabou de pedir o relato (1666), para o aviso de cada um. */
     let cobrados: string[] = [];
+    /* O reenvio da fila (fase 358) encontra a ocorrência e não avisa de novo. */
+    let duplicada = false;
     const id = await this.db.asUser(user.id, async (c) => {
       if (input.clientOpId) {
         const { rows: [dup] } = await c.query(`SELECT id FROM incident WHERE client_op_id = $1`, [input.clientOpId]);
-        if (dup) return dup.id as string;
+        if (dup) { duplicada = true; return dup.id as string; }
       }
       const { rows: [r] } = await c.query(
         `INSERT INTO incident (house_id, category, happened_at, activity_ref, objective_fact,
@@ -239,15 +242,36 @@ export class IncidentsService {
       if (e?.code === '42501' || /row-level security/i.test(e?.message ?? '')) {
         throw new ForbiddenException('Você não tem função para abrir ocorrência nesta casa.');
       }
+      if (e?.code === '23505' && input.clientOpId && /client_op_id/.test(e?.constraint ?? e?.detail ?? '')) {
+        duplicada = true; return '';
+      }
       throw e;
     });
+    if (duplicada) {
+      const dupId = id || (await this.db.asUser(user.id, (c) => c.query(
+        `SELECT id FROM incident WHERE client_op_id = $1`, [input.clientOpId]))).rows[0]?.id;
+      return { id: dupId, categoria: cat.label, duplicada: true,
+               aviso: 'Esta ocorrência já estava registrada.' };
+    }
+
+    /*
+     * A OCORRÊNCIA QUE CHEGA ATRASADA (fase 358). Escrita sem sinal, ela sobe
+     * quando a internet volta, e quem é avisado precisa saber que o fato não é
+     * de agora: o aviso diz a hora do fato e que ela chegou depois.
+     */
+    const chegouDepois = !!input.offline && Date.now() - quandoMs > 10 * 60_000;
+    const quandoFoi = new Date(quandoMs);
+    const notaDoAtraso = chegouDepois
+      ? ` Registrada sem internet: o fato foi ${dataNaInstituicao(quandoFoi) === dataNaInstituicao(new Date()) ? 'hoje' : 'em ' + dataNaInstituicao(quandoFoi).split('-').reverse().join('/')} às ${horaNaInstituicao(quandoFoi)} e o aviso só saiu quando o sinal voltou.`
+      : '';
 
     await this.audit.log({
       action: 'incident.open', actorId: user.id, houseId: input.houseId,
       entity: 'incident', entityId: id,
       // Metadados. O fato em si nunca vai para o log (§20).
       detail: { categoria: input.categoria, acolhidos: (input.acolhidos ?? []).length,
-                saude: input.saude ?? false, medicamento: input.medicamento ?? false },
+                saude: input.saude ?? false, medicamento: input.medicamento ?? false,
+                semSinal: !!input.offline },
     });
 
     /*
@@ -283,7 +307,7 @@ export class IncidentsService {
         level, entity: 'incident', entityId: id, reason: `ocorrencia:${input.categoria}`,
         title: `Ocorrência aberta — ${cat.label}`,
         // O corpo da notificação não carrega o fato: quem precisa saber, abre.
-        body: 'Uma ocorrência foi registrada e aguarda acompanhamento. Abra na Rede Acolher para ver os detalhes.',
+        body: 'Uma ocorrência foi registrada e aguarda acompanhamento. Abra na Rede Acolher para ver os detalhes.' + notaDoAtraso,
         priority: cat.revisaoTecnica ? 'critica' : 'alta',
         groupKey: `incident:${id}:${level}`,
       };

@@ -7277,6 +7277,23 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
                  motivo: 'Sem internet não dá para confirmar remédio: a mesma dose poderia ser '
                    + 'confirmada em dois aparelhos. Confirme quando o sinal voltar.' };
       }
+      /* A linha da ATA e a ocorrência guardadas sem sinal (fase 358) entram de
+         verdade, pela mesma rota da tela; a recusa vira conflito, como no servidor. */
+      const comoRota: Record<string, () => unknown> = {
+        'ata.note': () => responder(`/shifts/ata/${op.payload?.ataId}/notes`,
+          ['shifts', 'ata', String(op.payload?.ataId), 'notes'], new URLSearchParams(),
+          { texto: op.payload?.texto, restrita: op.payload?.restrita === true,
+            __daFila: true, __quando: op.happenedAt, __clientOpId: op.clientOpId }, 'POST'),
+        'incident.open': () => responder('/incidents', ['incidents'], new URLSearchParams(),
+          { ...(op.payload ?? {}), __daFila: true, __clientOpId: op.clientOpId }, 'POST'),
+      };
+      if (comoRota[op.kind]) {
+        const res: any = comoRota[op.kind]();
+        if (res instanceof Recusa) {
+          return { clientOpId: op.clientOpId, status: 'conflito', motivo: res.message };
+        }
+        return { clientOpId: op.clientOpId, status: res?.duplicada ? 'duplicada' : 'aplicada' };
+      }
       return { clientOpId: op.clientOpId, status: 'aplicada' };
     });
     return {
@@ -9666,6 +9683,15 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       : 'Recusado, com o seu nome. Quem pediu lê a resposta.' };
   }
   if (seg[0] === 'shifts' && seg[1] === 'ata' && seg[3] === 'notes' && metodo === 'POST') {
+    /* A linha que sobe pela fila (fase 358) traz a hora do aparelho e o
+       identificador; o reenvio encontra a linha. */
+    const daFila = b.__daFila === true;
+    if (daFila && LINHAS_ATA.some((l: any) => l.clientOpId && l.clientOpId === b.__clientOpId)) {
+      return { duplicada: true, aviso: 'Esta linha já estava registrada.' };
+    }
+    if (ATAS.find((x) => x.id === seg[2])?.status === 'fechada') {
+      return new Recusa(409, 'Esta ATA já foi fechada e não recebe linha nova. Escreva na ATA do turno que está aberto, dizendo a hora do fato. Se o que falta é nesta ATA, a coordenação reabre e deixa adendo.');
+    }
     if (!podeEscreverNaAta(seg[2], eu.role, eu.id)) {
       return new Recusa(403, 'Você não está na escala deste turno. Peça para escrever nesta ATA: o líder do turno ou a coordenação autoriza.');
     }
@@ -9691,7 +9717,9 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     });
     LINHAS_ATA.push({ id: idLinha, ataId: seg[2], autorId: eu.id, quem: eu.fullName,
       cargo: eu.role, texto, restrita,
-      quando: new Date().toISOString(), escritaEm: new Date().toISOString(), anexos });
+      quando: daFila && b.__quando ? String(b.__quando) : new Date().toISOString(),
+      escritaEm: new Date().toISOString(), anexos,
+      ...(daFila ? { semSinal: true, clientOpId: String(b.__clientOpId) } : {}) } as any);
     return { id: idLinha, anexos: anexos.length,
       aviso: restrita
         ? 'Linha registrada, restrita à coordenação, à equipe técnica e aos líderes. Quem não a '
@@ -14384,6 +14412,9 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
   }
 
   if (rota === '/incidents' && metodo === 'POST') {
+    if (b.__daFila === true && OCORRENCIAS.some((o: any) => o.clientOpId === b.__clientOpId)) {
+      return { duplicada: true, aviso: 'Esta ocorrência já estava registrada.' };
+    }
     if (!['educador', 'lider_diurno', 'lider_noturno_geral', 'equipe_tecnica', 'coordenador', 'enfermagem'].includes(eu.role)) {
       return new Recusa(403, 'Quem registra ocorrência é a equipe da casa.');
     }
@@ -14411,7 +14442,8 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       contatos: String(b.contatos ?? '').trim() || null,
       pendencias: String(b.pendencias ?? '').trim() || null,
       status: 'aberta', avisados, sinteses: [],
-    };
+      ...(b.__daFila === true ? { clientOpId: String(b.__clientOpId), semSinal: true } : {}),
+    } as Ocorrencia;
     OCORRENCIAS = [nova, ...OCORRENCIAS];
     return { id: nova.id, avisados, exigeRevisao: cat.exigeRevisao,
       aviso: (cat.exigeRevisao

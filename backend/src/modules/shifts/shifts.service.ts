@@ -147,7 +147,7 @@ export class ShiftsService {
        * ele existe, e é o precedente do §13.7.
        */
       const { rows: notas } = await c.query(
-        `SELECT n.id, n.author_id, n.body, n.restricted, n.happened_at, n.created_at,
+        `SELECT n.id, n.author_id, n.body, n.restricted, n.happened_at, n.created_at, n.offline,
                 app_user_display_name(n.author_id) AS quem,
                 /* O CARGO por função, como o nome (1560). Por subconsulta ele
                    voltava NULO para educador, líder e Enfermagem, que só leem a
@@ -158,7 +158,7 @@ export class ShiftsService {
                    a ATA não gere equipe — o educador não alcança app_staff_list.
                    NULL: a tela cai no tom automático, como antes. */
                 app_cor_do_autor(n.author_id) AS cor_autor
-           FROM ata_note n WHERE n.ata_id = $1 ORDER BY n.happened_at`, [a?.id ?? null]);
+           FROM ata_note n WHERE n.ata_id = $1 ORDER BY n.happened_at, n.created_at, n.id`, [a?.id ?? null]);
       /* Os anexos de cada linha (1660). A política deles é a da linha: o anexo
          da linha restrita só vem para quem lê a linha. */
       const { rows: anexosDasNotas } = await c.query(
@@ -306,6 +306,8 @@ export class ShiftsService {
           corAutor: n.cor_autor ?? null,
           texto: n.body, restrita: n.restricted,
           quando: n.happened_at, escritaEm: n.created_at,
+          /** Escrita sem sinal e subida pela fila (fase 358): a tela diz as duas horas. */
+          semSinal: n.offline === true,
           propria: n.author_id === user.id,
           anexos: dados.anexosDasNotas.filter((x: any) => x.note_id === n.id).map((x: any) => ({
             id: x.id, nome: x.file_name, tipo: x.mime, tamanho: x.size_bytes,
@@ -541,6 +543,8 @@ export class ShiftsService {
     texto?: string; restrita?: boolean; happenedAt?: string;
     /** Até dez fotos ou documentos (fase 233): a mensagem do plantão, com o que ela mostra. */
     anexos?: { conteudo?: string; nomeArquivo?: string }[];
+    /** Veio da fila do aparelho (fase 358): a hora é a do aparelho, e o reenvio não grava outra. */
+    offline?: boolean; clientOpId?: string;
   }) {
     const texto = (input.texto ?? '').trim();
     if (texto.length < 3) {
@@ -549,7 +553,35 @@ export class ShiftsService {
     const lista = Array.isArray(input.anexos) ? input.anexos : [];
     const recusa = recusaDosAnexos(lista.map((a) => bytesDoBase64(String(a?.conteudo ?? ''))));
     if (recusa) throw new BadRequestException(recusa);
-    const casa = await this.casaDaAta(user, ataId);
+    /* A hora do aparelho (fase 358). Até aqui o corpo dizia qualquer hora, e a linha
+       podia nascer com data de um mês atrás no meio de uma ATA de outro dia. O banco
+       confere de novo (`trg_hora_da_linha`); aqui ela ganha a frase. */
+    if (input.happenedAt != null) {
+      const ms = new Date(String(input.happenedAt)).getTime();
+      if (Number.isNaN(ms)) throw new BadRequestException('A hora da linha não é uma hora. Confira o relógio do aparelho.');
+      if (ms > Date.now() + 5 * 60_000) {
+        throw new BadRequestException('A hora da linha ainda não chegou. Confira o relógio do aparelho.');
+      }
+      if (ms < Date.now() - 72 * 3_600_000) {
+        throw new BadRequestException(
+          'A linha foi escrita há mais de três dias. Escreva o que for preciso na ATA de hoje, dizendo o dia do fato.');
+      }
+    }
+    const clientOpId = input.clientOpId ? String(input.clientOpId).slice(0, 100) : null;
+    if (clientOpId) {
+      const ja = await this.db.asUser(user.id, async (c) => {
+        const { rows: [r] } = await c.query(
+          `SELECT id FROM ata_note WHERE client_op_id = $1 AND author_id = app_current_user()`, [clientOpId]);
+        return r?.id as string | undefined;
+      });
+      if (ja) return { id: ja, anexos: 0, duplicada: true, aviso: 'Esta linha já estava registrada.' };
+    }
+    /* A ATA FECHADA não recebe linha (fase 358). A tela já escondia o campo, e a rota
+       gravava assim mesmo: a mesma falha que os episódios tinham até 01/09, agora
+       comum, porque a linha guardada sem sinal sobe depois de o líder fechar. */
+    const casa = await this.ataAberta(user, ataId,
+      'Esta ATA já foi fechada e não recebe linha nova. Escreva na ATA do turno que está aberto, '
+      + 'dizendo a hora do fato. Se o que falta é nesta ATA, a coordenação reabre e deixa adendo.');
     /* Os arquivos vão ao disco ANTES da linha: a recusa de um deles chega antes
        de a linha existir pela metade, sem a foto que ela cita. */
     const guardados: (ArquivoGuardado & { nomeArquivo: string })[] = [];
@@ -567,10 +599,12 @@ export class ShiftsService {
     try {
       id = await this.db.asUser(user.id, async (c) => {
         const { rows: [r] } = await c.query(
-          `INSERT INTO ata_note (ata_id, house_id, author_id, body, restricted, happened_at)
-           VALUES ($1,$2,app_current_user(),$3,$4, coalesce($5::timestamptz, now()))
+          `INSERT INTO ata_note (ata_id, house_id, author_id, body, restricted, happened_at,
+                                 offline, client_op_id)
+           VALUES ($1,$2,app_current_user(),$3,$4, coalesce($5::timestamptz, now()), $6, $7)
            RETURNING id`,
-          [ataId, casa, texto, input.restrita === true, input.happenedAt ?? null]);
+          [ataId, casa, texto, input.restrita === true, input.happenedAt ?? null,
+           input.offline === true, clientOpId]);
         for (const [i, g] of guardados.entries()) {
           await c.query(
             `INSERT INTO ata_note_attachment (note_id, house_id, storage_key, sha256, mime,
@@ -583,6 +617,13 @@ export class ShiftsService {
     } catch (e: any) {
       if (String(e?.message ?? '').includes('fora_do_turno_da_ata')) {
         throw new ForbiddenException(FORA_DO_TURNO);
+      }
+      if (/hora_da_linha_(no_futuro|antiga)/.test(String(e?.message ?? ''))) {
+        throw new BadRequestException('A hora da linha está fora do que se aceita. Confira o relógio do aparelho.');
+      }
+      /* Duas abas mandaram a mesma operação ao mesmo tempo: a outra gravou. */
+      if (e?.code === '23505' && clientOpId) {
+        return { id: '', anexos: 0, duplicada: true, aviso: 'Esta linha já estava registrada.' };
       }
       if (e?.code === '42501' || /row-level security/i.test(e?.message ?? '')) {
         /* Duas recusas caem aqui, e a frase diz qual: escrever em nome de
@@ -597,7 +638,8 @@ export class ShiftsService {
 
     await this.audit.log({
       action: 'ata.note', actorId: user.id, houseId: casa,
-      entity: 'ata', entityId: ataId, detail: { restrita: input.restrita === true, anexos: guardados.length },
+      entity: 'ata', entityId: ataId,
+      detail: { restrita: input.restrita === true, anexos: guardados.length, semSinal: input.offline === true },
     });
     return {
       id, anexos: guardados.length,
@@ -1819,7 +1861,7 @@ export class ShiftsService {
    * em silêncio. Corrigir ATA fechada é reabrir e registrar (§12.7); episódio
    * novo pertence ao plantão que está aberto, com o horário real do fato.
    */
-  private async ataAberta(user: AuthenticatedUser, ataId: string): Promise<string> {
+  private async ataAberta(user: AuthenticatedUser, ataId: string, frase?: string): Promise<string> {
     const a = await this.db.asUser(user.id, async (c) => {
       const { rows: [row] } = await c.query(
         `SELECT house_id, status FROM ata WHERE id = $1`, [ataId]);
@@ -1827,7 +1869,7 @@ export class ShiftsService {
     });
     if (!a) throw new NotFoundException('ATA não encontrada.');
     if (['fechada', 'fechada_com_pendencia'].includes(a.status)) {
-      throw new BadRequestException(
+      throw new BadRequestException(frase ??
         'Esta ATA está fechada e não recebe registro novo. O episódio pertence ao plantão que '
         + 'está aberto. Registre nele, com o horário real do fato. Se o que precisa mudar é o '
         + 'texto desta ATA, o caminho é a reabertura, e ela deixa adendo.');

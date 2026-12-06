@@ -4,12 +4,14 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-06T18:00-03:00
-- **Situação:** 350 a 357 publicadas.
-- **Fase:** 357.
+- **Atualizado em:** 2026-12-06T21:00-03:00
+- **Situação:** 350 a 357 publicadas; 358 em andamento.
+- **Fase:** 358.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
+
+**A 358 em andamento** (a linha da ATA e a ocorrência na fila sem sinal): shifts/1764 (`ata_note.offline`, `client_op_id` único, a trava da hora da linha), `escreverNaAta` recusando ATA fechada e hora fora do limite, os tipos `ata.note` e `incident.open` na fila, `incidents.offline.ts`, o aviso da ocorrência que chegou depois, a tela da ATA e das Ocorrências pelo `apiOuFila`, o protótipo aplicando as duas pelo `/sync/push`, e a suíte `a-linha-e-a-ocorrencia-sem-sinal` (5 de 5, e as onze que escrevem na ATA verdes). Falta: as revisões, o `ensaio:fila`/`ensaio:uso`, Novidades e documentos, a suíte inteira nas duas condições.
 
 A 357 (a folha da noite) fechou e foi publicada, com os consertos das revisões do banco e de segurança, a marca d'água que saía do papel com folha aberta (de antes, desde a 345) e a Acolhe+AI que pedia licença para mexer na tela no relatório pelo chat. Medido: suíte 1788 de 1789 no relógio real (a reprovação era a conferência da marca d'água, reescrita e verde sozinha) e 1789 de 1789 no adiantado; `ensaio:uso` com 1069 cobranças sem reprovação. Depois, a pedido (*rode o que falta*), rodaram sem achado o do celular (420 telas), o de acessibilidade (1491 telas), o `ensaio:acolhe` (nove cargos), o `ensaio:cabe` (nove cargos, 360, 390 e 1366 px) e a Casa 03 em trinta dias contra o servidor (doze contas, 378 telas, só a recusa conhecida das vagas, a Acolhe+AI com o modelo toda verde). A próxima é a 358, a linha da ATA e a ocorrência na fila sem sinal.
 

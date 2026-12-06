@@ -21,6 +21,22 @@ export class ShiftsOfflineHandlers implements OnModuleInit {
   onModuleInit() {
     this.sync.registerHandler('handover.sign', (u, op) => this.sign(u, op));
     this.sync.registerHandler('handover.receipt', (u, op) => this.receipt(u, op));
+    this.sync.registerHandler('ata.note', (u, op) => this.note(u, op));
+  }
+
+  /**
+   * A LINHA DA ATA escrita sem sinal (fase 358). Pelo mesmo serviço da rota, com
+   * todas as recusas dela: fora do turno, ATA fechada, restrita sem poder reler.
+   * A recusa vira conflito para a coordenação, nunca linha calada. Sem anexo: a
+   * foto não se guarda no aparelho (a tela não manda a linha com foto para a fila).
+   */
+  private async note(user: AuthenticatedUser, op: OfflineOp) {
+    const p = op.payload as any;
+    const r = await this.shifts.escreverNaAta(user, String(p?.ataId ?? ''), {
+      texto: p?.texto, restrita: p?.restrita === true,
+      happenedAt: op.happenedAt, offline: true, clientOpId: op.clientOpId,
+    });
+    return { duplicada: !!(r as any).duplicada };
   }
 
   private async sign(user: AuthenticatedUser, op: OfflineOp) {

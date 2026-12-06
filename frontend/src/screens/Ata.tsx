@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { dia } from '../rotulos';
 import { EtiquetaDoCargo } from '../cargos';
 import { ConvivenciasDoTurno, ConvivenciaDoTurno } from '../convivencias';
-import { api } from '../api';
+import { api, apiOuFila, SemConexao } from '../api';
+import { observarFila, filaAtual } from '../fila-offline';
+import type { OperacaoLocal } from '../fila-offline';
 import { tomDoAutor } from '../rotulos';
 import { FolhaDocumento, PapelDoDocumento } from '../documentos';
 import type { ArquivoGerado } from '../documentos';
@@ -100,6 +102,8 @@ interface LinhaDaAta {
   id: string; autorId: string; quem: string; cargo: string | null; profissao?: string | null; corAutor?: string | null;
   texto: string; restrita: boolean;
   quando: string; escritaEm: string; propria: boolean;
+  /** Escrita sem sinal e subida pela fila (fase 358). */
+  semSinal?: boolean;
   /** As fotos e documentos da linha (fase 233). */
   anexos?: { id: string; nome: string; tipo: string; tamanho: number }[];
 }
@@ -402,6 +406,9 @@ export function Ata({ houseId, papel, casaLabel = 'Casa 03 (piloto)' }: {
   const [linha, setLinha] = useState('');
   const [linhaRestrita, setLinhaRestrita] = useState(false);
   const [anexosDaLinha, setAnexosDaLinha] = useState<Escolhido[]>([]);
+  /* As linhas guardadas neste aparelho, sem sinal, que ainda não subiram (fase 358). */
+  const [naFila, setNaFila] = useState<OperacaoLocal[]>([]);
+  useEffect(() => observarFila(() => setNaFila(filaAtual().filter((o) => o.kind === 'ata.note'))), []);
   const [abrindoAnexo, setAbrindoAnexo] = useState<{ id: string; nome: string } | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [adendos, setAdendos] = useState<Adendo[]>([]);
@@ -994,6 +1001,22 @@ export function Ata({ houseId, papel, casaLabel = 'Casa 03 (piloto)' }: {
                 {(plantao.linhas?.notas.length ?? 0) === 0 && (
                   <p className="mutetxt">Nada escrito neste turno ainda.</p>
                 )}
+                {naFila.filter((o) => o.payload.ataId === plantao.ata?.id).map((o) => (
+                  <article className="card linha-ata linha-na-fila" key={o.clientOpId}>
+                    <div className="row">
+                      <span className="pill c-warn">
+                        {o.status === 'pendente' ? 'Guardada neste aparelho' : 'Não entrou na ATA'}
+                      </span>
+                      <span className="mutetxt grow">{hhmm(o.happenedAt)}</span>
+                    </div>
+                    <p style={{ marginBottom: 0 }}>{String(o.payload.texto ?? '')}</p>
+                    <p className="mutetxt" style={{ margin: 0 }}>
+                      {o.status === 'pendente'
+                        ? 'Sobe sozinha quando o sinal voltar, com a hora em que você escreveu.'
+                        : (o.motivo ?? 'A coordenação foi avisada e decide.')}
+                    </p>
+                  </article>
+                ))}
                 <div className="stack">
                   {plantao.linhas?.notas.map((n) => (
                     <article className={`card linha-ata ${tomDoAutor(n.autorId, n.corAutor)}${n.restrita ? ' restrita' : ''}`}
@@ -1001,7 +1024,13 @@ export function Ata({ houseId, papel, casaLabel = 'Casa 03 (piloto)' }: {
                       <div className="row">
                         <span className={`pill ${tomDoAutor(n.autorId, n.corAutor)}`}>{n.quem}</span>
                         <EtiquetaDoCargo cargo={n.cargo} profissao={n.profissao} />
-                        <span className="mutetxt grow">{hhmm(n.quando)}</span>
+                        <span className="mutetxt grow">
+                          {hhmm(n.quando)}
+                          {/* A linha que chegou depois diz as duas horas (fase 358): a do
+                              fato, pela qual a ATA se ordena, e a da chegada. */}
+                          {n.semSinal && new Date(n.escritaEm).getTime() - new Date(n.quando).getTime() > 10 * 60_000
+                            && ` · escrita sem internet, chegou às ${hhmm(n.escritaEm)}`}
+                        </span>
                         {n.restrita && (
                           <span className="pill c-crit">só coordenação, técnica e líder</span>
                         )}
@@ -1089,12 +1118,43 @@ export function Ata({ houseId, papel, casaLabel = 'Casa 03 (piloto)' }: {
                     <button className="btn block"
                             disabled={linha.trim().length < 3 || !!recusaDosAnexos(anexosDaLinha.map((a) => a.tamanho))}
                             onClick={async () => {
-                              const ok = await acao(() => api(
-                                `/shifts/ata/${plantao.ata!.id}/notes`,
-                                { method: 'POST',
-                                  body: JSON.stringify({ texto: linha.trim(), restrita: linhaRestrita,
-                                                         anexos: paraEnviar(anexosDaLinha) }) }));
-                              if (ok) { setLinha(''); setLinhaRestrita(false); setAnexosDaLinha([]); }
+                              const ataId = plantao.ata!.id;
+                              const limpar = () => { setLinha(''); setLinhaRestrita(false); setAnexosDaLinha([]); };
+                              if (anexosDaLinha.length) {
+                                /* A foto não se guarda no aparelho: sem sinal, a linha com
+                                   anexo diz que não foi salva, e como salvar o texto. */
+                                const ok = await acao(() => api(`/shifts/ata/${ataId}/notes`,
+                                  { method: 'POST',
+                                    body: JSON.stringify({ texto: linha.trim(), restrita: linhaRestrita,
+                                                           anexos: paraEnviar(anexosDaLinha) }) })
+                                  .catch((e) => {
+                                    if (e instanceof SemConexao) {
+                                      throw new Error(`${e.message} Sem internet, a linha só fica guardada no aparelho sem as fotos: tire os anexos e registre de novo, e junte as fotos depois numa linha nova.`);
+                                    }
+                                    throw e;
+                                  }));
+                                if (ok) limpar();
+                                return;
+                              }
+                              /* A LINHA SEM SINAL (fase 358): fica guardada aqui com a hora
+                                 em que foi escrita e sobe quando a internet volta. */
+                              setErro(''); setAviso('');
+                              try {
+                                const texto = linha.trim();
+                                const r = await apiOuFila<{ aviso?: string }>(`/shifts/ata/${ataId}/notes`,
+                                  { method: 'POST', body: JSON.stringify({ texto, restrita: linhaRestrita }) },
+                                  { kind: 'ata.note', houseId, payload: { ataId, texto, restrita: linhaRestrita } });
+                                if (r.recusa) { setErro(r.recusa); return; }
+                                limpar();
+                                if (r.enfileirada) {
+                                  setAviso('Sem internet. A linha ficou guardada neste aparelho, com a hora em que você escreveu, e sobe quando o sinal voltar.');
+                                  return;
+                                }
+                                setAviso(r.resposta?.aviso ?? 'Linha registrada.');
+                                await carregar();
+                              } catch (e) {
+                                setErro(e instanceof Error ? e.message : 'Não foi possível registrar a linha.');
+                              }
                             }}>
                       {anexosDaLinha.length
                         ? `Registrar linha com ${anexosDaLinha.length} ${anexosDaLinha.length === 1 ? 'anexo' : 'anexos'}`
