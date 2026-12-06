@@ -463,7 +463,9 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
     }
     /* Pedido sem nome de tela ("quero registrar um complemento", com o plantão
        aberto): vale para a tela em que a pessoa está, se ela tem esse formulário. */
-    if (!r.ir && !r.rascunho && !r.sugestao && !r.conta && !r.cuidado && !daCrianca && pedeAcao(t)) {
+    /* O relatório que ela faz no chat (`pedeORelato`) não procura botão na tela: com a folha da
+       noite no Dia (fase 357), "faz um relatório completo da Alice" pedia licença para mexer nela. */
+    if (!r.ir && !r.rascunho && !r.sugestao && !r.conta && !r.cuidado && !r.pedeORelato && !daCrianca && pedeAcao(t)) {
       /* `telaAtual` é o título; a chave sai da lista (achado na fase 337: comparava o título
          com a chave, e a procura nos registros da tela navegava para um título). */
       const aqui = telas.find((x) => x.titulo === telaAtual);
