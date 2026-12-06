@@ -48,6 +48,10 @@ describe("A marca d'água", () => {
   it('vai ao papel: o bloco da tela no papel não a esconde', () => {
     const css = ler('styles.css');
     const papel = css.slice(css.indexOf('A TELA NO PAPEL (fase 340'), css.indexOf("A MARCA D'ÁGUA (fase 345)"));
-    expect(papel).not.toContain('marca-dagua');
+    /* A marca só aparece ali como exceção do que se esconde (fase 357): a regra que tira a tela
+       de baixo quando uma folha está aberta escondia a marca junto, sem citá-la. */
+    expect(papel.replace(/:not\(\.marca-dagua( \*)?\)/g, '')).not.toContain('marca-dagua');
+    const daFolha = papel.split('\n').find((l) => l.includes('body:has(.overlay)') && l.includes('display: none'));
+    expect(daFolha).toContain(':not(.marca-dagua):not(.marca-dagua *)');
   });
 });
