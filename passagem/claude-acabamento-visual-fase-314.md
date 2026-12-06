@@ -4,14 +4,14 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-06T05:30-03:00
-- **Situação:** 350 a 354 publicadas; 355 (as revisões da 1760) em andamento.
+- **Atualizado em:** 2026-12-06T06:10-03:00
+- **Situação:** 350 a 355 publicadas.
 - **Fase:** 355.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
 
-A 355 está medida e o FEITO dela escrito no CLAUDE.md: suíte nas duas condições (1766 de 1766), `ensaio:uso`, `ensaio:acolhe` nos nove cargos, `ensaio:cabe` nos nove cargos e três larguras, a Casa 03 em trinta dias contra o servidor (sem achado). Falta só a Subgerente no `ensaio:cabe` corrigido a 390 e 1366 px (log em `/tmp/e355/cabe-sub.log`); passando, o commit de fechamento sem `[skip ci]` e o push para os dois branches. O relato de melhorias de 06/12 está em `docs/historico/melhorias-para-ponderar-06-12.md`, esperando o dono escolher.
+Nada em andamento. A 355 fechou e foi publicada (as revisões da 1760 e as decisões de 06/12 na portaria); a Subgerente passou no `ensaio:cabe` corrigido nas três larguras. Esperando o dono: confirmar a leitura do limite (a coordenação e o líder da portaria também mudam o limite; a exceção que a casa abre passa pela hora cheia e conta nela) e escolher no relato `docs/historico/melhorias-para-ponderar-06-12.md`.
 
 ## Onde parou, e o próximo passo
 
