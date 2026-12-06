@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 358, dia: '06/12/2026', aba: 'ata',
+    texto: 'A linha da ATA e a ocorrência ficam guardadas no aparelho quando falta internet, como a chamada e a passagem. A linha aparece na ATA como Guardada neste aparelho, com a hora em que você escreveu, e sobe sozinha quando o sinal volta; quem lê a ATA vê as duas horas quando ela chegou depois. A ocorrência guardada avisa a equipe quando o sinal volta, e o aviso diz a hora do fato; se ela for grave, a tela pede para ligar na hora para a liderança ou a coordenação. A linha com foto não se guarda no aparelho: sem sinal, tire as fotos para guardar o texto e junte as fotos depois. Se a ATA fechar antes de a linha subir, ela não entra, e a coordenação é avisada para decidir pelo adendo.' },
   { fase: 357, dia: '06/12/2026', aba: 'dia',
     texto: 'A folha da noite. No Dia da Casa, cada casa tem a sua folha com os telefones de quem chamar e o que fazer em cada situação, como a febre de madrugada, a falta de luz ou a criança que não voltou. À noite ela aparece aberta no alto, e o número se liga com um toque no celular; de dia, fica numa linha mais abaixo. Ver e imprimir abre a folha inteira para pôr na parede. Quem escreve é a equipe técnica e a coordenação da casa, e a Subgerência, com o que a casa precisar; cada gravação vira uma versão nova, com quem escreveu e quando, e a de antes fica guardada.' },
   { fase: 356, dia: '06/12/2026', aba: 'portaria',

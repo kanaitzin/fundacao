@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { dia } from '../rotulos';
 import { EtiquetaDoCargo } from '../cargos';
 import { ConvivenciasDoTurno, ConvivenciaDoTurno } from '../convivencias';
@@ -409,6 +409,12 @@ export function Ata({ houseId, papel, casaLabel = 'Casa 03 (piloto)' }: {
   /* As linhas guardadas neste aparelho, sem sinal, que ainda não subiram (fase 358). */
   const [naFila, setNaFila] = useState<OperacaoLocal[]>([]);
   useEffect(() => observarFila(() => setNaFila(filaAtual().filter((o) => o.kind === 'ata.note'))), []);
+  /* A linha que subiu sai da fila: a ATA se relê para mostrá-la no lugar dela. */
+  const antesNaFila = useRef(0);
+  useEffect(() => {
+    if (naFila.length < antesNaFila.current) void carregar();
+    antesNaFila.current = naFila.length;
+  }, [naFila.length]);
   const [abrindoAnexo, setAbrindoAnexo] = useState<{ id: string; nome: string } | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [adendos, setAdendos] = useState<Adendo[]>([]);

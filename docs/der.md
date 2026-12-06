@@ -618,6 +618,13 @@ somar plantões por nome é medição de gente com outro nome (§3.3).
 fato e tem autor, horário e imutabilidade — "a Maria não dormiu bem e fez xixi à
 noite" é o exemplo que a Fundação deu ao pedir. Corrigir é escrever outra linha.
 
+**A linha escrita sem sinal** (fase 358, shifts/1764): `offline` diz que ela subiu
+pela fila do aparelho, e `client_op_id` (único quando existe) é o identificador da
+operação, para o reenvio encontrar a linha e não gravar outra. A ATA se ordena por
+`happened_at`, a hora em que a linha foi escrita no aparelho; `created_at` é a hora
+em que chegou. O gatilho `trg_hora_da_linha` recusa `happened_at` mais de cinco
+minutos no futuro ou de mais de 72 horas, para quem tem sessão.
+
 `restricted` fecha a linha para a coordenação, a equipe técnica e os líderes —
 **no banco**, e não na tela: se ficasse na cor, a primeira tela nova mostraria
 tudo (a lição da 0760). Quem não a alcança recebe a CONTAGEM por

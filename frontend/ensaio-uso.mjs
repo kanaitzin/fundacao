@@ -6660,24 +6660,36 @@ console.log('\n✔️  O botão que grava (fase 265)');
   const vezes = (await pgB.locator('main.conteudo').innerText()).split(frase).length - 1;
   cobrar('os dois toques gravaram a linha UMA vez só', vezes === 1, `${vezes} vezes`);
   cobrar('e depois de 1,6 s o botão volta a ser o de sempre', !(await botao.getAttribute('data-feito')));
-  /* Sem sinal, a linha da ATA NÃO foi salva, e a tela diz isso perto do botão;
-     antes ela dizia que tinha ficado guardada no aparelho (fase 267). */
+  /* Sem sinal, a linha da ATA fica guardada no aparelho e sobe quando o sinal
+     volta (fase 358); da 267 à 357 ela dizia que NÃO tinha sido salva. */
   const semSinal = 'A Bia dormiu cedo, sem sinal no corredor.';
   await pgB.locator('#linha-ata').fill(semSinal);
   await pgB.locator('#linha-ata').dispatchEvent('input');
   await pgB.getByRole('button', { name: 'Simular sem sinal' }).first().click();
   await pgB.waitForTimeout(300);
   await botao.tap();
-  await pgB.waitForTimeout(1200);
-  const recado = await pgB.locator('#recusa-perto-do-botao').innerText({ timeout: 1500 }).catch(() => '');
-  cobrar('sem sinal, a linha diz perto do botão que NÃO foi salva', /NÃO foi salvo/.test(recado), recado);
-  cobrar('e não promete que ficou guardada', !/guardad[ao] neste aparelho/.test(await pgB.locator('body').innerText()));
-  cobrar('e o texto continua no campo, para tocar de novo', (await pgB.locator('#linha-ata').inputValue()) === semSinal);
+  await pgB.waitForTimeout(1500);
+  const semSinalTela = await pgB.locator('main.conteudo').innerText();
+  cobrar('sem sinal, a linha da ATA fica guardada no aparelho, e a tela diz isso',
+    /A linha ficou guardada neste aparelho/.test(semSinalTela), semSinalTela.slice(0, 200));
+  cobrar('e não diz, perto do botão, que não foi salva',
+    (await pgB.locator('#recusa-perto-do-botao').count()) === 0 && !/NÃO foi salvo/.test(await pgB.locator('body').innerText()));
+  cobrar('a linha guardada aparece na ATA como guardada neste aparelho',
+    (await pgB.locator('.linha-na-fila', { hasText: semSinal }).count()) === 1
+    && /Guardada neste aparelho/.test(await pgB.locator('.linha-na-fila').first().innerText()));
+  cobrar('e o campo fica livre para a próxima linha', (await pgB.locator('#linha-ata').inputValue()) === '');
+  await pgB.getByRole('button', { name: 'Voltar a ter sinal' }).first().click();
+  await pgB.evaluate(() => window.dispatchEvent(new Event('online')));
+  for (let i = 0; i < 40 && await pgB.locator('.linha-na-fila').count(); i++) await pgB.waitForTimeout(250);
+  await pgB.waitForTimeout(800);
+  const depoisDoSinal = await pgB.locator('main.conteudo').innerText();
+  cobrar('com o sinal de volta, a linha sobe e entra na ATA uma vez só',
+    (await pgB.locator('.linha-na-fila').count()) === 0 && depoisDoSinal.split(semSinal).length - 1 === 1,
+    `${depoisDoSinal.split(semSinal).length - 1} vezes`);
   /* O Concluí do Dia vai para a fila, e o botão fica na tela: ele não pode dizer
      que não foi salvo, porque foi guardado (a marca `vaiParaAFila`, fase 267). */
   await pgB.locator('#recusa-perto-do-botao').getByRole('button', { name: 'Entendi' }).click().catch(() => {});
   /* O Dia abre com sinal (sem ele a lista nem chega), e o sinal cai antes do toque. */
-  await pgB.getByRole('button', { name: 'Voltar a ter sinal' }).first().click();
   await pgB.locator('nav.tabbar').getByRole('button', { name: 'O Dia da Casa', exact: true }).first().click();
   await pgB.waitForTimeout(1500);
   await pgB.getByRole('button', { name: 'Simular sem sinal' }).first().click();
@@ -6692,6 +6704,41 @@ console.log('\n✔️  O botão que grava (fase 265)');
       (await pgB.locator('#recusa-perto-do-botao').count()) === 0 && !/NÃO foi salvo/.test(dia));
   } else cobrar('o Dia do educador tem um Concluí para o ensaio', false);
   await pgB.getByRole('button', { name: 'Voltar a ter sinal' }).first().click();
+  /* A OCORRÊNCIA SEM SINAL (fase 358): fica guardada, e a grave pede telefone. */
+  await pgB.getByRole('button', { name: 'Voltar a ter sinal' }).first().click().catch(() => {});
+  const ocoNaBarra = pgB.locator('nav.tabbar button', { hasText: /^Ocorrências$/ });
+  if (await ocoNaBarra.count()) await ocoNaBarra.first().click();
+  else {
+    await pgB.locator('nav.tabbar button', { hasText: 'Mais' }).first().click();
+    await pgB.waitForTimeout(350);
+    await pgB.locator('.overlay .sheet button.card.row', { hasText: /^Ocorrências/ }).first().click();
+  }
+  await pgB.waitForTimeout(1500);
+  await pgB.locator('main.conteudo').getByRole('button', { name: /Registrar ocorrência/ }).first().click();
+  await pgB.waitForTimeout(500);
+  await pgB.locator('.sheet button.opt', { hasText: /^Emergência de saúde$/ }).click();
+  await pgB.locator('#oc-fato').fill('Febre de 39 graus às 2h; dei o antitérmico da receita e fiquei junto.');
+  await pgB.getByRole('button', { name: 'Simular sem sinal' }).first().click();
+  await pgB.waitForTimeout(300);
+  await pgB.locator('.sheet').getByRole('button', { name: /Abrir ocorrência e avisar/ }).click();
+  await pgB.waitForTimeout(1500);
+  const ocoTela = await pgB.locator('main.conteudo').innerText();
+  cobrar('sem sinal, a ocorrência fica guardada no aparelho, e a tela diz que a equipe só é avisada depois',
+    /A ocorrência ficou guardada neste aparelho/.test(ocoTela) && /só é avisada quando o sinal voltar/.test(ocoTela),
+    ocoTela.slice(0, 200));
+  cobrar('e, por ser grave, pede para ligar agora', /ligue agora/.test(ocoTela));
+  cobrar('e ela está na fila do aparelho', await pgB.evaluate(() => new Promise((ok) => {
+    const r = indexedDB.open('rede-acolher-fila');
+    r.onsuccess = () => {
+      const t = r.result.transaction('operacoes', 'readonly').objectStore('operacoes').getAll();
+      t.onsuccess = () => ok(t.result.some((o) => o.kind === 'incident.open'));
+      t.onerror = () => ok(false);
+    };
+    r.onerror = () => ok(false);
+  })));
+  await pgB.getByRole('button', { name: 'Voltar a ter sinal' }).first().click();
+  await pgB.evaluate(() => window.dispatchEvent(new Event('online')));
+  await pgB.waitForTimeout(2500);
   cobrar('nenhuma exceção no botão que grava', errosB.length === 0, errosB[0]);
   await pgB.close();
 }
