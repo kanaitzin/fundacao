@@ -5,13 +5,13 @@
 
 - **Branch:** `claude/acabamento-visual-fase-314`
 - **Atualizado em:** 2026-12-06T12:00-03:00
-- **Situação:** 350 a 355 publicadas; a 356 em fechamento.
+- **Situação:** 350 a 356 publicadas.
 - **Fase:** 356.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
 
-A 356, quem não entra (escolhida pelo dono em 06/12, junto com a 357, a folha da noite, e a 358, a linha da ATA e a ocorrência na fila sem sinal; nessa ordem). A leitura do limite foi confirmada pelo dono (*Está certo*). Código, suíte nova (8 de 8), protótipo e documentos feitos; faltam a suíte inteira nas duas condições, os ensaios e as revisões do banco e de segurança sobre a 1762.
+A 356 (quem não entra) fechou e foi publicada, com os consertos das revisões do banco e de segurança. A próxima é a 357, a folha da noite (telefones e o que fazer na emergência, por casa), e depois a 358, a linha da ATA e a ocorrência na fila sem sinal; as duas escolhidas pelo dono em 06/12. Não rodaram na 356: o do celular, o de acessibilidade, o `ensaio:cabe`, o `ensaio:acolhe` e a simulação.
 
 ## Onde parou, e o próximo passo
 
