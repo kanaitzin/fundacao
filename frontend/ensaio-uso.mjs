@@ -3669,6 +3669,8 @@ cobrar('a foto guardada aparece no cartão',
 await trocar('portaria');
 await fechar();
 await abrirAutorizados();
+/* As fotos chegam uma a uma depois da lista: espera a primeira, até 5 s. */
+await pg.getByRole('button', { name: /Ver a foto 3×4 de/ }).first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
 cobrar('a portaria vê a foto, e não tem como anexar',
   (await pg.getByRole('button', { name: /Ver a foto 3×4 de/ }).count()) > 0
   && (await pg.getByRole('button', { name: /Anexar foto|Trocar a foto/ }).count()) === 0);
@@ -3724,11 +3726,11 @@ console.log('\n⛔ Quem não entra (fase 356)');
   await pg.locator('.casa-do-portao', { hasText: 'AI3' }).click().catch(() => {}); await pg.waitForTimeout(900);
   const qne = pg.locator('.quem-nao-entra');
   cobrar('a lista de quem não entra nasce recolhida, sem os rostos à vista da fila',
-    /Quem não entra nesta casa/.test(await qne.innerText().catch(() => '')) && !/Simoni/.test(await qne.innerText().catch(() => '')));
+    /Quem não entra nesta casa/i.test(await qne.innerText().catch(() => '')) && !/Simoni/.test(await qne.innerText().catch(() => '')));
   await qne.getByRole('button', { name: 'Ver quem não entra' }).click(); await pg.waitForTimeout(400);
   const tq = await qne.innerText().catch(() => '');
   cobrar('a portaria vê quem não entra, com o nome e sem a criança nem o motivo',
-    /Quem não entra nesta casa/.test(tq) && /Simoni/.test(tq) && !/Alice|protetiva/.test(tq), tq.slice(0, 200));
+    /Quem não entra nesta casa/i.test(tq) && /Simoni/.test(tq) && !/Alice|protetiva/.test(tq), tq.slice(0, 200));
   await qne.getByRole('button', { name: 'Recolher' }).click(); await pg.waitForTimeout(300);
   await pg.locator('#port-busca').fill('Simoni'); await pg.waitForTimeout(400);
   cobrar('procurar pelo nome avisa que a pessoa não pode entrar, e ela não está entre os autorizados',
