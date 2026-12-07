@@ -4,12 +4,14 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-07T10:00-03:00
-- **Situação:** 350 a 358 publicadas.
-- **Fase:** 358.
+- **Atualizado em:** 2026-12-07T12:00-03:00
+- **Situação:** 350 a 358 publicadas; 359 em andamento.
+- **Fase:** 359.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
+
+**A 359 em andamento** (o Painel das unidades com cara de painel, pedido de 06/12): código, protótipo e documentos escritos (o `MEDIDO_359` do CLAUDE.md espera o resultado). Rodando: o `ensaio:uso` e a suíte nas duas condições.
 
 **A 358 fechou e foi publicada** (a linha da ATA e a ocorrência na fila sem sinal): suíte nova 10 de 10, suíte inteira 1798 de 1799 no relógio real (a arquitetura, consertada e verde sozinha) e 1799 de 1799 no adiantado, `ensaio:fila` sem achado, `ensaio:uso` de noite com 1069 cobranças sem reprovação (a folha da noite recolhida numa linha e o Passou da hora com três itens; a primeira tarefa a 1145 px). Não rodaram: celular, acessibilidade, cabe, acolhe e a simulação. Sem trabalho em andamento; esperar a escolha do dono (proposta: o visual em painel, primeiro no protótipo).
 

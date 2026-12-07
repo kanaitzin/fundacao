@@ -7936,8 +7936,12 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       return new Recusa(403, 'O painel das unidades é da equipe técnica, da coordenação e do '
         + 'Gestor Geral.');
     }
-    const oitoCasas = ['gestor_geral'].includes(eu.role);
-    return (oitoCasas ? CASAS : [CASA]).map((c) => {
+    /* A Subgerência alcança as oito pelo banco, como o Gestor Geral (fase 359). */
+    const oitoCasas = alcancoTodasAsCasas(eu);
+    /* Na ordem do código, como o `ORDER BY h.code` do servidor (fase 359): o protótipo
+       punha a casa aberta primeiro, e a tela diz que segue o código. */
+    return (oitoCasas ? [...CASAS].sort((a, b) => a.code.localeCompare(b.code, 'pt-BR', { numeric: true }))
+      : [CASA]).map((c) => {
       const daCasa = c.id === CASA.id;
       const ativos = daCasa ? todosKids().length : 0;
       return {
@@ -7973,16 +7977,30 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit',
     }).format(new Date()).slice(0, 7);
     const cheio = daCasa && corrente;
+    /* O MÊS PELOS REGISTROS DO MÊS (fase 359): a entrada pelo começo da estadia, a
+       saída pelo dia em que foi ao acervo, a ocorrência pelo dia em que foi aberta e
+       a ATA pelo dia do livro. Antes, todo mês que não era o corrente voltava zero, e
+       os seis meses do painel mostrariam cinco zeros que ninguém registrou. */
+    const m7 = mesPedido.slice(0, 7);
+    const mesSP = (iso: string) => new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit' }).format(new Date(iso)).slice(0, 7);
+    const noMes = (d: string | null | undefined) => !!d && mesSP(d) === m7;
+    const entradas = !daCasa ? 0 : todosKids().filter((k) => (k.episodios ?? [])
+      .some((e) => e.started_at.slice(0, 7) === m7)).length;
+    const saidas = !daCasa ? 0 : ACERVO.filter((a) => noMes(a.saiuEm)).length;
+    const atasDoMes = !daCasa ? 0 : ARQUIVO_ATAS.filter((x) => x.data.slice(0, 7) === m7)
+      .reduce((n, x) => n + (x.diurno?.status === 'fechada' ? 1 : 0)
+        + (x.noturno?.status === 'fechada' ? 1 : 0), 0);
     return {
-      mes: mesPedido.slice(0, 7),
+      mes: m7,
       ocupacao: { ativosHoje: daCasa ? todosKids().length : 0 },
-      fluxo: { entradas: cheio ? NOVOS.length : 0, saidas: cheio ? ACERVO.length : 0 },
-      'ocorrências': cheio ? OCORRENCIAS.length : 0,
+      fluxo: { entradas, saidas },
+      'ocorrências': !daCasa ? 0 : OCORRENCIAS.filter((o) => noMes(o.abertaEm)).length,
       acompanhamentos: {
         aprovados: cheio ? ACOMPANHAMENTOS.filter((f) => f.situacao === 'aprovado').length : 0,
         abertos: cheio ? ACOMPANHAMENTOS.filter((f) => f.situacao !== 'aprovado').length : 0,
       },
-      atasFechadas: cheio ? 1 : 0,
+      atasFechadas: atasDoMes,
       documentosArquivados: cheio ? ARQUIVO.filter((a) => a.estado === 'verificado').length : 0,
       /* Só o que está EM ABERTO: comida cancelada não é comida que saiu, e
          somá-la inflaria o número que a Fundação usa para pedir doação. */

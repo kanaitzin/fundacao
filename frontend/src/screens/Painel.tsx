@@ -209,6 +209,12 @@ export function Painel({ houseId, casaLabel, papel }: {
 
       {aviso && <div className="notice c-ok" role="status">{aviso}</div>}
 
+      {carregou && cartoes.length > 0 && <QuadroDeAgora cartoes={cartoes} />}
+      {carregou && cartoes.length > 1 && (
+        <OcupacaoDasUnidades cartoes={cartoes} aberta={aberta?.id ?? null}
+                             onAbrir={(c) => setAberta(c)} />
+      )}
+
       <div className="eyebrow">Agora{carregou ? ` · ${quantos(cartoes.length, 'unidade', 'unidades')} no seu alcance` : ''}</div>
       <div className="unidades-grade">
         {carregou && cartoes.length === 0 && (
@@ -362,6 +368,8 @@ export function Painel({ houseId, casaLabel, papel }: {
         </>
       )}
 
+      {aberta && <SeisMeses casa={aberta} ate={mes} />}
+
       {mudandoLimite && aberta && (
         <FolhaLimite
           unidade={aberta}
@@ -458,5 +466,228 @@ function FolhaLimite({ unidade, onFechar, onAlterar }: {
         </div>
       </div>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  O QUADRO DO PAINEL (fase 359, pedido de 06/12: telas com cara de    */
+/*  painel). Três peças, todas sobre os números que a tela já lia:      */
+/*  o agora das unidades no alcance, a ocupação de cada uma contra o    */
+/*  próprio limite e os seis meses da casa aberta. As regras de sempre  */
+/*  continuam: nada por criança, as casas na ordem do código, e cor de  */
+/*  estado só para o que precisa de alguém (falta cama, cópia falhou).  */
+/* ------------------------------------------------------------------ */
+
+const somaOuNada = (valores: (number | null)[]) =>
+  valores.every((v) => v === null) ? null : valores.reduce<number>((n, v) => n + (v ?? 0), 0);
+
+function Ficha({ rotulo, valor, detalhe, estado }: {
+  rotulo: string; valor: number; detalhe?: string; estado?: 'atencao';
+}) {
+  return (
+    <div className={`quadro-ficha${estado ? ' atencao' : ''}`}>
+      <div className="quadro-rotulo">{rotulo}</div>
+      <div className="quadro-valor">{valor}</div>
+      {estado === 'atencao' && (
+        <div className="quadro-estado"><Icone nome="alerta" /> Pede atenção</div>
+      )}
+      {detalhe && <div className="quadro-detalhe">{detalhe}</div>}
+    </div>
+  );
+}
+
+function QuadroDeAgora({ cartoes }: { cartoes: Cartao[] }) {
+  const ativos = cartoes.reduce((n, c) => n + c.ocupacao.ativos, 0);
+  const limite = cartoes.reduce((n, c) => n + c.ocupacao.limite, 0);
+  const livres = cartoes.reduce((n, c) => n + Math.max(0, c.ocupacao.limite - c.ocupacao.ativos), 0);
+  const entradas = cartoes.reduce((n, c) => n + c.entradas30d, 0);
+  const transf = somaOuNada(cartoes.map((c) => c.transferenciasAguardando));
+  const acomp = somaOuNada(cartoes.map((c) => c.acompanhamentosAbertos));
+  const falhas = somaOuNada(cartoes.map((c) => c.arquivoComFalha));
+  const acima = cartoes.filter((c) => c.ocupacao.acimaDoLimite).length;
+  return (
+    <section className="quadro" aria-label="As unidades agora">
+      <div className="quadro-heroi">
+        <div className="quadro-rotulo">
+          Acolhidos agora{cartoes.length > 1 ? `, nas ${cartoes.length} unidades` : ''}
+        </div>
+        <div className="quadro-numero">{ativos}</div>
+        <div className="quadro-detalhe">
+          de {quantos(limite, 'vaga', 'vagas')} · {quantos(livres, 'vaga livre', 'vagas livres')}
+        </div>
+        <div className="medidor" aria-hidden="true">
+          <span style={{ width: `${Math.min(100, Math.round((ativos / Math.max(1, limite)) * 100))}%` }} />
+        </div>
+        {acima > 0 && (
+          <div className="quadro-estado"><Icone nome="alerta" /> {quantos(acima, 'unidade acima do limite', 'unidades acima do limite')}</div>
+        )}
+      </div>
+      <div className="quadro-fichas">
+        <Ficha rotulo="Entradas em 30 dias" valor={entradas} />
+        {transf !== null && <Ficha rotulo="Transferências aguardando decisão" valor={transf} />}
+        {acomp !== null && <Ficha rotulo="Acompanhamentos em aberto" valor={acomp} />}
+        {falhas !== null && (
+          <Ficha rotulo="Cópias que falharam no arquivo" valor={falhas}
+                 estado={falhas > 0 ? 'atencao' : undefined} />
+        )}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * A OCUPAÇÃO DE CADA UNIDADE, em barras. Uma barra por casa, na ordem do código
+ * (o servidor já devolve assim), cada uma medida contra as vagas DELA: a pergunta é
+ * "ainda cabe alguém?", nunca qual casa tem mais. A tabela tem os mesmos números.
+ */
+function OcupacaoDasUnidades({ cartoes, aberta, onAbrir }: {
+  cartoes: Cartao[]; aberta: string | null; onAbrir: (c: Cartao) => void;
+}) {
+  const [tabela, setTabela] = useState(false);
+  return (
+    <section className="card stack quadro-grafico" aria-labelledby="t-ocupacao">
+      <div className="row" style={{ alignItems: 'center' }}>
+        <h3 id="t-ocupacao" className="grow" style={{ margin: 0 }}>A ocupação de cada unidade</h3>
+        <button className="btn sm ghost" aria-pressed={tabela} onClick={() => setTabela(!tabela)}>
+          {tabela ? 'Ver as barras' : 'Ver em tabela'}
+        </button>
+      </div>
+      <div className="mutetxt">Cada barra mede a casa contra as vagas dela. As casas seguem a ordem do código.</div>
+      {tabela ? (
+        <table className="quadro-tabela">
+          <thead><tr><th scope="col">Unidade</th><th scope="col">Acolhidos</th><th scope="col">Vagas</th></tr></thead>
+          <tbody>
+            {cartoes.map((c) => (
+              <tr key={c.id}><th scope="row">{c.codigo} · {c.nome}</th>
+                <td>{c.ocupacao.ativos}</td><td>{c.ocupacao.limite}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <ul className="barras">
+          {cartoes.map((c) => {
+            const pct = Math.min(100, Math.round((c.ocupacao.ativos / Math.max(1, c.ocupacao.limite)) * 100));
+            return (
+              <li key={c.id}>
+                <button className={`barra-linha${aberta === c.id ? ' aberta' : ''}`}
+                        onClick={() => onAbrir(c)}
+                        aria-label={`${c.codigo} · ${c.nome}: ${c.ocupacao.ativos} de ${c.ocupacao.limite} vagas${c.ocupacao.acimaDoLimite ? ', acima do limite' : ''}. Abrir o mês`}>
+                  <span className="barra-nome">{c.codigo}</span>
+                  <span className="barra-trilho">
+                    <span className={`barra-cheia${c.ocupacao.acimaDoLimite ? ' acima' : ''}`} style={{ width: `${pct}%` }} />
+                  </span>
+                  <span className="barra-valor">{c.ocupacao.ativos} de {c.ocupacao.limite}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const mesAntes = (mes: string, n: number) => {
+  const [a, m] = mes.split('-').map(Number);
+  const d = new Date(Date.UTC(a, m - 1 - n, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+};
+
+/** Colunas pequenas de uma série só: o mês escolhido cheio, os de antes mais claros. */
+function Colunas({ titulo, serie }: { titulo: string; serie: { mes: string; valor: number | null }[] }) {
+  const validos = serie.filter((s) => s.valor !== null) as { mes: string; valor: number }[];
+  if (validos.length === 0) return null;
+  const max = Math.max(1, ...validos.map((s) => s.valor));
+  const W = 220; const H = 96; const base = H - 18; const passo = W / serie.length;
+  const larg = Math.min(24, passo - 8);
+  const ultimo = serie[serie.length - 1];
+  const descricao = `${titulo}: ` + serie.map((s) =>
+    `${MESES_CURTOS[Number(s.mes.slice(5, 7)) - 1]} ${s.valor ?? 'sem número'}`).join(', ');
+  return (
+    <figure className="quadro-colunas">
+      <figcaption>
+        <span className="quadro-rotulo">{titulo}</span>
+        <span className="quadro-valor pequeno">{ultimo.valor ?? '—'}</span>
+        <span className="quadro-detalhe">em {mesPorExtenso(ultimo.mes)}</span>
+      </figcaption>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={descricao} preserveAspectRatio="xMidYMid meet">
+        <line x1="0" x2={W} y1={base + 0.5} y2={base + 0.5} className="colunas-base" />
+        {serie.map((s, i) => {
+          const v = s.valor ?? 0;
+          const h = Math.max(v > 0 ? 3 : 0, Math.round((v / max) * (base - 14)));
+          const x = i * passo + (passo - larg) / 2;
+          const r = Math.min(4, h);
+          const atual = i === serie.length - 1;
+          const caminho = h === 0 ? '' : `M${x},${base} V${base - h + r} Q${x},${base - h} ${x + r},${base - h} `
+            + `H${x + larg - r} Q${x + larg},${base - h} ${x + larg},${base - h + r} V${base} Z`;
+          return (
+            <g key={s.mes} className="coluna">
+              <title>{`${mesPorExtenso(s.mes)}: ${s.valor ?? 'sem número'}`}</title>
+              <rect x={i * passo} y="0" width={passo} height={H} className="coluna-alvo" />
+              {caminho && <path d={caminho} className={atual ? 'coluna-atual' : 'coluna-antes'} />}
+              <text x={x + larg / 2} y={H - 4} textAnchor="middle" className="colunas-mes">
+                {MESES_CURTOS[Number(s.mes.slice(5, 7)) - 1]}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </figure>
+  );
+}
+
+/**
+ * OS SEIS MESES DA CASA ABERTA: entradas, saídas e ATAs fechadas, pela mesma rota
+ * do quadro do mês, um pedido por mês. A ocorrência fica fora do gráfico: uma curva
+ * de ocorrências por casa vira, em três meses, cobrança sobre quem registra.
+ */
+function SeisMeses({ casa, ate }: { casa: Cartao; ate: string }) {
+  const [meses, setMeses] = useState<(Mensal | null)[] | null>(null);
+  const [tabela, setTabela] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    setMeses(null);
+    const lista = [5, 4, 3, 2, 1, 0].map((n) => mesAntes(ate, n));
+    Promise.all(lista.map((m) => api<Mensal>(`/reports/house-monthly?houseId=${casa.id}&mes=${m}`)
+      .catch(() => null)))
+      .then((r) => { if (vivo) setMeses(r); });
+    return () => { vivo = false; };
+  }, [casa.id, ate]);
+  const lista = [5, 4, 3, 2, 1, 0].map((n) => mesAntes(ate, n));
+  if (!meses) return <p className="mutetxt">Abrindo os seis meses de {casa.codigo}…</p>;
+  if (meses.every((m) => m === null)) return null;
+  const serie = (f: (m: Mensal) => number | null) =>
+    lista.map((mes, i) => ({ mes, valor: meses[i] ? f(meses[i]!) : null }));
+  const series = [
+    { titulo: 'Entradas', s: serie((m) => m.fluxo.entradas) },
+    { titulo: 'Saídas', s: serie((m) => m.fluxo.saidas) },
+    { titulo: 'ATAs fechadas', s: serie((m) => m.atasFechadas) },
+  ];
+  return (
+    <section className="card stack quadro-grafico" aria-labelledby="t-seis-meses">
+      <div className="row" style={{ alignItems: 'center' }}>
+        <h3 id="t-seis-meses" className="grow" style={{ margin: 0 }}>Os seis meses de {casa.codigo}</h3>
+        <button className="btn sm ghost" aria-pressed={tabela} onClick={() => setTabela(!tabela)}>
+          {tabela ? 'Ver as colunas' : 'Ver em tabela'}
+        </button>
+      </div>
+      {tabela ? (
+        <table className="quadro-tabela">
+          <thead><tr><th scope="col">Mês</th>{series.map((x) => <th scope="col" key={x.titulo}>{x.titulo}</th>)}</tr></thead>
+          <tbody>
+            {lista.map((mes, i) => (
+              <tr key={mes}><th scope="row">{mesPorExtenso(mes)}</th>
+                {series.map((x) => <td key={x.titulo}>{x.s[i].valor ?? '—'}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <div className="quadro-multiplos">
+          {series.map((x) => <Colunas key={x.titulo} titulo={x.titulo} serie={x.s} />)}
+        </div>
+      )}
+      <div className="mutetxt">Contagens de cada mês. Mês sem registro não é mês bom nem ruim.</div>
+    </section>
   );
 }

@@ -1224,6 +1224,29 @@ await trocar('gestor_geral');
 erros.length = 0;
 cobrar('o painel das unidades abre', await doMais('Painel das unidades'));
 cobrar('o painel mostra as oito casas', (await conteudo()).length > 200);
+/* O QUADRO DO PAINEL (fase 359): o número grande, as fichas, a ocupação em barras na
+   ordem do código, a tabela com os mesmos números, e os seis meses da casa aberta em
+   colunas, sem a curva das ocorrências. */
+{
+  const heroi = pg.locator('main.conteudo .quadro-heroi');
+  cobrar('o painel abre com o número grande dos acolhidos agora',
+    (await heroi.count()) === 1 && /Acolhidos agora/.test(await heroi.innerText()) && /vagas livres/.test(await heroi.innerText()));
+  const nomes = await pg.locator('main.conteudo .barra-nome').allInnerTexts();
+  const naOrdem = [...nomes].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+  cobrar('a ocupação vem em barras, uma por casa, na ordem do código',
+    nomes.length === 8 && nomes.join() === naOrdem.join(), nomes.join(' '));
+  const graf = pg.locator('main.conteudo .quadro-grafico').first();
+  await graf.getByRole('button', { name: 'Ver em tabela' }).click(); await pg.waitForTimeout(200);
+  cobrar('as barras têm a tabela com os mesmos números', (await graf.locator('table tbody tr').count()) === 8);
+  await graf.getByRole('button', { name: 'Ver as barras' }).click(); await pg.waitForTimeout(200);
+  await pg.locator('main.conteudo .barra-linha').first().click(); await pg.waitForTimeout(1500);
+  const seis = pg.locator('main.conteudo .quadro-grafico', { hasText: 'Os seis meses' });
+  await seis.waitFor({ timeout: 5000 }).catch(() => {});
+  const titulos = (await seis.locator('.quadro-colunas figcaption .quadro-rotulo').allInnerTexts()).join(' ');
+  cobrar('tocar na barra abre a casa, com os seis meses em colunas',
+    (await seis.locator('.quadro-colunas svg').count()) === 3 && /Entradas/.test(titulos) && /ATAs fechadas/.test(titulos), titulos);
+  cobrar('e as ocorrências não viram curva por casa', !/Ocorr/.test(titulos));
+}
 
 /*
  * A OUTRA LEITURA DAS OITO CASAS.

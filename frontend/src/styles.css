@@ -3448,3 +3448,53 @@ main.conteudo:focus { outline: none; }
   .folha-da-noite-papel .rodape { display: none !important; }
   .folha-da-noite-papel .folha-noite-numero { font-size: 14pt; }
 }
+
+/* ---------- O quadro do Painel das unidades (fase 359) ----------
+   O desenho de painel: o número grande, fichas de número, barras e colunas.
+   Tudo nas cores do tema; a cor de ESTADO só onde algo pede alguém. */
+.quadro{ display:grid; gap:12px; grid-template-columns:minmax(0, 1fr); margin:12px 0 }
+@media (min-width:900px){ .quadro{ grid-template-columns:minmax(0, 1.1fr) minmax(0, 2fr) } }
+.quadro-heroi, .quadro-ficha, .quadro-grafico{
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--r-lg);
+  box-shadow:var(--shadow-1) }
+.quadro-heroi{ padding:18px 20px; display:flex; flex-direction:column; gap:6px;
+  background:linear-gradient(160deg, color-mix(in srgb, var(--brand-solid) 10%, var(--surface)), var(--surface) 70%) }
+.quadro-fichas{ display:grid; gap:12px; grid-template-columns:repeat(auto-fill, minmax(min(11em, 100%), 1fr)) }
+@media (min-width:900px){ .quadro-fichas{ grid-template-columns:repeat(2, minmax(0, 1fr)) } }
+.quadro-ficha{ padding:14px 16px; display:flex; flex-direction:column; gap:4px; min-width:0 }
+.quadro-ficha.atencao{ border-color:color-mix(in srgb, var(--amber-solid) 55%, var(--line)) }
+.quadro-rotulo{ color:var(--muted); font-size:.82rem; font-weight:600; letter-spacing:.01em; overflow-wrap:anywhere }
+.quadro-numero{ font-size:3.25rem; line-height:1; font-weight:700; color:var(--titulo); letter-spacing:-.02em }
+.quadro-valor{ font-size:1.9rem; line-height:1.1; font-weight:700; color:var(--ink) }
+.quadro-valor.pequeno{ font-size:1.5rem }
+.quadro-detalhe{ color:var(--muted); font-size:.85rem }
+.quadro-estado{ display:inline-flex; align-items:center; gap:6px; font-size:.85rem; font-weight:600;
+  color:var(--amber-solid) }
+.quadro-estado svg{ width:16px; height:16px }
+.medidor{ height:8px; border-radius:999px; margin-top:6px;
+  background:color-mix(in srgb, var(--brand-solid) 16%, var(--surface)) }
+.medidor span{ display:block; height:100%; border-radius:999px; background:var(--brand-solid) }
+.quadro-grafico{ padding:16px 18px; margin:0 0 12px }
+.barras{ list-style:none; margin:4px 0 0; padding:0; display:grid; gap:2px }
+.barra-linha{ all:unset; box-sizing:border-box; width:100%; cursor:pointer; display:grid; align-items:center;
+  grid-template-columns:3.6em minmax(0, 1fr) auto; gap:10px; padding:7px 8px; border-radius:10px; min-height:36px }
+.barra-linha:hover, .barra-linha.aberta{ background:var(--raised) }
+.barra-linha:focus-visible{ outline:2px solid var(--focus); outline-offset:1px }
+.barra-nome{ font-weight:700; color:var(--ink-2); font-size:.9rem }
+.barra-trilho{ height:14px; border-radius:4px; background:color-mix(in srgb, var(--brand-solid) 14%, var(--surface)); overflow:hidden }
+.barra-cheia{ display:block; height:100%; border-radius:0 4px 4px 0; background:var(--brand-solid) }
+.barra-cheia.acima{ background:var(--amber-solid) }
+.barra-valor{ font-variant-numeric:tabular-nums; font-size:.88rem; color:var(--ink-2); white-space:nowrap }
+.quadro-tabela{ width:100%; border-collapse:collapse; font-size:.9rem }
+.quadro-tabela th, .quadro-tabela td{ text-align:left; padding:6px 8px; border-bottom:1px solid var(--line) }
+.quadro-tabela td{ font-variant-numeric:tabular-nums }
+.quadro-multiplos{ display:grid; gap:12px; grid-template-columns:repeat(auto-fill, minmax(min(13em, 100%), 1fr)) }
+.quadro-colunas{ margin:0; padding:12px; border:1px solid var(--line); border-radius:var(--r-md); background:var(--raised); min-width:0 }
+.quadro-colunas figcaption{ display:flex; flex-direction:column; gap:2px; margin-bottom:6px }
+.quadro-colunas svg{ width:100%; height:auto; display:block }
+.colunas-base{ stroke:var(--line-2); stroke-width:1 }
+.coluna-atual{ fill:var(--brand-solid) }
+.coluna-antes{ fill:color-mix(in srgb, var(--brand-solid) 38%, var(--raised)) }
+.coluna-alvo{ fill:transparent }
+.coluna:hover .coluna-alvo{ fill:color-mix(in srgb, var(--ink) 5%, transparent) }
+.colunas-mes{ fill:var(--muted); font-size:11px }
