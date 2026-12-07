@@ -7,7 +7,9 @@
  * técnica e a coordenação da casa, e a Subgerência. Toda a equipe da casa lê aqui, no
  * Dia da Casa, e imprime para a parede (a folha aberta sai no papel, regra da fase 340).
  *
- * À noite o cartão vem aberto com os telefones; de dia, numa linha.
+ * À noite o cartão mostra o primeiro telefone, para ligar com um toque, e o resto
+ * em Ver os telefones; de dia, numa linha. Aberto inteiro à noite ele ocupava
+ * mais de 700 px no celular e empurrava a linha do dia (achado na fase 358).
  * Cada gravação é uma versão nova; vale a mais nova, e a de antes fica guardada.
  */
 import { useCallback, useEffect, useState } from 'react';
@@ -59,14 +61,13 @@ export function FolhaDaNoite({ houseId, noite, casaLabel }: { houseId: string; n
   const [carregou, setCarregou] = useState(false);
   const [vendo, setVendo] = useState(false);
   const [escrevendo, setEscrevendo] = useState(false);
-  const [aberta, setAberta] = useState(noite);
+  const [aberta, setAberta] = useState(false);
 
   const carregar = useCallback(() => {
     api<FolhaDaNoiteDados>(`/houses/${houseId}/folha-da-noite`)
       .then((d) => setDados(d)).catch(() => setDados(null)).finally(() => setCarregou(true));
   }, [houseId]);
   useEffect(() => { setCarregou(false); carregar(); }, [carregar]);
-  useEffect(() => { setAberta(noite); }, [noite]);
 
   if (!carregou || !dados) return null;
   const vazia = dados.telefones.length + dados.orientacoes.length === 0;
@@ -95,7 +96,16 @@ export function FolhaDaNoite({ houseId, noite, casaLabel }: { houseId: string; n
       </div>
       {vazia
         ? <p className="mutetxt">A casa ainda não tem a folha da noite: os telefones e o que fazer em cada situação, para quem está no plantão.</p>
-        : aberta && (
+        : !aberta ? (noite && dados.telefones.length > 0 && (
+          <>
+            <ListaDeTelefones telefones={dados.telefones.slice(0, 1)} />
+            {dados.telefones.length > 1 && (
+              <p className="mutetxt" style={{ margin: 0 }}>
+                E mais {dados.telefones.length - 1 === 1 ? 'um telefone' : `${dados.telefones.length - 1} telefones`} em Ver os telefones.
+              </p>
+            )}
+          </>
+        )) : (
           <>
             {dados.telefones.length > 0 && <ListaDeTelefones telefones={dados.telefones} />}
             {dados.orientacoes.length > 0 && (
