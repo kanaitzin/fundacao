@@ -5,13 +5,13 @@
 
 - **Branch:** `claude/acabamento-visual-fase-314`
 - **Atualizado em:** 2026-12-07T09:30-03:00
-- **Situação:** 350 a 359 publicadas; 360 em andamento.
+- **Situação:** 350 a 360 publicadas; sem trabalho em andamento.
 - **Fase:** 360.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
 
-**A 360 foi assumida em 07/12, de manhã, a partir do `af0b0af2`**, pela conta que tinha parado no meio da 344 em 02/12, a pedido do dono (*alinhe onde você parou com o que estamos atualmente*). A 344 desta conta era uma cópia paralela da que a outra fechou, e ficou guardada no `git stash` (nada se apagou); dela só entrou no branch o item 56 da pauta (o que a Acolhe+AI faz sem placa de vídeo e o que ajuda cada setor, pedido de 02/12). O protótipo gerado de novo saiu igual ao do branch. Rodando: a suíte nas duas condições, o `ensaio:uso` e o de acessibilidade.
+**A 360 foi assumida em 07/12, de manhã, a partir do `af0b0af2`**, pela conta que tinha parado no meio da 344 em 02/12, a pedido do dono (*alinhe onde você parou com o que estamos atualmente*). A 344 desta conta era uma cópia paralela da que a outra fechou, e ficou guardada no `git stash` (nada se apagou); dela só entrou no branch o item 56 da pauta (o que a Acolhe+AI faz sem placa de vídeo e o que ajuda cada setor, pedido de 02/12). O protótipo gerado de novo saiu igual ao do branch. Medido e fechado: a suíte 1799 de 1799 nas duas condições, o `ensaio:uso` (1081 cobranças, sem reprovação), o de acessibilidade (1491 telas) e o do celular (420 telas), sem achado. Próxima: o pedido novo do dono.
 
 **A 360 está em andamento** (o Ranking das casas no mesmo quadro do Painel): `frontend/src/quadro.tsx` (Ficha e Medidor, lidos pelo Painel e pelo Ranking), o quadro no alto do `screens/Ranking.tsx` com a nota geral, as fichas por grupo que escolhem o recorte e o gasto da Fundação, o CSS no fim do `styles.css`, a cobrança no `ensaio-uso.mjs` e os documentos. Falta: a suíte nas duas condições, o `ensaio:uso`, o de acessibilidade e o fechamento.
 
