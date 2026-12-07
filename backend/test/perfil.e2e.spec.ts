@@ -139,7 +139,13 @@ describe('Fase 2 — Perfil, benefícios, transferência e acervo', () => {
     const perfil = await request(http).get(`/api/v1/people/${alice}`).set(auth(tokens.educador));
     const cats = perfil.body.documentos.map((d: any) => d.category);
     expect(new Set(cats)).toEqual(new Set(['saude', 'escolar']));
-    expect(perfil.body.documentosRestritos).toBe(2);           // pessoais/judiciais contados, não listados
+    /* Pessoais e judiciais contados, não listados. A semente dá dois; outras
+       suítes anexam mais à Alice, e conforme a ordem do Jest chegam antes
+       (em ordem alfabética eram seis): o teste conta o que o banco tem. */
+    const { rows: [{ n: restritos }] } = await admin.query(
+      `SELECT count(*)::int AS n FROM document WHERE person_id = $1 AND category NOT IN ('saude', 'escolar')`, [alice]);
+    expect(restritos).toBeGreaterThanOrEqual(2);
+    expect(perfil.body.documentosRestritos).toBe(restritos);
 
     /*
      * A FRONTEIRA É PROVADA NO `/file` — a rota por onde a TELA passa (fase 130).
