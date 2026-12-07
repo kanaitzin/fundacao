@@ -5,11 +5,13 @@
 
 - **Branch:** `claude/acabamento-visual-fase-314`
 - **Atualizado em:** 2026-12-07T12:00-03:00
-- **Situação:** 350 a 359 publicadas.
-- **Fase:** 359.
+- **Situação:** 350 a 359 publicadas; 360 em andamento.
+- **Fase:** 360.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
+
+**A 360 está em andamento** (o Ranking das casas no mesmo quadro do Painel): `frontend/src/quadro.tsx` (Ficha e Medidor, lidos pelo Painel e pelo Ranking), o quadro no alto do `screens/Ranking.tsx` com a nota geral, as fichas por grupo que escolhem o recorte e o gasto da Fundação, o CSS no fim do `styles.css`, a cobrança no `ensaio-uso.mjs` e os documentos. Falta: a suíte nas duas condições, o `ensaio:uso`, o de acessibilidade e o fechamento.
 
 **A 359 fechou e foi publicada** (o Painel das unidades com cara de painel): suíte 1799 de 1799 nas duas condições, `ensaio:uso` com 1074 cobranças sem reprovação, acessibilidade com 1491 telas sem violação. Não rodaram: celular, cabe, acolhe e a simulação. Sem trabalho em andamento; o dono escolhe se o mesmo desenho vai ao Ranking, ao Financeiro e às Métricas da portaria.
 

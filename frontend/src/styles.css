@@ -3465,13 +3465,13 @@ main.conteudo:focus { outline: none; }
 .quadro-ficha.atencao{ border-color:color-mix(in srgb, var(--amber-solid) 55%, var(--line)) }
 .quadro-rotulo{ color:var(--muted); font-size:.82rem; font-weight:600; letter-spacing:.01em; overflow-wrap:anywhere }
 .quadro-numero{ font-size:3.25rem; line-height:1; font-weight:700; color:var(--titulo); letter-spacing:-.02em }
-.quadro-valor{ font-size:1.9rem; line-height:1.1; font-weight:700; color:var(--ink) }
+.quadro-valor{ font-size:clamp(1.35rem, 6vw, 1.9rem); overflow-wrap:anywhere; line-height:1.1; font-weight:700; color:var(--ink) }
 .quadro-valor.pequeno{ font-size:1.5rem }
 .quadro-detalhe{ color:var(--muted); font-size:.85rem }
 .quadro-estado{ display:inline-flex; align-items:center; gap:6px; font-size:.85rem; font-weight:600;
   color:var(--amber-solid) }
 .quadro-estado svg{ width:16px; height:16px }
-.medidor{ height:8px; border-radius:999px; margin-top:6px;
+.medidor{ display:block; height:8px; border-radius:999px; margin-top:6px;
   background:color-mix(in srgb, var(--brand-solid) 16%, var(--surface)) }
 .medidor span{ display:block; height:100%; border-radius:999px; background:var(--brand-solid) }
 .quadro-grafico{ padding:16px 18px; margin:0 0 12px }
@@ -3498,3 +3498,13 @@ main.conteudo:focus { outline: none; }
 .coluna-alvo{ fill:transparent }
 .coluna:hover .coluna-alvo{ fill:color-mix(in srgb, var(--ink) 5%, transparent) }
 .colunas-mes{ fill:var(--muted); font-size:11px }
+/* A ficha que escolhe (fase 360, o recorte do Ranking). */
+.quadro-ficha-botao{ font:inherit; color:inherit; text-align:left; cursor:pointer; width:100% }
+.quadro-ficha-botao:hover{ border-color:var(--line-2) }
+.quadro-ficha-botao:focus-visible{ outline:2px solid var(--focus); outline-offset:2px }
+.quadro-ficha.escolhida{ border-color:var(--brand-solid);
+  box-shadow:0 0 0 2px color-mix(in srgb, var(--brand-solid) 30%, transparent), var(--shadow-1) }
+/* A barra do Ranking no mesmo desenho das barras do Painel. */
+.ranking-barra{ height:12px; border-radius:4px; background:color-mix(in srgb, var(--brand-solid) 14%, var(--surface)) }
+.ranking-barra > div{ background:var(--brand-solid); border-radius:0 4px 4px 0 }
+.ranking-casa .ranking-pos{ color:var(--titulo) }

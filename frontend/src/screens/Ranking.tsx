@@ -6,6 +6,7 @@ import { EtiquetaDoCargo } from '../cargos';
 import { OQueFalta } from '../o-que-falta';
 import { FuncionarioDoMes } from '../funcionario-do-mes';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
+import { Ficha, Medidor } from '../quadro';
 import {
   FINALIDADE_MINIMA, GRUPOS_DO_RANKING, TIPOS_DE_REGISTRO, emOrdem, gastoEmOrdem,
   type CasaNoRanking, type GrupoDoRanking, type PessoaNoRanking,
@@ -97,6 +98,12 @@ export function Ranking() {
   const grupo = r.grupos.find((g) => g.grupo === recorte);
   const lista = recorte === 'gasto' ? gastoEmOrdem(r.casas) : emOrdem(r.casas, recorte);
   const semValor = r.casas.reduce((t, c) => t + c.notasSemValor, 0);
+  const media = (ns: (number | null)[]) => {
+    const v = ns.filter((n): n is number => n != null);
+    return v.length ? Math.round(v.reduce((t, n) => t + n, 0) / v.length) : null;
+  };
+  const mediaGeral = media(r.casas.map((c) => c.notas.geral));
+  const gastoTotal = r.casas.reduce((t, c) => t + c.gastoCentavos, 0);
 
   return (
     <>
@@ -128,6 +135,30 @@ export function Ranking() {
         {carregando ? 'Abrindo…' : 'Ver este período'}
       </button>
       {leuEm && <p className="mutetxt" role="status" style={{ margin: 0 }}>Período lido às {leuEm}.</p>}
+
+      {/* O QUADRO (fase 360, o desenho do Painel): a média das casas em cada grupo e o
+          gasto do período. Tocar numa ficha escolhe o recorte da lista de baixo. */}
+      <section className="quadro" aria-label="As casas no período">
+        <div className="quadro-heroi">
+          <span className="quadro-rotulo">Nota geral, a média das {quantos(r.casas.length, 'casa', 'casas')}</span>
+          <span className="quadro-numero">{mediaGeral ?? '—'}</span>
+          <span className="quadro-detalhe">de 100 · {dia(r.de)} a {dia(r.ate)}</span>
+          {mediaGeral != null && <Medidor valor={mediaGeral} />}
+        </div>
+        <div className="quadro-fichas">
+          {GRUPOS_DO_RANKING.map((g) => {
+            const m = media(r.casas.map((c) => c.notas[g.grupo]));
+            return (
+              <Ficha key={g.grupo} rotulo={g.titulo} valor={m == null ? '—' : `${m}`}
+                     detalhe="média, de 100" medida={m}
+                     aoTocar={() => setRecorte(g.grupo)} escolhida={recorte === g.grupo} />
+            );
+          })}
+          <Ficha rotulo="Gasto da Fundação no período" valor={reais(gastoTotal)}
+                 detalhe={semValor > 0 ? `fora ${quantos(semValor, 'nota', 'notas')} sem valor` : 'todas as notas que valem'}
+                 aoTocar={() => setRecorte('gasto')} escolhida={recorte === 'gasto'} />
+        </div>
+      </section>
 
       <div className="filtros" role="tablist" aria-label="Ranking por">
         {RECORTES.map((x) => (

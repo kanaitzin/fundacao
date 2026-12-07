@@ -4,6 +4,7 @@ import { FolhaDocumento } from '../documentos';
 import type { ArquivoGerado } from '../documentos';
 import type { DocumentoWord } from '../docx';
 import { Icone } from '../icones';
+import { Ficha, Medidor } from '../quadro';
 import { Explica } from '../explica';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
 
@@ -481,21 +482,6 @@ function FolhaLimite({ unidade, onFechar, onAlterar }: {
 const somaOuNada = (valores: (number | null)[]) =>
   valores.every((v) => v === null) ? null : valores.reduce<number>((n, v) => n + (v ?? 0), 0);
 
-function Ficha({ rotulo, valor, detalhe, estado }: {
-  rotulo: string; valor: number; detalhe?: string; estado?: 'atencao';
-}) {
-  return (
-    <div className={`quadro-ficha${estado ? ' atencao' : ''}`}>
-      <div className="quadro-rotulo">{rotulo}</div>
-      <div className="quadro-valor">{valor}</div>
-      {estado === 'atencao' && (
-        <div className="quadro-estado"><Icone nome="alerta" /> Pede atenção</div>
-      )}
-      {detalhe && <div className="quadro-detalhe">{detalhe}</div>}
-    </div>
-  );
-}
-
 function QuadroDeAgora({ cartoes }: { cartoes: Cartao[] }) {
   const ativos = cartoes.reduce((n, c) => n + c.ocupacao.ativos, 0);
   const limite = cartoes.reduce((n, c) => n + c.ocupacao.limite, 0);
@@ -515,9 +501,7 @@ function QuadroDeAgora({ cartoes }: { cartoes: Cartao[] }) {
         <div className="quadro-detalhe">
           de {quantos(limite, 'vaga', 'vagas')} · {quantos(livres, 'vaga livre', 'vagas livres')}
         </div>
-        <div className="medidor" aria-hidden="true">
-          <span style={{ width: `${Math.min(100, Math.round((ativos / Math.max(1, limite)) * 100))}%` }} />
-        </div>
+        <Medidor valor={(ativos / Math.max(1, limite)) * 100} />
         {acima > 0 && (
           <div className="quadro-estado"><Icone nome="alerta" /> {quantos(acima, 'unidade acima do limite', 'unidades acima do limite')}</div>
         )}

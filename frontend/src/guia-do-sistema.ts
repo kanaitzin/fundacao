@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 360, dia: '07/12/2026', aba: 'ranking',
+    texto: 'O Ranking das casas com o mesmo quadro do Painel das unidades. No alto, a nota geral em número grande, a média das oito casas no período, e uma ficha para cada grupo, com a média das casas: a organização documental, o cuidado registrado e o uso do sistema; e a ficha do gasto da Fundação no período. Tocar numa ficha escolhe aquele recorte, como a aba logo abaixo. As barras das casas ficaram mais grossas e na cor da marca. Nenhuma criança aparece, e a nota segue medindo o que foi registrado, e não o cuidado.' },
   { fase: 359, dia: '07/12/2026', aba: 'painel',
     texto: 'O Painel das unidades com cara de painel. No alto, o número grande dos acolhidos agora, com as vagas livres, e as fichas das entradas, das transferências, dos acompanhamentos e das cópias que falharam, esta em amarelo quando pede atenção. Logo abaixo, a ocupação de cada casa em barras, na ordem do código e medida contra as vagas dela; tocar na barra abre a casa. E a casa aberta mostra os seis meses em colunas, com as entradas, as saídas e as ATAs fechadas. Cada gráfico tem Ver em tabela, com os mesmos números. As ocorrências não viram curva por casa.' },
   { fase: 358, dia: '06/12/2026', aba: 'ata',

@@ -6337,6 +6337,17 @@ console.log('\n🏆 O ranking das casas e da equipe (fase 323)');
   cobrar('o ranking abre com o aviso de que mede o registro, e não o cuidado',
     /mede o que foi registrado, e não o cuidado/.test(tela) && /Ranking das casas/.test(tela));
   cobrar('o ranking traz as oito casas em ordem, com a nota', (tela.match(/\dº/g) ?? []).length === 8 && /de 100/.test(tela));
+  /* Fase 360: o quadro do alto, com a média das casas e uma ficha por grupo; tocar na ficha
+     escolhe o recorte, como a aba. */
+  { const q = mainR().locator('section.quadro').first();
+    cobrar('o ranking abre com o quadro: a nota geral, a média das oito casas, em número grande',
+      (await q.count()) === 1 && /Nota geral, a média das 8 casas/.test(await q.innerText())
+      && (await q.locator('.quadro-numero').count()) === 1);
+    await q.locator('button.quadro-ficha-botao', { hasText: 'Cuidado registrado' }).click(); await esp(300);
+    cobrar('tocar na ficha do cuidado escolhe o recorte do cuidado',
+      (await mainR().getByRole('tab', { name: 'Cuidado registrado' }).getAttribute('aria-selected')) === 'true'
+      && (await q.locator('button.quadro-ficha-botao[aria-pressed="true"]').innerText()).includes('Cuidado registrado'));
+    await mainR().getByRole('tab', { name: 'Geral' }).click(); await esp(300); }
   await mainR().getByRole('tab', { name: 'Gasto' }).click(); await esp(300);
   /* O gasto é da casa, sem dividir por criança (decidido pelo dono em 02/12, fase 343). */
   { const g = await mainR().innerText();
