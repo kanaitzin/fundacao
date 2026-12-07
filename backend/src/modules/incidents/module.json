@@ -3,7 +3,8 @@
   "descricao": "Ocorrências especiais e proteção (§13): abertura imediata, contenção com campos próprios, síntese técnica ao lado dos originais, anexos restritos e comunicação externa sem envio automático.",
   "depends": [
     "identity",
-    "statements"
+    "statements",
+    "sync"
   ],
   "dependeDoEsquemaDe": [
     "people"
