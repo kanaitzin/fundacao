@@ -5680,8 +5680,11 @@ console.log('\n🧭 O Guia do sistema (fase 231)');
   await pgG.locator('.overlay .sheet button.card.row').first().click(); await esp(900);
   const guia = await pgG.locator('main.conteudo').innerText();
   cobrar('o Guia diz o cargo e traz as novidades', /como Educador/i.test(guia) && /Novidades/.test(guia), guia.slice(0, 200));
+  /* As Novidades citam telas de outros cargos pelo nome (a 360 fala do Painel das unidades):
+     a conferência é da lista de telas, sem elas. */
+  const semNovidades = guia.replace(await pgG.locator('#guia-novidades').innerText().catch(() => ''), '');
   cobrar('o educador vê no Guia só as telas dele',
-    /Chamada/.test(guia) && !/Painel das unidades/.test(guia) && !/Cofre de acessos/.test(guia));
+    /Chamada/.test(semNovidades) && !/Painel das unidades/.test(semNovidades) && !/Cofre de acessos/.test(semNovidades));
   cobrar('a aba Atendimentos do perfil não aparece para o educador', !/Atendimentos\. O relatório/.test(guia));
   await pgG.locator('.guia-tela summary', { hasText: 'Agenda' }).click(); await esp(300);
   const aberta = await pgG.locator('.guia-tela[open]').innerText();
