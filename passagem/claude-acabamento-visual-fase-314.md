@@ -5,7 +5,7 @@
 
 - **Branch:** `claude/acabamento-visual-fase-314`
 - **Atualizado em:** 2026-12-07T09:30-03:00
-- **Situação:** 350 a 360 publicadas; em andamento a arrumação depois da 360 (a suíte do GitHub e o site).
+- **Situação:** 350 a 360 publicadas; a arrumação depois da 360 fechada; sem trabalho em andamento.
 - **Fase:** 360.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
@@ -13,7 +13,7 @@
 
 **A 360 foi assumida em 07/12, de manhã, a partir do `af0b0af2`**, pela conta que tinha parado no meio da 344 em 02/12, a pedido do dono (*alinhe onde você parou com o que estamos atualmente*). A 344 desta conta era uma cópia paralela da que a outra fechou, e ficou guardada no `git stash` (nada se apagou); dela só entrou no branch o item 56 da pauta (o que a Acolhe+AI faz sem placa de vídeo e o que ajuda cada setor, pedido de 02/12). O protótipo gerado de novo saiu igual ao do branch. Medido e fechado: a suíte 1799 de 1799 nas duas condições, o `ensaio:uso` (1081 cobranças, sem reprovação), o de acessibilidade (1491 telas) e o do celular (420 telas), sem achado. Próxima: o pedido novo do dono.
 
-**Depois da 360, em 07/12 (arrumação, sem fase):** a suíte do GitHub reprovava desde a 358 (quatro testes, conforme a ordem do Jest): a `os-anexos-da-mensagem` escrevia na diurna da Casa 04 de seis dias atrás, que a `escala.e2e` fecha, e a `o-que-entra-volta-inteiro` na diurna de hoje da Casa 03; desde a 358 ATA fechada não recebe linha. As duas usam hoje um dia que nenhuma outra usa (13 e 14 dias atrás); reproduzido com a escala antes (`--testSequencer` por nome) e verde com o conserto. **E o site estava na 358**: o protótipo entra em commit `[skip ci]`, e o filtro por arquivo do `prototipo-no-ar.yml` não disparava no commit que fecha; publicado à mão (`gh workflow run`), e o filtro saiu. Rodando: a suíte inteira em ordem alfabética e a adiantada.
+**Depois da 360, em 07/12 (arrumação, sem fase):** a suíte do GitHub reprovava desde a 358 (quatro testes, conforme a ordem do Jest): a `os-anexos-da-mensagem` escrevia na diurna da Casa 04 de seis dias atrás, que a `escala.e2e` fecha, e a `o-que-entra-volta-inteiro` na diurna de hoje da Casa 03; desde a 358 ATA fechada não recebe linha. As duas usam hoje um dia que nenhuma outra usa (13 e 14 dias atrás); reproduzido com a escala antes (`--testSequencer` por nome) e verde com o conserto. **E o site estava na 358**: o protótipo entra em commit `[skip ci]`, e o filtro por arquivo do `prototipo-no-ar.yml` não disparava no commit que fecha; publicado à mão (`gh workflow run`), e o filtro saiu. A ordem alfabética achou mais uma: a `perfil.e2e` esperava os dois documentos restritos da semente da Alice, e outras suítes anexam mais (hoje conta pelo banco). Medido com os consertos: a suíte inteira com o relógio adiantado (1799 de 1799), em ordem alfabética (1799 de 1799) e em ordem invertida (1799 de 1799). Próxima: o pedido novo do dono.
 
 **A 360 está em andamento** (o Ranking das casas no mesmo quadro do Painel): `frontend/src/quadro.tsx` (Ficha e Medidor, lidos pelo Painel e pelo Ranking), o quadro no alto do `screens/Ranking.tsx` com a nota geral, as fichas por grupo que escolhem o recorte e o gasto da Fundação, o CSS no fim do `styles.css`, a cobrança no `ensaio-uso.mjs` e os documentos. Falta: a suíte nas duas condições, o `ensaio:uso`, o de acessibilidade e o fechamento.
 

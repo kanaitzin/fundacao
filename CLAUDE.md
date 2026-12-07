@@ -1946,6 +1946,7 @@ novo.
   no mesmo arquivo da medição nova: 75 achados que eram do protótipo de antes do conserto. **Antes de ler um
   resultado, confira quem está escrevendo nele** (`pgrep -f` e o `ENSAIO_ARQUIVO` de cada um), e cada rodada
   escreve no seu arquivo.
+- **Regra nova que recusa vale também para o teste antigo, e a ordem do Jest muda de máquina para máquina** (07/12). Desde a 358 ATA fechada não recebe linha, e duas suítes escreviam em ATAs que outras fecham: aqui passava, no GitHub reprovava, e ninguém olhava o e-mail. **A suíte se confere também noutra ordem** (`--testSequencer` por nome, direto e invertido); foi assim que apareceu a terceira, o perfil contando os documentos da semente. **E o commit que fecha confere que o site publicou** (`gh run list --workflow prototipo-no-ar.yml`): o protótipo entra em commit `[skip ci]`, e o filtro por arquivo deixou a 359 e a 360 fora do site (o filtro saiu).
 - **Frase de tela que envelhece é frase que mente**, e a cobrança do ensaio que a
   guarda tem de ser reescrita junto. A ressalva do painel sobre nota escolar já foi
   reescrita três vezes. **Isto inclui este arquivo.**
