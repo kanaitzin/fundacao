@@ -418,14 +418,14 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
         <section className="notice c-crit passou-da-hora" role="status" aria-label="Passou da hora e ainda espera alguém">
           <b>Passou da hora e ainda espera alguém</b>
           <ul className="lista-seca">
-            {passouDaHora.slice(0, 5).map((e) => (
+            {passouDaHora.slice(0, 3).map((e) => (
               <li key={e.id} className="row">
                 <span className="grow">{hhmm(e.at)} · {e.title}{e.personName ? ` · ${e.personName}` : ''}</span>
                 <button type="button" className="btn sm ghost" onClick={() => irParaALinha(e.id)}>Ver na linha</button>
               </li>
             ))}
           </ul>
-          {passouDaHora.length > 5 && <div className="mutetxt">E mais {passouDaHora.length - 5} em Pendentes.</div>}
+          {passouDaHora.length > 3 && <div className="mutetxt">E mais {passouDaHora.length - 3} em Pendentes.</div>}
         </section>
       )}
       {/*

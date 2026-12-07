@@ -7,8 +7,8 @@
  * técnica e a coordenação da casa, e a Subgerência. Toda a equipe da casa lê aqui, no
  * Dia da Casa, e imprime para a parede (a folha aberta sai no papel, regra da fase 340).
  *
- * À noite o cartão mostra o primeiro telefone, para ligar com um toque, e o resto
- * em Ver os telefones; de dia, numa linha. Aberto inteiro à noite ele ocupava
+ * À noite o cartão recolhido tem o Ligar do primeiro telefone na linha do título, para
+ * ligar com um toque, e o resto em Ver os telefones; de dia, numa linha. Aberto inteiro à noite ele ocupava
  * mais de 700 px no celular e empurrava a linha do dia (achado na fase 358).
  * Cada gravação é uma versão nova; vale a mais nova, e a de antes fica guardada.
  */
@@ -83,11 +83,21 @@ export function FolhaDaNoite({ houseId, noite, casaLabel }: { houseId: string; n
   }
 
   return (
-    <section className="card folha-da-noite" aria-labelledby="t-folha-noite">
+    <section className={`card folha-da-noite${!vazia && !aberta ? ' recolhida' : ''}`} aria-labelledby="t-folha-noite">
       <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <h3 id="t-folha-noite" className="grow row" style={{ gap: 8, alignItems: 'center', margin: 0 }}>
           <Icone nome="lua" /> A folha da noite
         </h3>
+        {/* À noite, recolhida, o primeiro telefone fica na mesma linha, para ligar
+            com um toque sem empurrar a lista do dia (fase 358). */}
+        {!vazia && !aberta && noite && dados.telefones[0] && (() => {
+          const t = dados.telefones[0];
+          const ligar = numeroParaLigar(t.numero);
+          return ligar
+            ? <a className="btn sm folha-noite-ligar" href={`tel:${ligar}`} title={`${t.nome}: ${t.numero}`}
+                aria-label={`Ligar para ${t.nome}, ${t.numero}`}><Icone nome="telefone" /></a>
+            : null;
+        })()}
         {!vazia && (
           <button className="btn sm sec" aria-expanded={aberta} onClick={() => setAberta(!aberta)}>
             {aberta ? 'Recolher' : 'Ver os telefones'}
@@ -96,16 +106,7 @@ export function FolhaDaNoite({ houseId, noite, casaLabel }: { houseId: string; n
       </div>
       {vazia
         ? <p className="mutetxt">A casa ainda não tem a folha da noite: os telefones e o que fazer em cada situação, para quem está no plantão.</p>
-        : !aberta ? (noite && dados.telefones.length > 0 && (
-          <>
-            <ListaDeTelefones telefones={dados.telefones.slice(0, 1)} />
-            {dados.telefones.length > 1 && (
-              <p className="mutetxt" style={{ margin: 0 }}>
-                E mais {dados.telefones.length - 1 === 1 ? 'um telefone' : `${dados.telefones.length - 1} telefones`} em Ver os telefones.
-              </p>
-            )}
-          </>
-        )) : (
+        : aberta && (
           <>
             {dados.telefones.length > 0 && <ListaDeTelefones telefones={dados.telefones} />}
             {dados.orientacoes.length > 0 && (
@@ -115,8 +116,9 @@ export function FolhaDaNoite({ houseId, noite, casaLabel }: { houseId: string; n
             )}
           </>
         )}
+      {(aberta || dados.podeEscrever) && (
       <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-        {!vazia && (
+        {!vazia && aberta && (
           <button data-acolhe-entra="" className="btn sm sec" onClick={() => setVendo(true)}>
             Ver e imprimir
           </button>
@@ -127,6 +129,7 @@ export function FolhaDaNoite({ houseId, noite, casaLabel }: { houseId: string; n
           </button>
         )}
       </div>
+      )}
       {vendo && <VerAFolha dados={dados} casaLabel={casaLabel} onFechar={() => setVendo(false)} />}
       {escrevendo && (
         <EscreverAFolha houseId={houseId} dados={dados} onFechar={() => setEscrevendo(false)}

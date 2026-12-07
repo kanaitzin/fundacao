@@ -4,14 +4,14 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-06T21:00-03:00
+- **Atualizado em:** 2026-12-07T10:00-03:00
 - **Situação:** 350 a 357 publicadas; 358 em andamento.
 - **Fase:** 358.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
 
-**A 358 em andamento, perto de fechar** (a linha da ATA e a ocorrência na fila sem sinal): código, consertos das revisões do banco e de segurança (shifts/1765, incidents/1766, `semOProtegido`, o mesmo `clientOpId` no pedido e na fila, a Sincronização pela `origem`), suíte nova 10 de 10, `ensaio:fila` sem achado, documentos escritos (o `MEDIDO_358` do CLAUDE.md espera o resultado). Rodando: a suíte inteira nas duas condições e o `ensaio:uso`.
+**A 358 em andamento, perto de fechar** (a linha da ATA e a ocorrência na fila sem sinal): código, consertos das revisões, suíte nova 10 de 10, `ensaio:fila` sem achado, suíte inteira 1798 de 1799 no relógio real (a arquitetura, consertada e verde sozinha) e 1799 de 1799 no adiantado. O `ensaio:uso` de noite achou a primeira tarefa do Dia a 1802 px (a folha da noite da 357 aberta); hoje a folha fica recolhida numa linha com o Ligar do primeiro telefone, e o Passou da hora mostra três itens (1145 px). Rodando: o `ensaio:uso` inteiro; depois, o `MEDIDO_358` do CLAUDE.md e o commit que fecha.
 
 A 357 (a folha da noite) fechou e foi publicada, com os consertos das revisões do banco e de segurança, a marca d'água que saía do papel com folha aberta (de antes, desde a 345) e a Acolhe+AI que pedia licença para mexer na tela no relatório pelo chat. Medido: suíte 1788 de 1789 no relógio real (a reprovação era a conferência da marca d'água, reescrita e verde sozinha) e 1789 de 1789 no adiantado; `ensaio:uso` com 1069 cobranças sem reprovação. Depois, a pedido (*rode o que falta*), rodaram sem achado o do celular (420 telas), o de acessibilidade (1491 telas), o `ensaio:acolhe` (nove cargos), o `ensaio:cabe` (nove cargos, 360, 390 e 1366 px) e a Casa 03 em trinta dias contra o servidor (doze contas, 378 telas, só a recusa conhecida das vagas, a Acolhe+AI com o modelo toda verde). A próxima é a 358, a linha da ATA e a ocorrência na fila sem sinal.
 
