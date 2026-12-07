@@ -6714,12 +6714,13 @@ console.log('\n✔️  O botão que grava (fase 265)');
     await pgB.locator('.overlay .sheet button.card.row', { hasText: /^Ocorrências/ }).first().click();
   }
   await pgB.waitForTimeout(1500);
+  /* O sinal cai com a tela já aberta, antes da folha: com ela aberta o botão do alto fica coberto. */
+  await pgB.getByRole('button', { name: 'Simular sem sinal' }).first().click();
+  await pgB.waitForTimeout(300);
   await pgB.locator('main.conteudo').getByRole('button', { name: /Registrar ocorrência/ }).first().click();
   await pgB.waitForTimeout(500);
   await pgB.locator('.sheet button.opt', { hasText: /^Emergência de saúde$/ }).click();
   await pgB.locator('#oc-fato').fill('Febre de 39 graus às 2h; dei o antitérmico da receita e fiquei junto.');
-  await pgB.getByRole('button', { name: 'Simular sem sinal' }).first().click();
-  await pgB.waitForTimeout(300);
   await pgB.locator('.sheet').getByRole('button', { name: /Abrir ocorrência e avisar/ }).click();
   await pgB.waitForTimeout(1500);
   const ocoTela = await pgB.locator('main.conteudo').innerText();
