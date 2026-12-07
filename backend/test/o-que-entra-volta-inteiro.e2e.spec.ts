@@ -183,7 +183,12 @@ describe('O que entra volta inteiro, e o que se baixa abre', () => {
       [ids.crianca, ids.AI3, c.id, ids.coord]);
     ids.ida = f.id;
 
-    const p = await request(http).post('/api/v1/shifts').set(auth(tokens.coord)).send({ houseId: ids.AI3, turno: 'diurno' });
+    /* Um turno que nenhuma outra suíte usa: a diurna de hoje da Casa 03 é
+       fechada por outras, e desde a 358 ATA fechada não recebe linha (no
+       GitHub, conforme a ordem do Jest, esta reprovava). */
+    const diaDoPlantao = (await admin.query(`SELECT (app_hoje()-14)::text AS d`)).rows[0].d;
+    const p = await request(http).post('/api/v1/shifts').set(auth(tokens.coord))
+      .send({ houseId: ids.AI3, data: diaDoPlantao, turno: 'diurno' });
     ids.plantao = p.body.plantaoId;
     const o = await request(http).post('/api/v1/incidents').set(auth(tokens.coord)).send({
       houseId: ids.AI3, categoria: 'emergencia_saude', quando: new Date().toISOString(),

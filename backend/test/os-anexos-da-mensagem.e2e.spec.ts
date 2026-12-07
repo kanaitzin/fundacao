@@ -80,8 +80,11 @@ describe('Os anexos da mensagem', () => {
     }
     ({ rows: [{ id: ids.AI4 }] } = await admin.query(`SELECT id FROM house WHERE code='AI4'`));
     /* Um turno de dias atrás, na Casa 04: as linhas e os anexos ficam fora da
-       ATA de hoje que as outras suítes leem (a lição da 145). */
-    const dia = (await admin.query(`SELECT (app_hoje()-6)::text AS d`)).rows[0].d;
+       ATA de hoje que as outras suítes leem (a lição da 145). E um dia que
+       nenhuma outra suíte usa: a da escala FECHA a diurna da Casa 04 de seis
+       dias atrás, e desde a 358 ATA fechada não recebe linha; com o Jest
+       rodando a escala antes, esta reprovava (no GitHub, às 23h38). */
+    const dia = (await admin.query(`SELECT (app_hoje()-13)::text AS d`)).rows[0].d;
     const aberto = await request(http).post('/api/v1/shifts').set(auth(tokens.coord))
       .send({ houseId: ids.AI4, data: dia, turno: 'diurno' });
     ids.plantao = aberto.body.plantaoId;

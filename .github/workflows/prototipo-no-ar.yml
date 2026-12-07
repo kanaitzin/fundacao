@@ -17,12 +17,14 @@
 # github-pages, a lista de branches que podem publicar tem de incluir o `main`.
 name: O protótipo no ar
 
+# SEM filtro por arquivo (desde 07/12): o protótipo novo entra num commit do
+# meio da fase, com [skip ci], e o GitHub não roda nada nesse push; o commit
+# que fecha a fase, depois, não muda o arquivo, e o filtro deixava a 359 e a
+# 360 fora do site. Hoje todo push que não diz [skip ci] publica o protótipo
+# que está no branch (a mesma versão de novo não faz mal).
 on:
   push:
     branches: [main, claude/work-system-code-ready-0e3hh2]
-    paths:
-      - prototipo/rede-acolher-prototipo.html
-      - .github/workflows/prototipo-no-ar.yml
   workflow_dispatch:
 
 permissions:
