@@ -3385,12 +3385,6 @@ main.conteudo:focus { outline: none; }
 
 .metricas-das-visitas h3{ margin:20px 0 10px }
 .metricas-topo{ flex-wrap:wrap; gap:8px 14px; align-items:center }
-.numeros-do-portao{ display:grid; gap:10px; margin:12px 0;
-  grid-template-columns:repeat(auto-fill, minmax(min(100%, 160px), 1fr)) }
-.numero-do-portao{ background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md);
-  padding:12px 14px; display:flex; flex-direction:column; gap:2px; box-shadow:var(--shadow-1) }
-.numero-do-portao > b{ font-size:22px; color:var(--titulo) }
-.numero-do-portao > span{ color:var(--muted); font-size:13px }
 .barras-das-casas{ list-style:none; margin:0; padding:0; display:grid; gap:8px }
 .barras-das-casas li{ display:grid; grid-template-columns:minmax(0, 200px) 1fr auto; gap:10px; align-items:center }
 @media (max-width:520px){
@@ -3513,3 +3507,7 @@ main.conteudo:focus { outline: none; }
    com a letra Maior; ele diminui com a tela e quebra antes de vazar. */
 .quadro-numero.dinheiro{ font-size:clamp(1.9rem, 9vw, 3rem); overflow-wrap:anywhere }
 .gasto-por-tipo .ranking-barra > span{ background:var(--brand-solid); border-radius:0 4px 4px 0 }
+
+/* As Métricas da portaria (fase 362) no mesmo quadro; a tabela das horas e dos dias, lado a lado. */
+.tabela-do-portao{ width:auto; min-width:12em; flex:1 1 12em }
+.metricas-topo .filtros button{ white-space:nowrap }

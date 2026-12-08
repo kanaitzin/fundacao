@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, ErroApi } from './api';
 import { corDaUnidade } from './cores-das-unidades';
+import { Ficha } from './quadro';
+import { quantos } from '../../backend/src/kernel/common/quantos';
 
 /**
  * O PORTÃO DAS OITO CASAS (fase 354, pedido de 05/12).
@@ -70,6 +72,22 @@ export function duracao(min: number | null | undefined): string {
 /** O dia de um instante no fuso da instituição, para saber se a espera é de hoje. */
 const diaDe = (iso: string | Date) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 const haQuanto = (iso: string) => duracao((Date.now() - new Date(iso).getTime()) / 60000);
+/**
+ * As esperas em palavras (fase 362): a decisão da casa e o desfecho da portaria são coisas
+ * diferentes, e quem foi liberado também pode ter ido embora; por isso as duas vão separadas, e a
+ * soma da decisão fecha com o total (o que falta é a espera ainda sem resposta da casa).
+ */
+export function fraseDasEsperas(total: number, liberadas: number, naoLiberadas: number, foramEmbora: number): string {
+  if (total === 0) return 'ninguém precisou aguardar';
+  const partes = [
+    liberadas ? quantos(liberadas, 'liberada', 'liberadas') : '',
+    naoLiberadas ? quantos(naoLiberadas, 'não liberada', 'não liberadas') : '',
+    total - liberadas - naoLiberadas > 0 ? `${total - liberadas - naoLiberadas} sem resposta da casa` : '',
+  ].filter(Boolean);
+  const decisao = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} e ${partes[partes.length - 1]}` : partes[0];
+  return foramEmbora ? `${decisao}; ${quantos(foramEmbora, 'pessoa foi embora', 'pessoas foram embora')} sem entrar` : decisao;
+}
+
 const visitasPor = (n: number) => `${n} ${n === 1 ? 'visita' : 'visitas'}`;
 
 /** A recusa da entrada porque a hora da casa está cheia (o servidor diz o limite). */
@@ -349,6 +367,11 @@ export function MetricasDasVisitas({ portao, onLimite }: { portao: PortaoDasCasa
   const somaMin = linhas.reduce((s, x) => s + (x.minutosMedio ?? 0) * x.visitas, 0);
   const medio = total ? somaMin / total : null;
   const esperas = linhas.reduce((s, x) => s + x.esperas, 0);
+  const liberadas = linhas.reduce((s, x) => s + x.liberadas, 0);
+  const naoLiberadas = linhas.reduce((s, x) => s + x.naoLiberadas, 0);
+  const foramEmbora = linhas.reduce((s, x) => s + x.foramEmbora, 0);
+  const comObservacao = linhas.reduce((s, x) => s + x.comObservacao, 0);
+  const [tabela, setTabela] = useState(false);
 
   const doFoco = (k: string) => foco === 'todas' || k === foco;
   const porHora = Array.from({ length: 24 }, (_, h) => (m?.porHora ?? [])
@@ -361,6 +384,8 @@ export function MetricasDasVisitas({ portao, onLimite }: { portao: PortaoDasCasa
     .filter((x) => x.dia === d && doFoco(x.casaId)).reduce((s, x) => s + x.visitas, 0));
   const maxDia = Math.max(1, ...porDia);
   const corFoco = foco === 'todas' ? undefined : corDaUnidade(nomeDe(foco)?.codigo).hex;
+  /* A hora de mais movimento de todas as casas juntas (ou da escolhida), pelas entradas. */
+  const horaCheia = horas.length ? horas.reduce((a, h) => (porHora[h] > porHora[a] ? h : a), horas[0]) : null;
 
   return (
     <section className="metricas-das-visitas" aria-label="Métricas das visitas">
@@ -380,17 +405,32 @@ export function MetricasDasVisitas({ portao, onLimite }: { portao: PortaoDasCasa
 
       {m && (
         <>
-          <div className="numeros-do-portao">
-            <div className="numero-do-portao"><b>{total}</b><span>{total === 1 ? 'visita' : 'visitas'} no período</span></div>
-            <div className="numero-do-portao"><b>{duracao(medio)}</b><span>tempo médio de visita</span></div>
-            <div className="numero-do-portao"><b>{esperas}</b><span>{esperas === 1 ? 'espera' : 'esperas'} com a hora cheia</span></div>
-            {maisVisitada && (
-              <div className="numero-do-portao">
-                <b><EtiquetaDaCasa codigo={maisVisitada.casa!.codigo} curta /></b>
-                <span>a casa com mais visitas ({maisVisitada.visitas})</span>
-              </div>
-            )}
-          </div>
+          {/* O QUADRO (fase 362, o desenho do Painel, do Ranking e do Financeiro): o número grande e
+              as fichas. Sempre por casa, nunca por criança nem por família. */}
+          <section className="quadro quadro-do-portao" aria-label="As visitas no período">
+            <div className="quadro-heroi">
+              <span className="quadro-rotulo">Visitas no período</span>
+              <span className="quadro-numero">{total}</span>
+              <span className="quadro-detalhe">
+                {linhas.length === 1 ? linhas[0].casa!.nome : `nas ${linhas.length} casas`}
+              </span>
+            </div>
+            <div className="quadro-fichas">
+              <Ficha rotulo="Tempo médio de visita" valor={total ? duracao(medio) : '—'}
+                     detalhe={total ? 'da entrada à saída' : 'nenhuma visita no período'} />
+              <Ficha rotulo="Hora de mais movimento"
+                     valor={horaCheia === null ? '—' : `${horaCheia}h às ${horaCheia + 1}h`}
+                     detalhe={horaCheia === null ? 'nenhuma visita no período'
+                       : `${visitasPor(porHora[horaCheia])}${foco === 'todas' ? '' : `, na ${nomeDe(foco)?.codigo}`}`} />
+              <Ficha rotulo="Esperas com a hora cheia" valor={esperas}
+                     detalhe={fraseDasEsperas(esperas, liberadas, naoLiberadas, foramEmbora)} />
+              {maisVisitada
+                ? <Ficha rotulo="A casa com mais visitas" valor={maisVisitada.casa!.codigo}
+                         detalhe={`${maisVisitada.casa!.nome}, ${visitasPor(maisVisitada.visitas)}`} />
+                : <Ficha rotulo="Com observação" valor={comObservacao}
+                         detalhe="visitas com observação na entrada ou na saída" />}
+            </div>
+          </section>
 
           <h3 className="ff">Visitas por casa</h3>
           <ul className="barras-das-casas">
@@ -420,7 +460,7 @@ export function MetricasDasVisitas({ portao, onLimite }: { portao: PortaoDasCasa
                   <dt>Com exceção</dt><dd>{x.excecoes}</dd>
                   <dt>Esperas</dt>
                   <dd>{x.esperas === 0 ? 'nenhuma'
-                    : `${x.esperas}: ${x.liberadas} liberadas, ${x.naoLiberadas} não liberadas, ${x.foramEmbora} foram embora`}</dd>
+                    : `${x.esperas}: ${fraseDasEsperas(x.esperas, x.liberadas, x.naoLiberadas, x.foramEmbora)}`}</dd>
                   <dt>Limite por hora</dt>
                   <dd>{x.casa!.limitePorHora === null ? 'sem limite' : visitasPor(x.casa!.limitePorHora)}</dd>
                 </dl>
@@ -465,6 +505,24 @@ export function MetricasDasVisitas({ portao, onLimite }: { portao: PortaoDasCasa
               </div>
             ))}
           </div>
+
+          {horas.length > 0 && (
+            <button type="button" className="btn sm ghost" aria-pressed={tabela} onClick={() => setTabela(!tabela)}>
+              {tabela ? 'Esconder a tabela' : 'Ver em tabela'}
+            </button>
+          )}
+          {tabela && horas.length > 0 && (
+            <div className="row" style={{ gap: 16, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+              <table className="quadro-tabela tabela-do-portao">
+                <thead><tr><th scope="col">Hora</th><th scope="col">Entradas</th></tr></thead>
+                <tbody>{horas.map((h) => <tr key={h}><th scope="row">{h}h às {h + 1}h</th><td>{porHora[h]}</td></tr>)}</tbody>
+              </table>
+              <table className="quadro-tabela tabela-do-portao">
+                <thead><tr><th scope="col">Dia</th><th scope="col">Visitas</th></tr></thead>
+                <tbody>{DIAS.map((d, i) => <tr key={d}><th scope="row">{d}</th><td>{porDia[i]}</td></tr>)}</tbody>
+              </table>
+            </div>
+          )}
 
           {portao.podeDefinirLimite && (
             <LimitePorHora casas={casas.filter((c) => c.podeDefinirLimite !== false)} onFeito={onLimite} />

@@ -5,11 +5,13 @@
 
 - **Branch:** `claude/acabamento-visual-fase-314`
 - **Atualizado em:** 2026-12-08T09:00-03:00
-- **Situação:** 350 a 361 publicadas; sem trabalho em andamento.
+- **Situação:** 350 a 361 publicadas; 362 em andamento (as Métricas da Portaria no mesmo quadro).
 - **Fase:** 360.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
+
+**A 362 está em andamento** (as Métricas da Portaria no mesmo quadro, a pedido do dono em 08/12: *continue*): `portao-das-casas.tsx` (o quadro, a `fraseDasEsperas`, a tabela), o CSS no fim do `styles.css`, a cobrança no `ensaio-uso.mjs`, as Novidades e os documentos. Falta: a suíte nas duas condições, o `ensaio:uso`, o de acessibilidade, o do celular e o fechamento.
 
 **A 361 fechou e foi publicada** (o Financeiro no mesmo quadro do Painel e do Ranking, a pedido do dono em 08/12: *continue fazendo o sistema*): `screens/Financeiro.tsx` (o quadro, a ficha A conferir por nota distinta, os botões mais perto do alto, os seis períodos), as `Colunas` no `quadro.tsx`, o CSS no fim do `styles.css`, a cobrança no `ensaio-uso.mjs`, a linha das Novidades e os documentos. Medido: suíte 1799 de 1799 nas duas condições, `ensaio:uso` com 1087 cobranças sem reprovação, celular 420 telas e acessibilidade sem achado (uma violação passageira no Período da casa, que não se repetiu). Próxima: a escolher pelo dono; o mesmo quadro nas Métricas da portaria.
 

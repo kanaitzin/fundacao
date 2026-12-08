@@ -3737,6 +3737,23 @@ await pg.getByRole('tab', { name: 'Métricas' }).click(); await pg.waitForTimeou
 cobrar('as métricas mostram cada casa, e o líder da portaria define o limite',
   (await pg.locator('.cartao-da-casa').count()) === 8 && (await pg.locator('.limite-por-hora').count()) === 1);
 cobrar('as métricas não falam de criança', !/acolhid|criança [A-Z]/.test(await pg.locator('.cartoes-das-casas').innerText()));
+/* O quadro das métricas (fase 362): o número grande das visitas e as fichas, e as horas em tabela. */
+{
+  const q = (await pg.locator('.quadro-do-portao').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  cobrar('as métricas abrem com as visitas do período em número grande', /Visitas no período/.test(q)
+    && /^\d+$/.test((await pg.locator('.quadro-do-portao .quadro-numero').innerText().catch(() => '')).trim()), q.slice(0, 160));
+  cobrar('as fichas dizem o tempo médio, a hora de mais movimento, as esperas e a casa com mais visitas',
+    /Tempo médio de visita/.test(q) && /Hora de mais movimento/.test(q) && /Esperas com a hora cheia/.test(q)
+    && /A casa com mais visitas/.test(q), q);
+  cobrar('o quadro das visitas não traz criança', !/acolhid|Alice|Bruno|Kauã|Lara/.test(q));
+  const verTabela = pg.locator('.metricas-das-visitas').getByRole('button', { name: 'Ver em tabela' });
+  if (await verTabela.count()) {
+    await verTabela.click(); await pg.waitForTimeout(250);
+    cobrar('as horas e os dias também em tabela', (await pg.locator('.tabela-do-portao').count()) === 2
+      && (await pg.locator('.tabela-do-portao').nth(1).locator('tbody tr').count()) === 7);
+    await pg.locator('.metricas-das-visitas').getByRole('button', { name: 'Esconder a tabela' }).click();
+  } else cobrar('as horas e os dias também em tabela', false, 'sem o Ver em tabela');
+}
 await pg.getByRole('tab', { name: 'Visitantes' }).click(); await pg.waitForTimeout(500);
 await pg.locator('.casa-do-portao', { hasText: 'AI3' }).click(); await pg.waitForTimeout(700);
 

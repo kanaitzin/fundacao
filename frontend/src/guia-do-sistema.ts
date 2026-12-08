@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 362, dia: '08/12/2026', aba: 'portaria',
+    texto: 'As Métricas da Portaria com o mesmo quadro do Painel. No alto, as visitas do período em número grande, e as fichas do tempo médio de visita, da hora de mais movimento, das esperas com a hora cheia e da casa com mais visitas; na coordenação de uma casa só, a última ficha diz as visitas com observação. As esperas dizem em separado o que a casa decidiu e quem foi embora sem entrar, porque quem foi liberado também pode ter ido embora. As horas e os dias da semana ganharam Ver em tabela. Os números são de cada casa, nunca de uma criança nem de uma família.' },
   { fase: 361, dia: '08/12/2026', aba: 'financeiro',
     texto: 'O Financeiro com o mesmo quadro do Painel e do Ranking. No alto, o gasto da casa no período em número grande, com as notas e as que estão sem valor; e as fichas do período anterior, do que está a conferir, do maior gasto e das notas retiradas. A ficha A conferir conta cada nota uma vez, e um toque leva à lista do que falta. Logo abaixo ficam Registrar nota e Baixar a prestação, mais perto do alto do que antes. E os últimos períodos da casa aparecem em colunas, o gasto e as notas, com Ver em tabela. Nada se divide por criança.' },
   { fase: 360, dia: '07/12/2026', aba: 'ranking',
