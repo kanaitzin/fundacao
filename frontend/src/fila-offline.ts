@@ -112,8 +112,15 @@ async function comLoja<T>(modo: IDBTransactionMode, f: (loja: IDBObjectStore) =>
   return new Promise<T>((ok, falhou) => {
     const tx = db.transaction(LOJA, modo);
     const req = f(tx.objectStore(LOJA));
-    req.onsuccess = () => ok(req.result);
+    /* O que foi pedido só está guardado quando a transação termina (fase 363, achado da revisão
+       de fora): o pedido pode dar certo e a transação ser desfeita depois, com o aparelho cheio,
+       e a tela já teria dito *guardado neste aparelho*. */
+    let resultado: T;
+    req.onsuccess = () => { resultado = req.result; };
     req.onerror = () => falhou(req.error);
+    tx.oncomplete = () => ok(resultado);
+    tx.onabort = () => falhou(tx.error ?? req.error ?? new Error('O aparelho não guardou o registro.'));
+    tx.onerror = () => falhou(tx.error ?? req.error);
   });
 }
 
@@ -242,6 +249,22 @@ export async function enfileirar(op: AoEnfileirar): Promise<OperacaoLocal> {
   await recarregar();
   return registro;
 }
+
+/**
+ * A CHAVE DA GRAVAÇÃO QUE AINDA NÃO DEU CERTO (fase 363, achado da revisão de fora).
+ *
+ * Cada toque em Registrar criava uma chave nova: com a resposta perdida (a tela diz *pode ter
+ * gravado ou não*), o segundo toque gravava a mesma linha outra vez numa ATA que não se apaga.
+ * Enquanto o que se manda é o mesmo, a chave é a mesma, e o servidor devolve o que já gravou
+ * (fase 358). Quem chama descarta a chave quando a gravação deu certo ou ficou na fila.
+ */
+const chavesPendentes = new Map<string, string>();
+export function chaveDaGravacao(conteudo: string): string {
+  let id = chavesPendentes.get(conteudo);
+  if (!id) { id = novoId(); chavesPendentes.set(conteudo, id); }
+  return id;
+}
+export function gravacaoConcluida(conteudo: string): void { chavesPendentes.delete(conteudo); }
 
 /** `crypto.randomUUID` não existe em contexto inseguro; o sorteio serve. */
 export function novoId(): string {

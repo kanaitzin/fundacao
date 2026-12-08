@@ -21,6 +21,17 @@ import { APRESENTACAO, COMO_CONVERSAR, DOCUMENTOS_QUE_EU_FACO, FRASES_PRONTAS, b
 import { Ditado, aceitarAvisoDaVoz, avisoDaVozAceito, iniciarDitado, juntarAoTexto, reconhecimentoDeVoz } from './ditado';
 
 /**
+ * O dia e o turno de agora PELO HORÁRIO DA CASA (fase 363): cada casa define o seu
+ * desde a 159, e o turno fixo das oito errava o plantão da casa que mudou o horário.
+ * Quem responde é o servidor (`app_turno_de`); sem resposta, vale o padrão da Fundação.
+ */
+async function turnoDaCasa(casaId: string): Promise<{ dia: string; turno: 'diurno' | 'noturno' } | null> {
+  const h = await api<{ agora?: { dia: string; turno: 'diurno' | 'noturno' } }>(`/houses/${casaId}/turnos`)
+    .catch(() => null);
+  return h?.agora ?? null;
+}
+
+/**
  * A ACOLHE+AI, EM TODAS AS TELAS (fase 192; pedido e decisões de 08/10).
  *
  * Minimizada num botão no canto; aberta, é uma conversa. Ela:
@@ -516,8 +527,10 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
     const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(agora);
     const ontem = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' })
       .format(new Date(agora.getTime() - 24 * 60 * 60 * 1000));
-    const ctx: ContextoQueLe = { casaId: casa.id, hoje, agora: agora.getTime(), turnoDeAgora: turnoAgora(),
-      diaDoPlantao: horaNaInstituicao(agora) < INICIO_DO_DIURNO ? ontem : hoje };
+    const daCasa = await turnoDaCasa(casa.id);
+    const ctx: ContextoQueLe = { casaId: casa.id, hoje, agora: agora.getTime(),
+      turnoDeAgora: daCasa?.turno ?? turnoAgora(),
+      diaDoPlantao: daCasa?.dia ?? (horaNaInstituicao(agora) < INICIO_DO_DIURNO ? ontem : hoje) };
     if (PRECISA_DA_CRIANCA.has(pq)) {
       const achadas = criancaDaPergunta(t, await criancasDaCasa());
       if (!achadas.length) return false;
@@ -1049,7 +1062,8 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
     const notas = pendenteParaOModelo.current.splice(0);
     /* A nota do momento (fase 223): a hora, o turno, a tela e a casa vão aqui,
        na pergunta, e não nas instruções, que ficam fixas durante a conversa. */
-    const momento = notaDoMomento({ agora: new Date(), turno: turnoAgora(), tela: telaAtual,
+    const momento = notaDoMomento({ agora: new Date(),
+      turno: (casa ? (await turnoDaCasa(casa.id))?.turno : null) ?? turnoAgora(), tela: telaAtual,
       casa, voz: voz === VOZES[0] ? null : voz, maosOcupadas: maos });
     const fala = [momento, ...notas, quais, t || veja]
       .filter(Boolean).join('\n');

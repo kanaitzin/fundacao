@@ -3,7 +3,7 @@
  * financeiro das 343 a 346, cada caso provado pelo caminho que a pessoa usa ou pelo papel da
  * aplicação. Reprova sem a medications/1756 e sem o limite da imagem.
  *
- * Os fechamentos são da Casa 04, em 2023, fora de toda outra suíte; no começo, os que uma rodada
+ * Os fechamentos são da Casa 04, de 2017 a 2023, fora de toda outra suíte; no começo, os que uma rodada
  * anterior deixou de pé são reabertos (nada se apaga), e no fim o dia do fechamento volta ao último.
  */
 import { Test } from '@nestjs/testing';
@@ -67,7 +67,7 @@ describe('O fechamento sem brecha', () => {
     ({ rows: [{ id: ALIMENTACAO }] } = await admin.query(`SELECT id FROM house_expense_kind WHERE code='alimentacao'`));
     await admin.query(
       `UPDATE house_closing SET reopened_at = now(), reopened_by = $2, reopen_reason = 'Reaberto pela suíte, rodada anterior.'
-        WHERE house_id = $1 AND reopened_at IS NULL AND period_start >= '2023-01-01' AND period_end <= '2023-12-31'`, [AI4, COORD4]);
+        WHERE house_id = $1 AND reopened_at IS NULL AND period_start >= '2017-01-01' AND period_end <= '2023-12-31'`, [AI4, COORD4]);
   });
   afterAll(async () => {
     await request(http).post('/api/v1/medications/financeiro/dia-do-fechamento').set(auth('coord4'))
@@ -111,6 +111,27 @@ describe('O fechamento sem brecha', () => {
         .send({ motivo: 'Reaberto ao fim da suíte.' });
     }
     await dia(0);
+  });
+
+  it('o fechamento de muitos meses atrás continua valendo para aquele período (fase 363)', async () => {
+    /* A tela e a prestação liam o fechamento só entre os 24 mais novos: com dois anos de meses
+       fechados depois, janeiro de 2017 aparecia como aberto. */
+    await request(http).post('/api/v1/medications/financeiro/dia-do-fechamento').set(auth('coord4'))
+      .send({ houseId: AI4, diaDoMes: 0 }).expect(201);
+    const jan = await request(http).post('/api/v1/medications/financeiro/fechar').set(auth('coord4'))
+      .send({ houseId: AI4, dia: '2017-01-15' });
+    expect([jan.status, jan.body.de, jan.body.ate]).toEqual([201, '2017-01-01', '2017-01-31']);
+    await admin.query(
+      `INSERT INTO house_closing (house_id, period_start, period_end, closed_by, summary)
+       SELECT $1, m::date, (m + interval '1 month - 1 day')::date, $2, '{"gastoCentavos":0,"notas":0}'
+         FROM generate_series('2017-02-01'::date, '2019-03-01'::date, interval '1 month') m`, [AI4, COORD4]);
+    const p = (await request(http).get(`/api/v1/medications/financeiro/periodo?houseId=${AI4}&dia=2017-01-15`)
+      .set(auth('coord4')).expect(200)).body;
+    expect([p.de, p.ate, p.fechamento?.id]).toEqual(['2017-01-01', '2017-01-31', jan.body.id]);
+    expect(p.fechamentos.length).toBeLessThanOrEqual(24);
+    await admin.query(
+      `UPDATE house_closing SET reopened_at = now(), reopened_by = $2, reopen_reason = 'Reaberto ao fim da suíte.'
+        WHERE house_id = $1 AND reopened_at IS NULL AND period_start >= '2017-01-01' AND period_end <= '2019-03-31'`, [AI4, COORD4]);
   });
 
   it('o banco só fecha o período da casa, com o resumo que confere', async () => {

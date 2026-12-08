@@ -3,7 +3,7 @@ import { dia } from '../rotulos';
 import { EtiquetaDoCargo } from '../cargos';
 import { ConvivenciasDoTurno, ConvivenciaDoTurno } from '../convivencias';
 import { api, apiOuFila, SemConexao } from '../api';
-import { observarFila, filaAtual, novoId } from '../fila-offline';
+import { observarFila, filaAtual, chaveDaGravacao, gravacaoConcluida } from '../fila-offline';
 import type { OperacaoLocal } from '../fila-offline';
 import { tomDoAutor } from '../rotulos';
 import { FolhaDocumento, PapelDoDocumento } from '../documentos';
@@ -1129,17 +1129,22 @@ export function Ata({ houseId, papel, casaLabel = 'Casa 03 (piloto)' }: {
                               if (anexosDaLinha.length) {
                                 /* A foto não se guarda no aparelho: sem sinal, a linha com
                                    anexo diz que não foi salva, e como salvar o texto. */
+                                /* A chave da gravação também na linha com foto (363): o segundo
+                                   toque depois de uma resposta perdida não grava outra linha. */
+                                const anexos = paraEnviar(anexosDaLinha);
+                                const conteudo = JSON.stringify(['ata.note', ataId, linha.trim(), linhaRestrita,
+                                  anexos.map((a) => [a.nomeArquivo, a.conteudo.length])]);
+                                const clientOpId = chaveDaGravacao(conteudo);
                                 const ok = await acao(() => api(`/shifts/ata/${ataId}/notes`,
                                   { method: 'POST',
-                                    body: JSON.stringify({ texto: linha.trim(), restrita: linhaRestrita,
-                                                           anexos: paraEnviar(anexosDaLinha) }) })
+                                    body: JSON.stringify({ texto: linha.trim(), restrita: linhaRestrita, anexos, clientOpId }) })
                                   .catch((e) => {
                                     if (e instanceof SemConexao) {
                                       throw new Error(`${e.message} Sem internet, a linha só fica guardada no aparelho sem as fotos: tire os anexos e registre de novo, e junte as fotos depois numa linha nova.`);
                                     }
                                     throw e;
                                   }));
-                                if (ok) limpar();
+                                if (ok) { gravacaoConcluida(conteudo); limpar(); }
                                 return;
                               }
                               /* A LINHA SEM SINAL (fase 358): fica guardada aqui com a hora
@@ -1148,12 +1153,15 @@ export function Ata({ houseId, papel, casaLabel = 'Casa 03 (piloto)' }: {
                               try {
                                 const texto = linha.trim();
                                 /* O mesmo identificador no pedido e na fila: se a resposta
-                                   não chegou mas a linha gravou, o reenvio não grava outra. */
-                                const clientOpId = novoId();
+                                   não chegou mas a linha gravou, o reenvio não grava outra; e
+                                   o segundo toque na mesma linha usa a mesma chave (363). */
+                                const conteudo = JSON.stringify(['ata.note', ataId, texto, linhaRestrita]);
+                                const clientOpId = chaveDaGravacao(conteudo);
                                 const r = await apiOuFila<{ aviso?: string }>(`/shifts/ata/${ataId}/notes`,
                                   { method: 'POST', body: JSON.stringify({ texto, restrita: linhaRestrita, clientOpId }) },
                                   { kind: 'ata.note', houseId, clientOpId, payload: { ataId, texto, restrita: linhaRestrita } });
                                 if (r.recusa) { setErro(r.recusa); return; }
+                                gravacaoConcluida(conteudo);
                                 limpar();
                                 if (r.enfileirada) {
                                   setAviso('Sem internet. A linha ficou guardada neste aparelho, com a hora em que você escreveu, e sobe quando o sinal voltar.');

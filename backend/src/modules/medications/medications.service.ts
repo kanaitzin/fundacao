@@ -1438,11 +1438,21 @@ export class MedicationsService {
         `SELECT id, period_start::text AS de, period_end::text AS ate, closed_at, app_user_display_name(closed_by) AS por,
                 summary, reopened_at, app_user_display_name(reopened_by) AS reaberto_por, reopen_reason
            FROM house_closing WHERE house_id = $1 ORDER BY period_end DESC, closed_at DESC LIMIT 24`, [houseId]);
-      const lista = fechados.map((f: any) => ({
+      const comoFechamento = (f: any) => ({
         id: f.id, de: f.de, ate: f.ate, em: f.closed_at, por: f.por, resumo: f.summary,
         reaberto: f.reopened_at ? { em: f.reopened_at, por: f.reaberto_por, motivo: f.reopen_reason } : null,
-      }));
-      const fechamento = lista.find((f) => !f.reaberto && f.de <= p.ate && f.ate >= p.de) ?? null;
+      });
+      const lista = fechados.map(comoFechamento);
+      /* O fechamento que vale para ESTE período se pergunta ao banco, e não à lista dos 24
+         mais novos (fase 363): o período de três anos atrás também tem fechamento, e a lista
+         curta o dava como aberto, na tela e na prestação. */
+      const { rows: [vale] } = await c.query(
+        `SELECT id, period_start::text AS de, period_end::text AS ate, closed_at, app_user_display_name(closed_by) AS por,
+                summary, reopened_at, app_user_display_name(reopened_by) AS reaberto_por, reopen_reason
+           FROM house_closing
+          WHERE house_id = $1 AND reopened_at IS NULL AND period_start <= $3::date AND period_end >= $2::date
+          ORDER BY closed_at DESC LIMIT 1`, [houseId, p.de, p.ate]);
+      const fechamento = vale ? comoFechamento(vale) : null;
       return { de: p.de, ate: p.ate, diaDoFechamento: Number(p.dia), fechamento, fechamentos: lista };
     });
   }
@@ -1602,6 +1612,12 @@ export class MedicationsService {
             if (cabem.length < r.paginas.length) papeis.push({ tipo: papel.tipo, nome: papel.nome, foto: null, semFoto: NO_REGISTRO });
             cabem.forEach((pg, k) => papeis.push({ tipo: papel.tipo, nome: papel.nome, pagina: r.paginas.length > 1 ? k + 1 : undefined,
               foto: { tipo: 'image/png', dados: new Uint8Array(pg) } }));
+            /* O PDF maior que o desenho de páginas (fase 363, achado da revisão de fora): um papel
+               de 21 páginas saía com 20, sem dizer. Hoje o papel diz quantas foram e quantas são. */
+            if (!r.falhou && r.total > r.paginas.length && cabem.length === r.paginas.length) {
+              papeis.push({ tipo: papel.tipo, nome: papel.nome, foto: null,
+                semFoto: `O papel tem ${r.total} páginas; aqui estão as ${r.paginas.length} primeiras, e o arquivo inteiro está no registro.` });
+            }
           } else {
             papeis.push({ tipo: papel.tipo, nome: papel.nome, foto: null, semFoto: `O ${NOME[papel.tipo] ?? 'papel'} está no registro em outro formato.` });
           }

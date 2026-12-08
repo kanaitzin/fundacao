@@ -93,9 +93,11 @@ describe('A prestação do mês', () => {
       return r.body.id as string;
     };
     const foto = fotoDoPapel('#1F5E9E');
-    const pdf = Buffer.from(pdfDeJpegs([{ jpeg: foto },
-      { jpeg: fotoDoPapel('#7A4B00') }]));
-    /* A de dia 20: material escolar, com a nota em PDF de duas páginas e o comprovante em foto. */
+    /* A nota em PDF tem 22 páginas, e o papel leva as 20 que o servidor desenha (fase 363: até
+       aqui as duas que sobravam sumiam caladas, e a prestação parecia ter o papel inteiro). */
+    const outra = fotoDoPapel('#7A4B00');
+    const pdf = Buffer.from(pdfDeJpegs(Array.from({ length: 22 }, (_, i) => ({ jpeg: i % 2 ? outra : foto }))));
+    /* A de dia 20: material escolar, com a nota em PDF e o comprovante em foto. */
     ids.escolar = await lancar({ em: '2024-03-20', fornecedor: `Papelaria Bom Preço ${sufixo}`, nota: '000.123',
       itens: 'Cadernos, lápis e cola para o mês.', totalCentavos: 100_00, tipoId: tipo('escolar'),
       papeis: [{ tipo: 'nota', conteudo: pdf.toString('base64'), nomeArquivo: 'nota.pdf' },
@@ -187,6 +189,7 @@ describe('A prestação do mês', () => {
     expect(texto).toMatch(/Total da casa 3 R\$ 145,90/);
     expect(texto).toMatch(/sem a nota fiscal ou o DANFE/);
     expect(texto).toMatch(/Nota fiscal, página 2/);
+    expect(texto).toMatch(/O papel tem 22 páginas; aqui estão as 20 primeiras, e o arquivo inteiro está no registro/);
     /* O timbre, as duas páginas da nota e o comprovante. */
     expect(Object.keys(zip.files).filter((n) => /^word\/media\//.test(n)).length).toBeGreaterThanOrEqual(4);
   });

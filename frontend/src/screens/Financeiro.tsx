@@ -10,7 +10,7 @@
  * Lançam a técnica, o Líder Diurno e a coordenação (a nota de remédio, também a Enfermagem, pela
  * Saúde). Nenhuma criança aparece aqui, e nada se divide por criança.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { dia } from '../rotulos';
 import { Icone } from '../icones';
@@ -68,19 +68,26 @@ export function Financeiro({ houseId, casaLabel, papel }: { houseId: string; cas
   const [aviso, setAviso] = useState('');
   const [erro, setErro] = useState('');
 
+  /* Cada leitura tem o seu número (fase 363): trocar de período depressa, ou registrar uma nota
+     enquanto a leitura de antes ainda vinha, deixava a resposta mais VELHA chegar por último e
+     pôr na tela o período de antes com as notas de outro. Só a leitura mais nova escreve. */
+  const leitura = useRef(0);
   async function carregar() {
+    const esta = ++leitura.current;
+    const ainda = () => esta === leitura.current;
     setErro('');
     try {
       const p = await api<Periodo>(`/medications/financeiro/periodo?houseId=${houseId}&dia=${dia_}`);
-      setPeriodo(p);
+      if (!ainda()) return;
       const [r, l, t] = await Promise.all([
         api<Resumo>(`/medications/financeiro/resumo?houseId=${houseId}&de=${p.de}&ate=${p.ate}`),
         api<Compras>(`/medications/purchases?houseId=${houseId}&de=${p.de}&ate=${p.ate}`),
         api<TipoDeGasto[]>(`/medications/financeiro/tipos?houseId=${houseId}`),
       ]);
-      setResumo(r); setNotas(l); setTipos(t);
+      if (!ainda()) return;
+      setPeriodo(p); setResumo(r); setNotas(l); setTipos(t);
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível ler o financeiro da casa.');
+      if (ainda()) setErro(e instanceof Error ? e.message : 'Não foi possível ler o financeiro da casa.');
     }
   }
   useEffect(() => { void carregar(); }, [houseId, dia_]);

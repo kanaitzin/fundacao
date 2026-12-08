@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 363, dia: '08/12/2026', aba: 'ata',
+    texto: 'Consertos que uma revisão de fora achou, conferidos um a um. Na ATA e na ocorrência, tocar de novo em Registrar depois de uma resposta que não chegou não grava a linha duas vezes, também na linha com foto. O registro guardado sem internet só diz guardado quando o aparelho terminou de guardar. Na prestação, o PDF de muitas páginas diz quantas tem e quantas foram para o papel. O Financeiro mostra o fechamento de um mês antigo como fechado, e não mistura um período com o de antes quando se troca depressa. A Acolhe+AI diz o turno pelo horário da casa. E o Ranking explica o gasto como ele é: a soma de todas as notas da casa, sem dividir por criança.' },
   { fase: 362, dia: '08/12/2026', aba: 'portaria',
     texto: 'As Métricas da Portaria com o mesmo quadro do Painel. No alto, as visitas do período em número grande, e as fichas do tempo médio de visita, da hora de mais movimento, das esperas com a hora cheia e da casa com mais visitas; na coordenação de uma casa só, a última ficha diz as visitas com observação. As esperas dizem em separado o que a casa decidiu e quem foi embora sem entrar, porque quem foi liberado também pode ter ido embora. As horas e os dias da semana ganharam Ver em tabela. Os números são de cada casa, nunca de uma criança nem de uma família.' },
   { fase: 361, dia: '08/12/2026', aba: 'financeiro',

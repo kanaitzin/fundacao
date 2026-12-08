@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, apiOuFila } from '../api';
-import { novoId } from '../fila-offline';
+import { chaveDaGravacao, gravacaoConcluida } from '../fila-offline';
 import { AnexosDaMensagem, BotaoOlho, Escolhido, QuadroDoPdf, paraEnviar } from '../anexos';
 import { recusaDosAnexos } from '../../../backend/src/kernel/arquivos/anexos-da-mensagem.regra';
 import { FolhaDocumento } from '../documentos';
@@ -879,13 +879,16 @@ export function Ocorrencias({ houseId, papel }: { houseId: string; papel: string
                      setErro(''); setAviso('');
                      try {
                        /* O mesmo identificador no pedido e na fila: a resposta que não
-                          chega não abre a ocorrência duas vezes. */
-                       const clientOpId = novoId();
+                          chega não abre a ocorrência duas vezes; e o segundo toque na mesma
+                          ocorrência usa a mesma chave (363). */
+                       const conteudo = JSON.stringify(['incident.open', houseId, corpo]);
+                       const clientOpId = chaveDaGravacao(conteudo);
                        const r = await apiOuFila<{ aviso?: string }>('/incidents',
                          { method: 'POST', body: JSON.stringify({ houseId, ...corpo, clientOpId }) },
                          { kind: 'incident.open', houseId, clientOpId, payload: { ...corpo },
                            happenedAt: String(corpo.quando ?? new Date().toISOString()) });
                        if (r.recusa) { setErro(r.recusa); return; }
+                       gravacaoConcluida(conteudo);
                        setAbrindo(false);
                        if (r.enfileirada) {
                          setAviso('Sem internet. A ocorrência ficou guardada neste aparelho, com a hora do fato, e a equipe só é avisada quando o sinal voltar.'

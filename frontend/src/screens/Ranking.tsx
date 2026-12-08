@@ -170,7 +170,7 @@ export function Ranking() {
       <Explica resumo={recorte === 'geral'
         ? <>A nota geral é a média das três: documentos, cuidado registrado e uso do sistema.</>
         : recorte === 'gasto'
-          ? <>O gasto com medicamento pelas notas lançadas, dividido pelos acolhidos de hoje. O maior vem em cima; gasto não é nota.</>
+          ? <>O gasto da casa no período, somando as notas que valem, de todo tipo. O maior vem em cima; gasto não é nota.</>
           : <>{grupo?.explica}</>}>
         Cada indicador vai de 0 a 100. O que é porcentagem vale a própria porcentagem. O que é por
         acolhido ou por pessoa, como atendimentos, visitas e registros, vale 100 na casa que mais fez,
