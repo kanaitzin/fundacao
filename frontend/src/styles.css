@@ -3253,7 +3253,10 @@ main.conteudo:focus { outline: none; }
   border: 1px solid var(--line, #d0d7de); border-radius: 14px; padding: 20px;
   display: grid; gap: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .12);
 }
-.trava-cartao h2 { margin: 0; }
+.trava-cartao h2 { margin: 0; text-align: center; }
+/* O símbolo do Pão no alto da trava (08/12), menor que o da entrada: a senha é o que importa aqui. */
+.trava-cartao .trava-marca { margin: 0 auto 2px; }
+.trava-cartao .trava-marca img { max-width: 104px; }
 .trava-cartao .campo { display: grid; gap: 6px; }
 
 /* O PASSO A PASSO (fase 337): o botão que a Acolhe+AI acende para a pessoa tocar. É contorno

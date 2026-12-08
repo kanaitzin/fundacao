@@ -271,8 +271,11 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
       if (falhas.length || !(await marcar(`SELECT app_ocorrencia_avisada($1, 'relato', $2)`, [o.id, pessoa]))) tudo = false;
     }
 
+    /* Só os níveis que ainda não saíram. A lista se chama `alvos`, como a da função que a
+       monta: é por ela que o `todo-aviso-tem-destino` lê os níveis possíveis. */
     const saidos = new Set(estado.niveis_saidos ?? []);
-    for (const level of alvosDaOcorrencia(o.cat, o.saude, o.medicamento).filter((l) => !saidos.has(l))) {
+    const alvos = alvosDaOcorrencia(o.cat, o.saude, o.medicamento).filter((l) => !saidos.has(l));
+    for (const level of alvos) {
       const pedido: EscalationRequest = {
         level, entity: 'incident', entityId: o.id, reason: `ocorrencia:${o.cat.code}`,
         title: `Ocorrência aberta — ${o.cat.label}`,

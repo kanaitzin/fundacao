@@ -16,6 +16,7 @@
  *    meio; o ensaio que mede a trava liga com `rede-acolher.trava-no-ensaio` (os minutos, mesmo
  *    fracionados).
  */
+import marca from './assets/logo-marca.png';
 import { useEffect, useRef, useState } from 'react';
 import { api, ErroApi } from './api';
 import { MINUTOS_PARADO } from './tempo-parado.regra';
@@ -87,6 +88,11 @@ export function TravaPorTempoParado({ nome, aoSair }: { nome: string; aoSair: ()
   return (
     <div className="trava-tempo" role="dialog" aria-modal="true" aria-labelledby="trava-titulo">
       <form className="trava-cartao" onSubmit={continuar}>
+        {/* O símbolo do Pão, o mesmo da entrada (pedido de 08/12): quem volta ao tablet
+            reconhece que é o sistema da casa pedindo a senha. */}
+        <span className="loginlogo trava-marca">
+          <img src={marca} alt="Fundação O Pão dos Pobres" />
+        </span>
         <h2 id="trava-titulo">A tela ficou parada</h2>
         <p>Para continuar como <strong>{nome}</strong>, digite a sua senha. O que estava escrito continua aqui.</p>
         <label className="campo">

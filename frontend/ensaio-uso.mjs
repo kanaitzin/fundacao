@@ -6546,6 +6546,8 @@ console.log('\n🔒 A tela parada se trava, e o teclado pula para o conteúdo (f
   for (let i = 0; i < 60 && !(await pgT.locator('.trava-tempo').isVisible().catch(() => false)); i++) await pgT.waitForTimeout(250);
   cobrar('parada, a tela se cobre e pede a senha de quem está entrado',
     await pgT.locator('.trava-tempo').isVisible() && /Para continuar como/.test(await pgT.locator('.trava-tempo').innerText()));
+  cobrar('e a tela travada mostra o símbolo do Pão, como a entrada (08/12)',
+    await pgT.locator('.trava-tempo img[alt="Fundação O Pão dos Pobres"]').evaluate((e) => e.complete && e.naturalWidth > 0).catch(() => false));
   await pgT.locator('.trava-tempo input').fill('x');
   await pgT.locator('.trava-tempo').getByRole('button', { name: 'Continuar' }).click(); await pgT.waitForTimeout(600);
   cobrar('a senha errada não destrava', await pgT.locator('.trava-tempo').isVisible()
