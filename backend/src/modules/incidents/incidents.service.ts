@@ -160,6 +160,9 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
+    /* Na suíte, cada teste chama a varredura quando precisa: a do relógio, no meio
+       de um teste, tomaria a vez dele (a revisão do banco da 364). */
+    if (process.env.NODE_ENV === 'test') return;
     this.varredura = setInterval(() => { void this.avisarOQueFicou(); }, VARREDURA_DOS_AVISOS_MS);
     this.varredura.unref();
   }
@@ -170,10 +173,11 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
 
   /**
    * O AVISO QUE FICOU POR SAIR (fase 364). A abertura anota a pendência na mesma
-   * transação da ocorrência e marca cada parte quando ela sai sem falha; o que o
-   * servidor não conseguiu mandar (caiu no meio, ou um ouvinte falhou) sai aqui. O
-   * escalonamento é único por ocorrência e nível, e o aviso de relato pedido só sai
-   * enquanto a marca dele não está posta. Nunca derruba quem chama.
+   * transação da ocorrência, e cada destinatário (a pessoa que teve o relato pedido, o
+   * nível do escalonamento) é marcado quando o aviso dele sai sem falha; o que o
+   * servidor não conseguiu mandar (caiu no meio, ou um ouvinte falhou) sai aqui, só
+   * para quem falta. A varredura reserva o que vai mandar, para outra (de outro
+   * processo) não mandar junto. Nunca derruba quem chama.
    */
   async avisarOQueFicou(esperaS = ESPERA_ANTES_DE_REENVIAR_S): Promise<number> {
     if (this.varrendo) return 0;
@@ -181,19 +185,24 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
     let enviadas = 0;
     try {
       const { rows } = await this.db.query(`SELECT * FROM app_ocorrencias_por_avisar($1)`, [esperaS]);
-      for (const r of rows) {
+      const abandonadas = rows.filter((r: any) => r.abandonada);
+      if (abandonadas.length) {
+        /* Três dias sem o aviso sair: ninguém mais vai mandar. O log diz quais, só pelo identificador. */
+        this.log.error(`Avisos de ocorrência que não saíram em três dias: ${abandonadas.map((r: any) => r.incident_id).join(', ')}.`);
+      }
+      const daVez = rows.filter((r: any) => !r.abandonada);
+      for (const r of daVez) {
         const cat = CATEGORIAS.find((c) => c.code === r.category);
         if (!cat) continue;
         const ok = await this.avisarDaOcorrencia({
           id: r.incident_id, houseId: r.house_id, abriu: r.opened_by, cat,
           saude: !!r.health_related, medicamento: !!r.medication_related,
           offline: !!r.offline, quandoMs: new Date(r.happened_at).getTime(),
-          cobrados: r.diretos_pendentes ? (r.cobrados ?? []) as string[] : null,
         }, (sql, args) => this.db.query(sql, args));
         if (ok) enviadas++;
       }
-      if (rows.length) {
-        this.log.log(`Avisos de ocorrência que tinham ficado por sair: ${enviadas} de ${rows.length} enviados.`);
+      if (daVez.length) {
+        this.log.log(`Avisos de ocorrência que tinham ficado por sair: ${enviadas} de ${daVez.length} enviados.`);
       }
     } catch (e) {
       /* Só o tipo do erro: a mensagem pode repetir o que estava no pedido (fase 338). */
@@ -205,14 +214,31 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Manda o aviso de uma ocorrência: a cada pessoa que teve o relato pedido (quando
-   * `cobrados` não é nulo) e o escalonamento a cada nível. Marca cada parte só quando
-   * ela saiu sem falha, e devolve se tudo saiu.
+   * Manda o aviso de uma ocorrência a quem ainda falta (pergunta ao banco: quem teve o
+   * relato pedido, não respondeu e não foi avisado; os níveis que já saíram), marca cada
+   * destinatário quando o aviso dele sai sem falha, e encerra a pendência quando nada
+   * falta. Devolve se tudo saiu. Não lança: o que não deu certo fica para a varredura.
    */
   private async avisarDaOcorrencia(o: {
     id: string; houseId: string; abriu: string; cat: (typeof CATEGORIAS)[number];
-    saude: boolean; medicamento: boolean; offline: boolean; quandoMs: number; cobrados: string[] | null;
-  }, marcar: (sql: string, args: unknown[]) => Promise<unknown>): Promise<boolean> {
+    saude: boolean; medicamento: boolean; offline: boolean; quandoMs: number;
+  }, consultar: (sql: string, args: unknown[]) => Promise<{ rows: any[] }>): Promise<boolean> {
+    let estado: { relato_falta: string[]; niveis_saidos: string[]; pendente: boolean } | undefined;
+    try {
+      ({ rows: [estado] } = await consultar(`SELECT * FROM app_aviso_da_ocorrencia($1)`, [o.id]));
+    } catch (e) {
+      this.log.warn(`Não consegui ler o aviso da ocorrência ${o.id} (${(e as Error)?.name ?? 'erro'}); a varredura tenta de novo.`);
+      return false;
+    }
+    /* Sem pendência aberta, ou ela já terminou: não há o que mandar. */
+    if (!estado?.pendente) return true;
+
+    const marcar = async (sql: string, args: unknown[]) => {
+      try { await consultar(sql, args); return true; } catch (e) {
+        this.log.warn(`Não consegui marcar o aviso da ocorrência ${o.id} (${(e as Error)?.name ?? 'erro'}); a varredura tenta de novo.`);
+        return false;
+      }
+    };
     const contexto = { actorId: o.abriu, houseId: o.houseId };
     /*
      * A OCORRÊNCIA QUE CHEGA ATRASADA (fase 358). Escrita sem sinal, ela sobe
@@ -234,23 +260,19 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
      * está nela e não é avisado de novo.
      */
     let tudo = true;
-    if (o.cobrados) {
-      let diretosOk = true;
-      for (const pessoa of o.cobrados.filter((u) => u !== o.abriu)) {
-        const { falhas } = await this.bus.publish('notice.requested', {
-          userId: pessoa,
-          title: 'O seu relato foi pedido',
-          body: `Houve uma ocorrência na casa em que a equipe do turno é chamada a relatar (${o.cat.label}). `
-            + 'Escreva o que você viu em Ocorrências. Se não presenciou, marque Não presenciei.',
-          priority: 'alta', entity: 'incident', entityId: o.id,
-        }, contexto);
-        if (falhas.length) diretosOk = false;
-      }
-      if (diretosOk) await marcar(`SELECT app_ocorrencia_avisada($1, 'diretos')`, [o.id]);
-      else tudo = false;
+    for (const pessoa of (estado.relato_falta ?? []).filter((u) => u !== o.abriu)) {
+      const { falhas } = await this.bus.publish('notice.requested', {
+        userId: pessoa,
+        title: 'O seu relato foi pedido',
+        body: `Houve uma ocorrência na casa em que a equipe do turno é chamada a relatar (${o.cat.label}). `
+          + 'Escreva o que você viu em Ocorrências. Se não presenciou, marque Não presenciei.',
+        priority: 'alta', entity: 'incident', entityId: o.id,
+      }, contexto);
+      if (falhas.length || !(await marcar(`SELECT app_ocorrencia_avisada($1, 'relato', $2)`, [o.id, pessoa]))) tudo = false;
     }
 
-    for (const level of alvosDaOcorrencia(o.cat, o.saude, o.medicamento)) {
+    const saidos = new Set(estado.niveis_saidos ?? []);
+    for (const level of alvosDaOcorrencia(o.cat, o.saude, o.medicamento).filter((l) => !saidos.has(l))) {
       const pedido: EscalationRequest = {
         level, entity: 'incident', entityId: o.id, reason: `ocorrencia:${o.cat.code}`,
         title: `Ocorrência aberta — ${o.cat.label}`,
@@ -260,9 +282,9 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
         groupKey: `incident:${o.id}:${level}`,
       };
       const { falhas } = await this.bus.publish('escalation.requested', pedido, contexto);
-      if (falhas.length) tudo = false;
+      if (falhas.length || !(await marcar(`SELECT app_ocorrencia_avisada($1, 'nivel', $2)`, [o.id, level]))) tudo = false;
     }
-    if (tudo) await marcar(`SELECT app_ocorrencia_avisada($1, 'escalonamento')`, [o.id]);
+    if (tudo) tudo = await marcar(`SELECT app_ocorrencia_concluida($1)`, [o.id]);
     return tudo;
   }
 
@@ -320,8 +342,6 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
       throw new BadRequestException('O identificador da ocorrência não é válido. Registre de novo.');
     }
 
-    /* Quem a cobrança acabou de pedir o relato (1666), para o aviso de cada um. */
-    let cobrados: string[] = [];
     /* O reenvio da fila (fase 358) encontra a ocorrência e não avisa de novo. */
     let duplicada = false;
     const id = await this.db.asUser(user.id, async (c) => {
@@ -372,10 +392,10 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
        * é a falha silenciosa que este trecho existe para impedir.
        */
       if (COBRA_RELATO.has(input.categoria)) {
-        const { rows: [cob] } = await c.query(
+        /* Quem teve o relato pedido fica em `statement_request`, e o aviso pergunta lá (fase 364). */
+        await c.query(
           `SELECT * FROM app_cobrar_relatos($1,'ocorrencia','incident',$2,$3,$4::timestamptz)`,
           [input.houseId, novoId, perguntaDoRelato(cat.label), input.quando]);
-        cobrados = (cob?.pessoas ?? []) as string[];
       }
       /* O aviso por sair, na MESMA transação (fase 364): se o servidor cair antes de
          avisar, a varredura manda depois. */
@@ -404,13 +424,13 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
                 semSinal: !!input.offline },
     });
 
-    /* O aviso sai agora, pela pessoa que abriu; o que falhar fica para a varredura
-       (fase 364). No reenvio, os avisos de relato pedido não saem de novo. */
+    /* O aviso sai agora, pela pessoa que abriu, só a quem ainda falta: no reenvio da
+       fila, o que já saiu não sai de novo, e o que não saiu sai (fase 364). O que
+       falhar fica para a varredura; nada aqui faz a abertura responder erro. */
     const alvos = alvosDaOcorrencia(cat, !!input.saude, !!input.medicamento);
     await this.avisarDaOcorrencia({
       id: dupId, houseId: input.houseId, abriu: user.id, cat,
-      saude: !!input.saude, medicamento: !!input.medicamento,
-      offline: !!input.offline, quandoMs, cobrados: duplicada ? null : cobrados,
+      saude: !!input.saude, medicamento: !!input.medicamento, offline: !!input.offline, quandoMs,
     }, (sql, args) => this.db.asUser(user.id, (c) => c.query(sql, args)));
 
     /* O reenvio republica o pedido de escalonamento, que é um por ocorrência e
