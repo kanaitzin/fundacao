@@ -20,7 +20,7 @@ começava escolhendo em qual acreditar.*
 
 | Arquivo | Por que sobreviveu |
 |---|---|
-| `der.md` | as 171 tabelas com o que cada coluna guarda. É referência de dado, não narrativa, e o `documentacao.spec.ts` cobra que toda tabela apareça lá |
+| `der.md` | as 172 tabelas com o que cada coluna guarda. É referência de dado, não narrativa, e o `documentacao.spec.ts` cobra que toda tabela apareça lá |
 | `roteiro-marcelo.md` (+ `.docx`) | é entregue à Casa 03, escrito para quem não conhece o sistema. O `.docx` é GERADO do `.md` por `scripts/roteiro-em-word.mjs` — não editar o Word à mão |
 
 ---
@@ -90,10 +90,10 @@ discordavam entre si.
 | Quanto | De onde sai |
 |---|---|
 | **19 partições** isoladas | pastas em `backend/src/modules/` |
-| **306 migrações** | `.sql` dentro das partições |
-| **171 tabelas** | `CREATE TABLE` nas migrações |
-| **206 suítes** | `backend/test/*.spec.ts` |
-| **1789 testes** | `it(` / `test(` nas suítes |
+| **307 migrações** | `.sql` dentro das partições |
+| **172 tabelas** | `CREATE TABLE` nas migrações |
+| **207 suítes** | `backend/test/*.spec.ts` |
+| **1793 testes** | `it(` / `test(` nas suítes |
 | **43 telas React** | `frontend/src/screens/*.tsx` |
 | **10 rotas sem porta** de tela | lista de exceções do `rotas-sem-porta.spec.ts` |
 | **15 ensaios de navegador** | scripts `ensaio*` do `frontend/package.json` |
@@ -564,6 +564,7 @@ arqueologia.
 | 361 | **O Financeiro no mesmo quadro** (*continue*, depois da 360): no alto, o gasto da casa no período em número grande, com as notas e as sem valor fora da soma, e as fichas do período anterior, do que está a conferir, do maior gasto e das notas retiradas; *A conferir* conta cada nota uma vez (a soma das linhas do Para conferir contava a mesma nota duas vezes: 7 num período de 5), e o toque leva à lista. Registrar nota e Baixar a prestação sobem para logo depois do quadro (a 390 px, de 1.156 para 933 px do topo; no computador, de 1.068 para 680), e os últimos seis períodos da casa vêm em colunas, o gasto e as notas, com a tabela; a coluna do período aberto sai do mesmo resumo do alto e se refaz a cada nota. As `Colunas` saem do Painel para `frontend/src/quadro.tsx`. Sem rota nova; nada se divide por criança. |
 | 362 | **As Métricas da Portaria no mesmo quadro** (*continue*, depois da 361): no alto, as visitas do período em número grande, e as fichas do tempo médio, da hora de mais movimento (das oito casas juntas ou da escolhida), das esperas com a hora cheia e da casa com mais visitas (na coordenação de uma casa só, as visitas com observação); a lista de números de antes sai. **As esperas não somavam**: a ficha e os cartões das casas diziam *16 liberadas, 2 não liberadas, 2 foram embora* em 19 esperas, porque a decisão da casa e o desfecho da portaria são coisas diferentes (quem foi liberado também pode ir embora), e *1 não liberadas*; hoje a frase separa a decisão, que fecha com o total (*e 1 sem resposta da casa*), de quem foi embora sem entrar, no singular certo (`fraseDasEsperas`). As horas e os dias da semana com *Ver em tabela*, e os botões do período não quebram mais no computador. Sem rota nova; sempre por casa, nunca por criança nem por família. |
 | 363 | **Os consertos da revisão de fora** (pedido de 08/12: *veja o que podemos aproveitar da análise da outra IA*, e depois *faça os consertos*): dos achados dela, os conferidos no código e que não pedem escolha. **A linha da ATA e a ocorrência tocadas de novo depois de uma resposta perdida gravavam outra vez**, porque cada toque fazia uma chave nova; hoje a chave é a mesma enquanto o que se manda é o mesmo (`chaveDaGravacao` no `fila-offline.ts`), também na linha com foto, que não levava chave nenhuma, e o servidor devolve o que já gravou (358). **A fila do aparelho dizia guardado antes de a transação terminar** (hoje no `oncomplete`). **A prestação cortava calada o PDF de mais de 20 páginas** (hoje diz quantas tem e quantas foram). **O período do Financeiro procurava o fechamento só entre os 24 mais novos**, e o mês antigo aparecia aberto na tela e na prestação (hoje o banco é perguntado pelo período). **A tela do Financeiro deixava a resposta velha chegar por último** e misturava dois períodos (hoje só a leitura mais nova escreve). **A Acolhe+AI dizia o turno pelo horário fixo das oito**, e não pelo da casa (159). **O Ranking explicava o gasto como remédio dividido por acolhido**, o que deixou de ser na 343. E **o site do protótipo publicava junto com a suíte**, e hoje só depois de ela passar no GitHub, com o protótipo daquele commit. O que pede escolha foi para a pauta (PARA-A-REUNIAO item 57), e o aviso da ocorrência guardado no banco antes de sair fica para uma fase própria. |
+| 364 | **O aviso da ocorrência não se perde** (a proposta da 363, item 57(e) da pauta; *continue*): a ocorrência era gravada numa transação e o aviso saía depois, pelo barramento do próprio processo; **se o servidor caísse entre as duas coisas, ou um ouvinte falhasse, a ocorrência ficava registrada e ninguém era avisado**, nem o líder, nem a técnica, nem quem teve o relato pedido, e o reenvio da fila (358) só cobria quem reenvia. Hoje a abertura anota a pendência na MESMA transação (`incident_notice_pending`, `app_ocorrencia_a_avisar`, incidents/1767), marca cada parte quando ela sai sem falha (o aviso de relato pedido e o escalonamento, `app_ocorrencia_avisada`), e uma varredura do próprio servidor, de minuto em minuto, manda o que ficou com mais de noventa segundos e menos de três dias (`avisarOQueFicou`, pela `app_ocorrencias_por_avisar`, só sem identidade). O escalonamento já era único por ocorrência e nível, e o aviso de relato pedido só sai enquanto a marca dele não está posta; os níveis moram num lugar só (`alvosDaOcorrencia`). A tabela guarda só o identificador e as marcas. |
 | 355 | **As revisões da 1760 e as decisões de 06/12 sobre a portaria** (pedido do dono em 06/12: *rode os ensaios que não rodaram e as revisões da 1760*). As revisões do `banco-de-dados` e do `auditor-seguranca-lgpd` acharam, e a people/1761 fecha: a espera vale no dia em que a pessoa chegou (`app_espera_de_hoje`; a de outro dia só se encerra como *foi embora*); *entrou* confere de novo a autorização, o combinado e se a criança ainda está na casa; os textos do portão têm tamanho (CHECK no banco, 60 no documento, 500 nas notas, 300 no motivo do limite); a portaria lê só a observação que a portaria escreveu (`app_visitas_do_dia_no_portao`, pelo cargo de quem escreveu na época), e da equipe da casa só que existe; a ordem das travas é a mesma em toda função (o contato, depois a espera); quem aguarda não entra por fora da espera (`espera_ja_aberta`); as leituras por intervalo de instantes e as casas do portão como conjunto (`app_casas_do_portao`, `ix_visit_wait_aberta_casa`); o limite pela hora do relógio de verdade (`clock_timestamp`) e em fila com as entradas; os dois ajudantes sem alcance fora da aplicação. **Decidido pelo dono em 06/12:** só a portaria registra se a pessoa entrou ou foi embora (`desfecho_da_portaria`, `REGISTRA_O_DESFECHO`); a saída e a volta das crianças pelo portão valem nas oito casas; o Líder Noturno Geral continua liberando, e passa a ser avisado (nível `lider_noturno`); o histórico das visitas fica legível em qualquer dia; e o limite por hora passa a ser também da coordenação (a sua casa) e do líder da portaria (`app_define_limite_de_visitas`), com a exceção que a casa abre não barrada pela hora cheia, e contando nela. Suíte `a-portaria-das-oito-casas` (13 casos) |
 | 353 | **O líder da portaria cadastra os porteiros das oito casas** (pedido do dono em 05/12: *acesso ao pessoal da portaria, vamos fazer um para o líder da portaria e ele depois cadastra os demais*; decidido no mesmo dia: de todas as casas). Não é cargo novo: é a conta da portaria com a marca `lider_da_portaria` (identity/1759), que só o Gestor Geral e a Subgerência dão e tiram, na Equipe, em *Porteiros das casas*; o CHECK só aceita a marca na portaria, e um gatilho a tira quando o cargo muda. O líder ganha a aba **Porteiros** na Portaria (`frontend/src/porteiros.tsx`): cadastra o porteiro de qualquer casa da instituição, com a senha inicial mostrada uma vez e trocada no primeiro acesso; desativa com o motivo (as sessões se encerram, e o que ele registrou continua com o nome dele) e reativa. Não mexe na própria conta nem na de outro líder. Como a portaria não alcança casa pelas políticas, a lista e as casas vêm de funções SECURITY DEFINER com `search_path` (`app_porteiros`, `app_casas_para_porteiro`, `app_porteiro_criar`, `app_porteiro_ativo`, `app_marcar_lider_da_portaria`); cada ação vai à auditoria. Rotas `GET` e `POST /staff/porteiros`, `POST /staff/porteiros/:id/ativo` e `POST /staff/:id/lider-da-portaria`; `/users/me` diz `liderDaPortaria`. Suíte `o-lider-da-portaria` (6 casos) |
 | 352 | **Encontros e visitas familiares e visitas institucionais** (pedido do dono em 05/12; decidido: na aba Família do perfil, e a institucional nos dois sentidos). O cartão *Encontros e visitas* registra o encontro com a família, a visita familiar e a visita institucional, com o dia, onde foi (na casa, na casa da família, noutro lugar; na institucional, o órgão veio à casa ou a criança foi ao órgão), o órgão, quem esteve e o relato. Nada se apaga. Escrevem a técnica, a coordenação, a gestão, os dois líderes e o educador; a Enfermagem lê (`encontro_ou_visita`, people/1758, com a escrita só pela `app_registrar_encontro_ou_visita` e a data pelo `app_hoje()`); `GET` e `POST /people/:id/encontros-e-visitas`, no catálogo da Acolhe+AI. Suíte `os-encontros-e-as-visitas` (5 casos) |
@@ -621,7 +622,7 @@ cd frontend && npm run prototipo
 ```
 
 O `globalSetup` do Jest derruba e recria o schema a cada rodada, roda as
-306 migrações em ordem e aplica os seeds (`seed.ts`, `seed-fase2.ts`, `seed-fase4.ts`).
+307 migrações em ordem e aplica os seeds (`seed.ts`, `seed-fase2.ts`, `seed-fase4.ts`).
 
 ### Os ensaios — e por que cada um existe
 
@@ -688,7 +689,7 @@ rede-acolher/
 │   │   │   ├── documentos/     o contrato da folha e o gerador de .docx
 │   │   │   └── common/         CPF, criptografia, segredo, fuso da instituição
 │   │   └── modules/       19 partições, cada uma dona das próprias migrações
-│   ├── test/              206 suítes (e2e contra PostgreSQL real + estáticas)
+│   ├── test/              207 suítes (e2e contra PostgreSQL real + estáticas)
 │   ├── scripts/           ensaio-carga.ts, migrador compilado
 │   └── assets/timbre.png  a marca da Fundação, usada no documento em Word
 ├── frontend/
@@ -3158,7 +3159,7 @@ crescimento. Vídeo não entra no álbum: um minuto de vídeo de celular pesa co
 npm run ensaio:producao
 ```
 
-Constrói, cria um banco virgem, aplica as 306 migrações **pelo binário
+Constrói, cria um banco virgem, aplica as 307 migrações **pelo binário
 compilado**, sobe o serviço e confere `/health`. Não publica nada e não toca no
 banco de trabalho.
 

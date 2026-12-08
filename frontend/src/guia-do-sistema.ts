@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 364, dia: '08/12/2026', aba: 'ocorrencias',
+    texto: 'O aviso de uma ocorrência não se perde mais. Se o servidor cair logo depois de a ocorrência ser gravada, ou se o aviso não conseguir sair, ele sai sozinho em poucos minutos: o líder, a equipe técnica, a coordenação, a Enfermagem quando é de saúde, a Subgerência nas graves e quem teve o relato pedido. Ninguém recebe o mesmo aviso duas vezes.' },
   { fase: 363, dia: '08/12/2026', aba: 'ata',
     texto: 'Consertos que uma revisão de fora achou, conferidos um a um. Na ATA e na ocorrência, tocar de novo em Registrar depois de uma resposta que não chegou não grava a linha duas vezes, também na linha com foto. O registro guardado sem internet só diz guardado quando o aparelho terminou de guardar. Na prestação, o PDF de muitas páginas diz quantas tem e quantas foram para o papel. O Financeiro mostra o fechamento de um mês antigo como fechado, e não mistura um período com o de antes quando se troca depressa. A Acolhe+AI diz o turno pelo horário da casa. E o Ranking explica o gasto como ele é: a soma de todas as notas da casa, sem dividir por criança.' },
   { fase: 362, dia: '08/12/2026', aba: 'portaria',

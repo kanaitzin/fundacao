@@ -4,12 +4,14 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-08T13:30-03:00
-- **Situação:** 350 a 363 fechadas e publicadas. Sem trabalho em andamento.
-- **Fase:** 363.
+- **Atualizado em:** 2026-12-08T12:45-03:00
+- **Situação:** 350 a 363 fechadas e publicadas; 364 em andamento (o aviso da ocorrência não se perde).
+- **Fase:** 364.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
+
+**A 364 está em andamento** (o aviso da ocorrência não se perde, a proposta da 363; *continue*): `incidents/1767` (`incident_notice_pending` e as três funções), o `incidents.service.ts` (a pendência na transação da abertura, `avisarDaOcorrencia`, `alvosDaOcorrencia` e a varredura `avisarOQueFicou`), a suíte `o-aviso-da-ocorrencia-nao-se-perde` (4 de 4; reprova sem a varredura), o `module.json`, o `der.md`, as Novidades e os documentos. Falta: a suíte nas duas condições, a revisão do `banco-de-dados`, preencher MEDIDO_364 e fechar.
 
 **A 362 e a 363 fecharam juntas e foram publicadas.** A 362, as Métricas da Portaria no mesmo quadro: suíte 1799 de 1799 nas duas condições, `ensaio:uso` 1091 cobranças, celular 420 telas e acessibilidade 1491 telas, sem achado. A 363, os consertos da revisão de fora (a outra IA que o dono pediu para ler o código): a chave da gravação repetida na ATA e na ocorrência, a fila que só diz guardado no `oncomplete`, o aviso do PDF longo na prestação, o fechamento perguntado ao banco pelo período, o número da leitura no Financeiro, o turno da casa na Acolhe+AI, o texto do gasto no Ranking e o site pelo `workflow_run` da suíte. Medido: suíte 1800 de 1800 nas duas condições, `ensaio:uso` 1091 cobranças, `ensaio:fila` sem achado, o guardião sem achado. O que pede escolha está no item 57 da pauta; a próxima proposta é o aviso da ocorrência guardado no banco na mesma gravação, com o `banco-de-dados`. **Depois do push, conferir que o site publicou pelo `workflow_run`** (é a primeira vez).
 

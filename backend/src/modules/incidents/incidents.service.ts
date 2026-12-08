@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { DatabaseService } from '../../kernel/database/database.service';
 import { AuditService } from '../../kernel/audit/audit.service';
 import { EventBus } from '../../kernel/events/event-bus.service';
@@ -23,6 +23,19 @@ export const CATEGORIAS = [
   { code: 'dano_recusa_critica', label: 'Dano, recusa crítica ou fato que exija acompanhamento', revisaoTecnica: false, restrito: false },
   { code: 'outro', label: 'Outro', revisaoTecnica: false, restrito: false },
 ];
+
+/**
+ * Quem é avisado de uma ocorrência (§13.2): líder, equipe técnica e coordenação
+ * sempre; a Enfermagem quando há saúde ou medicamento; e, nas categorias que exigem
+ * revisão técnica, as graves, também a Subgerência (decisão de 28/09, 1635). O Gestor
+ * Geral NÃO entra automaticamente: quem escalona a ele é gente, conforme gravidade.
+ */
+export function alvosDaOcorrencia(cat: { code: string; revisaoTecnica: boolean }, saude: boolean, medicamento: boolean): string[] {
+  const alvos = ['lider', 'tecnica_coordenacao'];
+  if (saude || medicamento || cat.code === 'emergencia_saude' || cat.code === 'erro_medicamento') alvos.push('enfermagem');
+  if (cat.revisaoTecnica) alvos.push('coordenacao_geral');
+  return alvos;
+}
 
 /**
  * ÓRGÃOS e CANAIS da comunicação externa (§13.6).
@@ -126,8 +139,17 @@ const COBRA_RELATO = new Set([
 const perguntaDoRelato = (categoria: string) =>
   `Houve ${categoria.toLowerCase()} na casa no seu turno. Você presenciou alguma coisa?`;
 
+/** De quanto em quanto tempo o servidor olha se ficou aviso de ocorrência por sair (fase 364). */
+const VARREDURA_DOS_AVISOS_MS = 60_000;
+/** A pendência mais nova que isso ainda pode estar saindo pela própria abertura. */
+const ESPERA_ANTES_DE_REENVIAR_S = 90;
+
 @Injectable()
-export class IncidentsService {
+export class IncidentsService implements OnModuleInit, OnModuleDestroy {
+  private readonly log = new Logger('Ocorrencias');
+  private varredura: NodeJS.Timeout | null = null;
+  private varrendo = false;
+
   constructor(
     @Inject(DatabaseService) private readonly db: DatabaseService,
     @Inject(AuditService) private readonly audit: AuditService,
@@ -136,6 +158,113 @@ export class IncidentsService {
     @Inject(DocumentosService) private readonly documentos: DocumentosService,
     @Inject(ArquivosService) private readonly arquivos: ArquivosService,
   ) {}
+
+  onModuleInit() {
+    this.varredura = setInterval(() => { void this.avisarOQueFicou(); }, VARREDURA_DOS_AVISOS_MS);
+    this.varredura.unref();
+  }
+
+  onModuleDestroy() {
+    if (this.varredura) clearInterval(this.varredura);
+  }
+
+  /**
+   * O AVISO QUE FICOU POR SAIR (fase 364). A abertura anota a pendência na mesma
+   * transação da ocorrência e marca cada parte quando ela sai sem falha; o que o
+   * servidor não conseguiu mandar (caiu no meio, ou um ouvinte falhou) sai aqui. O
+   * escalonamento é único por ocorrência e nível, e o aviso de relato pedido só sai
+   * enquanto a marca dele não está posta. Nunca derruba quem chama.
+   */
+  async avisarOQueFicou(esperaS = ESPERA_ANTES_DE_REENVIAR_S): Promise<number> {
+    if (this.varrendo) return 0;
+    this.varrendo = true;
+    let enviadas = 0;
+    try {
+      const { rows } = await this.db.query(`SELECT * FROM app_ocorrencias_por_avisar($1)`, [esperaS]);
+      for (const r of rows) {
+        const cat = CATEGORIAS.find((c) => c.code === r.category);
+        if (!cat) continue;
+        const ok = await this.avisarDaOcorrencia({
+          id: r.incident_id, houseId: r.house_id, abriu: r.opened_by, cat,
+          saude: !!r.health_related, medicamento: !!r.medication_related,
+          offline: !!r.offline, quandoMs: new Date(r.happened_at).getTime(),
+          cobrados: r.diretos_pendentes ? (r.cobrados ?? []) as string[] : null,
+        }, (sql, args) => this.db.query(sql, args));
+        if (ok) enviadas++;
+      }
+      if (rows.length) {
+        this.log.log(`Avisos de ocorrência que tinham ficado por sair: ${enviadas} de ${rows.length} enviados.`);
+      }
+    } catch (e) {
+      /* Só o tipo do erro: a mensagem pode repetir o que estava no pedido (fase 338). */
+      this.log.warn(`A varredura dos avisos de ocorrência falhou (${(e as Error)?.name ?? 'erro'}). Tenta de novo no próximo minuto.`);
+    } finally {
+      this.varrendo = false;
+    }
+    return enviadas;
+  }
+
+  /**
+   * Manda o aviso de uma ocorrência: a cada pessoa que teve o relato pedido (quando
+   * `cobrados` não é nulo) e o escalonamento a cada nível. Marca cada parte só quando
+   * ela saiu sem falha, e devolve se tudo saiu.
+   */
+  private async avisarDaOcorrencia(o: {
+    id: string; houseId: string; abriu: string; cat: (typeof CATEGORIAS)[number];
+    saude: boolean; medicamento: boolean; offline: boolean; quandoMs: number; cobrados: string[] | null;
+  }, marcar: (sql: string, args: unknown[]) => Promise<unknown>): Promise<boolean> {
+    const contexto = { actorId: o.abriu, houseId: o.houseId };
+    /*
+     * A OCORRÊNCIA QUE CHEGA ATRASADA (fase 358). Escrita sem sinal, ela sobe
+     * quando a internet volta, e quem é avisado precisa saber que o fato não é
+     * de agora: o aviso diz a hora do fato e que ela chegou depois.
+     */
+    const chegouDepois = o.offline && Date.now() - o.quandoMs > 10 * 60_000;
+    const quandoFoi = new Date(o.quandoMs);
+    const notaDoAtraso = chegouDepois
+      ? ` Registrada sem internet: o fato foi ${dataNaInstituicao(quandoFoi) === dataNaInstituicao(new Date()) ? 'hoje' : 'em ' + dataNaInstituicao(quandoFoi).split('-').reverse().join('/')} às ${horaNaInstituicao(quandoFoi)} e o aviso só saiu quando o sinal voltou.`
+      : '';
+
+    /*
+     * O RELATO PEDIDO CHEGA A QUEM DEVE ESCREVER (1666).
+     *
+     * A cobrança só aparecia para quem abrisse a tela de Ocorrências, e a falta
+     * aparecia dias depois, quando a técnica fosse montar a conversa. Cada
+     * pessoa cobrada recebe o seu aviso, sem o fato; quem abriu a ocorrência já
+     * está nela e não é avisado de novo.
+     */
+    let tudo = true;
+    if (o.cobrados) {
+      let diretosOk = true;
+      for (const pessoa of o.cobrados.filter((u) => u !== o.abriu)) {
+        const { falhas } = await this.bus.publish('notice.requested', {
+          userId: pessoa,
+          title: 'O seu relato foi pedido',
+          body: `Houve uma ocorrência na casa em que a equipe do turno é chamada a relatar (${o.cat.label}). `
+            + 'Escreva o que você viu em Ocorrências. Se não presenciou, marque Não presenciei.',
+          priority: 'alta', entity: 'incident', entityId: o.id,
+        }, contexto);
+        if (falhas.length) diretosOk = false;
+      }
+      if (diretosOk) await marcar(`SELECT app_ocorrencia_avisada($1, 'diretos')`, [o.id]);
+      else tudo = false;
+    }
+
+    for (const level of alvosDaOcorrencia(o.cat, o.saude, o.medicamento)) {
+      const pedido: EscalationRequest = {
+        level, entity: 'incident', entityId: o.id, reason: `ocorrencia:${o.cat.code}`,
+        title: `Ocorrência aberta — ${o.cat.label}`,
+        // O corpo da notificação não carrega o fato: quem precisa saber, abre.
+        body: 'Uma ocorrência foi registrada e aguarda acompanhamento. Abra na Rede Acolher para ver os detalhes.' + notaDoAtraso,
+        priority: o.cat.revisaoTecnica ? 'critica' : 'alta',
+        groupKey: `incident:${o.id}:${level}`,
+      };
+      const { falhas } = await this.bus.publish('escalation.requested', pedido, contexto);
+      if (falhas.length) tudo = false;
+    }
+    if (tudo) await marcar(`SELECT app_ocorrencia_avisada($1, 'escalonamento')`, [o.id]);
+    return tudo;
+  }
 
   catalogo() {
     return {
@@ -248,6 +377,9 @@ export class IncidentsService {
           [input.houseId, novoId, perguntaDoRelato(cat.label), input.quando]);
         cobrados = (cob?.pessoas ?? []) as string[];
       }
+      /* O aviso por sair, na MESMA transação (fase 364): se o servidor cair antes de
+         avisar, a varredura manda depois. */
+      await c.query(`SELECT app_ocorrencia_a_avisar($1)`, [novoId]);
       return novoId;
     }).catch((e: any) => {
       if (e?.code === '42501' || /row-level security/i.test(e?.message ?? '')) {
@@ -263,17 +395,6 @@ export class IncidentsService {
       [input.clientOpId]))).rows[0]?.id;
     if (duplicada && !dupId) throw new BadRequestException('Não foi possível registrar a ocorrência. Tente de novo.');
 
-    /*
-     * A OCORRÊNCIA QUE CHEGA ATRASADA (fase 358). Escrita sem sinal, ela sobe
-     * quando a internet volta, e quem é avisado precisa saber que o fato não é
-     * de agora: o aviso diz a hora do fato e que ela chegou depois.
-     */
-    const chegouDepois = !!input.offline && Date.now() - quandoMs > 10 * 60_000;
-    const quandoFoi = new Date(quandoMs);
-    const notaDoAtraso = chegouDepois
-      ? ` Registrada sem internet: o fato foi ${dataNaInstituicao(quandoFoi) === dataNaInstituicao(new Date()) ? 'hoje' : 'em ' + dataNaInstituicao(quandoFoi).split('-').reverse().join('/')} às ${horaNaInstituicao(quandoFoi)} e o aviso só saiu quando o sinal voltou.`
-      : '';
-
     if (!duplicada) await this.audit.log({
       action: 'incident.open', actorId: user.id, houseId: input.houseId,
       entity: 'incident', entityId: dupId,
@@ -283,45 +404,14 @@ export class IncidentsService {
                 semSinal: !!input.offline },
     });
 
-    /*
-     * O RELATO PEDIDO CHEGA A QUEM DEVE ESCREVER (1666).
-     *
-     * A cobrança só aparecia para quem abrisse a tela de Ocorrências, e a falta
-     * aparecia dias depois, quando a técnica fosse montar a conversa. Cada
-     * pessoa cobrada recebe o seu aviso, sem o fato; quem abriu a ocorrência já
-     * está nela e não é avisado de novo.
-     */
-    for (const pessoa of duplicada ? [] : cobrados.filter((u) => u !== user.id)) {
-      await this.bus.publish('notice.requested', {
-        userId: pessoa,
-        title: 'O seu relato foi pedido',
-        body: `Houve uma ocorrência na casa em que a equipe do turno é chamada a relatar (${cat.label}). `
-          + 'Escreva o que você viu em Ocorrências. Se não presenciou, marque Não presenciei.',
-        priority: 'alta', entity: 'incident', entityId: dupId,
-      }, { actorId: user.id, houseId: input.houseId });
-    }
-
-    // §13.2 — avisar IMEDIATAMENTE líder, equipe técnica e coordenação; e a
-    // Enfermagem quando há saúde ou medicamento. O Gestor Geral NÃO entra
-    // automaticamente: quem escalona a ele é gente, conforme gravidade.
-    const alvos = ['lider', 'tecnica_coordenacao'];
-    if (input.saude || input.medicamento || cat.code === 'emergencia_saude' || cat.code === 'erro_medicamento') {
-      alvos.push('enfermagem');
-    }
-    /* As categorias que exigem revisão técnica são as graves, e o grave das oito
-       casas chega também à Subgerência (decisão de 28/09, 1635). */
-    if (cat.revisaoTecnica) alvos.push('coordenacao_geral');
-    for (const level of alvos) {
-      const pedido: EscalationRequest = {
-        level, entity: 'incident', entityId: dupId, reason: `ocorrencia:${input.categoria}`,
-        title: `Ocorrência aberta — ${cat.label}`,
-        // O corpo da notificação não carrega o fato: quem precisa saber, abre.
-        body: 'Uma ocorrência foi registrada e aguarda acompanhamento. Abra na Rede Acolher para ver os detalhes.' + notaDoAtraso,
-        priority: cat.revisaoTecnica ? 'critica' : 'alta',
-        groupKey: `incident:${dupId}:${level}`,
-      };
-      await this.bus.publish('escalation.requested', pedido, { actorId: user.id, houseId: input.houseId });
-    }
+    /* O aviso sai agora, pela pessoa que abriu; o que falhar fica para a varredura
+       (fase 364). No reenvio, os avisos de relato pedido não saem de novo. */
+    const alvos = alvosDaOcorrencia(cat, !!input.saude, !!input.medicamento);
+    await this.avisarDaOcorrencia({
+      id: dupId, houseId: input.houseId, abriu: user.id, cat,
+      saude: !!input.saude, medicamento: !!input.medicamento,
+      offline: !!input.offline, quandoMs, cobrados: duplicada ? null : cobrados,
+    }, (sql, args) => this.db.asUser(user.id, (c) => c.query(sql, args)));
 
     /* O reenvio republica o pedido de escalonamento, que é um por ocorrência e
        nível (`app_emit_escalation`): se a primeira tentativa gravou e caiu antes

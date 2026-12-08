@@ -1052,14 +1052,14 @@ ensinou, quem decide e a TI; **a palavra aprovada**, todos, porque é ela que a 
 de todos entende. Nada se apaga nem se reescreve: aprovar e recusar só o que espera,
 retirar só o aprovado (gatilho `app_ordem_da_decisao_da_palavra`).
 
-## Inventário — 171 tabelas por partição
+## Inventário — 172 tabelas por partição
 
 | Partição | Tabelas |
 |---|---|
 | identity (20) | institution, house, app_user, user_house_assignment, work_schedule, shift_assignment, user_session, login_attempt, audit_event, institutional_device, staff_role_grant, house_capacity_change, user_invite, house_shift_hours, app_user_role_period, shift_draft, shift_draft_item, auth_segredo, reset_request, house_night_sheet |
 | people (44) | person, care_episode, house_stay, profile_detail, health_condition, food_restriction, document, document_version, benefit_record, memory_record, memory_photo, transfer_request, transfer_message, admission_record, judicial_record, person_credential, person_correction, profile_detail_change, person_contact, family_stay, family_stay_note, outing_permission, kitchen_request, house_field_permission, birthday_ack, contact_visit_change, visit, visit_correction, kitchen_request_change, pia_aviso, document_due_notice, child_outing, memory_photo_person, person_contact_change, technical_session, technical_session_attachment, document_text, reavaliacao_aviso, photo_change, cadastro_nao_se_aplica, encontro_ou_visita, house_visit_limit, visit_wait, contact_bar |
 | shifts (16) | shift, handover, handover_receipt, handover_note, ata, ata_note, ata_note_attachment, ata_addendum, ata_episode, ata_episode_ack, general_night_ata, general_night_house_entry, general_night_house_amendment, ata_read_request, ata_write_request, shift_fim_aviso |
-| incidents (7) | incident, incident_person, incident_protected, incident_restraint, incident_synthesis, external_communication, incident_attachment |
+| incidents (8) | incident, incident_person, incident_protected, incident_restraint, incident_synthesis, external_communication, incident_attachment, incident_notice_pending |
 | medications (18) | prescription, medication_schedule, medication_administration, medication_stock, medication_stock_movement, medication_protocol, medication_authorization, medication_protocol_change, prescription_restriction_change, medication_purchase, medication_purchase_item, medication_purchase_change, medication_purchase_document, house_expense_kind, house_closing_day, house_closing, prescription_document, family_stay_medication |
 | activities (8) | activity, activity_assignment, activity_acknowledgement, activity_execution, substitution_request, commitment, commitment_exception, activity_bulk |
 | nursing (18) | health_encounter, health_evolution, health_confidential_change, nursing_triage, health_summary_issue, education_support, education_evolution, education_concept, education_link, education_link_change, education_grade, education_link_notice, education_attendance, hospitalization, hospitalization_note, hospitalization_note_attachment, hospitalization_medication, hospitalization_companion |
@@ -1689,6 +1689,16 @@ aplicação não lê nem escreve a tabela, e nada se apaga. **Quem lê:** no per
 quando, e o motivo só a técnica, a coordenação e a gestão (`app_impedimentos_da_crianca`); no portão, só o nome, a
 foto e até quando, sem a criança e sem o motivo (`app_quem_nao_entra`). Um gatilho na `visit` e na `visit_wait`
 recusa a entrada e a espera do contato impedido (`nao_pode_entrar`), também pela exceção da casa.
+
+### `incident_notice_pending` — o aviso da ocorrência por sair
+A ocorrência é gravada numa transação e o aviso sai depois (fase 364, incidents/1767). Uma linha por ocorrência
+(`incident_id`, a chave), com a casa (`house_id`), quando nasceu (`created_at`), quando saiu o aviso a quem teve o
+relato pedido (`notices_sent_at`), quando saiu o escalonamento a todos os níveis (`sent_at`) e quantas vezes a
+varredura tentou (`attempts`). Nada do fato. **Quem grava:** a abertura, na mesma transação da ocorrência e pela
+pessoa que abriu (`app_ocorrencia_a_avisar`); as marcas, por ela logo depois de avisar sem falha, ou pela varredura
+do servidor (`app_ocorrencia_avisada`). **Quem lê:** só a varredura, sem identidade, de minuto em minuto, a
+pendência com mais de noventa segundos e menos de três dias (`app_ocorrencias_por_avisar`). A aplicação não lê nem
+escreve a tabela.
 
 ### `document.mirror_of` e `prescription_document.kind` — o espelho no dossiê
 Nenhuma tabela nova: a fase 125 é **uma coluna em cada lado** e uma função.
