@@ -3507,13 +3507,37 @@ cobrar('nenhuma exceção no armário', erros.length === 0, erros[0]);
   cobrar('o Financeiro abre para a coordenação, num menu próprio', await doMais('Financeiro'));
   await pg.waitForTimeout(800);
   const tela = async () => (await pg.locator('main.conteudo').innerText()).replace(/\s+/g, ' ');
-  const total = async () => Number(((/R\$\s?([\d.]+,\d{2})/.exec(await pg.locator('.financeiro .ff').first().innerText()) ?? [])[1] ?? '0').replace(/\./g, '').replace(',', '.'));
+  const total = async () => Number(((/R\$\s?([\d.]+,\d{2})/.exec(await pg.locator('.quadro-do-financeiro .quadro-numero').first().innerText()) ?? [])[1] ?? '0').replace(/\./g, '').replace(',', '.'));
   let t = await tela();
   cobrar('o gasto vem por tipo: remédio, material escolar e limpeza', /Medicamentos e farmácia/.test(t) && /Material escolar e pedagógico/.test(t) && /Limpeza e higiene/.test(t));
   /* A casa não compra comida (fase 346): o tipo saiu do gasto. */
   cobrar('sem o tipo Alimentação e despensa no gasto da casa', !/Alimentação e despensa/.test(t));
   cobrar('a nota sem valor não aparece como zero, e o Para conferir a diz', /sem valor lançado/.test(t) && /Para conferir/.test(t) && !/Reparos e manutenção R\$\s?0,00/.test(t));
   cobrar('nenhuma criança no financeiro', !/Alice|Bruno|Kauã|Lara/.test(t));
+  /* O quadro do Financeiro (fase 361): o gasto em número grande, as fichas e os seis períodos. */
+  {
+    const q = pg.locator('.quadro-do-financeiro');
+    const tq = (await q.innerText()).replace(/\s+/g, ' ');
+    cobrar('o Financeiro abre com o gasto da casa em número grande', /Gasto da casa no período/.test(tq)
+      && /R\$\s?[\d.]+,\d{2}/.test(await q.locator('.quadro-numero').innerText()), tq.slice(0, 160));
+    cobrar('as fichas dizem o período anterior, o que está a conferir, o maior gasto e as retiradas',
+      /O período anterior/.test(tq) && /A conferir/.test(tq) && /O maior gasto/.test(tq) && /Notas retiradas/.test(tq), tq);
+    const ficha = q.locator('button.quadro-ficha-botao', { hasText: 'A conferir' });
+    if (await ficha.count()) {
+      await ficha.click(); await pg.waitForTimeout(700);
+      const caixa = await pg.locator('.a-conferir').boundingBox();
+      cobrar('tocar em A conferir leva ao que está a conferir', !!caixa && caixa.y < 600, JSON.stringify(caixa));
+    }
+    await pg.waitForSelector('#t-seis-periodos', { timeout: 6000 }).catch(() => {});
+    const seis = pg.locator('section[aria-labelledby="t-seis-periodos"]');
+    cobrar('os últimos períodos da casa em colunas, o gasto e as notas',
+      (await seis.locator('figure.quadro-colunas').count()) === 2 && (await seis.locator('svg g.coluna').count()) === 12);
+    await seis.getByRole('button', { name: 'Ver em tabela' }).click(); await pg.waitForTimeout(250);
+    cobrar('e a mesma coisa em tabela, um período por linha', (await seis.locator('tbody tr').count()) === 6);
+    await seis.getByRole('button', { name: 'Ver as colunas' }).click(); await pg.waitForTimeout(250);
+    cobrar('o quadro do Financeiro não traz criança', !/Alice|Bruno|Kauã|Lara/.test(tq + await seis.innerText()));
+    await pg.evaluate(() => window.scrollTo(0, 0));
+  }
   /* Tocar no tipo filtra as notas. */
   await pg.locator('.gasto-por-tipo button', { hasText: 'Material escolar e pedagógico' }).click(); await pg.waitForTimeout(300);
   const cartoes = pg.locator('main.conteudo .cartao-nota');

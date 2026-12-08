@@ -22,6 +22,7 @@ import {
 } from '../notas-da-casa';
 import { FolhaDocumentoGuardado } from './Saude';
 import { baixarArquivo } from '../documentos';
+import { Colunas, Ficha, type PontoDaSerie } from '../quadro';
 
 interface Fechamento {
   id: string; de: string; ate: string; em: string; por: string | null;
@@ -35,6 +36,7 @@ interface Resumo {
   aConferir: { semValor: number; semNota: number; semComprovante: number; somaDiferente: number; retiradas: number };
 }
 type Conferir = 'semValor' | 'semNota' | 'semComprovante' | 'somaDiferente' | 'retiradas';
+interface PeriodoComResumo { de: string; ate: string; resumo: Resumo | null }
 
 /** Quem lança nota de todo tipo; a Enfermagem e o Gestor Geral lançam a de remédio, pela Saúde. */
 const LANCA_TODAS = ['equipe_tecnica', 'lider_diurno', 'coordenador'];
@@ -83,6 +85,29 @@ export function Financeiro({ houseId, casaLabel, papel }: { houseId: string; cas
   }
   useEffect(() => { void carregar(); }, [houseId, dia_]);
 
+  /* Os cinco períodos antes deste (fase 361), um por um pela mesma rota: o dia do fechamento pode
+     ter mudado no caminho. O período aberto na tela vem do resumo de cima, que se relê a cada nota. */
+  const [anteriores, setAnteriores] = useState<PeriodoComResumo[] | null>(null);
+  useEffect(() => {
+    if (!periodo) return;
+    let vivo = true;
+    setAnteriores(null);
+    (async () => {
+      const lista: { de: string; ate: string }[] = [];
+      let antesDe = periodo.de;
+      for (let i = 0; i < 5; i++) {
+        try {
+          const p = await api<Periodo>(`/medications/financeiro/periodo?houseId=${houseId}&dia=${somaDias(antesDe, -1)}`);
+          lista.unshift({ de: p.de, ate: p.ate }); antesDe = p.de;
+        } catch { break; }
+      }
+      const resumos = await Promise.all(lista.map((p) =>
+        api<Resumo>(`/medications/financeiro/resumo?houseId=${houseId}&de=${p.de}&ate=${p.ate}`).catch(() => null)));
+      if (vivo) setAnteriores(lista.map((p, i) => ({ ...p, resumo: resumos[i] })));
+    })();
+    return () => { vivo = false; };
+  }, [houseId, periodo?.de, periodo?.ate]);
+
   const hoje = hojeNaInstituicao();
   const fechado = !!periodo?.fechamento;
   const podeLancar = LANCA_TODAS.includes(papel) && !fechado;
@@ -100,6 +125,10 @@ export function Financeiro({ houseId, casaLabel, papel }: { houseId: string; cas
     return !!c.somaDiferenteDoTotal;
   };
   const linhas = (notas?.linhas ?? []).filter(passa);
+  /* Cada nota conta uma vez, mesmo sem o papel e sem o comprovante (a soma das linhas do Para
+     conferir contaria a mesma nota duas vezes). */
+  const notasAConferir = notas ? notas.linhas.filter((c) => !c.retirada && (c.totalCentavos == null
+    || !c.temAnexo || !c.temComprovante || !!c.somaDiferenteDoTotal)).length : null;
   const pronto = (msg?: string | null) => { setFolha(null); setAviso(msg ?? ''); void carregar(); };
 
   return (
@@ -142,12 +171,34 @@ export function Financeiro({ houseId, casaLabel, papel }: { houseId: string; cas
       {aviso && <div className="notice c-ok recado-da-vez" role="status">{aviso}</div>}
       {erro && <div className="notice c-crit" role="alert">{erro}</div>}
 
+      {resumo && periodo && (
+        <QuadroDoPeriodo periodo={periodo} resumo={resumo} aConferir={notasAConferir}
+                         anterior={anteriores ? anteriores[anteriores.length - 1] ?? null : undefined}
+                         aoConferir={() => document.querySelector('.a-conferir')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+      )}
+
+      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+        {podeLancar && (
+          <button data-acolhe-abre="" type="button" className="btn grow" onClick={() => setFolha('nota')}>
+            <Icone nome="nota" /> Registrar nota
+          </button>
+        )}
+        {CRIA_TIPO.includes(papel) && (
+          <button data-acolhe-abre="" type="button" className="btn sec" onClick={() => setFolha('tipos')}>Tipos de gasto</button>
+        )}
+        {periodo && (
+          <button data-acolhe-abre="" type="button" className="btn sec" onClick={() => setFolha('prestacao')}>
+            <Icone nome="baixar" /> Baixar a prestação
+          </button>
+        )}
+      </div>
+      {fechado && LANCA_TODAS.includes(papel) && (
+        <div className="mutetxt">Com o período fechado, as notas dele não mudam. Para mudar, a coordenação reabre, com o motivo.</div>
+      )}
+
       {resumo && (
         <div className="card stack">
-          <div className="row" style={{ gap: 12, flexWrap: 'wrap', alignItems: 'baseline' }}>
-            <b className="ff grow" style={{ fontSize: 28 }}>{reaisDe(resumo.gastoCentavos)}</b>
-            <span className="mutetxt">{quantos(resumo.notas, 'nota', 'notas')} no período</span>
-          </div>
+          <h3 style={{ fontSize: 16, margin: 0 }}>O gasto por tipo</h3>
           <ul className="lista gasto-por-tipo" aria-label="O gasto por tipo">
             {resumo.porTipo.filter((x) => x.notas > 0).map((x) => (
               <li key={x.tipoId}>
@@ -187,23 +238,8 @@ export function Financeiro({ houseId, casaLabel, papel }: { houseId: string; cas
         </div>
       )}
 
-      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-        {podeLancar && (
-          <button data-acolhe-abre="" type="button" className="btn grow" onClick={() => setFolha('nota')}>
-            <Icone nome="nota" /> Registrar nota
-          </button>
-        )}
-        {CRIA_TIPO.includes(papel) && (
-          <button data-acolhe-abre="" type="button" className="btn sec" onClick={() => setFolha('tipos')}>Tipos de gasto</button>
-        )}
-        {periodo && (
-          <button data-acolhe-abre="" type="button" className="btn sec" onClick={() => setFolha('prestacao')}>
-            <Icone nome="baixar" /> Baixar a prestação
-          </button>
-        )}
-      </div>
-      {fechado && LANCA_TODAS.includes(papel) && (
-        <div className="mutetxt">Com o período fechado, as notas dele não mudam. Para mudar, a coordenação reabre, com o motivo.</div>
+      {periodo && resumo && (
+        <OsSeisPeriodos lista={anteriores && [...anteriores, { de: periodo.de, ate: periodo.ate, resumo }]} />
       )}
 
       <div className="eyebrow">
@@ -250,6 +286,96 @@ export function Financeiro({ houseId, casaLabel, papel }: { houseId: string; cas
     </div>
   );
 }
+
+/**
+ * O QUADRO DO PERÍODO (fase 361, o desenho do Painel e do Ranking): o gasto da casa em número
+ * grande e as fichas do que importa no mês. Lê o período e o resumo que a tela já leu; nada aqui
+ * se divide por criança, e o período anterior aparece só como número, sem juízo de mais ou menos.
+ */
+function QuadroDoPeriodo({ periodo, resumo, aConferir: contadas, anterior, aoConferir }: {
+  periodo: Periodo; resumo: Resumo; aConferir: number | null;
+  /** `undefined` enquanto chega; `null` quando não há período antes. */
+  anterior: PeriodoComResumo | null | undefined; aoConferir: () => void;
+}) {
+  const c = resumo.aConferir;
+  /* Sem a lista das notas, o maior número de uma linha só: nunca mais do que as notas que há. */
+  const aConferir = contadas ?? Math.max(c.semValor, c.semNota, c.semComprovante, c.somaDiferente);
+  const maior = [...resumo.porTipo].filter((x) => x.totalCentavos > 0)
+    .sort((a, b) => b.totalCentavos - a.totalCentavos)[0];
+  return (
+    <section className="quadro quadro-do-financeiro" aria-label="O gasto da casa no período">
+      <div className="quadro-heroi">
+        <span className="quadro-rotulo">Gasto da casa no período</span>
+        <span className="quadro-numero dinheiro">{reaisDe(resumo.gastoCentavos)}</span>
+        <span className="quadro-detalhe">
+          {quantos(resumo.notas, 'nota', 'notas')} · {dia(periodo.de)} a {dia(periodo.ate)}
+        </span>
+        {c.semValor > 0 && (
+          <span className="quadro-detalhe">{quantos(c.semValor, 'nota', 'notas')} sem valor lançado, fora da soma</span>
+        )}
+      </div>
+      <div className="quadro-fichas">
+        <Ficha rotulo="O período anterior"
+               valor={anterior === undefined ? '…' : anterior?.resumo ? reaisDe(anterior.resumo.gastoCentavos) : '—'}
+               detalhe={anterior === undefined ? 'abrindo' : anterior
+                 ? `${dia(anterior.de)} a ${dia(anterior.ate)}` : 'nenhum período antes deste'} />
+        <Ficha rotulo="A conferir" valor={aConferir === 0 ? 'Nada' : quantos(aConferir, 'nota', 'notas')}
+               estado={aConferir > 0 ? 'atencao' : undefined}
+               detalhe={aConferir > 0 ? 'sem valor, sem papel ou com a soma diferente' : 'todas com valor e papéis'}
+               aoTocar={aConferir > 0 ? aoConferir : undefined} />
+        <Ficha rotulo="O maior gasto" valor={maior ? maior.tipo : '—'}
+               detalhe={maior ? reaisDe(maior.totalCentavos) : 'nenhuma nota com valor'} />
+        <Ficha rotulo="Notas retiradas" valor={c.retiradas === 0 ? 'Nenhuma' : quantos(c.retiradas, 'nota', 'notas')}
+               detalhe="ficam na lista, fora do gasto" />
+      </div>
+    </section>
+  );
+}
+
+/**
+ * OS ÚLTIMOS PERÍODOS DA CASA (fase 361): o gasto e as notas de até seis períodos de prestação, do
+ * mais antigo ao de agora, em colunas pequenas, com a tabela.
+ */
+function OsSeisPeriodos({ lista }: { lista: PeriodoComResumo[] | null }) {
+  const [tabela, setTabela] = useState(false);
+  if (!lista) return <p className="mutetxt">Abrindo os períodos anteriores da casa…</p>;
+  if (lista.every((p) => p.resumo === null)) return null;
+  const ponto = (p: { de: string; ate: string }, valor: number | null): PontoDaSerie => ({
+    chave: p.de, curto: MES_CURTO[Number(p.ate.slice(5, 7)) - 1], longo: `${dia(p.de)} a ${dia(p.ate)}`, valor,
+  });
+  const gasto = lista.map((p) => ponto(p, p.resumo ? p.resumo.gastoCentavos : null));
+  const notas = lista.map((p) => ponto(p, p.resumo ? p.resumo.notas : null));
+  return (
+    <section className="card stack quadro-grafico" aria-labelledby="t-seis-periodos">
+      <div className="row" style={{ alignItems: 'center' }}>
+        <h3 id="t-seis-periodos" className="grow" style={{ margin: 0 }}>Os últimos períodos da casa</h3>
+        <button type="button" className="btn sm ghost" aria-pressed={tabela} onClick={() => setTabela(!tabela)}>
+          {tabela ? 'Ver as colunas' : 'Ver em tabela'}
+        </button>
+      </div>
+      {tabela ? (
+        <table className="quadro-tabela">
+          <thead><tr><th scope="col">Período</th><th scope="col">Gasto</th><th scope="col">Notas</th></tr></thead>
+          <tbody>
+            {lista.map((p) => (
+              <tr key={p.de}><th scope="row">{dia(p.de)} a {dia(p.ate)}</th>
+                <td>{p.resumo ? reaisDe(p.resumo.gastoCentavos) : '—'}</td>
+                <td>{p.resumo ? p.resumo.notas : '—'}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <div className="quadro-multiplos">
+          <Colunas titulo="Gasto" serie={gasto} formatar={reaisDe} />
+          <Colunas titulo="Notas" serie={notas} />
+        </div>
+      )}
+      <div className="mutetxt">O gasto de cada período, pelas notas que valem. A coluna leva o mês em que o período termina.</div>
+    </section>
+  );
+}
+
+const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
 /** Os tipos de gasto: os oito da Fundação e os da casa, criados pela técnica e pela coordenação. */
 function FolhaDosTipos({ houseId, tipos, onFechar, onMudou }: {

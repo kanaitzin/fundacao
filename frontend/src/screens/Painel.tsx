@@ -4,7 +4,7 @@ import { FolhaDocumento } from '../documentos';
 import type { ArquivoGerado } from '../documentos';
 import type { DocumentoWord } from '../docx';
 import { Icone } from '../icones';
-import { Ficha, Medidor } from '../quadro';
+import { Colunas, Ficha, Medidor, type PontoDaSerie } from '../quadro';
 import { Explica } from '../explica';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
 
@@ -578,54 +578,6 @@ const mesAntes = (mes: string, n: number) => {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 };
 
-/** Colunas pequenas de uma série só: o mês escolhido cheio, os de antes mais claros. */
-function Colunas({ titulo, serie }: { titulo: string; serie: { mes: string; valor: number | null }[] }) {
-  const validos = serie.filter((s) => s.valor !== null) as { mes: string; valor: number }[];
-  if (validos.length === 0) return null;
-  const max = Math.max(1, ...validos.map((s) => s.valor));
-  const W = 220; const H = 96; const base = H - 18; const passo = W / serie.length;
-  const larg = Math.min(24, passo - 8);
-  const ultimo = serie[serie.length - 1];
-  const descricao = `${titulo}: ` + serie.map((s) =>
-    `${MESES_CURTOS[Number(s.mes.slice(5, 7)) - 1]} ${s.valor ?? 'sem número'}`).join(', ');
-  return (
-    <figure className="quadro-colunas">
-      <figcaption>
-        <span className="quadro-rotulo">{titulo}</span>
-        <span className="quadro-valor pequeno">{ultimo.valor ?? '—'}</span>
-        <span className="quadro-detalhe">em {mesPorExtenso(ultimo.mes)}</span>
-      </figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={descricao} preserveAspectRatio="xMidYMid meet">
-        <line x1="0" x2={W} y1={base + 0.5} y2={base + 0.5} className="colunas-base" />
-        {serie.map((s, i) => {
-          const v = s.valor ?? 0;
-          const h = Math.max(v > 0 ? 3 : 0, Math.round((v / max) * (base - 14)));
-          const x = i * passo + (passo - larg) / 2;
-          const r = Math.min(4, h);
-          const atual = i === serie.length - 1;
-          const caminho = h === 0 ? '' : `M${x},${base} V${base - h + r} Q${x},${base - h} ${x + r},${base - h} `
-            + `H${x + larg - r} Q${x + larg},${base - h} ${x + larg},${base - h + r} V${base} Z`;
-          return (
-            <g key={s.mes} className="coluna">
-              <title>{`${mesPorExtenso(s.mes)}: ${s.valor ?? 'sem número'}`}</title>
-              <rect x={i * passo} y="0" width={passo} height={H} className="coluna-alvo" />
-              {caminho && <path d={caminho} className={atual ? 'coluna-atual' : 'coluna-antes'} />}
-              <text x={x + larg / 2} y={H - 4} textAnchor="middle" className="colunas-mes">
-                {MESES_CURTOS[Number(s.mes.slice(5, 7)) - 1]}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
-    </figure>
-  );
-}
-
-/**
- * OS SEIS MESES DA CASA ABERTA: entradas, saídas e ATAs fechadas, pela mesma rota
- * do quadro do mês, um pedido por mês. A ocorrência fica fora do gráfico: uma curva
- * de ocorrências por casa vira, em três meses, cobrança sobre quem registra.
- */
 function SeisMeses({ casa, ate }: { casa: Cartao; ate: string }) {
   const [meses, setMeses] = useState<(Mensal | null)[] | null>(null);
   const [tabela, setTabela] = useState(false);
@@ -641,8 +593,9 @@ function SeisMeses({ casa, ate }: { casa: Cartao; ate: string }) {
   const lista = [5, 4, 3, 2, 1, 0].map((n) => mesAntes(ate, n));
   if (!meses) return <p className="mutetxt">Abrindo os seis meses de {casa.codigo}…</p>;
   if (meses.every((m) => m === null)) return null;
-  const serie = (f: (m: Mensal) => number | null) =>
-    lista.map((mes, i) => ({ mes, valor: meses[i] ? f(meses[i]!) : null }));
+  const serie = (f: (m: Mensal) => number | null): PontoDaSerie[] =>
+    lista.map((mes, i) => ({ chave: mes, curto: MESES_CURTOS[Number(mes.slice(5, 7)) - 1],
+                             longo: mesPorExtenso(mes), valor: meses[i] ? f(meses[i]!) : null }));
   const series = [
     { titulo: 'Entradas', s: serie((m) => m.fluxo.entradas) },
     { titulo: 'Saídas', s: serie((m) => m.fluxo.saidas) },

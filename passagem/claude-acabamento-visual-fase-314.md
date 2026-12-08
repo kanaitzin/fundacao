@@ -4,12 +4,14 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-07T09:30-03:00
-- **Situação:** 350 a 360 publicadas; a arrumação depois da 360 fechada; sem trabalho em andamento.
+- **Atualizado em:** 2026-12-08T09:00-03:00
+- **Situação:** 350 a 360 publicadas; 361 em andamento (o Financeiro no mesmo quadro).
 - **Fase:** 360.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
+
+**A 361 está em andamento** (o Financeiro no mesmo quadro do Painel e do Ranking, a pedido do dono em 08/12: *continue fazendo o sistema*): `screens/Financeiro.tsx` (o quadro, a ficha A conferir por nota distinta, os botões mais perto do alto, os seis períodos), as `Colunas` no `quadro.tsx`, o CSS no fim do `styles.css`, a cobrança no `ensaio-uso.mjs`, a linha das Novidades e os documentos. Falta: a suíte nas duas condições, o `ensaio:uso`, o de acessibilidade, o do celular e o fechamento.
 
 **A 360 foi assumida em 07/12, de manhã, a partir do `af0b0af2`**, pela conta que tinha parado no meio da 344 em 02/12, a pedido do dono (*alinhe onde você parou com o que estamos atualmente*). A 344 desta conta era uma cópia paralela da que a outra fechou, e ficou guardada no `git stash` (nada se apagou); dela só entrou no branch o item 56 da pauta (o que a Acolhe+AI faz sem placa de vídeo e o que ajuda cada setor, pedido de 02/12). O protótipo gerado de novo saiu igual ao do branch. Medido e fechado: a suíte 1799 de 1799 nas duas condições, o `ensaio:uso` (1081 cobranças, sem reprovação), o de acessibilidade (1491 telas) e o do celular (420 telas), sem achado. Próxima: o pedido novo do dono.
 

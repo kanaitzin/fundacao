@@ -3508,3 +3508,8 @@ main.conteudo:focus { outline: none; }
 .ranking-barra{ height:12px; border-radius:4px; background:color-mix(in srgb, var(--brand-solid) 14%, var(--surface)) }
 .ranking-barra > div{ background:var(--brand-solid); border-radius:0 4px 4px 0 }
 .ranking-casa .ranking-pos{ color:var(--titulo) }
+
+/* O quadro do Financeiro (fase 361): o dinheiro em número grande não cabe nos 3,25rem a 360 px
+   com a letra Maior; ele diminui com a tela e quebra antes de vazar. */
+.quadro-numero.dinheiro{ font-size:clamp(1.9rem, 9vw, 3rem); overflow-wrap:anywhere }
+.gasto-por-tipo .ranking-barra > span{ background:var(--brand-solid); border-radius:0 4px 4px 0 }

@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 361, dia: '08/12/2026', aba: 'financeiro',
+    texto: 'O Financeiro com o mesmo quadro do Painel e do Ranking. No alto, o gasto da casa no período em número grande, com as notas e as que estão sem valor; e as fichas do período anterior, do que está a conferir, do maior gasto e das notas retiradas. A ficha A conferir conta cada nota uma vez, e um toque leva à lista do que falta. Logo abaixo ficam Registrar nota e Baixar a prestação, mais perto do alto do que antes. E os últimos períodos da casa aparecem em colunas, o gasto e as notas, com Ver em tabela. Nada se divide por criança.' },
   { fase: 360, dia: '07/12/2026', aba: 'ranking',
     texto: 'O Ranking das casas com o mesmo quadro do Painel das unidades. No alto, a nota geral em número grande, a média das oito casas no período, e uma ficha para cada grupo, com a média das casas: a organização documental, o cuidado registrado e o uso do sistema; e a ficha do gasto da Fundação no período. Tocar numa ficha escolhe aquele recorte, como a aba logo abaixo. As barras das casas ficaram mais grossas e na cor da marca. Nenhuma criança aparece, e a nota segue medindo o que foi registrado, e não o cuidado.' },
   { fase: 359, dia: '07/12/2026', aba: 'painel',
