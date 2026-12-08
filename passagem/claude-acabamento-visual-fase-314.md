@@ -4,18 +4,14 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-08T11:40-03:00
-- **Situação:** 350 a 361 publicadas; 362 medida e 363 em andamento (os consertos da revisão de fora); as duas fecham juntas.
+- **Atualizado em:** 2026-12-08T13:30-03:00
+- **Situação:** 350 a 363 fechadas e publicadas. Sem trabalho em andamento.
 - **Fase:** 363.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
 ## O que está sendo feito agora
 
-**A 363 está em andamento** (os consertos da revisão de fora, a pedido do dono em 08/12: *faça os consertos, não espere outro arquivo finalizado de lá*). Feitos: `chaveDaGravacao` e `gravacaoConcluida` no `fila-offline.ts` (ATA, também a linha com foto, e ocorrência), a fila que só diz guardado no `oncomplete`, o aviso das páginas do PDF longo na prestação, o fechamento perguntado ao banco pelo período no `periodoDaCasa`, o número da leitura no `Financeiro.tsx`, o turno da casa na Acolhe+AI (`turnoDaCasa`), o texto do gasto no Ranking e o `prototipo-no-ar.yml` pelo `workflow_run` da suíte. Testes novos na `o-fechamento-sem-brecha` e na `a-prestacao-do-mes`, os dois reprovam sem o conserto. Documentos escritos (o item 57 da pauta com o que pede escolha). Falta: a suíte nas duas condições, o `ensaio:uso` e o `ensaio:fila` sobre o protótipo da 363, preencher MEDIDO_363 e ACESS_362 no CLAUDE.md e fechar 362 e 363 num commit sem `[skip ci]`.
-
-**A 362 está medida** (suíte 1799 de 1799 nas duas condições, `ensaio:uso` 1091 cobranças sem reprovação, celular 420 telas sem achado; o de acessibilidade estava rodando).
-
-**A 362 está em andamento** (as Métricas da Portaria no mesmo quadro, a pedido do dono em 08/12: *continue*): `portao-das-casas.tsx` (o quadro, a `fraseDasEsperas`, a tabela), o CSS no fim do `styles.css`, a cobrança no `ensaio-uso.mjs`, as Novidades e os documentos. Falta: a suíte nas duas condições, o `ensaio:uso`, o de acessibilidade, o do celular e o fechamento.
+**A 362 e a 363 fecharam juntas e foram publicadas.** A 362, as Métricas da Portaria no mesmo quadro: suíte 1799 de 1799 nas duas condições, `ensaio:uso` 1091 cobranças, celular 420 telas e acessibilidade 1491 telas, sem achado. A 363, os consertos da revisão de fora (a outra IA que o dono pediu para ler o código): a chave da gravação repetida na ATA e na ocorrência, a fila que só diz guardado no `oncomplete`, o aviso do PDF longo na prestação, o fechamento perguntado ao banco pelo período, o número da leitura no Financeiro, o turno da casa na Acolhe+AI, o texto do gasto no Ranking e o site pelo `workflow_run` da suíte. Medido: suíte 1800 de 1800 nas duas condições, `ensaio:uso` 1091 cobranças, `ensaio:fila` sem achado, o guardião sem achado. O que pede escolha está no item 57 da pauta; a próxima proposta é o aviso da ocorrência guardado no banco na mesma gravação, com o `banco-de-dados`. **Depois do push, conferir que o site publicou pelo `workflow_run`** (é a primeira vez).
 
 **A 361 fechou e foi publicada** (o Financeiro no mesmo quadro do Painel e do Ranking, a pedido do dono em 08/12: *continue fazendo o sistema*): `screens/Financeiro.tsx` (o quadro, a ficha A conferir por nota distinta, os botões mais perto do alto, os seis períodos), as `Colunas` no `quadro.tsx`, o CSS no fim do `styles.css`, a cobrança no `ensaio-uso.mjs`, a linha das Novidades e os documentos. Medido: suíte 1799 de 1799 nas duas condições, `ensaio:uso` com 1087 cobranças sem reprovação, celular 420 telas e acessibilidade sem achado (uma violação passageira no Período da casa, que não se repetiu). Próxima: a escolher pelo dono; o mesmo quadro nas Métricas da portaria.
 
