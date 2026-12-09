@@ -205,6 +205,28 @@ describe('O aviso da ocorrência não se perde', () => {
     expect((await pendencia(id)).sent_at).not.toBeNull();
   });
 
+  it('o reenvio avisa pelo que está gravado, e não pela casa e a categoria do pedido (revisão de segurança da 364)', async () => {
+    const clientOpId = randomUUID();
+    const queda = quedaNo(() => true);
+    const id = await abrir('desorganizacao_relevante', { clientOpId });
+    queda.fim();
+    const { rows: [{ id: AI4 }] } = await admin.query(`SELECT id FROM house WHERE code='AI4'`);
+
+    /* O mesmo identificador, com outra casa, outra categoria e a marca de saúde. */
+    const conta = quedaNo(() => false);
+    const de = await request(http).post('/api/v1/incidents').set(auth('lider')).send({
+      houseId: AI4, categoria: 'violencia_ou_suspeita', saude: true, quando: new Date().toISOString(), clientOpId,
+      fato: 'Fato fictício registrado pela suíte do aviso que não se perde, com detalhe suficiente.',
+    });
+    conta.fim();
+    expect([de.status, de.body.id, de.body.duplicada]).toEqual([201, id, true]);
+    const desta = conta.chamadas.filter((c) => c.corpo?.entityId === id && c.nome === 'escalation.requested');
+    expect(desta.map((c) => c.corpo.level).sort()).toEqual(['lider', 'tecnica_coordenacao']);
+    expect(desta.every((c) => c.corpo.priority === 'alta' && /Desorganização/i.test(c.corpo.title))).toBe(true);
+    const { rows } = await admin.query(`SELECT DISTINCT house_id FROM escalation WHERE entity_id = $1`, [id]);
+    expect(rows.map((r: any) => r.house_id)).toEqual([AI3]);
+  });
+
   it('duas varreduras não pegam a mesma pendência, e a de três dias é abandonada com aviso no log', async () => {
     const queda = quedaNo(() => true);
     const id = await abrir('desorganizacao_relevante');

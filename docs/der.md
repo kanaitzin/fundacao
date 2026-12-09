@@ -1052,11 +1052,11 @@ ensinou, quem decide e a TI; **a palavra aprovada**, todos, porque é ela que a 
 de todos entende. Nada se apaga nem se reescreve: aprovar e recusar só o que espera,
 retirar só o aprovado (gatilho `app_ordem_da_decisao_da_palavra`).
 
-## Inventário — 173 tabelas por partição
+## Inventário — 174 tabelas por partição
 
 | Partição | Tabelas |
 |---|---|
-| identity (20) | institution, house, app_user, user_house_assignment, work_schedule, shift_assignment, user_session, login_attempt, audit_event, institutional_device, staff_role_grant, house_capacity_change, user_invite, house_shift_hours, app_user_role_period, shift_draft, shift_draft_item, auth_segredo, reset_request, house_night_sheet |
+| identity (21) | institution, house, app_user, user_house_assignment, work_schedule, shift_assignment, user_session, login_attempt, audit_event, institutional_device, staff_role_grant, house_capacity_change, user_invite, house_shift_hours, app_user_role_period, shift_draft, shift_draft_item, auth_segredo, reset_request, house_night_sheet, evento_a_sair |
 | people (44) | person, care_episode, house_stay, profile_detail, health_condition, food_restriction, document, document_version, benefit_record, memory_record, memory_photo, transfer_request, transfer_message, admission_record, judicial_record, person_credential, person_correction, profile_detail_change, person_contact, family_stay, family_stay_note, outing_permission, kitchen_request, house_field_permission, birthday_ack, contact_visit_change, visit, visit_correction, kitchen_request_change, pia_aviso, document_due_notice, child_outing, memory_photo_person, person_contact_change, technical_session, technical_session_attachment, document_text, reavaliacao_aviso, photo_change, cadastro_nao_se_aplica, encontro_ou_visita, house_visit_limit, visit_wait, contact_bar |
 | shifts (16) | shift, handover, handover_receipt, handover_note, ata, ata_note, ata_note_attachment, ata_addendum, ata_episode, ata_episode_ack, general_night_ata, general_night_house_entry, general_night_house_amendment, ata_read_request, ata_write_request, shift_fim_aviso |
 | incidents (9) | incident, incident_person, incident_protected, incident_restraint, incident_synthesis, external_communication, incident_attachment, incident_notice_pending, incident_notice_sent |
@@ -1702,6 +1702,19 @@ escalonamento) e alvo (`target`: o identificador da pessoa ou o nome do nível),
 (`app_ocorrencia_avisada`, `app_ocorrencia_concluida`). **Quem lê:** quem avisa, para saber o que falta
 (`app_aviso_da_ocorrencia`), e a varredura, sem identidade, de minuto em minuto (`app_ocorrencias_por_avisar`). A
 aplicação não lê nem escreve as tabelas.
+
+
+### `evento_a_sair` — o evento do barramento guardado até sair
+O barramento é do processo, e o ouvinte que falhava levava o aviso junto (fase 365, identity/1769). Hoje os três
+eventos que têm ouvinte (`escalation.requested`, `notice.requested` e `document.closed`, a lista
+`EVENTOS_GUARDADOS` do `event-bus.service.ts`, a mesma do CHECK) são guardados antes da entrega: uma linha por evento,
+com o nome (`nome`), o corpo (`corpo`: identificadores, o título e o texto neutro do aviso, até 64 KB), a casa
+(`house_id`), quem publicou (`actor_id`), quando nasceu (`criado_em`), quando saiu (`saiu_em`), quantas vezes a
+varredura tentou (`tentativas`), até quando uma varredura o reservou (`reservado_ate`, cinco minutos) e quando ela
+desistiu, três dias sem sair (`desistido_em`). Quando sai, ou quando a varredura desiste, **o corpo vai embora** e fica
+só o metadado. **Quem grava e lê:** só o servidor, sem identidade (`app_guardar_evento`, `app_evento_saiu`,
+`app_eventos_por_reenviar`); numa transação de usuário as três recusam, e a aplicação não lê nem escreve a tabela. Quem
+já guarda o próprio aviso (a ocorrência, acima) publica com `guardar: false`.
 
 ### `document.mirror_of` e `prescription_document.kind` — o espelho no dossiê
 Nenhuma tabela nova: a fase 125 é **uma coluna em cada lado** e uma função.

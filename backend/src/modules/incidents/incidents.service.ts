@@ -141,6 +141,8 @@ const perguntaDoRelato = (categoria: string) =>
 
 /** De quanto em quanto tempo o servidor olha se ficou aviso de ocorrência por sair (fase 364). */
 const VARREDURA_DOS_AVISOS_MS = 60_000;
+/** Quatro minutos: a reserva de cada pendência é de cinco (1768). */
+const LIMITE_DA_VARREDURA_MS = 4 * 60_000;
 /** A pendência mais nova que isso ainda pode estar saindo pela própria abertura. */
 const ESPERA_ANTES_DE_REENVIAR_S = 90;
 
@@ -191,7 +193,11 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
         this.log.error(`Avisos de ocorrência que não saíram em três dias: ${abandonadas.map((r: any) => r.incident_id).join(', ')}.`);
       }
       const daVez = rows.filter((r: any) => !r.abandonada);
+      const comeco = Date.now();
       for (const r of daVez) {
+        /* A reserva é de cinco minutos: passados quatro, o resto fica para a próxima
+           rodada, ou outro processo pegaria a mesma pendência (revisão de segurança da 364). */
+        if (Date.now() - comeco > LIMITE_DA_VARREDURA_MS) break;
         const cat = CATEGORIAS.find((c) => c.code === r.category);
         if (!cat) continue;
         const ok = await this.avisarDaOcorrencia({
@@ -239,7 +245,9 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
         return false;
       }
     };
-    const contexto = { actorId: o.abriu, houseId: o.houseId };
+    /* A ocorrência guarda o próprio aviso (1767 e 1768); o barramento não guarda de
+       novo, ou ele sairia por dois caminhos (fase 365). */
+    const contexto = { actorId: o.abriu, houseId: o.houseId, guardar: false };
     /*
      * A OCORRÊNCIA QUE CHEGA ATRASADA (fase 358). Escrita sem sinal, ela sobe
      * quando a internet volta, e quem é avisado precisa saber que o fato não é
@@ -430,17 +438,39 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
     /* O aviso sai agora, pela pessoa que abriu, só a quem ainda falta: no reenvio da
        fila, o que já saiu não sai de novo, e o que não saiu sai (fase 364). O que
        falhar fica para a varredura; nada aqui faz a abertura responder erro. */
-    const alvos = alvosDaOcorrencia(cat, !!input.saude, !!input.medicamento);
-    await this.avisarDaOcorrencia({
-      id: dupId, houseId: input.houseId, abriu: user.id, cat,
-      saude: !!input.saude, medicamento: !!input.medicamento, offline: !!input.offline, quandoMs,
-    }, (sql, args) => this.db.asUser(user.id, (c) => c.query(sql, args)));
+    /*
+     * NO REENVIO, O AVISO SAI PELO QUE ESTÁ GRAVADO (revisão de segurança da 364).
+     * O reenvio acha a ocorrência só pelo identificador de quem abriu; se o aviso
+     * fosse montado com o corpo do pedido, um reenvio com outra casa, outra
+     * categoria ou outra marca de saúde avisava a casa e os níveis que o pedido
+     * escolhesse, com prioridade crítica, sobre uma ocorrência que não é deles, e
+     * marcava esses níveis como avisados. A casa, a categoria, as marcas e a hora
+     * vêm da linha da ocorrência, como na varredura.
+     */
+    let doAviso = {
+      houseId: input.houseId, cat, saude: !!input.saude, medicamento: !!input.medicamento,
+      offline: !!input.offline, quandoMs,
+    };
+    if (duplicada) {
+      const { rows: [g] } = await this.db.asUser(user.id, (c) => c.query(
+        `SELECT house_id, category, health_related, medication_related, offline, happened_at
+           FROM incident WHERE id = $1 AND opened_by = app_current_user()`, [dupId]));
+      const catGravada = g && CATEGORIAS.find((k) => k.code === g.category);
+      if (!g || !catGravada) throw new BadRequestException('Não foi possível registrar a ocorrência. Tente de novo.');
+      doAviso = {
+        houseId: g.house_id, cat: catGravada, saude: !!g.health_related, medicamento: !!g.medication_related,
+        offline: !!g.offline, quandoMs: new Date(g.happened_at).getTime(),
+      };
+    }
+    const alvos = alvosDaOcorrencia(doAviso.cat, doAviso.saude, doAviso.medicamento);
+    await this.avisarDaOcorrencia({ id: dupId, abriu: user.id, ...doAviso },
+      (sql, args) => this.db.asUser(user.id, (c) => c.query(sql, args)));
 
     /* O reenvio republica o pedido de escalonamento, que é um por ocorrência e
        nível (`app_emit_escalation`): se a primeira tentativa gravou e caiu antes
        de avisar, o aviso sai agora, e não sai duas vezes (revisão do banco da 358). */
     if (duplicada) {
-      return { id: dupId, categoria: cat.label, duplicada: true,
+      return { id: dupId, categoria: doAviso.cat.label, duplicada: true,
                aviso: 'Esta ocorrência já estava registrada.' };
     }
     return {

@@ -35,7 +35,8 @@
     "shift_assignment",
     "auth_segredo",
     "reset_request",
-    "house_night_sheet"
+    "house_night_sheet",
+    "evento_a_sair"
   ],
   "observacao": "Contém a migração de fundação (instituição, casas, usuários e auditoria), da qual todo o resto depende. Não é removível."
 }

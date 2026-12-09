@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 365, dia: '08/12/2026',
+    texto: 'Os outros avisos também não se perdem. A dose que não foi dada, a internação, a pendência da ATA, a espera no portão, o relato pedido, os prazos do PIA, da reavaliação e das receitas, e a cópia do documento fechado: se o aviso não conseguir sair na hora, ele sai sozinho em poucos minutos, uma vez só. E o aviso de uma ocorrência registrada de novo pelo aparelho vai sempre à casa e aos setores da ocorrência que foi gravada.' },
   { fase: 364, dia: '08/12/2026', aba: 'ocorrencias',
     texto: 'O aviso de uma ocorrência não se perde mais. Se o servidor cair logo depois de a ocorrência ser gravada, ou se o aviso não conseguir sair, ele sai sozinho em poucos minutos: o líder, a equipe técnica, a coordenação, a Enfermagem quando é de saúde, a Subgerência nas graves e quem teve o relato pedido. Ninguém recebe o mesmo aviso duas vezes. E a tela que se trava quando fica parada agora mostra o símbolo do Pão, como a entrada.' },
   { fase: 363, dia: '08/12/2026', aba: 'ata',
