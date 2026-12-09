@@ -4,8 +4,8 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-08T21:45-03:00
-- **Situação:** 350 a 364 fechadas e publicadas; 365 em andamento (nenhum aviso que sai depois de gravar se perde).
+- **Atualizado em:** 2026-12-08T23:10-03:00
+- **Situação:** 350 a 365 fechadas e publicadas. A próxima é escolha do dono.
 - **Fase:** 364.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
@@ -13,7 +13,7 @@
 
 **A 364 fechou** (o aviso da ocorrência não se perde, a proposta da 363; *continue*): `incidents/1767` e `1768` (`incident_notice_pending`, `incident_notice_sent`, uma marca por destinatário, a reserva da varredura), o `incidents.service.ts` (a pendência na transação da abertura, `avisarDaOcorrencia`, `alvosDaOcorrencia` e a varredura `avisarOQueFicou`) e a suíte `o-aviso-da-ocorrencia-nao-se-perde` (6 casos). E a pedido do dono, o símbolo do Pão na tela da trava (`tempo-parado.tsx`). Medido: a suíte nas duas condições (1806 de 1806), o `ensaio:uso` (1092) e o de acessibilidade (1491 telas, nenhuma violação). Não rodou: o do celular, o `ensaio:cabe`, o `ensaio:acolhe`, o `auditor-seguranca-lgpd` e a simulação contra o servidor. Ninguém mexe em arquivo desta frente agora.
 
-**A 365 está em andamento** (*continue*): o barramento guarda os eventos com ouvinte antes de entregar (`evento_a_sair`, identity/1769, `event-bus.service.ts`), a varredura entrega o que ficou; a ocorrência publica com `guardar: false`; o reenvio da ocorrência avisa pelo que está gravado (achado da revisão de segurança da 364); as varreduras param em quatro minutos. Suíte nova `nenhum-aviso-se-perde` e um caso novo na `o-aviso-da-ocorrencia-nao-se-perde`. Falta: rodar a suíte nas duas condições (a simulação da Casa 03 rodava no banco), a revisão do `banco-de-dados` da 1769, preencher MEDIDO_365 e fechar. Arquivos desta frente: os de cima.
+**A 365 fechou** (*continue*): o barramento guarda os eventos com ouvinte antes de entregar (`evento_a_sair`, identity/1769) e a varredura entrega o que ficou; entregar de novo não repete (notifications/1770: o dia do evento no escalonamento, o identificador no aviso direto); a ocorrência e o encontro de alinhamento publicam com `guardar: false`; o reenvio da ocorrência avisa pelo que está gravado. Medido: a suíte nas duas condições (1816 de 1816) e a Casa 03 em trinta dias contra o servidor (sobre o código da 364). Ninguém mexe em arquivo desta frente agora.
 
 **A 362 e a 363 fecharam juntas e foram publicadas.** A 362, as Métricas da Portaria no mesmo quadro: suíte 1799 de 1799 nas duas condições, `ensaio:uso` 1091 cobranças, celular 420 telas e acessibilidade 1491 telas, sem achado. A 363, os consertos da revisão de fora (a outra IA que o dono pediu para ler o código): a chave da gravação repetida na ATA e na ocorrência, a fila que só diz guardado no `oncomplete`, o aviso do PDF longo na prestação, o fechamento perguntado ao banco pelo período, o número da leitura no Financeiro, o turno da casa na Acolhe+AI, o texto do gasto no Ranking e o site pelo `workflow_run` da suíte. Medido: suíte 1800 de 1800 nas duas condições, `ensaio:uso` 1091 cobranças, `ensaio:fila` sem achado, o guardião sem achado. O que pede escolha está no item 57 da pauta; a próxima proposta é o aviso da ocorrência guardado no banco na mesma gravação, com o `banco-de-dados`. **Depois do push, conferir que o site publicou pelo `workflow_run`** (é a primeira vez).
 
