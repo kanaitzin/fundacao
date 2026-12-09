@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 368, dia: '09/12/2026', aba: 'acolhidos',
+    texto: 'O perfil da criança com anos de história fica leve: cada lista mostra os registros mais recentes e o botão Ver mais antigos traz os outros, de vinte em vinte, até o primeiro. Nada fica de fora: a saúde, a escola e as convivências chegam inteiras. A criança cadastrada agora, mas acolhida antes, aparece com o tempo de acolhimento desde o dia em que chegou, no perfil e no relatório.' },
   { fase: 367, dia: '09/12/2026', aba: 'acolhidos',
     texto: 'O perfil da criança aguenta muitos registros. As conquistas e a evolução escolar têm o Ver todas, e as conquistas e as memórias dizem quem registrou. Cada ida ao médico aparece uma vez no histórico de saúde, com a consulta e o que contou quem acompanhou. O último contato com a família conta também os encontros e as visitas registrados no perfil. E o relatório individual sai com a data certa de cada registro, com as conquistas e com o nome de cada tipo, e o relatório do período da casa em ordem de data. Agora dá para escolher o que entra: no período da casa, as partes e, se quiser, uma criança só; no Individual completo, as partes, que passam a incluir os atendimentos da equipe técnica (só para quem os lê), os encontros e visitas, a convivência com a família e as internações.' },
   { fase: 366, dia: '08/12/2026',

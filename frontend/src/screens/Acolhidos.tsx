@@ -36,6 +36,7 @@ import { QUEM_POE_FOTO } from '../../../backend/src/modules/people/foto.regra';
 import { Explica } from '../explica';
 import { FolhaFrequencia, COR_DA_FREQUENCIA } from './Dia';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
+import { useAosPoucos } from '../aos-poucos';
 import { isValidCpf } from '../../../backend/src/kernel/common/cpf';
 import { campoDoInstante, dataNaInstituicao, hojeNaInstituicao, isoDoCampo } from '../../../backend/src/kernel/common/tempo';
 import { TIPOS_DE_ENCONTRO, rotuloDoLocal } from '../../../backend/src/modules/people/encontros-e-visitas.regra';
@@ -1795,8 +1796,20 @@ function Perfil({ personId, houseId, papel, onVoltar }: {
 
       {aba === 'vivencias' && p.memorias.length > 0 && (
         <Secao titulo="Memórias">
+          <MemoriasDoPerfil memorias={p.memorias} />
+        </Secao>
+      )}
+    </>
+  );
+}
+
+/** As memórias do perfil, as mais recentes e as antigas aos poucos (fase 368). */
+function MemoriasDoPerfil({ memorias }: { memorias: Perfil['memorias'] }) {
+  const lista = useAosPoucos(maisNovoEmCima(memorias, (m) => m.happened_on));
+  return (
+    <>
           <ul className="lista">
-            {maisNovoEmCima(p.memorias, (m) => m.happened_on).map((m) => (
+            {lista.mostrados.map((m) => (
               <li key={m.id}>
                 <b className="ff">{m.description}</b>
                 <div className="mutetxt">
@@ -1806,8 +1819,7 @@ function Perfil({ personId, houseId, papel, onVoltar }: {
               </li>
             ))}
           </ul>
-        </Secao>
-      )}
+      {lista.botao}
     </>
   );
 }
@@ -2178,7 +2190,7 @@ function FichaQuemE({ perfil: p, numeros }: { perfil: Perfil; numeros: NumerosDa
       <li>
         <span>Casa</span><b>{p.casaAtual ? p.casaAtual.nome : 'Sem casa no momento'}</b>
         {p.casaAtual && (
-          <small>desde {dia(p.casaAtual.desde)}{g?.diasNaCasa != null ? `, há ${duracao(g.diasNaCasa)}` : ''}</small>
+          <small>desde {dia(g?.casaDesde ?? p.casaAtual.desde)}{g?.diasNaCasa != null ? `, há ${duracao(g.diasNaCasa)}` : ''}</small>
         )}
       </li>
       <li>
@@ -2497,10 +2509,11 @@ function VidaNaCasa({ perfil, numeros }: { perfil: Perfil; numeros: NumerosDaCri
       : `Faz aniversário em ${quando}${faltam <= 30 ? `, daqui a ${faltam} ${faltam === 1 ? 'dia' : 'dias'}` : ''}.`);
   }
   if (perfil.casaAtual?.desde) {
-    /* `desde` é instante (o começo da estada), e não data: somar 'T12:00:00Z' dava "há NaN anos" (fase 368). */
-    const desde = dataNaInstituicao(new Date(perfil.casaAtual.desde));
+    /* `desde` é instante (o começo da estada), e não data: somar 'T12:00:00Z' dava "há NaN anos" (fase 368).
+       E a criança cadastrada hoje, acolhida antes, mora na casa desde o ingresso: os números dizem. */
+    const desde = numeros?.geral.casaDesde ?? dataNaInstituicao(new Date(perfil.casaAtual.desde));
     const dias = Math.max(0, Math.round((hoje.getTime() - new Date(desde + 'T12:00:00Z').getTime()) / 86_400_000));
-    linhas.push(`Mora na ${perfil.casaAtual.codigo} desde ${dia(perfil.casaAtual.desde)}, há ${duracao(dias)}.`);
+    linhas.push(`Mora na ${perfil.casaAtual.codigo} desde ${dia(desde)}, há ${duracao(dias)}.`);
   }
   const v = numeros?.vida;
   return (
@@ -2701,7 +2714,6 @@ type ItemDoHistorico = {
 function HistoricoDeSaude({ personId, nome }: { personId: string; nome: string }) {
   const [itens, setItens] = useState<ItemDoHistorico[] | null>(null);
   const [recusou, setRecusou] = useState(false);
-  const [todos, setTodos] = useState(false);
   const [mexendo, setMexendo] = useState<{ item: ItemDoHistorico; sigiloso: boolean } | null>(null);
   const [aviso, setAviso] = useState('');
   const [versao, setVersao] = useState(0);
@@ -2792,8 +2804,10 @@ function HistoricoDeSaude({ personId, nome }: { personId: string; nome: string }
       .catch(() => { if (vivo) setRecusou(true); });
     return () => { vivo = false; };
   }, [personId, versao]);
+  /* Os oito mais recentes, e os antigos de vinte em vinte (fase 368): cinco anos de saúde eram 240 cartões. */
+  const historico = useAosPoucos(itens, 8, 20);
   if (recusou) return null;
-  const mostrados = todos ? (itens ?? []) : (itens ?? []).slice(0, 8);
+  const mostrados = historico.mostrados;
   return (
     <Secao titulo="Histórico de saúde, o mais recente em cima" id="perfil-historico-saude">
       {aviso && <div className="notice c-ok" role="status">{aviso}</div>}
@@ -2843,11 +2857,7 @@ function HistoricoDeSaude({ personId, nome }: { personId: string; nome: string }
           ))}
         </ul>
       )}
-      {itens && itens.length > 8 && (
-        <button type="button" className="btn sm ghost" onClick={() => setTodos(!todos)}>
-          {todos ? 'Recolher' : `Ver todo o histórico, ${quantos(itens.length, 'registro', 'registros')}`}
-        </button>
-      )}
+      {historico.botao}
       {mexendo && (
         <FolhaDoSigilo item={mexendo.item} sigiloso={mexendo.sigiloso} onFechar={() => setMexendo(null)}
           onPronto={(msg) => { setMexendo(null); setAviso(msg); setVersao((v) => v + 1); }} />
@@ -2894,10 +2904,16 @@ function FolhaDoSigilo({ item, sigiloso, onFechar, onPronto }: {
               let feitos = 0;
               try {
                 for (const x of alvos) {
-                  const r = await api<{ aviso: string }>(
-                    `/nursing/health-records/${x.registroId}/confidential`,
-                    { method: 'POST', body: JSON.stringify({ qual: x.qual, sigiloso, motivo: motivo.trim() || null }) });
-                  aviso = r.aviso; feitos += 1;
+                  try {
+                    const r = await api<{ aviso: string }>(
+                      `/nursing/health-records/${x.registroId}/confidential`,
+                      { method: 'POST', body: JSON.stringify({ qual: x.qual, sigiloso, motivo: motivo.trim() || null }) });
+                    aviso = r.aviso; feitos += 1;
+                  } catch (e) {
+                    /* O servidor leva a consulta junto com o relato: a segunda já chega pronta (fase 368). */
+                    if (feitos > 0 && /já é sigiloso|não é sigiloso/.test(e instanceof Error ? e.message : '')) continue;
+                    throw e;
+                  }
                 }
               } catch (e) {
                 /* Com dois registros, o primeiro pode ter valido: a frase diz, e a lista se relê. */
@@ -4978,7 +4994,6 @@ function FolhaEncerrarContato({ contato, onFechar, onEncerrar }: {
  */
 function Conquistas({ perfil, papel }: { perfil: Perfil; papel: string }) {
   const [lista, setLista] = useState<any[] | null>(null);
-  const [todas, setTodas] = useState(false);
   const [registrando, setRegistrando] = useState(false);
   const [erro, setErro] = useState('');
   const podeEscrever = QUEM_CADASTRA.includes(papel);
@@ -4992,6 +5007,7 @@ function Conquistas({ perfil, papel }: { perfil: Perfil; papel: string }) {
   }, [perfil.id]);
 
   useEffect(() => { void carregar(); }, [carregar]);
+  const conquistas = useAosPoucos(maisNovoEmCima(lista ?? [], (m) => m.quando), 3, 20);
   if (erro) return null;
 
   return (
@@ -5006,7 +5022,7 @@ function Conquistas({ perfil, papel }: { perfil: Perfil; papel: string }) {
         </p>
       )}
       <div className="stack">
-        {maisNovoEmCima(lista, (m) => m.quando).slice(0, todas ? undefined : 3).map((m) => (
+        {conquistas.mostrados.map((m) => (
           <div key={m.id} className="card">
             <div className="row">
               <span className="ic"><Icone nome={m.icone} /></span>
@@ -5021,11 +5037,7 @@ function Conquistas({ perfil, papel }: { perfil: Perfil; papel: string }) {
       </div>
       {/* As três últimas à vista, e as outras no toque (fase 368: com 31 conquistas,
           28 não tinham como ser vistas no perfil). */}
-      {lista && lista.length > 3 && (
-        <button type="button" className="btn sm ghost" onClick={() => setTodas(!todas)}>
-          {todas ? 'Recolher' : `Ver todas as conquistas, ${quantos(lista.length, 'registro', 'registros')}`}
-        </button>
-      )}
+      {conquistas.botao}
       {podeEscrever && (
         <button data-acolhe-abre="" className="btn sec block" style={{ marginBottom: 12 }}
                 onClick={() => setRegistrando(true)}>
@@ -5299,12 +5311,14 @@ function ConvivenciaFamiliar({ personId, quem }: { personId: string; quem: strin
   }, [personId]);
 
   useEffect(() => { carregar(); }, [carregar]);
+  /* As mais recentes, e as antigas aos poucos (fase 368). */
+  const idas = useAosPoucos(maisNovoEmCima(linhas ?? [], (f) => f.saiuEm), 10, 10);
 
   if (!linhas || linhas.length === 0) return null;
   return (
     <Secao titulo="Convivência familiar">
       <div className="stack">
-        {maisNovoEmCima(linhas, (f) => f.saiuEm).map((f) => (
+        {idas.mostrados.map((f) => (
           <div className="card" key={f.id}>
             <div className="row">
               <span className={`pill ${f.status === 'em_andamento' ? 'c-warn' : 'c-ok'}`}>
@@ -5379,6 +5393,7 @@ function ConvivenciaFamiliar({ personId, quem }: { personId: string; quem: strin
           </div>
         ))}
       </div>
+      {idas.botao}
 
       {relatando && (
         <FolhaDoRelato saidaId={relatando} quem={quem}
@@ -5425,6 +5440,8 @@ function EncontrosEVisitas({ personId }: { personId: string }) {
     setCarregou(true);
   }, [personId]);
   useEffect(() => { carregar(); }, [carregar]);
+  /* Os mais recentes, e os antigos aos poucos (fase 368): cinco anos de encontros eram 28 mil pixels. */
+  const encontros = useAosPoucos(dados?.itens);
   if (!carregou || !dados) return null;
   return (
     <Secao titulo="Encontros e visitas" id="perfil-encontros">
@@ -5438,7 +5455,7 @@ function EncontrosEVisitas({ personId }: { personId: string }) {
         <p className="mutetxt">Nenhum encontro nem visita registrado ainda.</p>
       ) : (
         <ul className="lista">
-          {dados.itens.map((e) => (
+          {encontros.mostrados.map((e) => (
             <li key={e.id}>
               <b className="ff">{e.tipoRotulo}</b> · {dia(e.dia)}
               <div className="mutetxt linhadois">
@@ -5450,6 +5467,7 @@ function EncontrosEVisitas({ personId }: { personId: string }) {
           ))}
         </ul>
       )}
+      {encontros.botao}
       {abrindo && (
         <FolhaEncontro
           onFechar={() => setAbrindo(false)}
@@ -6714,8 +6732,8 @@ function Educacao({ personId, houseId, papel }: {
   const [erro, setErro] = useState('');
   const [editando, setEditando] = useState(false);
   const [escrevendo, setEscrevendo] = useState(false);
-  /* As seis últimas evoluções à vista, e as outras no toque (fase 368). */
-  const [todasEvolucoes, setTodasEvolucoes] = useState(false);
+  /* As seis últimas evoluções à vista, e as outras de vinte em vinte (fase 368). */
+  const evolucoes = useAosPoucos(maisNovoEmCima(dados?.evolucoes ?? [], (e) => e.em), 6, 20);
   /* O conceito do bimestre (fase 137). */
   const [conceituando, setConceituando] = useState(false);
   const [avisoConceito, setAvisoConceito] = useState('');
@@ -6850,7 +6868,7 @@ function Educacao({ personId, houseId, papel }: {
             </p>
           )}
           <div className="stack">
-            {maisNovoEmCima(dados.evolucoes, (e) => e.em).slice(0, todasEvolucoes ? undefined : 6).map((e) => (
+            {evolucoes.mostrados.map((e) => (
               <div className="card" key={e.id}>
                 <div className="row">
                   <span className="pill c-info">{diaEHora(e.em)}</span>
@@ -6860,11 +6878,7 @@ function Educacao({ personId, houseId, papel }: {
               </div>
             ))}
           </div>
-          {dados.evolucoes.length > 6 && (
-            <button type="button" className="btn sm ghost" onClick={() => setTodasEvolucoes(!todasEvolucoes)}>
-              {todasEvolucoes ? 'Recolher' : `Ver todas as evoluções, ${quantos(dados.evolucoes.length, 'registro', 'registros')}`}
-            </button>
-          )}
+          {evolucoes.botao}
           {pode && (
             <button data-acolhe-abre="" className="btn sec block" style={{ marginBottom: 12 }}
                     onClick={() => setEscrevendo(true)}>
@@ -7658,6 +7672,8 @@ function AtendimentosDaEquipeTecnica({ personId, nome, papel, houseId }: { perso
     ...(area === 'documentos' ? [] : mostrados).map((a) => ({ tipo: 'atendimento' as const, id: a.id, dia: a.dia, chave: `${a.dia}T${a.hora ?? '00:00'}|${a.registradoEm ?? ''}`, a })),
     ...docsMostrados.map((d) => ({ tipo: 'documento' as const, id: d.id, dia: d.dia, chave: `${d.dia}T${horaLocal(d.em)}|${d.em}`, d })),
   ].sort((x, y) => y.chave.localeCompare(x.chave));
+  /* Os mais recentes, e os antigos aos poucos (fase 368): cinco anos eram 82 mil pixels. */
+  const aosPoucos = useAosPoucos(linha);
   const hoje = hojeISO();
   const ultimo = todos[0];
   const desdeUltimo = ultimo
@@ -7752,7 +7768,7 @@ function AtendimentosDaEquipeTecnica({ personId, nome, papel, houseId }: { perso
             na mesma linha, o mais novo em cima, cada um num cartão com a faixa do que é e da data,
             quem cadastrou, os campos em grade, o relato e os arquivos à vista com o olho. */}
         <ol className="relatorio-tecnico linha-do-perfil">
-          {linha.map((item, i) => (
+          {aosPoucos.mostrados.map((item, i) => (
             <li key={`${item.tipo}-${item.id}`} className={item.tipo === 'atendimento' ? 'linha-atendimento' : 'linha-documento'}>
               {(i === 0 || mesDe(linha[i - 1].dia) !== mesDe(item.dia)) && (
                 <div className="relatorio-mes">{mesDe(item.dia)}</div>
@@ -7840,6 +7856,7 @@ function AtendimentosDaEquipeTecnica({ personId, nome, papel, houseId }: { perso
             </li>
           ))}
         </ol>
+        {aosPoucos.botao}
         {QUEM_BAIXA_ATENDIMENTOS.includes(papel) && lista && lista.length > 0 && (
           <button type="button" className="btn sec block" onClick={() => setBaixando(true)}>
             Baixar os atendimentos em Word

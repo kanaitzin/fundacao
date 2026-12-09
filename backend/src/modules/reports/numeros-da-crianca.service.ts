@@ -83,15 +83,26 @@ export class NumerosDaCriancaService {
 
       /* A criança, pelo alcance de quem pede: fora dele, ela não existe. */
       const ep = await um(
-        `SELECT e.number, (e.started_at AT TIME ZONE app_fuso())::date::text AS desde,
-                (app_hoje() - (e.started_at AT TIME ZONE app_fuso())::date) AS dias,
+        /* O acolhimento conta do dia do INGRESSO, o da ficha de entrada, e não do dia em que a
+           ficha entrou no sistema (fase 368): a criança acolhida em 2021 e cadastrada hoje aparecia
+           "no acolhimento há 0 dias". A casa da primeira estada do acolhimento conta do mesmo dia. */
+        `WITH ep AS (
+           SELECT e.id, e.number, e.started_at,
+                  coalesce((SELECT min(a.admitted_on) FROM admission_record a WHERE a.episode_id = e.id),
+                           (e.started_at AT TIME ZONE app_fuso())::date) AS ingresso
+             FROM care_episode e
+            WHERE e.person_id = $1
+            ORDER BY (e.status = 'ativo') DESC, e.started_at DESC LIMIT 1)
+         SELECT ep.number, ep.ingresso::text AS desde, (app_hoje() - ep.ingresso) AS dias,
                 (SELECT count(*)::int FROM care_episode x WHERE x.person_id = $1) AS episodios,
-                (SELECT count(*)::int FROM house_stay s WHERE s.episode_id = e.id) AS casas,
-                (SELECT (s.started_at AT TIME ZONE app_fuso())::date::text FROM house_stay s
+                (SELECT count(*)::int FROM house_stay s WHERE s.episode_id = ep.id) AS casas,
+                (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM house_stay o
+                                               WHERE o.episode_id = ep.id AND o.started_at < s.started_at)
+                             THEN least(ep.ingresso, (s.started_at AT TIME ZONE app_fuso())::date)
+                             ELSE (s.started_at AT TIME ZONE app_fuso())::date END::text
+                   FROM house_stay s
                   WHERE s.person_id = $1 AND s.status = 'ativa' LIMIT 1) AS casa_desde
-           FROM care_episode e
-          WHERE e.person_id = $1
-          ORDER BY (e.status = 'ativo') DESC, e.started_at DESC LIMIT 1`);
+           FROM ep`);
       if (!ep.number) throw new NotFoundException('Acolhido não encontrado, ou fora do seu alcance.');
       const { hoje } = await um(`SELECT app_hoje()::text AS hoje`, []);
       /* Dias entre duas datas AAAA-MM-DD, ao meio-dia para o horário de verão não morder. */

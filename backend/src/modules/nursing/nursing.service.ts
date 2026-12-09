@@ -527,7 +527,9 @@ export class NursingService {
                 (return_done_in IS NOT NULL) AS retorno_feito,
                 -- O sigilo por registro (1678) e quem registrou.
                 confidential, created_by, app_user_display_name(created_by) AS por
-         FROM health_encounter_legivel WHERE person_id = $1 ORDER BY happened_at DESC LIMIT 100`, [personId]);
+         FROM health_encounter_legivel WHERE person_id = $1
+         -- Sem corte calado (fase 368): cinco anos de consultas passavam de 100, e as antigas sumiam.
+         ORDER BY happened_at DESC LIMIT 5000`, [personId]);
       const { rows: evolucoes } = await c.query(
         `SELECT e.id, e.kind, e.happened_at, e.state_return, e.guidance, e.status,
                 app_user_display_name(e.accompanied_by) AS acompanhante,
@@ -542,7 +544,7 @@ export class NursingService {
                   WHERE t.evolution_id = e.id AND t.action = 'assinada' ORDER BY t.at DESC LIMIT 1) AS complemento,
                 e.confidential, e.accompanied_by, e.encounter_id
          FROM health_evolution_legivel e
-         WHERE e.person_id = $1 ORDER BY e.happened_at DESC LIMIT 100`, [personId]);
+         WHERE e.person_id = $1 ORDER BY e.happened_at DESC LIMIT 5000`, [personId]);
       const { rows: doses } = await c.query(
         `SELECT a.scheduled_at, a.state, a.administered_at, a.note, pr.medication, pr.dose,
                 app_user_display_name(a.administered_by) AS por

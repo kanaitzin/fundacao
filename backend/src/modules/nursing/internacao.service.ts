@@ -251,7 +251,7 @@ export class InternacaoService {
                 app_user_display_name(h.closed_by)  AS encerrou
            FROM hospitalization h
           WHERE h.person_id = $1
-          ORDER BY h.started_at DESC LIMIT 50`, [personId]);
+          ORDER BY h.started_at DESC LIMIT 1000`, [personId]);
       return rows.map((r) => ({
         id: r.id, hospital: r.hospital, motivo: r.reason,
         desde: r.started_at, ate: r.ended_at, status: r.status, desfecho: r.outcome,

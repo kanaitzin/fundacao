@@ -171,7 +171,11 @@ export class ConteudoService {
           // alcança, a permanência ativa dela é da casa que ele já enxerga.
           // O nome sai pela função de rótulo mínimo, não da coluna crua.
           `SELECT app_person_display_name(p.id) AS nome, p.birth_date,
-                  e.number AS episodio, e.started_at,
+                  e.number AS episodio,
+                  -- O acolhimento conta do ingresso da ficha de entrada (fase 368), e não do
+                  -- dia em que a ficha entrou no sistema.
+                  coalesce((SELECT min(a.admitted_on) FROM admission_record a WHERE a.episode_id = e.id)::text,
+                           (e.started_at AT TIME ZONE app_fuso())::date::text) AS started_at,
                   h.code AS casa_codigo, h.name AS casa_nome
              FROM person p
              LEFT JOIN care_episode e ON e.person_id = p.id AND e.status = 'ativo'
@@ -281,9 +285,9 @@ export class ConteudoService {
             WHERE he.happened_at >= $1 AND he.happened_at < $2
               AND ($3::uuid IS NULL OR he.house_id = $3)
               AND ($4::uuid IS NULL OR he.person_id = $4)
-            ORDER BY he.happened_at LIMIT 41`, [ini, fim, casa, pessoa]);
-        const saudeCortou = atendimentos.length > 40;
-        if (saudeCortou) atendimentos.length = 40;
+            ORDER BY he.happened_at LIMIT 501`, [ini, fim, casa, pessoa]);
+        const saudeCortou = atendimentos.length > 500;
+        if (saudeCortou) atendimentos.length = 500;
 
         if ((m && m.total > 0) || atendimentos.length) {
           const linhas: string[] = [];
@@ -306,7 +310,7 @@ export class ConteudoService {
                 + `${a.reason ?? ''} ${a.outcome ?? ''}`.trim());
             }
             if (saudeCortou) {
-              linhas.push('Relação limitada aos 40 primeiros atendimentos do período. Os demais '
+              linhas.push('Relação limitada aos 500 primeiros atendimentos do período. Os demais '
                 + 'podem ser consultados no histórico de saúde do registro eletrônico.');
             }
           }
@@ -330,9 +334,9 @@ export class ConteudoService {
               AND ($4::uuid IS NULL OR EXISTS (
                     SELECT 1 FROM incident_person ip
                      WHERE ip.incident_id = i.id AND ip.person_id = $4))
-            ORDER BY i.happened_at LIMIT 41`, [ini, fim, casa, pessoa]);
-        const ocsCortou = ocs.length > 40;
-        if (ocsCortou) ocs.length = 40;
+            ORDER BY i.happened_at LIMIT 501`, [ini, fim, casa, pessoa]);
+        const ocsCortou = ocs.length > 500;
+        if (ocsCortou) ocs.length = 500;
         if (!ocs.length) {
           secoes.push({
             titulo: 'Ocorrências',
@@ -362,7 +366,7 @@ export class ConteudoService {
             linhas.push('', `${abertas === 1 ? '1 ocorrência segue' : `${abertas} ocorrências seguem`} em acompanhamento nesta data.`);
           }
           if (ocsCortou) {
-            linhas.push('', 'Relação limitada às 40 primeiras ocorrências do período. As demais '
+            linhas.push('', 'Relação limitada às 500 primeiras ocorrências do período. As demais '
               + 'podem ser consultadas no livro de ocorrências do registro eletrônico.');
           }
           secoes.push({
@@ -606,12 +610,12 @@ export class ConteudoService {
           `SELECT happened_on, kind, kind_other, description, institution
              FROM life_milestone
             WHERE person_id = $1 AND happened_on BETWEEN $2::date AND $3::date
-            ORDER BY happened_on LIMIT 200`, [pessoa, params.de, params.ate]);
+            ORDER BY happened_on LIMIT 2000`, [pessoa, params.de, params.ate]);
         const { rows: memorias } = await c.query(
           `SELECT happened_on, event_type, description
              FROM memory_record
             WHERE person_id = $1 AND happened_on BETWEEN $2::date AND $3::date
-            ORDER BY happened_on LIMIT 200`, [pessoa, params.de, params.ate]);
+            ORDER BY happened_on LIMIT 2000`, [pessoa, params.de, params.ate]);
         if (marcos.length || memorias.length) {
           const itens = [
             ...marcos.map((m) => ({
@@ -645,7 +649,7 @@ export class ConteudoService {
           `SELECT started_at, ended_at, hospital, reason, outcome, status
              FROM hospitalization
             WHERE person_id = $1 AND started_at < $3 AND (ended_at IS NULL OR ended_at >= $2)
-            ORDER BY started_at LIMIT 60`, [pessoa, ini, fim]);
+            ORDER BY started_at LIMIT 2000`, [pessoa, ini, fim]);
         if (internacoes.length) {
           secoes.push({
             titulo: 'Internações hospitalares',
@@ -669,7 +673,7 @@ export class ConteudoService {
                     app_user_display_name(created_by) AS por
                FROM technical_session
               WHERE person_id = $1 AND happened_on BETWEEN $2::date AND $3::date
-              ORDER BY happened_on, happened_time LIMIT 200`, [pessoa, params.de, params.ate]);
+              ORDER BY happened_on, happened_time LIMIT 2000`, [pessoa, params.de, params.ate]);
           if (sessoes.length) {
             secoes.push({
               titulo: 'Atendimentos da equipe técnica',
@@ -691,7 +695,7 @@ export class ConteudoService {
                   app_user_display_name(written_by) AS por
              FROM encontro_ou_visita
             WHERE person_id = $1 AND ocorreu_em BETWEEN $2::date AND $3::date
-            ORDER BY ocorreu_em, written_at LIMIT 200`, [pessoa, params.de, params.ate]);
+            ORDER BY ocorreu_em, written_at LIMIT 2000`, [pessoa, params.de, params.ate]);
         if (encontros.length) {
           secoes.push({
             titulo: 'Encontros e visitas',
@@ -712,7 +716,7 @@ export class ConteudoService {
              LEFT JOIN person_contact pc ON pc.id = f.contact_id
             WHERE f.person_id = $1 AND f.started_at < $3
               AND (f.returned_at IS NULL OR f.returned_at >= $2)
-            ORDER BY f.started_at LIMIT 100`, [pessoa, ini, fim]);
+            ORDER BY f.started_at LIMIT 2000`, [pessoa, ini, fim]);
         if (idas.length) {
           secoes.push({
             titulo: 'Convivência familiar',

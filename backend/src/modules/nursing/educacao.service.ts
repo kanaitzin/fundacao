@@ -182,7 +182,8 @@ export class EducacaoService {
            FROM education_evolution
           WHERE person_id = $1
           ORDER BY on_date DESC, created_at DESC
-          LIMIT 60`, [personId]);
+          -- Sem corte calado (fase 368): com três por mês, cinco anos passavam de 60.
+          LIMIT 5000`, [personId]);
 
       /*
        * O CONCEITO POR BIMESTRE (1430, decisão de 20 e 21/09).
@@ -201,7 +202,7 @@ export class EducacaoService {
            FROM education_concept
           WHERE person_id = $1
           ORDER BY ano DESC, bimestre DESC, created_at DESC
-          LIMIT 40`, [personId]);
+          LIMIT 1000`, [personId]);
 
       /*
        * OS VÍNCULOS (fase 282): todos, vigentes e encerrados, com o histórico de cada

@@ -325,7 +325,8 @@ export class PeopleService {
            JOIN person_contact c2 ON c2.id = f.contact_id
           WHERE f.person_id = $1
           ORDER BY f.started_at DESC
-          LIMIT 50`, [personId]);
+          -- Sem corte calado (fase 368): duas idas por mês passam de 50 em dois anos.
+          LIMIT 2000`, [personId]);
 
       /* Os relatos vêm JUNTO, numa consulta só (fase 122).
          A alternativa era a tela pedir um por saída, e o perfil de quem passou

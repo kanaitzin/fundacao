@@ -4,8 +4,8 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-09T16:10-03:00
-- **Situação:** 350 a 367 fechadas e publicadas. 368 começando: cinco anos de histórico de uma criança fictícia (pedido de 09/12), o perfil por cargo, os cortes calados do servidor (saúde em 100, escola em 40, convivências em 50) e os relatórios de vários anos.
+- **Atualizado em:** 2026-12-09T17:40-03:00
+- **Situação:** 350 a 367 fechadas e publicadas. 368 pronta para fechar (cinco anos de uma criança: sem corte calado, o perfil aos poucos, o acolhimento pelo ingresso); rodando a suíte nas duas condições, o `ensaio:uso` e o do celular.
 - **Fase:** 364.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
