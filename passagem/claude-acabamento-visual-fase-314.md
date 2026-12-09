@@ -4,8 +4,8 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-09T15:30-03:00
-- **Situação:** 350 a 366 fechadas e publicadas; 367 pronta para fechar: o perfil com 30 registros de cada tipo e os três itens do relatório (o período com as partes e de uma criança só, reports/1772; o Individual completo com os atendimentos técnicos, encontros, convivência e internações, e as partes à escolha). Rodando: a suíte nas duas condições e o `ensaio:uso`; depois, o commit que fecha e publica nos dois branches.
+- **Atualizado em:** 2026-12-09T16:10-03:00
+- **Situação:** 350 a 367 fechadas e publicadas. 368 começando: cinco anos de histórico de uma criança fictícia (pedido de 09/12), o perfil por cargo, os cortes calados do servidor (saúde em 100, escola em 40, convivências em 50) e os relatórios de vários anos.
 - **Fase:** 364.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
