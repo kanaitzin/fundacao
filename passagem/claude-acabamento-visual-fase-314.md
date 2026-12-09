@@ -4,8 +4,8 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-08T22:45-03:00
-- **Situação:** 350 a 366 fechadas e publicadas. A próxima é escolha do dono.
+- **Atualizado em:** 2026-12-09T08:45-03:00
+- **Situação:** 350 a 366 fechadas e publicadas; 367 em andamento (os ensaios de tela que não rodavam desde a 357).
 - **Fase:** 364.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
@@ -16,6 +16,8 @@
 **A 365 fechou** (*continue*): o barramento guarda os eventos com ouvinte antes de entregar (`evento_a_sair`, identity/1769) e a varredura entrega o que ficou; entregar de novo não repete (notifications/1770: o dia do evento no escalonamento, o identificador no aviso direto); a ocorrência e o encontro de alinhamento publicam com `guardar: false`; o reenvio da ocorrência avisa pelo que está gravado. Medido: a suíte nas duas condições (1816 de 1816) e a Casa 03 em trinta dias contra o servidor (sobre o código da 364). Ninguém mexe em arquivo desta frente agora.
 
 **A 366 fechou** (*continue*): `app_emit_notification` e `app_emit_escalation` recusam com identidade (notifications/1771). Medido: a suíte nas duas condições (1816 de 1816) e a Casa 03 em trinta dias contra o servidor sobre o código da 365 e 366 (a fila nova entregou tudo). Ninguém mexe em arquivo desta frente agora.
+
+**A 367 está em andamento** (*continue*): o `ensaio:vazio` (392 telas) e o `ensaio:acolhe` passaram; o `ensaio:cabe` a 390 px achou, de noite, o *Ver os telefones* da folha da noite passando 6 px da borda (a regra `.card > .row > .grow` vencia a da folha recolhida; consertado no `styles.css`). O contêiner reiniciou no meio; o `ensaio:cabe` a 390 e 1366 px e o `ensaio:por-cima` rodam de novo em `scratchpad/367b`. Falta: os resultados, a suíte nas duas condições e fechar.
 
 **A 362 e a 363 fecharam juntas e foram publicadas.** A 362, as Métricas da Portaria no mesmo quadro: suíte 1799 de 1799 nas duas condições, `ensaio:uso` 1091 cobranças, celular 420 telas e acessibilidade 1491 telas, sem achado. A 363, os consertos da revisão de fora (a outra IA que o dono pediu para ler o código): a chave da gravação repetida na ATA e na ocorrência, a fila que só diz guardado no `oncomplete`, o aviso do PDF longo na prestação, o fechamento perguntado ao banco pelo período, o número da leitura no Financeiro, o turno da casa na Acolhe+AI, o texto do gasto no Ranking e o site pelo `workflow_run` da suíte. Medido: suíte 1800 de 1800 nas duas condições, `ensaio:uso` 1091 cobranças, `ensaio:fila` sem achado, o guardião sem achado. O que pede escolha está no item 57 da pauta; a próxima proposta é o aviso da ocorrência guardado no banco na mesma gravação, com o `banco-de-dados`. **Depois do push, conferir que o site publicou pelo `workflow_run`** (é a primeira vez).
 
