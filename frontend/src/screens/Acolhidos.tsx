@@ -2770,7 +2770,9 @@ function HistoricoDeSaude({ personId, nome }: { personId: string; nome: string }
             ...r,
             titulo: oculto ? 'Registro de saúde sigiloso' : c.titulo,
             /* "Registrou" da consulta só quando não é quem acompanhou: era a mesma pessoa duas vezes. */
-            linhas: oculto ? r.linhas : [
+            /* Sigiloso um dos dois, o cartão mostra só quem esteve: nem o conteúdo da consulta
+               nem o relato da mesma ida ao médico (a revisão das regras da 367). */
+            linhas: oculto ? r.linhas.filter((l) => /^(Registrou|Acompanhou|Levou): /.test(l)) : [
               ...c.linhas.filter((l) => !(l.startsWith('Registrou: ')
                 && r.linhas.some((x) => x.includes(l.slice('Registrou: '.length))))),
               ...r.linhas],
@@ -2889,11 +2891,21 @@ function FolhaDoSigilo({ item, sigiloso, onFechar, onPronto }: {
                                               podeMarcar: item.podeMarcar, podeTirar: item.podeTirar }])
                 .filter((x) => (sigiloso ? !x.sigiloso && x.podeMarcar : x.sigiloso && x.podeTirar));
               let aviso = '';
-              for (const x of alvos) {
-                const r = await api<{ aviso: string }>(
-                  `/nursing/health-records/${x.registroId}/confidential`,
-                  { method: 'POST', body: JSON.stringify({ qual: x.qual, sigiloso, motivo: motivo.trim() || null }) });
-                aviso = r.aviso;
+              let feitos = 0;
+              try {
+                for (const x of alvos) {
+                  const r = await api<{ aviso: string }>(
+                    `/nursing/health-records/${x.registroId}/confidential`,
+                    { method: 'POST', body: JSON.stringify({ qual: x.qual, sigiloso, motivo: motivo.trim() || null }) });
+                  aviso = r.aviso; feitos += 1;
+                }
+              } catch (e) {
+                /* Com dois registros, o primeiro pode ter valido: a frase diz, e a lista se relê. */
+                if (feitos > 0) {
+                  onPronto(`A consulta mudou e o relato de quem acompanhou não: ${e instanceof Error ? e.message : 'tente de novo no cartão'}`);
+                  return;
+                }
+                throw e;
               }
               onPronto(aviso);
             } catch (e) { setErro(e instanceof Error ? e.message : 'Não foi possível mudar o sigilo.'); }

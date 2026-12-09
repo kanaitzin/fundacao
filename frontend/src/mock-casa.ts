@@ -12891,7 +12891,8 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       memorias: (semearDossie(), VIVENCIAS.filter((v) => v.personId === k.id).map((v) => ({
         id: v.id, event_type: v.tipo, happened_on: v.quando.slice(0, 10), description: v.descricao,
         has_photo: v.fotos.length > 0,
-        photo_authorized: v.fotos.length > 0 && v.fotos.every((f) => f.autorizacaoRegistrada) }))),
+        photo_authorized: v.fotos.length > 0 && v.fotos.every((f) => f.autorizacaoRegistrada),
+        por: v.registradoPor ?? null }))),
       beneficios: { acessivel: ['coordenador', 'gestor_geral'].includes(eu.role),
                     rota: `/people/${k.id}/benefits` },
     };
