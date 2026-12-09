@@ -42,6 +42,23 @@ export const SECOES_DO_PERIODO: { cod: string; label: string; ajuda: string }[] 
     ajuda: 'Ocorrências do período. As de acesso restrito constam apenas na contagem.' },
 ];
 
+/**
+ * O QUE ENTRA NA FOLHA, À ESCOLHA DE QUEM TIRA (fase 368, item 58(a) da pauta, escolhido
+ * pelo dono em 09/12). As seis de texto, as refeições com exceção e os números da casa.
+ * Sem escolha, entram todas, como sempre foi.
+ */
+export const PARTES_DO_PERIODO: { cod: string; label: string }[] = [
+  ...SECOES_DO_PERIODO.map((s) => ({ cod: s.cod, label: s.label })),
+  { cod: 'alimentacao', label: 'Refeições com exceção registrada' },
+  { cod: 'numeros', label: 'Os números da casa (síntese e gráficos)' },
+];
+
+/** A escolha de quem tira: as partes e, se quiser, uma criança só. */
+export interface EscolhaDoPeriodo {
+  partes: string[] | null;
+  crianca: { id: string; nome: string } | null;
+}
+
 export interface RefeicaoDoPeriodo {
   personId: string;
   quem: string;
@@ -88,6 +105,14 @@ export interface PeriodoDaCasa {
   alimentacao: RefeicaoDoPeriodo[];
   secoes: SecaoDoPeriodo[];
   ressalvas: string[];
+  escolha?: EscolhaDoPeriodo;
+}
+
+/** A parte entra? Sem escolha, sim; os números da casa nunca saem na folha de uma criança. */
+export function parteEntra(d: Pick<PeriodoDaCasa, 'escolha'>, cod: string): boolean {
+  const e = d.escolha;
+  if (cod === 'numeros' && e?.crianca) return false;
+  return !e?.partes || e.partes.includes(cod);
 }
 
 export function folhaDoPeriodo(d: PeriodoDaCasa, autor: AutorDaFolha): Folha {
@@ -96,7 +121,7 @@ export function folhaDoPeriodo(d: PeriodoDaCasa, autor: AutorDaFolha): Folha {
 
   /* ---- 1. O que a casa viveu, em texto — a parte boa primeiro ---- */
   for (const s of d.secoes) {
-    if (!s.linhas.length) continue;
+    if (!s.linhas.length || !parteEntra(d, s.cod)) continue;
     secoes.push({
       titulo: s.label,
       tabela: {
@@ -118,7 +143,7 @@ export function folhaDoPeriodo(d: PeriodoDaCasa, autor: AutorDaFolha): Folha {
   }
 
   /* ---- 2. Quem não está comendo o quê ---- */
-  if (d.alimentacao.length) {
+  if (d.alimentacao.length && parteEntra(d, 'alimentacao')) {
     const linhas: string[][] = [];
     for (const c of d.alimentacao) {
       for (const l of c.linhas) {
@@ -140,6 +165,7 @@ export function folhaDoPeriodo(d: PeriodoDaCasa, autor: AutorDaFolha): Folha {
   }
 
   /* ---- 3. Os números ---- */
+  if (parteEntra(d, 'numeros')) {
   secoes.push({
     titulo: 'Síntese do período',
     tabela: {
@@ -206,17 +232,25 @@ export function folhaDoPeriodo(d: PeriodoDaCasa, autor: AutorDaFolha): Folha {
     procedencia: 'Contagem dos registros da casa no período, sem separar por criança nem por '
       + 'profissional.',
   });
+  }
 
+  const crianca = d.escolha?.crianca ?? null;
+  const partes = d.escolha?.partes
+    ? PARTES_DO_PERIODO.filter((p) => d.escolha!.partes!.includes(p.cod)
+        && !(p.cod === 'numeros' && crianca)).map((p) => p.label)
+    : null;
   return {
     paisagem: true,
-    titulo: 'Relatório do período da casa',
+    titulo: crianca ? `Relatório do período de ${crianca.nome}` : 'Relatório do período da casa',
     subtitulo: `${d.casa.codigo} · ${d.casa.nome} · ${diaBR(d.periodo.de)} a ${diaBR(d.periodo.ate)} `
       + `(${d.periodo.dias} dia${d.periodo.dias === 1 ? '' : 's'})`,
     identificacao: [
+      ...(crianca ? [{ rotulo: 'Acolhido', valor: crianca.nome }] : []),
       { rotulo: 'Unidade', valor: `${d.casa.codigo} · ${d.casa.nome}` },
       { rotulo: 'Período', valor: `${diaBR(d.periodo.de)} a ${diaBR(d.periodo.ate)}` },
-      { rotulo: 'Período anterior, de igual duração',
-        valor: `${diaBR(d.periodoAnterior.de)} a ${diaBR(d.periodoAnterior.ate)}` },
+      ...(crianca ? [] : [{ rotulo: 'Período anterior, de igual duração',
+        valor: `${diaBR(d.periodoAnterior.de)} a ${diaBR(d.periodoAnterior.ate)}` }]),
+      ...(partes ? [{ rotulo: 'Partes escolhidas', valor: partes.join(', ') }] : []),
     ],
     secoes,
     geradoPor: autor.nome,

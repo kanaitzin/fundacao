@@ -8,9 +8,12 @@ import { AuthenticatedUser } from '../../kernel/contracts';
 import { cargoNoDocumento } from '../../kernel/documentos/folha';
 import { hojeNaInstituicao, isoNaInstituicao } from '../../kernel/common/tempo';
 import {
-  folhaDoPeriodo, LinhaDoPeriodo, NumerosDoPeriodo, PeriodoDaCasa, RefeicaoDoPeriodo,
-  SECOES_DO_PERIODO,
+  EscolhaDoPeriodo, folhaDoPeriodo, LinhaDoPeriodo, NumerosDoPeriodo, PARTES_DO_PERIODO, PeriodoDaCasa,
+  RefeicaoDoPeriodo, SECOES_DO_PERIODO,
 } from './periodo-folha';
+
+/** O que a tela e a folha pedem além do período: as partes e a criança (fase 368). */
+export interface PedidoDoPeriodo { partes?: unknown; personId?: unknown }
 import { quantos } from '../../kernel/common/quantos';
 import { ROTULO_DO_MARCO, rotuloDoCodigo } from './rotulos-dos-registros';
 import { ROTULO_DA_VIVENCIA } from './saida-folha';
@@ -100,7 +103,7 @@ export class PeriodoService {
 
   /** As seções, para a tela não inventar o vocabulário. */
   vocabulario() {
-    return { secoes: SECOES_DO_PERIODO, janelaMaximaDias: JANELA_MAXIMA_DIAS };
+    return { secoes: SECOES_DO_PERIODO, partes: PARTES_DO_PERIODO, janelaMaximaDias: JANELA_MAXIMA_DIAS };
   }
 
   /**
@@ -150,8 +153,23 @@ export class PeriodoService {
     return plano;
   }
 
+  /**
+   * As partes escolhidas, conferidas contra a lista; nada escolhido não é uma folha.
+   * Texto com vírgulas (a consulta da tela) ou lista (o corpo da folha).
+   */
+  private partesPedidas(partes: unknown): string[] | null {
+    if (partes === undefined || partes === null || partes === '') return null;
+    const lista = (Array.isArray(partes) ? partes : String(partes).split(','))
+      .map((x) => String(x).trim()).filter(Boolean);
+    const validas = PARTES_DO_PERIODO.map((p) => p.cod);
+    if (!lista.length || lista.some((x) => !validas.includes(x))) {
+      throw new BadRequestException('Escolha ao menos uma das partes do relatório.');
+    }
+    return [...new Set(lista)];
+  }
+
   async daCasa(user: AuthenticatedUser, houseId: string,
-               de?: string, ate?: string): Promise<PeriodoDaCasa> {
+               de?: string, ate?: string, pedido: PedidoDoPeriodo = {}): Promise<PeriodoDaCasa> {
     if (!LEEM_O_PERIODO.includes(user.role)) {
       throw new ForbiddenException(
         'O relatório do período é da coordenação, da equipe técnica, do Líder Diurno e da '
@@ -165,6 +183,11 @@ export class PeriodoService {
       throw new BadRequestException('A data inicial vem depois da final. Confira o período.');
     }
     const dias = this.diasEntre(inicio, fim) + 1;
+    const partes = this.partesPedidas(pedido.partes);
+    const personId = pedido.personId ? String(pedido.personId) : null;
+    if (personId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(personId)) {
+      throw new BadRequestException('A criança escolhida não é desta lista.');
+    }
     if (dias > JANELA_MAXIMA_DIAS) {
       throw new BadRequestException(
         'O período vai até seis meses. Para um recorte maior, tire dois relatórios: '
@@ -179,19 +202,38 @@ export class PeriodoService {
       const { rows: refeicoes } = await c.query(
         `SELECT * FROM app_periodo_da_casa_alimentacao($1::uuid, $2::date, $3::date)`,
         [houseId, inicio, fim]);
+      /* A criança tem de ter morado nesta casa em algum dia do período (fase 368). */
+      let crianca: { id: string; nome: string } | null = null;
+      if (personId) {
+        const { rows: [p] } = await c.query(
+          `SELECT app_person_display_name($1::uuid) AS nome
+            WHERE EXISTS (SELECT 1 FROM house_stay s
+                           WHERE s.person_id = $1::uuid AND s.house_id = $2::uuid
+                             AND (s.started_at AT TIME ZONE app_fuso())::date <= $4::date
+                             AND (s.ended_at IS NULL OR (s.ended_at AT TIME ZONE app_fuso())::date >= $3::date))`,
+          [personId, houseId, inicio, fim]);
+        if (!p?.nome) return { semCrianca: true } as any;
+        crianca = { id: personId, nome: p.nome };
+      }
       const { rows: linhas } = await c.query(
-        `SELECT * FROM app_periodo_da_casa_linhas($1::uuid, $2::date, $3::date)`,
-        [houseId, inicio, fim]);
+        `SELECT * FROM app_periodo_da_casa_linhas($1::uuid, $2::date, $3::date, $4::uuid)`,
+        [houseId, inicio, fim, personId]);
       const { rows: [casa] } = await c.query(
         `SELECT code, name FROM house WHERE id = $1`, [houseId]);
-      return { n, refeicoes, linhas, casa };
+      return { n, refeicoes: personId ? refeicoes.filter((r: any) => r.person_id === personId) : refeicoes,
+               linhas, casa, crianca };
     });
 
+    if ((dados as any)?.semCrianca) {
+      throw new NotFoundException('Esta criança não morou nesta casa no período escolhido.');
+    }
     if (!dados?.n) {
       throw new NotFoundException(
         'Unidade não encontrada no seu alcance. O relatório é da casa por que você responde.');
     }
     const { n, casa } = dados;
+    const escolha: EscolhaDoPeriodo | undefined = partes || dados.crianca
+      ? { partes, crianca: dados.crianca ?? null } : undefined;
 
     /* Abrir é um ato, e fica registrado — como toda leitura que junta o que
        está espalhado. Sem finalidade escrita: o leitor é da própria casa, e
@@ -199,7 +241,8 @@ export class PeriodoService {
        quem proteger. Quem exporta, esse escreve a finalidade. */
     await this.audit.log({
       action: 'periodo.leitura', actorId: user.id, institutionId: user.institutionId,
-      houseId, detail: { de: inicio, ate: fim, dias },
+      houseId, detail: { de: inicio, ate: fim, dias, ...(personId ? { personId } : {}),
+                         ...(partes ? { partes } : {}) },
     });
 
     const numeros = {
@@ -239,6 +282,7 @@ export class PeriodoService {
       alimentacao: this.agruparRefeicoes(dados.refeicoes),
       secoes: this.agruparLinhas(dados.linhas),
       ressalvas: this.ressalvas(numeros),
+      escolha,
     };
   }
 
@@ -323,16 +367,19 @@ export class PeriodoService {
    * saída. Quem lê na tela já podia ler na tela — e a leitura em si já ficou
    * registrada por `daCasa`.
    */
-  async folha(user: AuthenticatedUser, houseId: string, de?: string, ate?: string) {
-    const d = await this.daCasa(user, houseId, de, ate);
+  async folha(user: AuthenticatedUser, houseId: string, de?: string, ate?: string,
+              pedido: PedidoDoPeriodo = {}) {
+    const d = await this.daCasa(user, houseId, de, ate, pedido);
     return folhaDoPeriodo(d, { nome: user.fullName, cargo: cargoNoDocumento(user.role) });
   }
 
   /** Exportar deixa rastro: quem, finalidade, período e hora (§18.4). */
   async exportar(user: AuthenticatedUser, body: {
     houseId?: string; de?: string; ate?: string; finalidade?: string; formato?: string;
+    partes?: unknown; personId?: unknown;
   }) {
-    const folha = await this.folha(user, body?.houseId ?? '', body?.de, body?.ate);
+    const folha = await this.folha(user, body?.houseId ?? '', body?.de, body?.ate,
+      { partes: body?.partes, personId: body?.personId });
     /* A planilha dos mesmos números (fase 236): o mesmo registro, outro formato. */
     const saida = body?.formato === 'csv' ? this.docs.exportarPlanilha.bind(this.docs) : this.docs.exportar.bind(this.docs);
     return saida(user, folha, {

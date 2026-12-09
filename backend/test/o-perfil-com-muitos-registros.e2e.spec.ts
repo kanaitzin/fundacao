@@ -59,7 +59,7 @@ describe('O perfil com muitos registros', () => {
     ({ rows: [{ id: AI3 }] } = await admin.query(`SELECT id FROM house WHERE code='AI3'`));
     for (const [k, email] of Object.entries({
       tecnica: 'tecnica.ai3@paodospobres.dev', educador: 'educador.ai3@paodospobres.dev',
-      lider: 'lider.ai3@paodospobres.dev',
+      lider: 'lider.ai3@paodospobres.dev', enfermagem: 'enfermagem@paodospobres.dev',
     })) {
       t[k] = (await request(http).post('/api/v1/auth/login').send({ email, password: SENHA })).body.token;
     }
@@ -100,6 +100,24 @@ describe('O perfil com muitos registros', () => {
       tipo: 'encontro_familiar', local: 'na_casa', quem: 'A avó (fictícia)', dia: D1,
       relato: 'Encontro fictício da suíte dos muitos registros.',
     })).status).toBe(201);
+
+    /* A convivência com a avó e uma internação, para o Individual completo (item 58(b)). */
+    const contato = await post(t.tecnica, `/people/${crianca}/contacts`,
+      { nome: 'Avó da suíte (fictícia)', vinculo: 'avo_f' });
+    expect(contato.status).toBe(201);
+    const ida = await post(t.tecnica, '/people/family-stays', {
+      personId: crianca, contatoId: contato.body.id,
+      inicio: isoNaInstituicao(D0, '09:00'), retornoPrevisto: isoNaInstituicao(D1, '18:00'),
+      finalidade: 'Fim de semana fictício com a avó.',
+    });
+    expect(ida.status).toBe(201);
+    expect((await post(t.educador, `/people/family-stays/${ida.body.id}/return`,
+      { quando: isoNaInstituicao(D1, '18:00'), nota: 'Voltou contando do almoço.' })).status).toBe(201);
+    const h = await post(t.tecnica, '/nursing/hospitalizations',
+      { personId: crianca, houseId: AI3, hospital: 'Hospital Fictício da Suíte', motivo: 'Observação (fictício).' });
+    expect(h.status).toBe(201);
+    expect((await post(t.tecnica, `/nursing/hospitalizations/${h.body.id}/close`,
+      { desfecho: 'alta', observacao: 'Alta fictícia.' })).status).toBe(201);
 
     const { rows: [f] } = await admin.query(
       `INSERT INTO followup (person_id, house_id, episode_id, kind, period_start, period_end)
@@ -200,6 +218,83 @@ describe('O perfil com muitos registros', () => {
     expect(oculto.conteudoOculto).toBe(true);
     expect(oculto.consultaId).toBe(ev.consultaId);
     expect(JSON.stringify(oculto)).not.toContain('Voltou tranquila');
+  });
+
+  it('o período da casa sai de uma criança só, com as partes escolhidas (item 58(a))', async () => {
+    const corpo = { houseId: AI3, de: diasAtras(20), ate: hojeNaInstituicao() };
+    const so = await post(t.tecnica, '/reports/period/preview', { ...corpo, personId: crianca });
+    expect(so.status).toBe(201);
+    expect(so.body.titulo).toBe('Relatório do período de Muitos');
+    const conquistas = so.body.secoes.find((s: any) => s.titulo === 'Conquistas');
+    expect(conquistas.tabela.linhas.every((l: string[]) => l[1] === 'Muitos')).toBe(true);
+    const ocorrencias = so.body.secoes.find((s: any) => s.titulo === 'Ocorrências');
+    expect(ocorrencias.tabela.linhas.map((l: string[]) => l[2]).join(' ')).toContain('Ocorrência fictícia da suíte');
+    const titulos = so.body.secoes.map((s: any) => s.titulo);
+    /* A observação do turno e os números são da casa inteira: não saem na folha de uma criança. */
+    expect(titulos).not.toContain('Observações do turno');
+    expect(titulos).not.toContain('Síntese do período');
+
+    const parte = await post(t.tecnica, '/reports/period/preview', { ...corpo, partes: ['conquista'] });
+    expect(parte.status).toBe(201);
+    expect(parte.body.secoes.map((s: any) => s.titulo)).toEqual(['Conquistas']);
+    const tela = await get(t.tecnica, `/reports/period?houseId=${AI3}&de=${corpo.de}&ate=${corpo.ate}`
+      + `&partes=conquista,numeros&personId=`);
+    expect(tela.status).toBe(200);
+    expect(tela.body.escolha.partes).toEqual(['conquista', 'numeros']);
+
+    expect((await post(t.tecnica, '/reports/period/preview', { ...corpo, partes: ['o_que_nao_existe'] })).status).toBe(400);
+    expect((await post(t.tecnica, '/reports/period/preview', { ...corpo, partes: [] })).status).toBe(400);
+    const { rows: [fora] } = await admin.query(
+      `SELECT s.person_id FROM house_stay s JOIN house h ON h.id = s.house_id
+        WHERE h.code <> 'AI3' AND s.status = 'ativa' LIMIT 1`);
+    expect((await post(t.tecnica, '/reports/period/preview', { ...corpo, personId: fora.person_id })).status).toBe(404);
+  });
+
+  it('o Individual completo traz os atendimentos técnicos, os encontros, a convivência e a internação (item 58(b))', async () => {
+    const g = await post(t.tecnica, '/reports', {
+      kind: 'individual', personId: crianca, houseId: AI3, de: diasAtras(20), ate: hojeNaInstituicao(),
+      finalidade: 'Suíte do perfil com muitos registros (fictício)',
+    });
+    const p = await post(t.tecnica, `/reports/${g.body.id}/preview`, {});
+    const secao = (titulo: string) => (p.body.secoes.find((s: any) => s.titulo === titulo)?.paragrafos ?? []).join('\n');
+    expect(secao('Atendimentos da equipe técnica')).toContain(`${br(D1)}, 09:00: Psicologia, na casa, Sala da técnica.`);
+    /* O que foi trabalhado não vai ao relatório guardado: a Enfermagem o lê. */
+    expect(JSON.stringify(p.body)).not.toContain('Atendimento fictício da suíte');
+    expect(secao('Encontros e visitas')).toContain(`${br(D1)}: Encontro familiar, na casa. Com A avó (fictícia).`);
+    expect(secao('Convivência familiar')).toContain('com Avó da suíte (fictícia). Fim de semana fictício com a avó.');
+    expect(secao('Internações hospitalares')).toContain('Hospital Fictício da Suíte.');
+
+    /* A Enfermagem gera o relatório sem os atendimentos técnicos, e nem os vê na escolha. */
+    const tipos = await get(t.enfermagem, '/reports/kinds');
+    expect(tipos.body.find((x: any) => x.cod === 'individual').partes).not.toContain('Atendimentos da equipe técnica');
+    const ge = await post(t.enfermagem, '/reports', {
+      kind: 'individual', personId: crianca, houseId: AI3, de: diasAtras(20), ate: hojeNaInstituicao(),
+      finalidade: 'Suíte do perfil com muitos registros (fictício)',
+    });
+    expect(ge.status).toBe(201);
+    const pe = await post(t.enfermagem, `/reports/${ge.body.id}/preview`, {});
+    expect(pe.body.secoes.map((s: any) => s.titulo)).not.toContain('Atendimentos da equipe técnica');
+  });
+
+  it('quem gera o Individual completo escolhe as partes, e a identificação e a avaliação ficam (item 58(c))', async () => {
+    const g = await post(t.tecnica, '/reports', {
+      kind: 'individual', personId: crianca, houseId: AI3, de: diasAtras(20), ate: hojeNaInstituicao(),
+      finalidade: 'Suíte do perfil com muitos registros (fictício)', partes: ['Encontros e visitas'],
+    });
+    expect(g.status).toBe(201);
+    const p = await post(t.tecnica, `/reports/${g.body.id}/preview`, {});
+    expect(p.body.secoes.map((s: any) => s.titulo))
+      .toEqual(['Identificação', 'Encontros e visitas', 'Avaliação técnica', 'Encaminhamentos']);
+    for (const partes of [[], ['Parte que não existe']]) {
+      expect((await post(t.tecnica, '/reports', {
+        kind: 'individual', personId: crianca, houseId: AI3, de: diasAtras(20), ate: hojeNaInstituicao(),
+        finalidade: 'Suíte do perfil com muitos registros (fictício)', partes,
+      })).status).toBe(400);
+    }
+    expect((await post(t.tecnica, '/reports', {
+      kind: 'semanal', personId: crianca, houseId: AI3, de: diasAtras(7), ate: hojeNaInstituicao(),
+      finalidade: 'Suíte do perfil com muitos registros (fictício)', partes: ['Encontros e visitas'],
+    })).status).toBe(400);
   });
 
   it('o encontro com a família registrado no perfil conta no último contato', async () => {

@@ -319,15 +319,18 @@ export class ReportsController {
   @Get('period')
   periodoDaCasa(@CurrentUser() user: AuthenticatedUser,
                 @Query('houseId', ParseUUIDPipe) houseId: string,
-                @Query('de', DataDoDia) de?: string, @Query('ate', DataDoDia) ate?: string) {
-    return this.periodo.daCasa(user, houseId, de, ate);
+                @Query('de', DataDoDia) de?: string, @Query('ate', DataDoDia) ate?: string,
+                @Query('partes') partes?: string,
+                @Query('personId') personId?: string) {
+    return this.periodo.daCasa(user, houseId, de, ate, { partes, personId });
   }
 
   /** A folha ANTES de baixar: ver não é exportar, e não gera arquivo. */
   @Post('period/preview')
   periodoPrevia(@CurrentUser() user: AuthenticatedUser,
-                @Body() body: { houseId?: string; de?: string; ate?: string }) {
-    return this.periodo.folha(user, body?.houseId ?? '', body?.de, body?.ate);
+                @Body() body: { houseId?: string; de?: string; ate?: string; partes?: unknown; personId?: unknown }) {
+    return this.periodo.folha(user, body?.houseId ?? '', body?.de, body?.ate,
+      { partes: body?.partes, personId: body?.personId });
   }
 
   /** Exportar deixa rastro: quem, finalidade, período e hora (§18.4). */

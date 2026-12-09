@@ -68,6 +68,8 @@ const MEIOS = ['Protocolo presencial', 'E-mail institucional', 'Entrega em mãos
 interface TipoRelatorio {
   cod: string; label: string; escopo: 'casa' | 'pessoa';
   exigeAprovacao?: boolean;
+  /** O que quem gera pode escolher (fase 368, só o Individual completo). */
+  partes?: string[];
 }
 
 /** Data de hoje na instituição, não do aparelho de quem abriu a tela. */
@@ -807,11 +809,17 @@ function FolhaGerar({ tipos, houseId, onFechar, onGerar }: {
   const [finalidade, setFinalidade] = useState('');
   const [pessoas, setPessoas] = useState<{ id: string; nome: string }[]>([]);
   const [personId, setPersonId] = useState('');
+  /* As partes do Individual completo (fase 368, escolhido pelo dono em 09/12): todas
+     marcadas, e quem gera tira o que não quer. */
+  const [desmarcadas, setDesmarcadas] = useState<string[]>([]);
 
   const tipo = tipos.find((t) => t.cod === kind);
   const precisaPessoa = tipo?.escopo === 'pessoa';
+  const partesDoTipo = tipo?.partes ?? null;
+  const partes = partesDoTipo ? partesDoTipo.filter((x) => !desmarcadas.includes(x)) : null;
   const pode = !!kind && !!de && !!ate && de <= ate
-    && finalidade.trim().length >= 10 && (!precisaPessoa || !!personId);
+    && finalidade.trim().length >= 10 && (!precisaPessoa || !!personId)
+    && (!partes || partes.length > 0);
 
   /* A lista é a da casa, e o relatório leva a casa (fase 331): sem ela, o servidor recusava a
      lista e o relatório da casa, e o botão nunca acendia. */
@@ -860,6 +868,26 @@ function FolhaGerar({ tipos, houseId, onFechar, onGerar }: {
         </div>
         {de > ate && <div className="notice c-crit">A data inicial vem depois da final.</div>}
 
+        {partesDoTipo && (
+          <fieldset className="partes-do-relatorio">
+            <legend className="f">O que entra</legend>
+            {partesDoTipo.map((x) => (
+              <label key={x} className="check">
+                <input type="checkbox" checked={!desmarcadas.includes(x)}
+                       onChange={(e) => setDesmarcadas(e.target.checked
+                         ? desmarcadas.filter((y) => y !== x) : [...desmarcadas, x])} />
+                {x}
+              </label>
+            ))}
+            <p className="mutetxt" style={{ marginBottom: 0 }}>
+              A identificação vem sempre, e a avaliação e os encaminhamentos ficam para você escrever.
+            </p>
+          </fieldset>
+        )}
+        {partes && partes.length === 0 && (
+          <div className="notice c-warn" role="status">Marque ao menos uma parte do relatório.</div>
+        )}
+
         <label className="f" htmlFor="fin">
           Finalidade <small>— vai impressa no documento e fica registrada</small>
         </label>
@@ -867,8 +895,8 @@ function FolhaGerar({ tipos, houseId, onFechar, onGerar }: {
                   placeholder="Ex.: instruir audiência concentrada de setembro." />
 
         <div className="notice c-info" role="status">
-          O sistema escreve a parte factual do período: atividades, saúde, medicação,
-          ocorrências e a linha do tempo. Os campos de avaliação e encaminhamento
+          O sistema escreve a parte factual do período com o que a equipe registrou.
+          Os campos de avaliação e encaminhamento
           ficam em branco para você escrever, e aparecem marcados no documento.
         </div>
 
@@ -878,6 +906,7 @@ function FolhaGerar({ tipos, houseId, onFechar, onGerar }: {
                   onClick={() => onGerar({
                     kind, de, ate, finalidade: finalidade.trim(), houseId,
                     ...(precisaPessoa ? { personId } : {}),
+                    ...(partes && desmarcadas.length ? { partes } : {}),
                   })}>
             Gerar
           </button>

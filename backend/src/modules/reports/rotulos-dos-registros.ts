@@ -69,3 +69,42 @@ export function rotuloDoCodigo(cod: string | null | undefined, mapa: Record<stri
   const t = String(cod).replace(/_/g, ' ');
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
+
+/** Os de `TIPOS_DE_ENCONTRO` (people/encontros-e-visitas.regra.ts). */
+export const ROTULO_DO_ENCONTRO: Record<string, string> = {
+  encontro_familiar: 'Encontro familiar',
+  visita_familiar: 'Visita familiar',
+  visita_institucional: 'Visita institucional',
+};
+
+/** O mesmo `rotuloDoLocal` dos encontros, repetido pela fronteira entre os módulos. */
+export function rotuloDoLocalDoEncontro(tipo: string, local: string): string {
+  if (tipo === 'visita_institucional') return local === 'na_casa' ? 'O órgão veio à casa' : 'A criança foi ao órgão';
+  if (tipo === 'visita_familiar') return local === 'na_casa' ? 'A família veio à casa' : 'A criança foi à família';
+  return local === 'na_casa' ? 'Na casa' : 'Fora da casa';
+}
+
+/** Os de `QUEM_LE_ATENDIMENTO` (people/atendimento-tecnico.regra.ts). */
+export const QUEM_LE_O_ATENDIMENTO_TECNICO = ['equipe_tecnica', 'coordenador', 'gestor_geral'];
+
+/**
+ * AS PARTES DO INDIVIDUAL COMPLETO que quem gera escolhe (fase 368, item 58(c), escolhido
+ * pelo dono em 09/12). A identificação vem sempre, e os campos que a equipe escreve à mão
+ * também; o resto entra se estiver marcado. Sem escolha, entra tudo, como sempre foi.
+ */
+export const PARTES_DO_INDIVIDUAL = [
+  'Entrada na unidade',
+  'Escola, cursos e apoios',
+  'Condições de saúde em acompanhamento',
+  'Saúde e medicação',
+  'Internações hospitalares',
+  'Restrições alimentares',
+  'Atividades e rotina',
+  'Ocorrências',
+  'Atendimentos da equipe técnica',
+  'Encontros e visitas',
+  'Convivência familiar',
+  'Marcos e conquistas do período',
+  'Acompanhamento técnico do período',
+  'Linha do tempo do período',
+];

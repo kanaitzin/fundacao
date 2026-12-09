@@ -8,6 +8,7 @@ import { Icone } from '../icones';
 import { Explica } from '../explica';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
 import { isoNaInstituicao } from '../../../backend/src/kernel/common/tempo';
+import { parteEntra } from '../../../backend/src/modules/reports/periodo-folha';
 
 /**
  * ============================================================================
@@ -41,7 +42,7 @@ import { isoNaInstituicao } from '../../../backend/src/kernel/common/tempo';
  */
 
 interface SecaoVoc { cod: string; label: string; ajuda: string }
-interface Vocabulario { secoes: SecaoVoc[]; janelaMaximaDias: number }
+interface Vocabulario { secoes: SecaoVoc[]; partes?: { cod: string; label: string }[]; janelaMaximaDias: number }
 
 interface LinhaDoPeriodo {
   quando: string; quem: string | null; titulo: string | null;
@@ -78,6 +79,7 @@ interface Periodo {
   alimentacao: RefeicaoDoPeriodo[];
   secoes: SecaoDoPeriodo[];
   ressalvas: string[];
+  escolha?: { partes: string[] | null; crianca: { id: string; nome: string } | null };
 }
 
 
@@ -121,6 +123,26 @@ export function Periodo({ casaId }: { casaId: string | null }) {
   }, [pedirFolha]);
   const [erro, setErro] = useState('');
   const [buscando, setBuscando] = useState(false);
+  /* O QUE ENTRA E DE QUEM (fase 368, escolhido pelo dono em 09/12): as partes marcadas e,
+     se quiser, uma criança só. Sem mexer, entra tudo da casa inteira, como sempre foi. */
+  const [marcadas, setMarcadas] = useState<string[] | null>(null);
+  const [personId, setPersonId] = useState('');
+  const [criancas, setCriancas] = useState<{ id: string; nome: string }[]>([]);
+  useEffect(() => {
+    if (!casaId) return;
+    let vivo = true;
+    api<any>(`/people?houseId=${casaId}`)
+      .then((l) => { if (vivo) setCriancas(Array.isArray(l) ? l : (l?.pessoas ?? [])); })
+      .catch(() => { if (vivo) setCriancas([]); });
+    return () => { vivo = false; };
+  }, [casaId]);
+  const todasAsPartes = (voc?.partes ?? []).map((p) => p.cod);
+  const partesEscolhidas = marcadas && marcadas.length < todasAsPartes.length ? marcadas : null;
+  /* O que pede a folha é o que abriu a tela: a mesma escolha vai junto. */
+  const escolhaDaFolha = () => ({
+    ...(r?.escolha?.partes ? { partes: r.escolha.partes } : {}),
+    ...(r?.escolha?.crianca ? { personId: r.escolha.crianca.id } : {}),
+  });
 
   useEffect(() => {
     let vivo = true;
@@ -163,7 +185,9 @@ export function Periodo({ casaId }: { casaId: string | null }) {
          quem lê o código (lição da fase 120). */
       setR(await api<Periodo>(
         `/reports/period?houseId=${encodeURIComponent(casaId)}`
-        + `&de=${encodeURIComponent(dDe ?? de ?? '')}&ate=${encodeURIComponent(dAte ?? ate ?? '')}`));
+        + `&de=${encodeURIComponent(dDe ?? de ?? '')}&ate=${encodeURIComponent(dAte ?? ate ?? '')}`
+        + `&partes=${encodeURIComponent((partesEscolhidas ?? []).join(','))}`
+        + `&personId=${encodeURIComponent(personId)}`));
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível abrir o período.');
     } finally {
@@ -177,7 +201,7 @@ export function Periodo({ casaId }: { casaId: string | null }) {
     try {
       setDoc(await api<DocumentoWord>('/reports/period/preview', {
         method: 'POST',
-        body: JSON.stringify({ houseId: r.casa.id, de: r.periodo.de, ate: r.periodo.ate }),
+        body: JSON.stringify({ houseId: r.casa.id, de: r.periodo.de, ate: r.periodo.ate, ...escolhaDaFolha() }),
       }));
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível montar a folha.');
@@ -227,9 +251,39 @@ export function Periodo({ casaId }: { casaId: string | null }) {
         {voc?.janelaMaximaDias ?? 184} dias, seis meses.
       </p>
 
-      {erro && <div className="notice c-crit" role="alert">{erro}</div>}
+      <label className="f" htmlFor="pe-crianca">De quem</label>
+      <select id="pe-crianca" value={personId} onChange={(e) => setPersonId(e.target.value)}>
+        <option value="">A casa inteira</option>
+        {criancas.map((k) => <option key={k.id} value={k.id}>Só {k.nome}</option>)}
+      </select>
 
-      <button className="btn block" onClick={() => void abrir()} disabled={buscando}>
+      {voc?.partes && (
+        <fieldset className="partes-do-relatorio">
+          <legend className="f">O que entra</legend>
+          {voc.partes.map((p) => {
+            const marcada = (marcadas ?? todasAsPartes).includes(p.cod);
+            const semNumeros = p.cod === 'numeros' && !!personId;
+            return (
+              <label key={p.cod} className="check">
+                <input type="checkbox" checked={marcada && !semNumeros} disabled={semNumeros}
+                       onChange={(e) => {
+                         const atual = marcadas ?? todasAsPartes;
+                         setMarcadas(e.target.checked ? [...atual, p.cod] : atual.filter((x) => x !== p.cod));
+                       }} />
+                {' '}{p.label}{semNumeros ? ' (os números são da casa inteira)' : ''}
+              </label>
+            );
+          })}
+        </fieldset>
+      )}
+
+      {erro && <div className="notice c-crit" role="alert">{erro}</div>}
+      {marcadas && marcadas.length === 0 && (
+        <div className="notice c-warn" role="status">Marque ao menos uma parte do relatório.</div>
+      )}
+
+      <button className="btn block" onClick={() => void abrir()}
+              disabled={buscando || (!!marcadas && marcadas.length === 0)}>
         {buscando ? 'Abrindo…' : 'Abrir o período'}
       </button>
 
@@ -237,7 +291,9 @@ export function Periodo({ casaId }: { casaId: string | null }) {
         <>
           <div className="card" style={{ marginTop: 14 }}>
             <div className="row">
-              <b className="ff grow">{r.casa.codigo} — {r.casa.nome}</b>
+              <b className="ff grow">
+                {r.escolha?.crianca ? `${r.escolha.crianca.nome}, ` : ''}{r.casa.codigo} — {r.casa.nome}
+              </b>
               <span className="pill c-info">
                 {r.periodo.dias} dia{r.periodo.dias === 1 ? '' : 's'}
               </span>
@@ -252,14 +308,14 @@ export function Periodo({ casaId }: { casaId: string | null }) {
           </button>
 
           {/* AS SEÇÕES, NA ORDEM DO SERVIDOR — a parte boa primeiro. */}
-          {r.secoes.map((s) => (
+          {r.secoes.filter((s) => parteEntra(r, s.cod)).map((s) => (
             <SecaoDoPeriodoBloco key={s.cod} s={s} />
           ))}
 
           {/* "Quem não está comendo o quê", agrupado por criança e sem número
               nenhum ao lado do nome. Três linhas embaixo de um nome são três
               fatos; "3" ao lado de um nome é o começo de uma ficha (§8.7.2). */}
-          {r.alimentacao.length > 0 && (
+          {r.alimentacao.length > 0 && parteEntra(r, 'alimentacao') && (
             <>
               <div className="eyebrow">Refeições com exceção registrada</div>
               <div className="stack">
@@ -282,7 +338,7 @@ export function Periodo({ casaId }: { casaId: string | null }) {
             </>
           )}
 
-          <QuadroDeNumeros n={r.numeros} anterior={r.periodoAnterior} />
+          {parteEntra(r, 'numeros') && <QuadroDeNumeros n={r.numeros} anterior={r.periodoAnterior} />}
 
           {/* As ressalvas vêm do servidor e ficam à vista, não em rodapé: a
               primeira delas diz o que NÃO está escrito aqui. */}
@@ -298,12 +354,14 @@ export function Periodo({ casaId }: { casaId: string | null }) {
                           method: 'POST',
                           body: JSON.stringify({
                             houseId: r.casa.id, de: r.periodo.de, ate: r.periodo.ate, finalidade,
+                            ...escolhaDaFolha(),
                           }),
                         })}
                         exportarPlanilha={(finalidade) => api<ArquivoGerado>('/reports/period/export', {
                           method: 'POST',
                           body: JSON.stringify({
                             houseId: r.casa.id, de: r.periodo.de, ate: r.periodo.ate, finalidade, formato: 'csv',
+                            ...escolhaDaFolha(),
                           }),
                         })} />
       )}

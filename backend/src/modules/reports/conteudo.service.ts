@@ -4,7 +4,8 @@ import { AuthenticatedUser } from '../../kernel/contracts';
 import { inicioDoDiaNaInstituicao } from '../../kernel/common/tempo';
 import { ROTULO_DA_CATEGORIA } from './periodo.service';
 import {
-  ROTULO_DA_SITUACAO, ROTULO_DO_ATENDIMENTO_DE_SAUDE, ROTULO_DO_MARCO, rotuloDoCodigo,
+  PARTES_DO_INDIVIDUAL, QUEM_LE_O_ATENDIMENTO_TECNICO, ROTULO_DA_SITUACAO, ROTULO_DO_ATENDIMENTO_DE_SAUDE,
+  ROTULO_DO_ENCONTRO, ROTULO_DO_MARCO, rotuloDoCodigo, rotuloDoLocalDoEncontro,
 } from './rotulos-dos-registros';
 import { ROTULO_DA_VIVENCIA } from './saida-folha';
 
@@ -147,6 +148,8 @@ export class ConteudoService {
   async montar(user: AuthenticatedUser, params: {
     kind: string; houseId?: string | null; personId?: string | null;
     de: string; ate: string;
+    /** As partes escolhidas (fase 368); sem a lista, entram todas. */
+    partes?: string[] | null;
   }): Promise<Secao[]> {
     const ini = inicioDoDiaNaInstituicao(params.de).toISOString();
     // O último dia entra inteiro: a janela vai até o começo do dia seguinte.
@@ -631,6 +634,98 @@ export class ConteudoService {
         }
       }
 
+      /*
+       * O QUE A EQUIPE TÉCNICA MAIS ESCREVE (fase 368, item 58(b), escolhido pelo dono em
+       * 09/12). Até aqui o Individual completo não trazia os atendimentos técnicos, os
+       * encontros e visitas, as convivências com a família nem as internações.
+       */
+      if (params.kind === 'individual' && pessoa) {
+        // ---------- Internações ----------
+        const { rows: internacoes } = await c.query(
+          `SELECT started_at, ended_at, hospital, reason, outcome, status
+             FROM hospitalization
+            WHERE person_id = $1 AND started_at < $3 AND (ended_at IS NULL OR ended_at >= $2)
+            ORDER BY started_at LIMIT 60`, [pessoa, ini, fim]);
+        if (internacoes.length) {
+          secoes.push({
+            titulo: 'Internações hospitalares',
+            fonte: 'internações registradas; o diário de cada uma fica no registro eletrônico',
+            texto: internacoes.map((h) => `${data(h.started_at)}`
+              + `${h.ended_at ? ` a ${data(h.ended_at)}` : ', em andamento'}: ${h.hospital}.`
+              + `${h.reason ? ` ${h.reason}` : ''}`
+              + `${h.outcome ? ` Desfecho: ${rotuloDoCodigo(h.outcome, {}).toLowerCase()}.` : ''}`).join('\n'),
+          });
+        }
+
+        // ---------- Atendimentos da equipe técnica ----------
+        /* Só para quem os lê. E o que foi trabalhado NÃO entra: o relatório fica guardado, e
+           a Enfermagem lê o relatório guardado (fases 218 e 297). Entram o dia, a área, onde
+           foi, quem atendeu e a forma; o relato fica no perfil, na aba Atendimentos. */
+        if (QUEM_LE_O_ATENDIMENTO_TECNICO.includes(user.role)) {
+          const { rows: sessoes } = await c.query(
+            `SELECT happened_on, happened_time::text AS hora,
+                    app_rotulo_da_area_do_atendimento(area, area_other) AS area,
+                    setting, place, professional, form,
+                    app_user_display_name(created_by) AS por
+               FROM technical_session
+              WHERE person_id = $1 AND happened_on BETWEEN $2::date AND $3::date
+              ORDER BY happened_on, happened_time LIMIT 200`, [pessoa, params.de, params.ate]);
+          if (sessoes.length) {
+            secoes.push({
+              titulo: 'Atendimentos da equipe técnica',
+              fonte: 'atendimentos registrados pela equipe técnica; o que foi trabalhado em cada um '
+                + 'fica no registro eletrônico',
+              texto: sessoes.map((x) => `${data(x.happened_on)}${x.hora ? `, ${String(x.hora).slice(0, 5)}` : ''}: `
+                + `${x.area}, ${x.setting === 'externo' ? 'fora da casa' : 'na casa'}`
+                + `${x.place ? `, ${x.place}` : ''}`
+                + `. Atendeu: ${x.professional || x.por || 'equipe técnica'}`
+                + `${x.form && x.form !== 'individual' ? ` (${x.form === 'familiar' ? 'com a família' : 'em grupo'})` : ''}.`)
+                .join('\n'),
+            });
+          }
+        }
+
+        // ---------- Encontros e visitas ----------
+        const { rows: encontros } = await c.query(
+          `SELECT ocorreu_em, tipo, local, orgao, quem, relato,
+                  app_user_display_name(written_by) AS por
+             FROM encontro_ou_visita
+            WHERE person_id = $1 AND ocorreu_em BETWEEN $2::date AND $3::date
+            ORDER BY ocorreu_em, written_at LIMIT 200`, [pessoa, params.de, params.ate]);
+        if (encontros.length) {
+          secoes.push({
+            titulo: 'Encontros e visitas',
+            fonte: 'encontros e visitas registrados por quem acompanhou',
+            texto: encontros.map((e) => `${data(e.ocorreu_em)}: ${rotuloDoCodigo(e.tipo, ROTULO_DO_ENCONTRO)}, `
+              + `${rotuloDoLocalDoEncontro(e.tipo, e.local).toLowerCase()}`
+              + `${e.orgao ? `, ${e.orgao}` : ''}. Com ${e.quem}. ${e.relato ?? ''}`.trim()
+              + `${e.por ? ` (registrou ${e.por})` : ''}`).join('\n'),
+          });
+        }
+
+        // ---------- Convivência familiar ----------
+        const { rows: idas } = await c.query(
+          `SELECT f.started_at, f.returned_at, f.purpose, f.return_note, pc.name AS com_quem
+             FROM family_stay f
+             -- rls-join-ok (person_contact): o contato é da mesma criança, e quem lê a
+             -- convivência lê os contatos dela pela mesma política de pessoa.
+             LEFT JOIN person_contact pc ON pc.id = f.contact_id
+            WHERE f.person_id = $1 AND f.started_at < $3
+              AND (f.returned_at IS NULL OR f.returned_at >= $2)
+            ORDER BY f.started_at LIMIT 100`, [pessoa, ini, fim]);
+        if (idas.length) {
+          secoes.push({
+            titulo: 'Convivência familiar',
+            fonte: 'saídas para a família registradas pela equipe',
+            texto: idas.map((f) => `${data(f.started_at)}`
+              + `${f.returned_at ? ` a ${data(f.returned_at)}` : ', ainda com a família'}`
+              + `${f.com_quem ? `, com ${f.com_quem}` : ''}.`
+              + `${f.purpose ? ` ${f.purpose}` : ''}`
+              + `${f.return_note ? ` Na volta: ${f.return_note}` : ''}`).join('\n'),
+          });
+        }
+      }
+
       // ---------- Entrada na unidade ----------
       if (['desenvolvimento', 'judiciario', 'historico', 'individual'].includes(params.kind) && pessoa) {
         const { rows: [adm] } = await c.query(
@@ -667,11 +762,20 @@ export class ConteudoService {
     const ORDEM = [
       'Identificação', 'Entrada na unidade',
       'Escola, cursos e apoios', 'Condições de saúde em acompanhamento',
-      'Saúde e medicação', 'Restrições alimentares',
-      'Atividades e rotina', 'Ocorrências',
+      'Saúde e medicação', 'Internações hospitalares', 'Restrições alimentares',
+      'Atividades e rotina', 'Ocorrências', 'Atendimentos da equipe técnica',
+      'Encontros e visitas', 'Convivência familiar',
       'Marcos e conquistas do período', 'Acompanhamento técnico do período',
       'Linha do tempo do período',
     ];
+    /* A escolha de quem gera (fase 368): sai o que não foi marcado. A identificação e o que
+       a equipe escreve à mão ficam sempre. */
+    if (params.partes) {
+      for (let i = secoes.length - 1; i >= 0; i--) {
+        const t = secoes[i].titulo;
+        if (PARTES_DO_INDIVIDUAL.includes(t) && !params.partes.includes(t)) secoes.splice(i, 1);
+      }
+    }
     secoes.sort((x, y) => {
       const a = ORDEM.indexOf(x.titulo); const b = ORDEM.indexOf(y.titulo);
       return (a === -1 ? ORDEM.length : a) - (b === -1 ? ORDEM.length : b);

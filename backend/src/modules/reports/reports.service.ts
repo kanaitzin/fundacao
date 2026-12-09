@@ -5,6 +5,7 @@ import {
 import { createHash } from 'node:crypto';
 import { DatabaseService } from '../../kernel/database/database.service';
 import { ConteudoService } from './conteudo.service';
+import { PARTES_DO_INDIVIDUAL, QUEM_LE_O_ATENDIMENTO_TECNICO } from './rotulos-dos-registros';
 import { DocumentoService } from './documento.service';
 import { AuditService } from '../../kernel/audit/audit.service';
 import { AuthenticatedUser } from '../../kernel/contracts';
@@ -119,6 +120,11 @@ export class ReportsService {
         ...t, exigeAprovacao: EXIGEM_APROVACAO.includes(t.cod),
         secoes: t.cod === 'audiencia' ? SECOES_AUDIENCIA : undefined,
         secoesOpcionais: t.cod === 'audiencia' ? SECOES_AUDIENCIA_OPCIONAIS : undefined,
+        /* O que quem gera pode escolher (fase 368); os atendimentos técnicos, só para quem os lê. */
+        partes: t.cod === 'individual'
+          ? PARTES_DO_INDIVIDUAL.filter((x) => x !== 'Atendimentos da equipe técnica'
+              || QUEM_LE_O_ATENDIMENTO_TECNICO.includes(user.role))
+          : undefined,
       }));
   }
 
@@ -130,6 +136,7 @@ export class ReportsService {
     kind: string; houseId?: string; personId?: string;
     de: string; ate: string; finalidade: string; formato?: string;
     secoes?: { titulo: string; texto: string; fonte?: string; autor?: string; em?: string }[];
+    partes?: unknown;
   }) {
     const tipo = TIPOS_RELATORIO.find((t) => t.cod === input.kind);
     if (!tipo) throw new BadRequestException('Tipo de relatório desconhecido.');
@@ -145,6 +152,15 @@ export class ReportsService {
         'Descreva a finalidade do relatório (mínimo 10 caracteres). Ela fica no documento e no registro de exportação.');
     }
     if (!input.de || !input.ate) throw new BadRequestException('Informe o período.');
+    /* As partes escolhidas (fase 368): só no Individual completo, e só da lista dele. */
+    let partes: string[] | null = null;
+    if (input.partes !== undefined && input.partes !== null) {
+      const l = Array.isArray(input.partes) ? input.partes.map(String) : [];
+      if (input.kind !== 'individual' || !l.length || l.some((x) => !PARTES_DO_INDIVIDUAL.includes(x))) {
+        throw new BadRequestException('Escolha ao menos uma das partes do relatório.');
+      }
+      partes = [...new Set(l)];
+    }
     if (tipo.escopo === 'pessoa' && !input.personId) {
       throw new BadRequestException('Este relatório é de um acolhido: informe de quem.');
     }
@@ -165,7 +181,7 @@ export class ReportsService {
       ? []
       : await this.conteudo.montar(user, {
           kind: input.kind, houseId: input.houseId, personId: input.personId,
-          de: input.de, ate: input.ate,
+          de: input.de, ate: input.ate, partes,
         });
 
     const secoes = [

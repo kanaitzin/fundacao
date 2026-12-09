@@ -3517,3 +3517,7 @@ main.conteudo:focus { outline: none; }
 /* As Métricas da portaria (fase 362) no mesmo quadro; a tabela das horas e dos dias, lado a lado. */
 .tabela-do-portao{ width:auto; min-width:12em; flex:1 1 12em }
 .metricas-topo .filtros button{ white-space:nowrap }
+
+/* O que entra no relatório (fase 368): as partes, uma por linha, sem a moldura do navegador. */
+fieldset.partes-do-relatorio { border: 0; margin: 10px 0 4px; padding: 0; min-width: 0; }
+fieldset.partes-do-relatorio .check { margin: 4px 0; }

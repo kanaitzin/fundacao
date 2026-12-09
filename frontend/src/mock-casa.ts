@@ -74,8 +74,10 @@ import { folhaDaInternacao } from '../../backend/src/modules/nursing/internacao-
 import { folhaDosBeneficios } from '../../backend/src/modules/people/beneficios-folha';
 import { folhaDoImpacto, folhaDaTrajetoria }
   from '../../backend/src/modules/reports/impacto-folha';
-import { folhaDoPeriodo, SECOES_DO_PERIODO }
+import { folhaDoPeriodo, PARTES_DO_PERIODO, SECOES_DO_PERIODO }
   from '../../backend/src/modules/reports/periodo-folha';
+import { PARTES_DO_INDIVIDUAL, QUEM_LE_O_ATENDIMENTO_TECNICO }
+  from '../../backend/src/modules/reports/rotulos-dos-registros';
 import { SECOES_ATA, AMBIENTES_CASA, CLASSIFICACOES_EPISODIO }
   from '../../backend/src/modules/shifts/ata-secoes';
 import { TIPOS_ROTINA, DIAS_DA_SEMANA }
@@ -4393,6 +4395,8 @@ interface Relatorio {
   periodo: { de: string; ate: string }; unidade: string | null;
   situacao: 'rascunho' | 'em_aprovacao' | 'aprovado';
   finalidade: string; autor: string; em: string;
+  /** As partes escolhidas do Individual completo (fase 368). */
+  partes?: string[] | null;
   entregas: { id: string; destino: string; meio: string; em: string; protocolo: string | null;
               por: string }[];
 }
@@ -4511,6 +4515,17 @@ function documentoDoRelatorio(
     });
   }
 
+  /* A escolha de quem gera (fase 368), com os títulos do protótipo levados às partes do servidor. */
+  if (r.partes) {
+    const parteDe: Record<string, string> = {
+      'Saúde no período': 'Saúde e medicação', 'Medicação': 'Saúde e medicação',
+      'Acompanhamento aprovado': 'Acompanhamento técnico do período',
+    };
+    for (let i = secoes.length - 1; i >= 0; i--) {
+      const parte = parteDe[secoes[i].titulo];
+      if (parte && !r.partes.includes(parte)) secoes.splice(i, 1);
+    }
+  }
   secoes.push({
     titulo: 'Avaliação técnica',
     aPreencher: 'avaliação técnica, a ser redigida pelo profissional que assina',
@@ -6079,7 +6094,7 @@ function responderPeriodo(
     };
   }
   if (rota === '/reports/period/options') {
-    return { secoes: SECOES_DO_PERIODO, janelaMaximaDias: 184 };
+    return { secoes: SECOES_DO_PERIODO, partes: PARTES_DO_PERIODO, janelaMaximaDias: 184 };
   }
   if (rota === '/reports/period' || rota.startsWith('/reports/period?')) {
     if (!['lider_diurno', 'equipe_tecnica', 'coordenador', 'gestor_geral'].includes(eu.role)) {
@@ -6099,6 +6114,20 @@ function responderPeriodo(
         'O período vai até seis meses. Para um recorte maior, tire dois relatórios: '
         + 'um resumo de um ano inteiro deixa de ser leitura e vira arquivo.');
     }
+    /* A escolha de quem tira (fase 368), conferida como no servidor. */
+    const partesTexto = q.get('partes');
+    const partes = partesTexto ? [...new Set(partesTexto.split(',').map((x) => x.trim()).filter(Boolean))] : null;
+    if (partes && (!partes.length || partes.some((x) => !PARTES_DO_PERIODO.some((p) => p.cod === x)))) {
+      return new Recusa(400, 'Escolha ao menos uma das partes do relatório.');
+    }
+    const personId = q.get('personId') || null;
+    const escolhida = personId ? todosKids().find((k) => k.id === personId) : null;
+    if (personId && !escolhida) {
+      return new Recusa(404, 'Esta criança não morou nesta casa no período escolhido.');
+    }
+    /* No protótipo, a criança se acha pelo nome da linha; a ocorrência, que não diz o
+       nome, fica fora da folha de uma criança (o servidor a acha pela lista de envolvidos). */
+    const daCrianca = (quem: string | null) => !escolhida || quem === escolhida.nome;
     const dentro = (ha: number) => {
       const d = emDias(-ha).slice(0, 10);
       return d >= de && d <= ate;
@@ -6106,7 +6135,7 @@ function responderPeriodo(
     /* Contagem POR TAXA, e não número fixo: um total que não muda com o
        período ensinaria que o filtro não faz nada. */
     const porDia = (taxa: number) => Math.round(taxa * dias);
-    const excecoes = REFEICOES_DO_PERIODO.filter((r) => dentro(r.ha));
+    const excecoes = REFEICOES_DO_PERIODO.filter((r) => dentro(r.ha) && (!personId || r.personId === personId));
     const porCrianca = new Map<string, any>();
     for (const r of excecoes) {
       if (!porCrianca.has(r.personId)) {
@@ -6180,7 +6209,8 @@ function responderPeriodo(
       secoes: SECOES_DO_PERIODO.map((s) => ({
         cod: s.cod, label: s.label, ajuda: s.ajuda,
         linhas: EVENTOS_DO_PERIODO
-          .filter((e) => e.secao === s.cod && dentro(e.ha))
+          .filter((e) => e.secao === s.cod && dentro(e.ha) && daCrianca(e.quem)
+            && !(escolhida && s.cod === 'observacao'))
           .map((e) => ({
             quando: emDias(-e.ha).slice(0, 10), quem: e.quem,
             titulo: e.titulo, texto: e.texto, autor: e.autor,
@@ -6188,6 +6218,8 @@ function responderPeriodo(
         truncada: false,
       })),
       ressalvas,
+      escolha: partes || escolhida
+        ? { partes, crianca: escolhida ? { id: escolhida.id, nome: escolhida.nome } : null } : undefined,
     };
   }
   /*
@@ -6207,7 +6239,9 @@ function responderPeriodo(
       `/reports/period?houseId=${b.houseId ?? ''}&de=${b.de ?? ''}&ate=${b.ate ?? ''}`,
       ['reports', 'period'],
       new URLSearchParams({ houseId: String(b.houseId ?? ''),
-                            de: String(b.de ?? ''), ate: String(b.ate ?? '') }),
+                            de: String(b.de ?? ''), ate: String(b.ate ?? ''),
+                            ...(Array.isArray(b.partes) ? { partes: b.partes.join(',') } : {}),
+                            ...(b.personId ? { personId: String(b.personId) } : {}) }),
       {}, 'GET');
     return d instanceof Recusa ? d : folhaDoPeriodo(d, autorDaFolha());
   };
@@ -15618,7 +15652,9 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       { cod: 'semanal', label: 'Semanal', escopo: 'pessoa' },
       { cod: 'mensal', label: 'Mensal', escopo: 'pessoa' },
       { cod: 'periodo', label: 'Período personalizado', escopo: 'casa' },
-      { cod: 'individual', label: 'Individual completo', escopo: 'pessoa' },
+      { cod: 'individual', label: 'Individual completo', escopo: 'pessoa',
+        partes: PARTES_DO_INDIVIDUAL.filter((x) => x !== 'Atendimentos da equipe técnica'
+          || QUEM_LE_O_ATENDIMENTO_TECNICO.includes(eu.role)) },
       { cod: 'desenvolvimento', label: 'Desenvolvimento da criança na casa', escopo: 'pessoa' },
       { cod: 'ocorrencias', label: 'Ocorrências', escopo: 'casa' },
       { cod: 'alimentacao', label: 'Alimentação e restrições', escopo: 'casa' },
@@ -15639,6 +15675,12 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     }
     if (!b.personId && !b.houseId) return new Recusa(400, 'Este relatório é da casa: informe a unidade.');
     const cod = String(b.kind ?? '');
+    const partes = b.partes === undefined || b.partes === null ? null
+      : (Array.isArray(b.partes) ? [...new Set((b.partes as unknown[]).map((x) => String(x)))] : []);
+    if (partes && (cod !== 'individual' || !partes.length
+        || partes.some((x) => !PARTES_DO_INDIVIDUAL.includes(x)))) {
+      return new Recusa(400, 'Escolha ao menos uma das partes do relatório.');
+    }
     const acolhido = b.personId ? kid(String(b.personId))?.nome ?? null : null;
     const novo: Relatorio = {
       id: `rel-${Date.now()}`,
@@ -15648,6 +15690,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       periodo: { de: String(b.de ?? ''), ate: String(b.ate ?? '') },
       unidade: b.personId ? null : CASA.code,
       finalidade: String(b.finalidade ?? ''),
+      partes,
       situacao: 'rascunho',
       autor: eu.fullName,
       em: new Date().toISOString(),

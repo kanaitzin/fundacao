@@ -157,7 +157,7 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
   { fase: 367, dia: '09/12/2026', aba: 'acolhidos',
-    texto: 'O perfil da criança aguenta muitos registros. As conquistas e a evolução escolar têm o Ver todas, e as conquistas e as memórias dizem quem registrou. Cada ida ao médico aparece uma vez no histórico de saúde, com a consulta e o que contou quem acompanhou. O último contato com a família conta também os encontros e as visitas registrados no perfil. E o relatório individual sai com a data certa de cada registro, com as conquistas e com o nome de cada tipo, e o relatório do período da casa em ordem de data.' },
+    texto: 'O perfil da criança aguenta muitos registros. As conquistas e a evolução escolar têm o Ver todas, e as conquistas e as memórias dizem quem registrou. Cada ida ao médico aparece uma vez no histórico de saúde, com a consulta e o que contou quem acompanhou. O último contato com a família conta também os encontros e as visitas registrados no perfil. E o relatório individual sai com a data certa de cada registro, com as conquistas e com o nome de cada tipo, e o relatório do período da casa em ordem de data. Agora dá para escolher o que entra: no período da casa, as partes e, se quiser, uma criança só; no Individual completo, as partes, que passam a incluir os atendimentos da equipe técnica (só para quem os lê), os encontros e visitas, a convivência com a família e as internações.' },
   { fase: 366, dia: '08/12/2026',
     texto: 'Os avisos que chegam no sino só nascem do próprio sistema. Ninguém consegue pôr um aviso na caixa de outra pessoa por fora das telas, nem em nome do sistema.' },
   { fase: 365, dia: '08/12/2026',
