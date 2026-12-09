@@ -315,12 +315,24 @@ export class VisitasService {
     let contato: UltimoContato | undefined;
     if (QUEM_LE_O_ULTIMO_CONTATO.includes(user.role)) {
       const daFamilia = linhas.filter((r: any) => r.bond !== VINCULO_QUE_NAO_CONTA);
-      const ultimaVisita = daFamilia.length ? String(daFamilia[0].dia) : null;
+      const peloPortao = daFamilia.length ? String(daFamilia[0].dia) : null;
+      /* O encontro e a visita da família registrados no perfil (fase 352) também contam
+         (fase 368): com vinte encontros com a avó registrados, a frase dizia "não há
+         visita da família desde o acolhimento". Na casa é visita; fora, a criança foi à família. */
       const base = await this.db.asUser(user.id, async (c) => (await c.query(
         `SELECT (SELECT max((f.started_at AT TIME ZONE app_fuso())::date)::text
                    FROM family_stay f WHERE f.person_id = $1) AS convivencia,
+                (SELECT max(e.ocorreu_em)::text FROM encontro_ou_visita e
+                  WHERE e.person_id = $1 AND e.tipo IN ('visita_familiar', 'encontro_familiar')
+                    AND e.local = 'na_casa') AS encontro_na_casa,
+                (SELECT max(e.ocorreu_em)::text FROM encontro_ou_visita e
+                  WHERE e.person_id = $1 AND e.tipo IN ('visita_familiar', 'encontro_familiar')
+                    AND e.local <> 'na_casa') AS encontro_fora,
                 (SELECT out_desde::text FROM app_reavaliacao_base($1)) AS desde`, [personId])).rows[0]);
-      contato = ultimoContato(ultimaVisita, base?.convivencia ?? null, base?.desde ?? desdeQuando, hoje);
+      const maisRecente = (...l: (string | null | undefined)[]) =>
+        l.filter((x): x is string => !!x).map((x) => x.slice(0, 10)).sort().pop() ?? null;
+      contato = ultimoContato(maisRecente(peloPortao, base?.encontro_na_casa),
+        maisRecente(base?.convivencia, base?.encontro_fora), base?.desde ?? desdeQuando, hoje);
     }
     return {
       periodo: { de: inicio, ate: fim },

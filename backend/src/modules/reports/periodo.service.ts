@@ -12,6 +12,8 @@ import {
   SECOES_DO_PERIODO,
 } from './periodo-folha';
 import { quantos } from '../../kernel/common/quantos';
+import { ROTULO_DO_MARCO, rotuloDoCodigo } from './rotulos-dos-registros';
+import { ROTULO_DA_VIVENCIA } from './saida-folha';
 
 /**
  * ============================================================================
@@ -276,7 +278,9 @@ export class PeriodoService {
         .map((r) => ({
           quando: String(r.quando).slice(0, 10),
           quem: r.quem ?? null,
-          titulo: r.titulo ? (ROTULO_DA_CATEGORIA[r.titulo] ?? r.titulo) : null,
+          /* O tipo pelo nome, em cada seção (fase 368): era "aprovacao_escolar:" na folha. */
+          titulo: r.titulo ? rotuloDoCodigo(r.titulo, s.cod === 'conquista' ? ROTULO_DO_MARCO
+            : s.cod === 'memoria' ? ROTULO_DA_VIVENCIA : ROTULO_DA_CATEGORIA) : null,
           texto: r.texto ?? '',
           autor: r.autor ?? null,
         }));

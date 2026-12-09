@@ -12474,7 +12474,13 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       .map((v) => diaDe(v.entrou)).sort().pop() ?? null;
     const convivencia = CONVIVENCIAS.filter((f) => f.personId === seg[1])
       .map((f) => diaDe(f.saiuEm)).sort().pop() ?? null;
-    return { ...r, ultimoContato: ultimoContato(visita, convivencia, ACOLHIMENTOS[seg[1]]?.ingressoEm ?? null, HOJE) };
+    /* Os encontros e visitas da família do perfil também contam (fase 368), como no servidor. */
+    const daFamilia = (ENCONTROS_E_VISITAS[seg[1]] ?? []).filter((e) => e.tipo !== 'visita_institucional');
+    const ultimo = (l: (string | null)[]) => l.filter((x): x is string => !!x).sort().pop() ?? null;
+    return { ...r, ultimoContato: ultimoContato(
+      ultimo([visita, ...daFamilia.filter((e) => e.local === 'na_casa').map((e) => e.dia)]),
+      ultimo([convivencia, ...daFamilia.filter((e) => e.local !== 'na_casa').map((e) => e.dia)]),
+      ACOLHIMENTOS[seg[1]]?.ingressoEm ?? null, HOJE) };
   }
   if (seg[0] === 'people' && seg[2] === 'visitas' && seg[3] === 'export' && metodo === 'POST') {
     if (eu.role === 'portaria' || eu.role === 'cozinha') {

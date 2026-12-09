@@ -96,7 +96,9 @@ export class ProfileService {
                  FROM care_episode WHERE person_id = $1 ORDER BY number`, [personId]),
         () => c.query(`SELECT id, category, title, issued_on, valid_until
                  FROM document WHERE person_id = $1 ORDER BY category, issued_on DESC NULLS LAST`, [personId]),
-        () => c.query(`SELECT id, event_type, happened_on, description, has_photo, photo_authorized
+        /* Quem registrou a memória vai junto (fase 368): o perfil é lido por muitos. */
+        () => c.query(`SELECT id, event_type, happened_on, description, has_photo, photo_authorized,
+                        app_user_display_name(created_by) AS por
                  FROM memory_record WHERE person_id = $1 ORDER BY happened_on DESC`, [personId]),
         /*
          * OS CONTATOS SÃO DO EDUCADOR TAMBÉM.

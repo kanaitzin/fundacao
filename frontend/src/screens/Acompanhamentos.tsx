@@ -3,7 +3,7 @@ import { api } from '../api';
 import { BotaoOlho } from '../anexos';
 import { FolhaDocumento } from '../documentos';
 import type { DocumentoWord } from '../docx';
-import { dia } from '../rotulos';
+import { dia, diaEHora } from '../rotulos';
 import { Icone } from '../icones';
 import { Explica } from '../explica';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
@@ -755,7 +755,7 @@ function FontesDoAcompanhamento({ id, bloqueado }: { id: string; bloqueado: bool
               <div className="grow">
                 <b className="ff">{c.titulo}</b>
                 <div className="mutetxt">
-                  {c.origem} · {dia(String(c.quando).slice(0, 10))}
+                  {c.origem} · {diaEHora(String(c.quando))}
                   {c.autor ? ` · ${c.autor}` : ''}
                 </div>
               </div>

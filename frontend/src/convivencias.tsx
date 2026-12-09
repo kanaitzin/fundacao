@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
 import { Explica } from './explica';
+import { rotuloDoVinculo } from '../../backend/src/modules/people/vinculo.regra';
 
 /**
  * O RETORNO DA EXPERIÊNCIA FAMILIAR, na Passagem e na ATA (1070).
@@ -100,7 +101,7 @@ export function ConvivenciasDoTurno({ lista, titulo }: {
             <div className="grow">
               <b className="ff">{c.acolhido}</b>
               <div className="mutetxt linhadois">
-                com {c.comQuem} ({VINCULO[c.vinculo] ?? c.vinculo})
+                com {c.comQuem} ({VINCULO[c.vinculo] ?? rotuloDoVinculo(c.vinculo).toLowerCase()})
               </div>
 
               {c.situacao === 'voltou' && (

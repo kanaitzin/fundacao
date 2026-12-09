@@ -2,6 +2,11 @@ import { Inject, Injectable } from '@nestjs/common';
 import { DatabaseService } from '../../kernel/database/database.service';
 import { AuthenticatedUser } from '../../kernel/contracts';
 import { inicioDoDiaNaInstituicao } from '../../kernel/common/tempo';
+import { ROTULO_DA_CATEGORIA } from './periodo.service';
+import {
+  ROTULO_DA_SITUACAO, ROTULO_DO_ATENDIMENTO_DE_SAUDE, ROTULO_DO_MARCO, rotuloDoCodigo,
+} from './rotulos-dos-registros';
+import { ROTULO_DA_VIVENCIA } from './saida-folha';
 
 /**
  * O QUE VAI DENTRO DO RELATÓRIO.
@@ -90,6 +95,7 @@ const CATEGORIA_LEGIVEL: Record<string, string> = {
 
 /** Sem acento não fica bonito, mas fica legível, e nunca some do documento. */
 function categoria(cod: string): string {
+  if (ROTULO_DA_CATEGORIA[cod]) return ROTULO_DA_CATEGORIA[cod];
   if (CATEGORIA_LEGIVEL[cod]) return CATEGORIA_LEGIVEL[cod];
   const t = String(cod).replace(/_/g, ' ');
   return t.charAt(0).toUpperCase() + t.slice(1);
@@ -115,7 +121,16 @@ const FH = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit',
   hour: '2-digit', minute: '2-digit',
 });
-const data = (d: Date | string) => F.format(new Date(d));
+/*
+ * A coluna `date` chega como texto (fase 173), e `new Date('2026-06-11')` é a
+ * meia-noite de Greenwich: no fuso de Porto Alegre, o dia 10. Com trinta
+ * registros no perfil, o relatório individual datava toda evolução escolar,
+ * toda memória e a entrada na casa um dia antes (fase 368).
+ */
+const data = (d: Date | string) => {
+  const t = typeof d === 'string' ? d.match(/^(\d{4})-(\d{2})-(\d{2})$/) : null;
+  return t ? `${t[3]}/${t[2]}/${t[1]}` : F.format(new Date(d));
+};
 const dataHora = (d: Date | string) => FH.format(new Date(d));
 
 @Injectable()
@@ -263,7 +278,9 @@ export class ConteudoService {
             WHERE he.happened_at >= $1 AND he.happened_at < $2
               AND ($3::uuid IS NULL OR he.house_id = $3)
               AND ($4::uuid IS NULL OR he.person_id = $4)
-            ORDER BY he.happened_at LIMIT 40`, [ini, fim, casa, pessoa]);
+            ORDER BY he.happened_at LIMIT 41`, [ini, fim, casa, pessoa]);
+        const saudeCortou = atendimentos.length > 40;
+        if (saudeCortou) atendimentos.length = 40;
 
         if ((m && m.total > 0) || atendimentos.length) {
           const linhas: string[] = [];
@@ -281,9 +298,13 @@ export class ConteudoService {
           if (atendimentos.length) {
             linhas.push('', 'Atendimentos de saúde no período:');
             for (const a of atendimentos) {
-              linhas.push(`${data(a.happened_at)} ${a.kind}`
+              linhas.push(`${data(a.happened_at)} ${rotuloDoCodigo(a.kind, ROTULO_DO_ATENDIMENTO_DE_SAUDE)}`
                 + `${a.specialty ? `, ${a.specialty}` : ''}${a.place ? `, ${a.place}` : ''}. `
                 + `${a.reason ?? ''} ${a.outcome ?? ''}`.trim());
+            }
+            if (saudeCortou) {
+              linhas.push('Relação limitada aos 40 primeiros atendimentos do período. Os demais '
+                + 'podem ser consultados no histórico de saúde do registro eletrônico.');
             }
           }
           secoes.push({
@@ -306,7 +327,9 @@ export class ConteudoService {
               AND ($4::uuid IS NULL OR EXISTS (
                     SELECT 1 FROM incident_person ip
                      WHERE ip.incident_id = i.id AND ip.person_id = $4))
-            ORDER BY i.happened_at LIMIT 40`, [ini, fim, casa, pessoa]);
+            ORDER BY i.happened_at LIMIT 41`, [ini, fim, casa, pessoa]);
+        const ocsCortou = ocs.length > 40;
+        if (ocsCortou) ocs.length = 40;
         if (!ocs.length) {
           secoes.push({
             titulo: 'Ocorrências',
@@ -334,6 +357,10 @@ export class ConteudoService {
           const abertas = ocs.filter((o) => o.status === 'aberta').length;
           if (abertas > 0) {
             linhas.push('', `${abertas === 1 ? '1 ocorrência segue' : `${abertas} ocorrências seguem`} em acompanhamento nesta data.`);
+          }
+          if (ocsCortou) {
+            linhas.push('', 'Relação limitada às 40 primeiras ocorrências do período. As demais '
+              + 'podem ser consultadas no livro de ocorrências do registro eletrônico.');
           }
           secoes.push({
             titulo: 'Ocorrências',
@@ -427,7 +454,7 @@ export class ConteudoService {
              UNION ALL
              SELECT he.happened_at, 'Saúde',
                     CASE WHEN he.confidential THEN 'Registro sigiloso'
-                         ELSE concat_ws(', ', he.kind, he.specialty, he.place) END, he.status
+                         ELSE concat_ws(', ', he.kind::text, he.specialty, he.place) END, he.status
                FROM health_encounter_legivel he
               WHERE he.happened_at >= $1 AND he.happened_at < $2
                 AND ($3::uuid IS NULL OR he.house_id = $3)
@@ -460,8 +487,10 @@ export class ConteudoService {
         if (eventos.length) {
           const cortou = eventos.length > 120;
           const linhas = eventos.slice(0, 120).map((e) => {
-            const rotulo = e.tipo === 'Ocorrência' ? categoria(e.texto) : e.texto;
-            const sit = e.situacao ? ` (${String(e.situacao).replace(/_/g, ' ')})` : '';
+            const rotulo = e.tipo === 'Ocorrência' ? categoria(e.texto)
+              : e.tipo === 'Saúde' ? String(e.texto).replace(/^[a-z_]+/, (k) => rotuloDoCodigo(k, ROTULO_DO_ATENDIMENTO_DE_SAUDE))
+                : e.texto;
+            const sit = e.situacao ? ` (${ROTULO_DA_SITUACAO[e.situacao] ?? String(e.situacao).replace(/_/g, ' ')})` : '';
             return `${dataHora(e.quando)} · ${e.tipo}: ${rotulo}${sit}`;
           });
           if (cortou) {
@@ -567,17 +596,37 @@ export class ConteudoService {
       // ocorrências e faltas devolve uma pessoa que não existe, e é assim que
       // o registro passa a trabalhar contra quem ele deveria proteger.
       if (['desenvolvimento', 'individual', 'historico'].includes(params.kind) && pessoa) {
+        /* As CONQUISTAS (o marco, `life_milestone`) e as VIVÊNCIAS (a memória), em ordem de
+           data. Até a fase 368 a seção dizia "conquistas" e trazia só as memórias: as 31
+           conquistas do perfil do teste não chegavam ao relatório. */
         const { rows: marcos } = await c.query(
+          `SELECT happened_on, kind, kind_other, description, institution
+             FROM life_milestone
+            WHERE person_id = $1 AND happened_on BETWEEN $2::date AND $3::date
+            ORDER BY happened_on LIMIT 200`, [pessoa, params.de, params.ate]);
+        const { rows: memorias } = await c.query(
           `SELECT happened_on, event_type, description
              FROM memory_record
             WHERE person_id = $1 AND happened_on BETWEEN $2::date AND $3::date
-            ORDER BY happened_on`, [pessoa, params.de, params.ate]);
-        if (marcos.length) {
+            ORDER BY happened_on LIMIT 200`, [pessoa, params.de, params.ate]);
+        if (marcos.length || memorias.length) {
+          const itens = [
+            ...marcos.map((m) => ({
+              quando: String(m.happened_on),
+              texto: `${data(m.happened_on)}: ${m.kind === 'outro' && m.kind_other ? m.kind_other
+                : rotuloDoCodigo(m.kind, ROTULO_DO_MARCO)}. ${m.description ?? ''}`.trim()
+                + `${m.institution ? ` (${m.institution})` : ''}`,
+            })),
+            ...memorias.map((m) => ({
+              quando: String(m.happened_on),
+              texto: `${data(m.happened_on)}: ${m.event_type
+                ? `${rotuloDoCodigo(m.event_type, ROTULO_DA_VIVENCIA)}. ` : ''}${m.description ?? ''}`.trim(),
+            })),
+          ].sort((x, y) => x.quando.localeCompare(y.quando));
           secoes.push({
             titulo: 'Marcos e conquistas do período',
-            fonte: 'registros de memória da equipe',
-            texto: marcos.map((m) => `${data(m.happened_on)}: ${m.description}`
-              + `${m.event_type ? ` (${m.event_type})` : ''}`).join('\n'),
+            fonte: 'conquistas e vivências registradas pela equipe',
+            texto: itens.map((i) => i.texto).join('\n'),
           });
         }
       }

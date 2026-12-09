@@ -540,7 +540,7 @@ export class NursingService {
                 e.behavior_before, e.behavior_after,
                 (SELECT t.complement FROM nursing_triage_legivel t
                   WHERE t.evolution_id = e.id AND t.action = 'assinada' ORDER BY t.at DESC LIMIT 1) AS complemento,
-                e.confidential, e.accompanied_by
+                e.confidential, e.accompanied_by, e.encounter_id
          FROM health_evolution_legivel e
          WHERE e.person_id = $1 ORDER BY e.happened_at DESC LIMIT 100`, [personId]);
       const { rows: doses } = await c.query(
@@ -620,6 +620,9 @@ export class NursingService {
       const evolucoesMap = evolucoes.map((e) => {
         const linha = {
         id: e.id, tipo: e.kind, tipoRotulo: TIPO_ATENDIMENTO[e.kind] ?? e.kind,
+        /* A consulta que este relato acompanhou (fase 368): a tela junta os dois num
+           cartão só, e o histórico deixa de contar a mesma ida ao médico duas vezes. */
+        consultaId: e.encounter_id ?? null,
         quando: e.happened_at, estadoRetorno: e.state_return,
         orientacoes: e.guidance, acompanhante: e.acompanhante,
         quemLevou: e.companion_name ?? null,
@@ -632,7 +635,7 @@ export class NursingService {
         historicoDoSigilo: doSigilo('evolution_id', e.id),
         };
         return e.confidential && !le
-          ? semOConteudo(linha, ['id', 'tipo', 'tipoRotulo', 'quando', 'acompanhante', 'sigiloso', 'podeMarcar', 'podeTirar'])
+          ? semOConteudo(linha, ['id', 'tipo', 'tipoRotulo', 'quando', 'acompanhante', 'consultaId', 'sigiloso', 'podeMarcar', 'podeTirar'])
           : linha;
       });
 

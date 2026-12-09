@@ -29,6 +29,7 @@ import {
 import type { PrazoDaReavaliacao } from '../../../backend/src/modules/people/reavaliacao.regra';
 import type { Folha as DocumentoWord } from '../../../backend/src/kernel/documentos/folha';
 import { dia, diaEHora, horaSemSegundos, maisNovoEmCima } from '../rotulos';
+import { rotuloDoVinculo } from '../../../backend/src/modules/people/vinculo.regra';
 import { Icone } from '../icones';
 import { Avatar, AvatarQueAbre, FotoAmpliada, esquecerFoto } from '../avatar';
 import { QUEM_POE_FOTO } from '../../../backend/src/modules/people/foto.regra';
@@ -139,7 +140,7 @@ interface Perfil {
   camposDesligados?: { code: string; rotulo: string; motivo: string; por: string; em: string }[];
   documentos: Doc[];
   documentosRestritos: number;
-  memorias: { id: string; event_type: string; happened_on: string; description: string }[];
+  memorias: { id: string; event_type: string; happened_on: string; description: string; por?: string | null }[];
 }
 /** Quem já esteve nesta casa e não está mais (§15.2). */
 interface NoAcervo {
@@ -592,7 +593,7 @@ export function Acolhidos({ houseId, casaLabel, papel, abrir, paraALista }: {
                 <b className="ff">{c.quem}</b>
                 {familiaAberta && (
                   <div className="mutetxt">
-                    com {c.comQuem} ({VINCULO[c.vinculo] ?? c.vinculo})
+                    com {c.comQuem} ({VINCULO[c.vinculo] ?? rotuloDoVinculo(c.vinculo).toLowerCase()})
                     {c.finalidade ? ` · ${c.finalidade}` : ''}
                   </div>
                 )}
@@ -1798,7 +1799,10 @@ function Perfil({ personId, houseId, papel, onVoltar }: {
             {maisNovoEmCima(p.memorias, (m) => m.happened_on).map((m) => (
               <li key={m.id}>
                 <b className="ff">{m.description}</b>
-                <div className="mutetxt">{TIPOS_DE_VIVENCIA.find((t) => t.code === m.event_type)?.label ?? m.event_type} · {dia(m.happened_on)}</div>
+                <div className="mutetxt">
+                  {TIPOS_DE_VIVENCIA.find((t) => t.code === m.event_type)?.label ?? m.event_type} · {dia(m.happened_on)}
+                  {m.por ? ` · registrou ${m.por}` : ''}
+                </div>
               </li>
             ))}
           </ul>
@@ -2493,7 +2497,9 @@ function VidaNaCasa({ perfil, numeros }: { perfil: Perfil; numeros: NumerosDaCri
       : `Faz aniversário em ${quando}${faltam <= 30 ? `, daqui a ${faltam} ${faltam === 1 ? 'dia' : 'dias'}` : ''}.`);
   }
   if (perfil.casaAtual?.desde) {
-    const dias = Math.max(0, Math.round((hoje.getTime() - new Date(perfil.casaAtual.desde + 'T12:00:00Z').getTime()) / 86_400_000));
+    /* `desde` é instante (o começo da estada), e não data: somar 'T12:00:00Z' dava "há NaN anos" (fase 368). */
+    const desde = dataNaInstituicao(new Date(perfil.casaAtual.desde));
+    const dias = Math.max(0, Math.round((hoje.getTime() - new Date(desde + 'T12:00:00Z').getTime()) / 86_400_000));
     linhas.push(`Mora na ${perfil.casaAtual.codigo} desde ${dia(perfil.casaAtual.desde)}, há ${duracao(dias)}.`);
   }
   const v = numeros?.vida;
@@ -2688,6 +2694,9 @@ type ItemDoHistorico = {
   qual: 'consulta' | 'atendimento'; registroId: string; sigiloso: boolean; oculto: boolean;
   podeMarcar: boolean; podeTirar: boolean;
   historicoDoSigilo: { sigiloso: boolean; motivo: string | null; por: string | null; em: string }[];
+  /* O cartão que junta a consulta e o relato (fase 368) marca e tira o sigilo dos dois. */
+  alvos?: { qual: 'consulta' | 'atendimento'; registroId: string; sigiloso: boolean;
+            podeMarcar: boolean; podeTirar: boolean }[];
 };
 function HistoricoDeSaude({ personId, nome }: { personId: string; nome: string }) {
   const [itens, setItens] = useState<ItemDoHistorico[] | null>(null);
@@ -2717,6 +2726,7 @@ function HistoricoDeSaude({ personId, nome }: { personId: string; nome: string }
             a.motivo ? `Motivo: ${a.motivo}` : '',
             a.desfecho ? `Desfecho: ${a.desfecho}` : '',
             a.retornoEm ? `Retorno em ${dia(a.retornoEm)}${a.retornoVencido ? ', a data já passou' : ''}` : '',
+            a.por ? `Registrou: ${a.por}` : '',
           ].filter(Boolean),
           estado: a.statusRotulo,
           tom: a.retornoVencido ? 'c-crit' : a.status === 'em_andamento' ? 'c-warn'
@@ -2740,7 +2750,42 @@ function HistoricoDeSaude({ personId, nome }: { personId: string; nome: string }
           tom: e.status === 'assinada' ? 'c-ok' : e.status === 'complemento_solicitado' ? 'c-warn' : 'c-med',
           ...sigilo(e, 'atendimento'),
         });
-        setItens(maisNovoEmCima([...consultas, ...registros], (x) => x.quando));
+        /*
+         * UMA IDA AO MÉDICO, UM CARTÃO (fase 368). Quem volta da consulta registra o
+         * relato, e o servidor guarda junto a consulta: o histórico mostrava os dois, e
+         * com trinta consultas dizia "60 registros", a consulta sem quem registrou e o
+         * relato logo abaixo, com a mesma hora. O relato que aponta a consulta vira um
+         * cartão só, com o título e o lugar da consulta e o que quem acompanhou contou.
+         * O sigilo continua por registro: marcar ou tirar no cartão vale para os dois.
+         */
+        const porId = new Map(consultas.map((c) => [c.registroId, c]));
+        const juntos: ItemDoHistorico[] = [];
+        for (const r of registros) {
+          const e = (d.evolucoes ?? []).find((x: any) => x.id === r.registroId);
+          const c = e?.consultaId ? porId.get(e.consultaId) : undefined;
+          if (!c) { juntos.push(r); continue; }
+          porId.delete(c.registroId);
+          const oculto = c.oculto || r.oculto;
+          juntos.push({
+            ...r,
+            titulo: oculto ? 'Registro de saúde sigiloso' : c.titulo,
+            /* "Registrou" da consulta só quando não é quem acompanhou: era a mesma pessoa duas vezes. */
+            linhas: oculto ? r.linhas : [
+              ...c.linhas.filter((l) => !(l.startsWith('Registrou: ')
+                && r.linhas.some((x) => x.includes(l.slice('Registrou: '.length))))),
+              ...r.linhas],
+            /* O retorno vencido da consulta pesa mais que a triagem do relato. */
+            tom: c.tom === 'c-crit' ? c.tom : r.tom,
+            sigiloso: c.sigiloso || r.sigiloso, oculto,
+            podeMarcar: (c.podeMarcar || r.podeMarcar) && !(c.sigiloso && r.sigiloso),
+            podeTirar: c.podeTirar || r.podeTirar,
+            historicoDoSigilo: [...c.historicoDoSigilo, ...r.historicoDoSigilo]
+              .sort((x, y) => x.em.localeCompare(y.em)),
+            alvos: [c, r].map((x) => ({ qual: x.qual, registroId: x.registroId, sigiloso: x.sigiloso,
+                                         podeMarcar: x.podeMarcar, podeTirar: x.podeTirar })),
+          });
+        }
+        setItens(maisNovoEmCima([...porId.values(), ...juntos], (x) => x.quando));
       })
       .catch(() => { if (vivo) setRecusou(true); });
     return () => { vivo = false; };
@@ -2840,10 +2885,17 @@ function FolhaDoSigilo({ item, sigiloso, onFechar, onPronto }: {
           <button className="btn grow" disabled={!pode} onClick={async () => {
             setErro('');
             try {
-              const r = await api<{ aviso: string }>(
-                `/nursing/health-records/${item.registroId}/confidential`,
-                { method: 'POST', body: JSON.stringify({ qual: item.qual, sigiloso, motivo: motivo.trim() || null }) });
-              onPronto(r.aviso);
+              const alvos = (item.alvos ?? [{ qual: item.qual, registroId: item.registroId, sigiloso: item.sigiloso,
+                                              podeMarcar: item.podeMarcar, podeTirar: item.podeTirar }])
+                .filter((x) => (sigiloso ? !x.sigiloso && x.podeMarcar : x.sigiloso && x.podeTirar));
+              let aviso = '';
+              for (const x of alvos) {
+                const r = await api<{ aviso: string }>(
+                  `/nursing/health-records/${x.registroId}/confidential`,
+                  { method: 'POST', body: JSON.stringify({ qual: x.qual, sigiloso, motivo: motivo.trim() || null }) });
+                aviso = r.aviso;
+              }
+              onPronto(aviso);
             } catch (e) { setErro(e instanceof Error ? e.message : 'Não foi possível mudar o sigilo.'); }
           }}>{sigiloso ? 'Marcar como sigiloso' : 'Tirar o sigilo'}</button>
         </div>
@@ -4910,11 +4962,11 @@ function FolhaEncerrarContato({ contato, onFechar, onEncerrar }: {
  * motivo de a casa inteira saber. Escrever é da técnica, da coordenação e do
  * Gestor Geral.
  *
- * A lista é curta de propósito: as três últimas, e um botão para a trajetória
- * inteira. O perfil já é longo, e conquista não é o que se procura ali às 23h.
+ * A lista é curta de propósito: as três últimas, e um botão para as outras. O perfil já é longo, e conquista não é o que se procura ali às 23h.
  */
 function Conquistas({ perfil, papel }: { perfil: Perfil; papel: string }) {
   const [lista, setLista] = useState<any[] | null>(null);
+  const [todas, setTodas] = useState(false);
   const [registrando, setRegistrando] = useState(false);
   const [erro, setErro] = useState('');
   const podeEscrever = QUEM_CADASTRA.includes(papel);
@@ -4942,7 +4994,7 @@ function Conquistas({ perfil, papel }: { perfil: Perfil; papel: string }) {
         </p>
       )}
       <div className="stack">
-        {maisNovoEmCima(lista, (m) => m.quando).slice(0, 3).map((m) => (
+        {maisNovoEmCima(lista, (m) => m.quando).slice(0, todas ? undefined : 3).map((m) => (
           <div key={m.id} className="card">
             <div className="row">
               <span className="ic"><Icone nome={m.icone} /></span>
@@ -4951,9 +5003,17 @@ function Conquistas({ perfil, papel }: { perfil: Perfil; papel: string }) {
             </div>
             <div>{m.descricao}</div>
             {m.instituicao && <div className="mutetxt">{m.instituicao}</div>}
+            {m.por && <div className="mutetxt">Registrou {m.por}</div>}
           </div>
         ))}
       </div>
+      {/* As três últimas à vista, e as outras no toque (fase 368: com 31 conquistas,
+          28 não tinham como ser vistas no perfil). */}
+      {lista && lista.length > 3 && (
+        <button type="button" className="btn sm ghost" onClick={() => setTodas(!todas)}>
+          {todas ? 'Recolher' : `Ver todas as conquistas, ${quantos(lista.length, 'registro', 'registros')}`}
+        </button>
+      )}
       {podeEscrever && (
         <button data-acolhe-abre="" className="btn sec block" style={{ marginBottom: 12 }}
                 onClick={() => setRegistrando(true)}>
@@ -5238,7 +5298,7 @@ function ConvivenciaFamiliar({ personId, quem }: { personId: string; quem: strin
               <span className={`pill ${f.status === 'em_andamento' ? 'c-warn' : 'c-ok'}`}>
                 {f.status === 'em_andamento' ? 'Está fora' : 'Voltou'}
               </span>
-              <b className="ff grow">{f.comQuem}{f.vinculo ? ` · ${f.vinculo}` : ''}</b>
+              <b className="ff grow">{f.comQuem}{f.vinculo ? ` · ${rotuloDoVinculo(f.vinculo)}` : ''}</b>
             </div>
             <div className="mutetxt">
               Saiu {diaEHora(f.saiuEm)}
@@ -6642,6 +6702,8 @@ function Educacao({ personId, houseId, papel }: {
   const [erro, setErro] = useState('');
   const [editando, setEditando] = useState(false);
   const [escrevendo, setEscrevendo] = useState(false);
+  /* As seis últimas evoluções à vista, e as outras no toque (fase 368). */
+  const [todasEvolucoes, setTodasEvolucoes] = useState(false);
   /* O conceito do bimestre (fase 137). */
   const [conceituando, setConceituando] = useState(false);
   const [avisoConceito, setAvisoConceito] = useState('');
@@ -6776,7 +6838,7 @@ function Educacao({ personId, houseId, papel }: {
             </p>
           )}
           <div className="stack">
-            {maisNovoEmCima(dados.evolucoes, (e) => e.em).slice(0, 6).map((e) => (
+            {maisNovoEmCima(dados.evolucoes, (e) => e.em).slice(0, todasEvolucoes ? undefined : 6).map((e) => (
               <div className="card" key={e.id}>
                 <div className="row">
                   <span className="pill c-info">{diaEHora(e.em)}</span>
@@ -6786,6 +6848,11 @@ function Educacao({ personId, houseId, papel }: {
               </div>
             ))}
           </div>
+          {dados.evolucoes.length > 6 && (
+            <button type="button" className="btn sm ghost" onClick={() => setTodasEvolucoes(!todasEvolucoes)}>
+              {todasEvolucoes ? 'Recolher' : `Ver todas as evoluções, ${quantos(dados.evolucoes.length, 'registro', 'registros')}`}
+            </button>
+          )}
           {pode && (
             <button data-acolhe-abre="" className="btn sec block" style={{ marginBottom: 12 }}
                     onClick={() => setEscrevendo(true)}>
@@ -7493,7 +7560,7 @@ interface AtendimentoTecnico {
 }
 /** O documento do dossiê como chega da rota (fase 305: só o que a linha usa). */
 interface DocumentoDoDossieNaLinha {
-  id: string; titulo: string; anexadoEm: string; anexadoPor: string;
+  id: string; titulo: string; anexadoEm: string; anexadoPor: string; categoria?: string | null;
   emitidoEm: string | null; validoAte: string | null; arquivo: { nome: string } | null;
 }
 interface DocumentoNaLinha {
@@ -7542,11 +7609,12 @@ function AtendimentosDaEquipeTecnica({ personId, nome, papel, houseId }: { perso
         const por = (x: DocumentoDoDossieNaLinha, categoria: string, restrita: boolean) => {
           if (!x.arquivo || vistos.has(x.id)) return;
           vistos.add(x.id);
-          lista.push({ id: x.id, titulo: x.titulo, categoria, restrita, dia: x.anexadoEm.slice(0, 10), em: x.anexadoEm,
+          lista.push({ id: x.id, titulo: x.titulo, categoria, restrita, dia: dataNaInstituicao(new Date(x.anexadoEm)), em: x.anexadoEm,
             por: x.anexadoPor, arquivo: x.arquivo.nome, emitidoEm: x.emitidoEm, validoAte: x.validoAte });
         };
         for (const c of d.categorias) for (const it of c.itens) for (const x of it.documentos) por(x, c.label, c.restrita);
-        for (const x of d.avulsos) por(x, 'Outros documentos', false);
+        /* O avulso tem a categoria dele (fase 368: saía "Outros documentos" para a certidão). */
+        for (const x of d.avulsos) por(x, CATEGORIA[x.categoria ?? ''] ?? 'Outros documentos', false);
         setDocs(lista);
       })
       .catch(() => setDocs([]));

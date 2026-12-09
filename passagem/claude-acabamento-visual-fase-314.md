@@ -4,8 +4,8 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-09T08:45-03:00
-- **Situação:** 350 a 366 fechadas e publicadas; 367 em andamento (os ensaios de tela que não rodavam desde a 357).
+- **Atualizado em:** 2026-12-09T13:30-03:00
+- **Situação:** 350 a 366 fechadas e publicadas; 367 em andamento: o perfil com 30 registros de cada tipo (consertos no perfil e nos relatórios, suíte `o-perfil-com-muitos-registros`, docs escritos) e os ensaios de tela que não rodavam desde a 357 (ainda rodando em scratchpad/367b). Falta: a suíte nas duas condições, o `ensaio:uso` e o commit que fecha.
 - **Fase:** 364.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 

@@ -6,6 +6,18 @@ import { DatabaseService } from '../../kernel/database/database.service';
 import { AuditService } from '../../kernel/audit/audit.service';
 import { EventBus } from '../../kernel/events/event-bus.service';
 import { AuthenticatedUser, DocumentClosed, EscalationRequest } from '../../kernel/contracts';
+import { isoNaInstituicao } from '../../kernel/common/tempo';
+import { ROTULO_DA_CATEGORIA } from './periodo.service';
+import {
+  ROTULO_DA_SITUACAO, ROTULO_DO_ATENDIMENTO_DE_SAUDE, rotuloDoCodigo,
+} from './rotulos-dos-registros';
+
+/** O instante de uma fonte: o Date, o texto com hora, ou a data sem hora ao meio-dia. */
+export function instanteDaFonte(q: unknown): number {
+  if (q instanceof Date) return q.getTime();
+  const t = String(q ?? '');
+  return /^\d{4}-\d{2}-\d{2}$/.test(t) ? new Date(isoNaInstituicao(t)).getTime() : new Date(t).getTime();
+}
 
 /**
  * ACOMPANHAMENTOS SEMANAIS E MENSAIS (§14.1–§14.4).
@@ -264,7 +276,7 @@ export class FollowupsService {
             autor: r.autor, classificacao: 'operacional',
             /* O estado é o resumo: "não aconteceu" é informação de acompanhamento
                tanto quanto "aconteceu", e é o que a técnica procura. */
-            resumo: r.state,
+            resumo: ROTULO_DA_SITUACAO[r.state] ?? r.state,
           });
         }
       }
@@ -284,7 +296,7 @@ export class FollowupsService {
           const restrito = r.access_level === 'restrito';
           candidatos.push({
             entidade: 'incident', id: r.id, tipo: 'ocorrencia',
-            origem: 'Ocorrências', titulo: r.category, quando: r.quando,
+            origem: 'Ocorrências', titulo: rotuloDoCodigo(r.category, ROTULO_DA_CATEGORIA), quando: r.quando,
             autor: r.autor, classificacao: restrito ? 'restrito' : 'operacional',
             // O fato objetivo não sai daqui quando é restrito: esta folha circula.
             resumo: restrito ? null : r.objective_fact,
@@ -306,7 +318,7 @@ export class FollowupsService {
         for (const r of rows) {
           candidatos.push({
             entidade: 'health_evolution', id: r.id, tipo: 'saude',
-            origem: 'Evoluções de saúde', titulo: r.kind, quando: r.quando,
+            origem: 'Evoluções de saúde', titulo: rotuloDoCodigo(r.kind, ROTULO_DO_ATENDIMENTO_DE_SAUDE), quando: r.quando,
             /* O sigiloso entra como restrito (fase 297): o acompanhamento é lido por outros cargos. */
             autor: r.autor, classificacao: r.confidential ? 'restrito' : 'operacional',
             resumo: r.state_return,
@@ -338,7 +350,11 @@ export class FollowupsService {
       const lista = candidatos
         .filter((x) => !tipo || x.tipo === tipo)
         .map((x) => ({ ...x, jaEscolhida: jaEscolhida.has(`${x.entidade}:${x.id}`) }))
-        .sort((a, b) => String(b.quando).localeCompare(String(a.quando)));
+        /* Pelo instante, e não pelo texto (fase 368): `String()` de um Date começa
+           pelo dia da semana ("Wed Dec 02"), e o atendimento técnico vem como data;
+           com os quatro tipos juntos, a lista saía na ordem do alfabeto. A data sem
+           hora conta como o meio-dia de Porto Alegre. */
+        .sort((a, b) => instanteDaFonte(b.quando) - instanteDaFonte(a.quando));
 
       return {
         periodo: { de: f.period_start, ate: f.period_end },

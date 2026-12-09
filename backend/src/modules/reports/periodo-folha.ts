@@ -101,7 +101,9 @@ export function folhaDoPeriodo(d: PeriodoDaCasa, autor: AutorDaFolha): Folha {
       titulo: s.label,
       tabela: {
         cabecalho: ['Data', 'Acolhido', 'Registro'],
-        linhas: s.linhas.map((l) => [
+        /* A tela lê o mais novo em cima; o papel, como a ressalva diz, em ordem
+           cronológica (fase 368: a folha dizia uma coisa e fazia a outra). */
+        linhas: [...s.linhas].sort((x, y) => x.quando.localeCompare(y.quando)).map((l) => [
           diaBR(l.quando),
           l.quem ?? '—',
           [l.titulo ? `${l.titulo}: ` : '', l.texto,
