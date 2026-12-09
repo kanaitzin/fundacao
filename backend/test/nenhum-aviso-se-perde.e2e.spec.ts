@@ -228,12 +228,15 @@ describe('Nenhum aviso que sai depois de gravar se perde', () => {
     expect(rows).toEqual([]);
   });
 
-  it('a aplicação não lê a fila, e numa transação de usuário as funções recusam', async () => {
+  it('a aplicação não lê a fila, e numa transação de usuário as funções da fila e as que emitem aviso recusam', async () => {
     for (const sql of [
       `SELECT id FROM evento_a_sair LIMIT 1`,
       `SELECT app_guardar_evento('escalation.requested', '{}'::jsonb, NULL, NULL)`,
       `SELECT * FROM app_eventos_por_reenviar(30)`,
       `SELECT app_evento_saiu('${randomUUID()}')`,
+      /* E quem escreve na caixa dos outros também é só o servidor (1771). */
+      `SELECT app_emit_notification('${randomUUID()}', NULL, 'Aviso forjado', NULL, 'normal', NULL, NULL)`,
+      `SELECT app_emit_escalation(NULL, 'teste_365', '${randomUUID()}', 'lider', 'x', 'Aviso forjado', 'x', 'normal', NULL)`,
     ]) {
       await admin.query('BEGIN');
       try {

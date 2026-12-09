@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 366, dia: '08/12/2026',
+    texto: 'Os avisos que chegam no sino só nascem do próprio sistema. Ninguém consegue pôr um aviso na caixa de outra pessoa por fora das telas, nem em nome do sistema.' },
   { fase: 365, dia: '08/12/2026',
     texto: 'Os outros avisos também não se perdem. A dose que não foi dada, a internação, a pendência da ATA, a espera no portão, o relato pedido, os prazos do PIA, da reavaliação e das receitas, e a cópia do documento fechado: se o aviso não conseguir sair na hora, ele sai sozinho em poucos minutos, uma vez só. E o aviso de uma ocorrência registrada de novo pelo aparelho vai sempre à casa e aos setores da ocorrência que foi gravada.' },
   { fase: 364, dia: '08/12/2026', aba: 'ocorrencias',
