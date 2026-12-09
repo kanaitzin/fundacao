@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 369, dia: '09/12/2026', aba: 'acolhidos',
+    texto: 'No perfil, na aba Documentos, o Relatório da história em ordem de data: todos os registros da criança desde o acolhimento, do mais antigo ao mais recente, cada um inteiro e com quem registrou, um ano por parte. Antes de gerar você vê a prévia, desmarca os tipos que não precisam ir e tira, ano por ano, os registros que quiser; o documento diz quantos foram tirados. É da equipe técnica, da coordenação e da gestão, e também está no Gerar relatório dos Acompanhamentos. E o educador passa a ver, no perfil, as internações da criança: o hospital, o motivo e as datas. O diário da internação continua com quem acompanha.' },
   { fase: 368, dia: '09/12/2026', aba: 'acolhidos',
     texto: 'O perfil da criança com anos de história fica leve: cada lista mostra os registros mais recentes e o botão Ver mais antigos traz os outros, de vinte em vinte, até o primeiro. Nada fica de fora: a saúde, a escola e as convivências chegam inteiras. A criança cadastrada agora, mas acolhida antes, aparece com o tempo de acolhimento desde o dia em que chegou, no perfil e no relatório.' },
   { fase: 367, dia: '09/12/2026', aba: 'acolhidos',

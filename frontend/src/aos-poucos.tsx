@@ -12,7 +12,10 @@ import { quantos } from '../../backend/src/kernel/common/quantos';
  *
  * Quando a lista muda de tamanho para menos (uma busca, um filtro), volta ao começo.
  */
-export function useAosPoucos<T>(lista: readonly T[] | null | undefined, inicial = 20, passo = 20) {
+export function useAosPoucos<T>(lista: readonly T[] | null | undefined, inicial = 20, passo = 20,
+                                /* A lista em ordem de data, do mais antigo ao mais recente (fase 369),
+                                   segue com os seguintes. */
+                                rotulo = 'Ver mais antigos') {
   const [n, setN] = useState(inicial);
   const total = lista?.length ?? 0;
   useEffect(() => { if (total <= inicial) setN(inicial); }, [total, inicial]);
@@ -22,7 +25,7 @@ export function useAosPoucos<T>(lista: readonly T[] | null | undefined, inicial 
     <div className="row aos-poucos" style={{ gap: 8, marginTop: 6 }}>
       {restam > 0 && (
         <button type="button" className="btn sm ghost" onClick={() => setN(n + passo)}>
-          Ver mais antigos, {Math.min(passo, restam)} de {quantos(restam, 'que falta', 'que faltam')}
+          {rotulo}, {Math.min(passo, restam)} de {quantos(restam, 'que falta', 'que faltam')}
         </button>
       )}
       {n > inicial && (

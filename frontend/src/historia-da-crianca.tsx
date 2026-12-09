@@ -152,7 +152,7 @@ function AnoDaHistoria({ ano, registros, retirados, alternar }: {
   ano: string; registros: RegistroDaPrevia[]; retirados: string[];
   alternar: (chaves: string[], tirar: boolean) => void;
 }) {
-  const { mostrados, botao } = useAosPoucos(registros, 30, 30);
+  const { mostrados, botao } = useAosPoucos(registros, 30, 30, 'Ver os seguintes');
   const fora = registros.filter((r) => retirados.includes(r.chave)).length;
   const todos = registros.map((r) => r.chave);
   return (

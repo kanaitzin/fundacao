@@ -4472,7 +4472,7 @@ function registrosDaHistoriaMock(k: string): RegistroDaHistoriaMock[] {
       i.observacaoDoDesfecho ?? '', i.encerradaPor);
   }
   for (const o of OCORRENCIAS.filter((y) => y.personId === k)) {
-    noInstante('ocorrencias', `ocorrencia:${o.id}`, o.quando ?? o.abertaEm, `Ocorrência: ${rotuloDoCodigo(o.categoria, {})}`,
+    noInstante('ocorrencias', `ocorrencia:${o.id}`, o.quando ?? o.abertaEm, `Ocorrência: ${CATEGORIAS_OCORRENCIA.find((c) => c.cod === o.categoria)?.label ?? rotuloDoCodigo(o.categoria, {})}`,
       o.protegidoPor ? 'Relato sob acesso restrito; consulte a ocorrência.'
         : linhas(o.fato, o.presentes && `Quem estava: ${o.presentes}`, o.medidas && `O que foi feito na hora: ${o.medidas}`,
                  o.pendencias && `O que ficou pendente: ${o.pendencias}`), o.abertaPor);
@@ -16189,7 +16189,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       detalhe: { formato: 'docx' } });
     return {
       formato: 'docx',
-      nomeArquivo: nomeDeArquivo(`relatorio-${r.tipo}-${r.periodo}`),
+      nomeArquivo: nomeDeArquivo(`relatorio-${r.tipo}-${r.periodo.de}-a-${r.periodo.ate}`),
       conteudoBase64: gerarDocx(doc, timbreEmBytes()),
       aviso: rascunho
         ? 'Documento gerado em Word, com o timbre e marcado como RASCUNHO na primeira '

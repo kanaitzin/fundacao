@@ -16,6 +16,8 @@ import { Test } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { Client } from 'pg';
+import JSZip from 'jszip';
+import { writeFileSync } from 'node:fs';
 import { AppModule } from '../src/app.module';
 import { hojeNaInstituicao, isoNaInstituicao } from '../src/kernel/common/tempo';
 import { TIPOS_DA_HISTORIA } from '../src/modules/reports/rotulos-dos-registros';
@@ -178,6 +180,27 @@ describe('A história da criança em ordem de data', () => {
     const encontro = doMeio.indexOf(`${br(D_MEIO)} · Encontro familiar`);
     expect(encontro).toBeGreaterThan(-1);
     expect(encontro).toBeLessThan(doMeio.indexOf(`${br(D_MEIO)}, 14:00`));
+  });
+
+  it('o Word abre, com o cabeçalho de cada registro em negrito e o conteúdo inteiro', async () => {
+    const g = await post(t.tecnica, '/reports', {
+      kind: 'historia', personId: crianca, de: INGRESSO, ate: hojeNaInstituicao(),
+      finalidade: 'Suíte da história, o Word (fictício)',
+    });
+    expect(g.status).toBe(201);
+    const w = await post(t.tecnica, `/reports/${g.body.id}/export`,
+      { formato: 'documento', finalidade: 'Suíte da história, o Word (fictício)' });
+    expect(w.status).toBe(201);
+    const bytes = Buffer.from(w.body.conteudoBase64, 'base64');
+    if (process.env.DOCUMENTOS_DIR) writeFileSync(`${process.env.DOCUMENTOS_DIR}/historia.docx`, bytes);
+    const xml = await (await JSZip.loadAsync(bytes)).file('word/document.xml')!.async('string');
+    /* O cabeçalho da consulta antiga, num run em negrito; o conteúdo dela, num run sem. */
+    const cabeca = `${br(D_ANTIGO)}, 10:00 · Consulta`;
+    const run = xml.split('<w:r>').find((r) => r.includes(cabeca));
+    expect(run).toBeTruthy();
+    expect(run).toMatch(/<w:b\/>|<w:b /);
+    const conteudo = xml.split('<w:r>').find((r) => r.includes('Voltou animada da consulta antiga'));
+    expect(conteudo).not.toMatch(/<w:b\/>|<w:b /);
   });
 
   it('gera e lê a história quem lê o atendimento técnico; a Enfermagem e o educador, não', async () => {

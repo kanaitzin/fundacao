@@ -236,7 +236,7 @@ export class DocumentoService {
             alignment: cabeca ? AlignmentType.LEFT : AlignmentType.JUSTIFIED,
             keepNext: cabeca,
             spacing: { after: 60, line: 300, lineRule: LineRuleType.AUTO },
-            children: [new TextRun({ text: linha, size: 22, bold: cabeca })],
+            children: [new TextRun({ text: linha, size: 22, ...(cabeca ? { bold: true } : {}) })],
           }));
           cabeca = false;
         }

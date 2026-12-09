@@ -85,7 +85,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
   if (quer('casa')) {
     for (const r of await ler(
       `SELECT person_id AS id, ${soDia('admitted_on')}, ${quem('created_by', 'created_at')},
-              (SELECT h.code || ' ' || h.name FROM house h WHERE h.id = admission_record.house_id) AS casa,
+              app_house_label(admission_record.house_id) AS casa,
               brought_by, origin_city, previous_shelter,
               siblings_note, family_reference, arrival_note
          FROM admission_record
@@ -100,7 +100,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
       /* A primeira casa do acolhimento já está no acolhimento, pelo dia do ingresso: a estadia
          começa no dia em que a ficha entrou no sistema, e o papel diria que ela chegou hoje. */
       `SELECT s.id, ${instante('s.started_at')}, ${quem('s.created_by', 's.started_at')},
-              (SELECT h.code || ' ' || h.name FROM house h WHERE h.id = s.house_id) AS casa
+              app_house_label(s.house_id) AS casa
          FROM house_stay s
         WHERE s.person_id = $1 AND s.started_at >= $2 AND s.started_at < $3
           AND NOT (EXISTS (SELECT 1 FROM admission_record a WHERE a.episode_id = s.episode_id)
@@ -110,7 +110,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
     }
     for (const r of await ler(
       `SELECT s.id, ${instante('s.ended_at')}, s.end_reason,
-              (SELECT h.code || ' ' || h.name FROM house h WHERE h.id = s.house_id) AS casa
+              app_house_label(s.house_id) AS casa
          FROM house_stay s WHERE s.person_id = $1 AND s.ended_at >= $2 AND s.ended_at < $3
         LIMIT ${TETO}`, PI)) {
       pus('casa', `casa:${r.id}:fim`, r, `Saiu da unidade ${r.casa ?? ''}`.trim(), ponto(r.end_reason), null);
