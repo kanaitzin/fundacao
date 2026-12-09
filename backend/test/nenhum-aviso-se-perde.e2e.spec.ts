@@ -33,14 +33,18 @@ describe('Nenhum aviso que sai depois de gravar se perde', () => {
       .body as any[]).filter((n) => n.entidadeId === entityId);
 
   async function publicarAoLider(entityId: string, ctx: Record<string, unknown> = {}) {
-    const antes = new Date();
+    /* O que é deste pedido sai pela diferença da fila antes e depois, e não pelo relógio do Node
+       contra o do banco: com os dois a milissegundos um do outro, o segundo pedido pegava o
+       evento do primeiro, e o teste envelhecia o evento errado (fase 368). */
+    const ja = new Set((await admin.query(`SELECT id FROM evento_a_sair WHERE house_id = $1`, [AI3]))
+      .rows.map((x: any) => x.id as string));
     const r = await bus.publish('escalation.requested', {
       level: 'lider', entity: 'teste_365', entityId, reason: 'teste:365',
       title: 'Aviso de teste da fase 365', body: 'Texto neutro de teste.', priority: 'normal',
     }, { houseId: AI3, actorId: lider, ...ctx });
     const { rows } = await admin.query(
-      `SELECT id FROM evento_a_sair WHERE criado_em >= $1 AND house_id = $2 ORDER BY criado_em`, [antes, AI3]);
-    return { ...r, guardados: rows.map((x: any) => x.id as string) };
+      `SELECT id FROM evento_a_sair WHERE house_id = $1 ORDER BY criado_em`, [AI3]);
+    return { ...r, guardados: rows.map((x: any) => x.id as string).filter((id: string) => !ja.has(id)) };
   }
 
   const envelhecer = (id: string, intervalo = '2 minutes') => admin.query(
