@@ -4,8 +4,8 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-09T19:40-03:00
-- **Situação:** fase 369 feita no código, na tela, no protótipo e nos documentos (a história da criança em ordem de data, reports/1774, e a internação para o educador, nursing/1773). **Falta:** a suíte inteira nas duas condições de relógio, o `ensaio:uso` e o do celular, e o commit que fecha (sem `[skip ci]`, para os dois branches).
+- **Atualizado em:** 2026-12-09T20:30-03:00
+- **Situação:** 350 a 369 fechadas e publicadas. A 369 respondeu o item 59: o relatório *História da criança em ordem de data*, com a prévia para tirar tipos e registros, e o educador lendo a internação sem o diário. Esperando o dono: se o educador lê também o diário da internação, e o próximo pedido.
 - **Fase:** 364.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
