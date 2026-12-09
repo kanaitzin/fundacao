@@ -3521,3 +3521,11 @@ main.conteudo:focus { outline: none; }
 /* O que entra no relatório (fase 368): as partes, uma por linha, sem a moldura do navegador. */
 fieldset.partes-do-relatorio { border: 0; margin: 10px 0 4px; padding: 0; min-width: 0; }
 fieldset.partes-do-relatorio .check { margin: 4px 0; }
+
+/* A história da criança em ordem de data (fase 369): a prévia, ano por ano. */
+.historia-ano { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.historia-ano > summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.historia-lista .historia-item { align-items: flex-start; }
+.historia-lista .historia-item .grow { min-width: 0; overflow-wrap: anywhere; }
+.historia-lista .historia-item .linhadois { display: block; }
+.historia-lista li.historia-tirado .grow b { text-decoration: line-through; }

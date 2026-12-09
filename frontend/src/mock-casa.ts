@@ -76,7 +76,9 @@ import { folhaDoImpacto, folhaDaTrajetoria }
   from '../../backend/src/modules/reports/impacto-folha';
 import { folhaDoPeriodo, PARTES_DO_PERIODO, SECOES_DO_PERIODO }
   from '../../backend/src/modules/reports/periodo-folha';
-import { PARTES_DO_INDIVIDUAL, QUEM_LE_O_ATENDIMENTO_TECNICO }
+import { PARTES_DO_INDIVIDUAL, QUEM_LE_O_ATENDIMENTO_TECNICO, QUEM_GERA_A_HISTORIA, TIPOS_DA_HISTORIA,
+  MAXIMO_DE_RETIRADOS, ROTULO_DO_ENCONTRO, ROTULO_DO_MARCO, ROTULO_DO_ATENDIMENTO_DE_SAUDE,
+  rotuloDoCodigo, rotuloDoLocalDoEncontro }
   from '../../backend/src/modules/reports/rotulos-dos-registros';
 import { SECOES_ATA, AMBIENTES_CASA, CLASSIFICACOES_EPISODIO }
   from '../../backend/src/modules/shifts/ata-secoes';
@@ -4395,8 +4397,10 @@ interface Relatorio {
   periodo: { de: string; ate: string }; unidade: string | null;
   situacao: 'rascunho' | 'em_aprovacao' | 'aprovado';
   finalidade: string; autor: string; em: string;
-  /** As partes escolhidas do Individual completo (fase 368). */
+  /** As partes escolhidas do Individual completo (fase 368); na história, os tipos (369). */
   partes?: string[] | null;
+  /** Os registros tirados um a um da história (fase 369). */
+  retirados?: string[] | null;
   entregas: { id: string; destino: string; meio: string; em: string; protocolo: string | null;
               por: string }[];
 }
@@ -4420,7 +4424,88 @@ const TIPOS_RELATORIO_ROTULO: Record<string, string> = {
   alimentacao: 'Alimentação e restrições', saude: 'Evolução e Resumo de Saúde',
   judiciario: 'Judiciário', audiencia: 'Audiência concentrada',
   mensal_da_casa: 'Mensal da casa', beneficios: 'Benefícios e dados bancários',
+  historia: 'História da criança em ordem de data',
 };
+
+/**
+ * A HISTÓRIA DA CRIANÇA EM ORDEM DE DATA no protótipo (fase 369), lida das mesmas listas que
+ * as telas escrevem. A regra de quem gera e dos tipos é a do servidor (`rotulos-dos-registros`).
+ */
+interface RegistroDaHistoriaMock {
+  chave: string; tipo: string; dia: string; hora: string | null; titulo: string; texto: string; por: string | null;
+}
+function partesDoInstante(iso: string): { dia: string; hora: string } {
+  const d = new Date(iso);
+  const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', ...o }).format(d);
+  return { dia: f({ year: 'numeric', month: '2-digit', day: '2-digit' }),
+           hora: f({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) };
+}
+function registrosDaHistoriaMock(k: string): RegistroDaHistoriaMock[] {
+  semearAtendimentos();
+  const l: RegistroDaHistoriaMock[] = [];
+  const noDia = (tipo: string, chave: string, d: string, titulo: string, texto: string, por: string | null) =>
+    l.push({ chave, tipo, dia: String(d).slice(0, 10), hora: null, titulo, texto, por });
+  const noInstante = (tipo: string, chave: string, iso: string, titulo: string, texto: string, por: string | null) => {
+    const { dia, hora } = partesDoInstante(iso);
+    l.push({ chave, tipo, dia, hora, titulo, texto, por });
+  };
+  const linhas = (...x: (string | null | undefined | false)[]) => x.filter((y): y is string => !!y && !!y.trim()).join('\n');
+  const a = ACOLHIMENTOS[k];
+  if (a) noDia('casa', `acolhimento:${k}`, a.ingressoEm, `Acolhimento, unidade ${CASA.code} ${CASA.name}`,
+    linhas(a.conduzidoPor && `Quem trouxe: ${a.conduzidoPor}.`, a.municipioOrigem && `Município de origem: ${a.municipioOrigem}.`,
+           a.chegada && `Na chegada: ${a.chegada}`), a.cadastradoPor);
+  for (const x of ATENDIMENTOS.filter((y) => y.personId === k)) {
+    noInstante('saude', `consulta:${x.id}`, x.quando,
+      `${rotuloDoCodigo(x.tipo, ROTULO_DO_ATENDIMENTO_DE_SAUDE)}${!x.sigiloso && x.especialidade ? ` de ${x.especialidade}` : ''}`,
+      x.sigiloso ? 'Registro sigiloso de saúde. O conteúdo fica no registro eletrônico, com a Enfermagem, a equipe técnica e a coordenação.'
+        : linhas(x.local && `Onde: ${x.local}.`, x.profissional && `Profissional: ${x.profissional}.`,
+                 x.motivo && `Motivo: ${x.motivo}`, x.desfecho && `Resultado: ${x.desfecho}`),
+      x.autor ?? null);
+  }
+  for (const i of INTERNACOES.filter((y) => y.acolhidoId === k)) {
+    noInstante('internacao', `internacao:${i.id}`, i.desde, `Internação no ${i.hospital}`, i.motivo, i.abertaPor);
+    for (const n of i.diario) {
+      noDia('internacao', `internacao-nota:${n.id}`, n.dia, `Diário da internação, ${String(n.tipoRotulo ?? n.tipo).toLowerCase()}`,
+        n.texto ?? '', n.por ?? null);
+    }
+    if (i.ate) noInstante('internacao', `internacao:${i.id}:fim`, i.ate, `Fim da internação (${i.hospital})`,
+      i.observacaoDoDesfecho ?? '', i.encerradaPor);
+  }
+  for (const o of OCORRENCIAS.filter((y) => y.personId === k)) {
+    noInstante('ocorrencias', `ocorrencia:${o.id}`, o.quando ?? o.abertaEm, `Ocorrência: ${rotuloDoCodigo(o.categoria, {})}`,
+      o.protegidoPor ? 'Relato sob acesso restrito; consulte a ocorrência.'
+        : linhas(o.fato, o.presentes && `Quem estava: ${o.presentes}`, o.medidas && `O que foi feito na hora: ${o.medidas}`,
+                 o.pendencias && `O que ficou pendente: ${o.pendencias}`), o.abertaPor);
+  }
+  for (const t of ATENDIMENTOS_TECNICOS.filter((y) => y.personId === k)) {
+    l.push({ chave: `atendimento:${t.id}`, tipo: 'atendimentos', dia: t.dia, hora: t.hora,
+      titulo: `Atendimento técnico: ${rotuloDaArea(t.area, t.areaOutra)}`,
+      texto: linhas(`${t.ondeFoi === 'externo' ? 'Fora da casa' : 'Na casa'}${t.local ? `, ${t.local}` : ''}.`,
+                    t.profissional && `Atendeu: ${t.profissional}.`, `O que foi trabalhado: ${t.relato}`),
+      por: t.por });
+  }
+  for (const e of ENCONTROS_E_VISITAS[k] ?? []) {
+    noDia('familia', `encontro:${e.id}`, e.dia, `${rotuloDoCodigo(e.tipo, ROTULO_DO_ENCONTRO)}${e.orgao ? ` (${e.orgao})` : ''}`,
+      linhas(`${rotuloDoLocalDoEncontro(e.tipo, e.local)}.`, `Com: ${e.quem}.`, e.relato), e.por);
+  }
+  for (const c of CONVIVENCIAS.filter((y) => y.personId === k)) {
+    noInstante('familia', `convivencia:${c.id}`, c.saiuEm, `Convivência com a família, com ${c.comQuem}`,
+      linhas(c.voltouEm ? `Voltou em ${diaDaHistoria(String(c.voltouEm).slice(0, 10))}.` : 'Ainda com a família nesta data.',
+             c.finalidade && `Para: ${c.finalidade}`, c.trouxe && `Trouxe: ${c.trouxe}`), c.quem);
+  }
+  for (const v of VISITAS.filter((y) => y.kidId === k)) {
+    noInstante('familia', `visita:${v.id}`, v.entrou, 'Visita recebida na casa',
+      linhas(v.saiu && `Até as ${partesDoInstante(v.saiu).hora}.`), v.por);
+  }
+  for (const e of EVOLUCOES_EDU[k] ?? []) noDia('escola', `escola:${e.id}`, e.em, 'Evolução escolar', e.texto, e.por);
+  for (const m of MARCOS.filter((y) => y.acolhidoId === k)) {
+    noDia('conquistas', `conquista:${m.id}`, m.quando, `Conquista: ${rotuloDoCodigo(m.tipo, ROTULO_DO_MARCO)}`,
+      linhas(m.descricao, m.instituicao && `Onde: ${m.instituicao}.`), m.por ?? null);
+  }
+  const ordem = (r: RegistroDaHistoriaMock) => `${r.dia} ${r.hora ?? '12:00'}`;
+  return l.sort((x, y) => ordem(x).localeCompare(ordem(y)) || x.chave.localeCompare(y.chave));
+}
+function diaDaHistoria(d: string): string { return `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`; }
 
 let RELATORIOS: Relatorio[] = [
   { id: 'r1', tipo: 'Judiciário', tipoCod: 'judiciario', personId: 'p02',
@@ -4460,7 +4545,41 @@ function documentoDoRelatorio(
   };
   const periodoEscrito = `${dePara(r.periodo.de)} a ${dePara(r.periodo.ate)}`;
 
-  if (crianca) {
+  if (crianca && r.tipoCod === 'historia') {
+    const tipos = r.partes?.length ? r.partes : TIPOS_DA_HISTORIA.map((t) => t.cod);
+    const fora = new Set(r.retirados ?? []);
+    const todos = registrosDaHistoriaMock(crianca.id)
+      .filter((x) => tipos.includes(x.tipo) && x.dia >= r.periodo.de && x.dia <= r.periodo.ate);
+    const ficam = todos.filter((x) => !fora.has(x.chave));
+    const tirados = todos.length - ficam.length;
+    secoes.push({
+      titulo: 'O que entra neste relatório',
+      paragrafos: [
+        `Os registros da criança no período, do mais antigo ao mais recente, cada um com quem registrou: ${
+          TIPOS_DA_HISTORIA.filter((t) => tipos.includes(t.cod)).map((t) => t.label).join('; ')}.`,
+        ...(tipos.length < TIPOS_DA_HISTORIA.length ? [`Ficaram de fora, por escolha de quem gerou: ${
+          TIPOS_DA_HISTORIA.filter((t) => !tipos.includes(t.cod)).map((t) => t.label).join('; ')}.`] : []),
+        ...(tirados ? [`${tirados === 1 ? 'Um registro foi retirado' : `${tirados} registros foram retirados`} um a um por quem gerou o relatório.`] : []),
+        'O registro de saúde sigiloso e o relato de ocorrência restrita saem só com o dia e o tipo.',
+      ],
+      procedencia: 'escolha de quem gerou o relatório',
+    });
+    const anos = [...new Set(ficam.map((x) => x.dia.slice(0, 4)))];
+    for (const ano of anos) {
+      const doAno = ficam.filter((x) => x.dia.startsWith(ano));
+      secoes.push({
+        titulo: ano,
+        paragrafos: doAno.flatMap((x) => [
+          `${diaDaHistoria(x.dia)}${x.hora ? `, ${x.hora}` : ''} · ${x.titulo}${x.por ? ` · registrou ${x.por}` : ''}`,
+          ...x.texto.split('\n').filter(Boolean),
+        ]),
+        procedencia: `registros da equipe em ${ano}, em ordem de data (${quantos(doAno.length, 'registro', 'registros')})`,
+      });
+    }
+    if (!ficam.length) secoes.push({ titulo: 'Registros do período', paragrafos: [
+      'Não há registros destes tipos no período. Confira as datas antes de concluir que nada aconteceu.'] });
+    secoes.push({ titulo: 'Síntese da trajetória', aPreencher: 'a leitura da equipe técnica sobre a trajetória' });
+  } else if (crianca) {
     const doses = DOSES.filter((d) => d.personId === crianca.id);
     const atend = ATENDIMENTOS.filter((a) => a.personId === crianca.id);
     const acomp = ACOMPANHAMENTOS
@@ -4526,14 +4645,16 @@ function documentoDoRelatorio(
       if (parte && !r.partes.includes(parte)) secoes.splice(i, 1);
     }
   }
-  secoes.push({
-    titulo: 'Avaliação técnica',
-    aPreencher: 'avaliação técnica, a ser redigida pelo profissional que assina',
-  });
-  secoes.push({
-    titulo: 'Encaminhamentos',
-    aPreencher: 'o que a equipe propõe, e para quem',
-  });
+  if (r.tipoCod !== 'historia') {
+    secoes.push({
+      titulo: 'Avaliação técnica',
+      aPreencher: 'avaliação técnica, a ser redigida pelo profissional que assina',
+    });
+    secoes.push({
+      titulo: 'Encaminhamentos',
+      aPreencher: 'o que a equipe propõe, e para quem',
+    });
+  }
 
   return {
     titulo: `Relatório ${r.tipo}`,
@@ -15649,6 +15770,26 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     return { ok: true, aviso: `Criada a versão ${nova.versao}, que precisa de nova aprovação. `
       + `A V${f.versao} continua legível exatamente como foi aprovada.` };
   }
+  /* A prévia da história (fase 369): as mesmas recusas do servidor. */
+  if (rota === '/reports/historia/previa' && metodo === 'POST') {
+    if (!QUEM_GERA_A_HISTORIA.includes(eu.role)) {
+      return new Recusa(403, 'A história da criança é da equipe técnica, da coordenação e da gestão.');
+    }
+    const k = kid(String(b.personId ?? ''));
+    if (!k) return new Recusa(404, 'Acolhido não encontrado, ou fora do seu alcance.');
+    const todos = registrosDaHistoriaMock(k.id);
+    const desde = ACOLHIMENTOS[k.id]?.ingressoEm?.slice(0, 10) ?? todos[0]?.dia ?? HOJE;
+    const de = typeof b.de === 'string' && b.de ? b.de : desde;
+    const ate = typeof b.ate === 'string' && b.ate ? b.ate : HOJE;
+    if (de > ate) return new Recusa(400, 'A data inicial vem depois da final.');
+    const regs = todos.filter((x) => x.dia >= de && x.dia <= ate);
+    return {
+      acolhido: k.nome, de, ate, desdeOAcolhimento: desde,
+      tipos: TIPOS_DA_HISTORIA.map((t) => ({ ...t, quantos: regs.filter((x) => x.tipo === t.cod).length })),
+      registros: regs.map((x) => ({ chave: x.chave, tipo: x.tipo, dia: x.dia, hora: x.hora, titulo: x.titulo,
+        por: x.por, resumo: x.texto.length > 220 ? `${x.texto.slice(0, 217).trimEnd()}…` : x.texto })),
+    };
+  }
   if (rota === '/reports/kinds') {
     // Mesma lista do servidor, com o mesmo filtro por cargo: quem não pode
     // ver dado bancário não recebe o tipo de benefícios.
@@ -15661,6 +15802,9 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       { cod: 'individual', label: 'Individual completo', escopo: 'pessoa',
         partes: PARTES_DO_INDIVIDUAL.filter((x) => x !== 'Atendimentos da equipe técnica'
           || QUEM_LE_O_ATENDIMENTO_TECNICO.includes(eu.role)) },
+      ...(QUEM_GERA_A_HISTORIA.includes(eu.role)
+        ? [{ cod: 'historia', label: 'História da criança em ordem de data', escopo: 'pessoa',
+             tiposDaHistoria: TIPOS_DA_HISTORIA }] : []),
       { cod: 'desenvolvimento', label: 'Desenvolvimento da criança na casa', escopo: 'pessoa' },
       { cod: 'ocorrencias', label: 'Ocorrências', escopo: 'casa' },
       { cod: 'alimentacao', label: 'Alimentação e restrições', escopo: 'casa' },
@@ -15683,9 +15827,21 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     const cod = String(b.kind ?? '');
     const partes = b.partes === undefined || b.partes === null ? null
       : (Array.isArray(b.partes) ? [...new Set((b.partes as unknown[]).map((x) => String(x)))] : []);
-    if (partes && (cod !== 'individual' || !partes.length
-        || partes.some((x) => !PARTES_DO_INDIVIDUAL.includes(x)))) {
+    if (cod === 'historia' && !QUEM_GERA_A_HISTORIA.includes(eu.role)) {
+      return new Recusa(403, 'A história da criança é da equipe técnica, da coordenação e da gestão.');
+    }
+    const listaDasPartes: readonly string[] = cod === 'historia'
+      ? TIPOS_DA_HISTORIA.map((t) => t.cod) : PARTES_DO_INDIVIDUAL;
+    if (partes && (!['individual', 'historia'].includes(cod) || !partes.length
+        || partes.some((x) => !listaDasPartes.includes(x)))) {
       return new Recusa(400, 'Escolha ao menos uma das partes do relatório.');
+    }
+    const retirados = b.retirados === undefined || b.retirados === null ? null
+      : (Array.isArray(b.retirados) && cod === 'historia' && b.retirados.length <= MAXIMO_DE_RETIRADOS
+          && (b.retirados as unknown[]).every((x) => typeof x === 'string' && x.length <= 120)
+        ? [...new Set(b.retirados as string[])] : 'invalido' as const);
+    if (retirados === 'invalido') {
+      return new Recusa(400, 'A lista dos registros retirados não veio inteira. Abra a prévia de novo.');
     }
     const acolhido = b.personId ? kid(String(b.personId))?.nome ?? null : null;
     const novo: Relatorio = {
@@ -15697,6 +15853,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       unidade: b.personId ? null : CASA.code,
       finalidade: String(b.finalidade ?? ''),
       partes,
+      retirados,
       situacao: 'rascunho',
       autor: eu.fullName,
       em: new Date().toISOString(),

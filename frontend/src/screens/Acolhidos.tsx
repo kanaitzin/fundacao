@@ -37,6 +37,8 @@ import { Explica } from '../explica';
 import { FolhaFrequencia, COR_DA_FREQUENCIA } from './Dia';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
 import { useAosPoucos } from '../aos-poucos';
+import { FolhaHistoria } from '../historia-da-crianca';
+import { QUEM_GERA_A_HISTORIA } from '../../../backend/src/modules/reports/rotulos-dos-registros';
 import { isValidCpf } from '../../../backend/src/kernel/common/cpf';
 import { campoDoInstante, dataNaInstituicao, hojeNaInstituicao, isoDoCampo } from '../../../backend/src/kernel/common/tempo';
 import { TIPOS_DE_ENCONTRO, rotuloDoLocal } from '../../../backend/src/modules/people/encontros-e-visitas.regra';
@@ -831,6 +833,8 @@ function Perfil({ personId, houseId, papel, onVoltar }: {
   const [saindo, setSaindo] = useState(false);
   /* A SAÍDA COM A HISTÓRIA (fase 270): a folha de transição e o livro da vida. */
   const [docDaSaida, setDocDaSaida] = useState<{ tipo: 'transicao' | 'livro'; doc: DocumentoWord } | null>(null);
+  /* A história em ordem de data (fase 369): o relatório de toda a vivência, escolhido antes. */
+  const [historia, setHistoria] = useState(false);
   /** O dossiê é tela própria: a pasta da criança não cabe dentro do perfil. */
   const [dossie, setDossie] = useState(false);
   /** Corrigir a identificação (§6.2): exige motivo, e deixa histórico legível. */
@@ -1117,6 +1121,15 @@ function Perfil({ personId, houseId, papel, onVoltar }: {
         <button data-acolhe-entra="" className="btn sec block" style={{ marginBottom: 12 }} onClick={() => setDossie(true)}>
           <Icone nome="pasta" /> Dossiê: documentos e vivências
         </button>
+      )}
+      {aba === 'documentos' && QUEM_GERA_A_HISTORIA.includes(papel) && (
+        <button data-acolhe-abre="" className="btn sec block" style={{ marginBottom: 12 }}
+                onClick={() => setHistoria(true)}>
+          <Icone nome="documento" /> Relatório da história em ordem de data
+        </button>
+      )}
+      {historia && (
+        <FolhaHistoria personId={p.id} houseId={houseId} nome={p.nome} onFechar={() => setHistoria(false)} />
       )}
       {aba === 'documentos' && (
       <Secao titulo={`Os documentos de ${p.nome}`} id="perfil-documentos">

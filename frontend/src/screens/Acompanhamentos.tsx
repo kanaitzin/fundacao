@@ -1,3 +1,4 @@
+import { EscolhaDaHistoria, type EscolhaFeita } from '../historia-da-crianca';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { BotaoOlho } from '../anexos';
@@ -798,6 +799,8 @@ function FontesDoAcompanhamento({ id, bloqueado }: { id: string; bloqueado: bool
  * formalidade: ela vai impressa no documento e fica registrada com o nome de
  * quem gerou.
  */
+/* A história em ordem de data (fase 369): a escolha e a prévia moram num componente só,
+   usado aqui e no perfil. */
 function FolhaGerar({ tipos, houseId, onFechar, onGerar }: {
   tipos: TipoRelatorio[]; houseId: string;
   onFechar: () => void;
@@ -812,14 +815,19 @@ function FolhaGerar({ tipos, houseId, onFechar, onGerar }: {
   /* As partes do Individual completo (fase 368, escolhido pelo dono em 09/12): todas
      marcadas, e quem gera tira o que não quer. */
   const [desmarcadas, setDesmarcadas] = useState<string[]>([]);
+  const [escolha, setEscolha] = useState<EscolhaFeita | null>(null);
+  const historia = kind === 'historia';
 
   const tipo = tipos.find((t) => t.cod === kind);
   const precisaPessoa = tipo?.escopo === 'pessoa';
   const partesDoTipo = tipo?.partes ?? null;
   const partes = partesDoTipo ? partesDoTipo.filter((x) => !desmarcadas.includes(x)) : null;
-  const pode = !!kind && !!de && !!ate && de <= ate
-    && finalidade.trim().length >= 10 && (!precisaPessoa || !!personId)
-    && (!partes || partes.length > 0);
+  const pode = historia
+    ? !!personId && !!escolha?.carregou && escolha.entram > 0 && !!escolha.de && !!escolha.ate
+      && escolha.de <= escolha.ate && finalidade.trim().length >= 10
+    : !!kind && !!de && !!ate && de <= ate
+      && finalidade.trim().length >= 10 && (!precisaPessoa || !!personId)
+      && (!partes || partes.length > 0);
 
   /* A lista é a da casa, e o relatório leva a casa (fase 331): sem ela, o servidor recusava a
      lista e o relatório da casa, e o botão nunca acendia. */
@@ -856,6 +864,10 @@ function FolhaGerar({ tipos, houseId, onFechar, onGerar }: {
           </>
         )}
 
+        {historia && personId && (
+          <EscolhaDaHistoria key={personId} personId={personId} onMudou={setEscolha} />
+        )}
+        {!historia && (<>
         <div className="row" style={{ gap: 8 }}>
           <div className="grow">
             <label className="f" htmlFor="de">De</label>
@@ -867,6 +879,7 @@ function FolhaGerar({ tipos, houseId, onFechar, onGerar }: {
           </div>
         </div>
         {de > ate && <div className="notice c-crit">A data inicial vem depois da final.</div>}
+        </>)}
 
         {partesDoTipo && (
           <fieldset className="partes-do-relatorio">
@@ -903,7 +916,11 @@ function FolhaGerar({ tipos, houseId, onFechar, onGerar }: {
         <div className="row" style={{ gap: 8, marginTop: 16 }}>
           <button type="button" className="btn sec grow" onClick={onFechar}>Cancelar</button>
           <button type="button" className="btn grow" disabled={!pode}
-                  onClick={() => onGerar({
+                  onClick={() => onGerar(historia && escolha ? {
+                    kind, de: escolha.de, ate: escolha.ate, finalidade: finalidade.trim(), houseId, personId,
+                    ...(escolha.partes ? { partes: escolha.partes } : {}),
+                    ...(escolha.retirados.length ? { retirados: escolha.retirados } : {}),
+                  } : {
                     kind, de, ate, finalidade: finalidade.trim(), houseId,
                     ...(precisaPessoa ? { personId } : {}),
                     ...(partes && desmarcadas.length ? { partes } : {}),
