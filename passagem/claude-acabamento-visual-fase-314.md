@@ -4,8 +4,8 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-09T18:40-03:00
-- **Situação:** 350 a 368 fechadas e publicadas. Esperando a resposta do dono ao item 59 da pauta (a linha única com tudo da criança, a internação para o educador, o relatório de cinco anos).
+- **Atualizado em:** 2026-12-09T19:05-03:00
+- **Situação:** fase 369 em andamento (resposta do dono ao item 59 em 09/12): o educador lê a internação da casa sem o diário (nursing/1773) e o relatório *História da criança em ordem de data* (reports/1774, `historia.ts`, rota `POST /reports/historia/previa`), feitos no servidor com suíte verde (`a-historia-da-crianca`, `cinco-anos-de-historico`, `internacao`, `os-numeros-da-crianca`). **Falta:** a folha na tela (perfil, aba Documentos, e o Gerar relatório dos Acompanhamentos), o protótipo (`mock-casa.ts`), o Guia e os documentos, a suíte inteira nas duas condições e os ensaios.
 - **Fase:** 364.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 

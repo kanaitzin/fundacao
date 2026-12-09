@@ -7157,7 +7157,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
         })(),
         proximoRetorno: ATENDIMENTOS.filter((x) => x.personId === k.id && x.retornoEm && x.retornoEm >= HOJE)
           .map((x) => x.retornoEm!).sort()[0] ?? null,
-        internacoes: ['equipe_tecnica', 'coordenador', 'gestor_geral', 'lider_diurno', 'lider_noturno_geral', 'enfermagem'].includes(eu.role)
+        internacoes: ['equipe_tecnica', 'coordenador', 'gestor_geral', 'lider_diurno', 'lider_noturno_geral', 'enfermagem', 'educador'].includes(eu.role)
           ? (() => {
               const minhas = INTERNACOES.filter((i) => i.acolhidoId === k.id);
               return { total: minhas.length, agora: minhas.some((i) => !i.ate),
@@ -11951,13 +11951,19 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     const i = INTERNACOES.find((x) => x.id === seg[2]);
     if (!i) return new Recusa(404, 'Internação não encontrada, ou fora do seu alcance.');
     const souAcompanhante = i.acompanhantes.some((a: any) => a.quem === eu.fullName);
+    /* O educador lê a internação da casa, sem o diário (fase 369, 1773). */
+    if (seg.length === 3 && metodo === 'GET' && eu.role === 'educador' && !souAcompanhante) {
+      return { ...resumoInternacao(i), observacaoDoDesfecho: i.observacaoDoDesfecho,
+               encerradaPor: i.encerradaPor, leODiario: false,
+               diario: [], medicacaoNoHospital: [], acompanhantes: [] };
+    }
     if (!QUEM_VE_INT.includes(eu.role) && !souAcompanhante) {
       return new Recusa(403, 'A internação não é do educador social.');
     }
 
     if (seg.length === 3 && metodo === 'GET') {
       return { ...resumoInternacao(i), observacaoDoDesfecho: i.observacaoDoDesfecho,
-               encerradaPor: i.encerradaPor,
+               encerradaPor: i.encerradaPor, leODiario: true,
                diario: i.diario.map((n: any) => ({
                  ...n, anexos: anexosDaNotaInt(n).map(({ conteudo: _c, ...a }: any) => a) })),
                medicacaoNoHospital: i.medicacaoNoHospital, acompanhantes: i.acompanhantes };

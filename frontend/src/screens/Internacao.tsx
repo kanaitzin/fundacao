@@ -65,6 +65,8 @@ interface Periodo extends Internacao {
   observacaoDoDesfecho: string | null;
   encerradaPor: string | null;
   diario: Nota[];
+  /** Falso para o educador que não acompanha (fase 369): ele lê a internação, não o diário. */
+  leODiario?: boolean;
   medicacaoNoHospital: {
     id: string; quando: string; medicamento: string; dose: string | null;
     via: string | null; observacao: string | null; origem: string; registradoPor: string;
@@ -403,7 +405,10 @@ function PeriodoNoHospital({ id, papel, onVoltar }: {
       )}
 
       <div className="stack">
-        {!p.diario.length && <p className="mutetxt">Nada registrado ainda.</p>}
+        {p.leODiario === false
+          ? <p className="mutetxt">O diário fica com a Enfermagem, a equipe técnica, a coordenação,
+              os líderes e quem acompanha a criança no hospital.</p>
+          : !p.diario.length && <p className="mutetxt">Nada registrado ainda.</p>}
         {p.diario.map((n) => (
           <div key={n.id} className="card">
             <div className="row">

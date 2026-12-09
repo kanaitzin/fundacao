@@ -107,7 +107,8 @@ describe('Os números da criança', () => {
   it('quem não lê a internação recebe null, e não zero', async () => {
     const { rows: [{ n }] } = await admin.query(
       `SELECT count(*)::int AS n FROM hospitalization WHERE person_id = $1`, [crianca]);
-    expect((await numeros('educador').expect(200)).body.saude.internacoes).toBeNull();
+    /* O educador lê a internação da casa desde a fase 369 (1773). */
+    expect((await numeros('educador').expect(200)).body.saude.internacoes.total).toBe(n);
     expect((await numeros('enfermagem').expect(200)).body.saude.internacoes.total).toBe(n);
   });
 

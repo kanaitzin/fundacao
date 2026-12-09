@@ -5,7 +5,12 @@ import {
 import { createHash } from 'node:crypto';
 import { DatabaseService } from '../../kernel/database/database.service';
 import { ConteudoService } from './conteudo.service';
-import { PARTES_DO_INDIVIDUAL, QUEM_LE_O_ATENDIMENTO_TECNICO } from './rotulos-dos-registros';
+import {
+  MAXIMO_DE_RETIRADOS, PARTES_DO_INDIVIDUAL, QUEM_GERA_A_HISTORIA, QUEM_LE_O_ATENDIMENTO_TECNICO,
+  TIPOS_DA_HISTORIA,
+} from './rotulos-dos-registros';
+import { registrosDaHistoria } from './historia';
+import { hojeNaInstituicao, inicioDoDiaNaInstituicao } from '../../kernel/common/tempo';
 import { DocumentoService } from './documento.service';
 import { AuditService } from '../../kernel/audit/audit.service';
 import { AuthenticatedUser } from '../../kernel/contracts';
@@ -36,6 +41,9 @@ export const TIPOS_RELATORIO = [
   { cod: 'mensal', label: 'Mensal', escopo: 'pessoa' },
   { cod: 'periodo', label: 'Período personalizado', escopo: 'casa' },
   { cod: 'individual', label: 'Individual completo', escopo: 'pessoa' },
+  /* Fase 369: todo registro da criança, inteiro, em ordem de data; só para quem lê o
+     atendimento técnico, porque ele vem com o que foi trabalhado. */
+  { cod: 'historia', label: 'História da criança em ordem de data', escopo: 'pessoa' },
   { cod: 'medicamentos', label: 'Medicamentos', escopo: 'casa' },
   { cod: 'atividades', label: 'Atividades', escopo: 'casa' },
   { cod: 'ocorrencias', label: 'Ocorrências', escopo: 'casa' },
@@ -116,6 +124,7 @@ export class ReportsService {
     const podeBanco = ['coordenador', 'gestor_geral'].includes(user.role);
     return TIPOS_RELATORIO
       .filter((t) => !('restrito' in t && t.restrito) || podeBanco)
+      .filter((t) => t.cod !== 'historia' || QUEM_GERA_A_HISTORIA.includes(user.role))
       .map((t) => ({
         ...t, exigeAprovacao: EXIGEM_APROVACAO.includes(t.cod),
         secoes: t.cod === 'audiencia' ? SECOES_AUDIENCIA : undefined,
@@ -125,7 +134,54 @@ export class ReportsService {
           ? PARTES_DO_INDIVIDUAL.filter((x) => x !== 'Atendimentos da equipe técnica'
               || QUEM_LE_O_ATENDIMENTO_TECNICO.includes(user.role))
           : undefined,
+        tiposDaHistoria: t.cod === 'historia' ? TIPOS_DA_HISTORIA : undefined,
       }));
+  }
+
+  /**
+   * A PRÉVIA DA HISTÓRIA (fase 369): antes de montar, quem gera vê cada registro que vai
+   * entrar e tira o que não quer. Sem a data inicial, o período começa no acolhimento. Ver
+   * não é exportar: não grava nada.
+   */
+  async previaDaHistoria(user: AuthenticatedUser, body: { personId?: unknown; de?: unknown; ate?: unknown }) {
+    if (!QUEM_GERA_A_HISTORIA.includes(user.role)) {
+      throw new ForbiddenException(
+        'A história da criança é da equipe técnica, da coordenação e da gestão.');
+    }
+    const pessoa = typeof body?.personId === 'string' ? body.personId : '';
+    if (!/^[0-9a-f-]{36}$/i.test(pessoa)) throw new BadRequestException('Escolha a criança.');
+    return this.db.asUser(user.id, async (c) => {
+      const { rows: [p] } = await c.query(
+        `SELECT app_person_display_name($1::uuid) AS nome,
+                least((SELECT min(admitted_on) FROM admission_record WHERE person_id = $1::uuid),
+                      (SELECT min((started_at AT TIME ZONE app_fuso())::date) FROM house_stay
+                        WHERE person_id = $1::uuid))::text AS desde`, [pessoa]);
+      if (!p?.nome) throw new NotFoundException('Acolhido não encontrado, ou fora do seu alcance.');
+      const hoje = hojeNaInstituicao();
+      const de = typeof body?.de === 'string' && body.de ? body.de : (p.desde ?? hoje);
+      const ate = typeof body?.ate === 'string' && body.ate ? body.ate : hoje;
+      if (de > ate) throw new BadRequestException('A data inicial vem depois da final.');
+      const { ini, fim } = this.janela(de, ate);
+      const registros = await registrosDaHistoria(c, {
+        pessoa, ini, fim, de, ate, tipos: TIPOS_DA_HISTORIA.map((t) => t.cod) });
+      return {
+        acolhido: p.nome, de, ate, desdeOAcolhimento: p.desde,
+        tipos: TIPOS_DA_HISTORIA.map((t) => ({
+          ...t, quantos: registros.filter((r) => r.tipo === t.cod).length })),
+        registros: registros.map((r) => ({
+          chave: r.chave, tipo: r.tipo, dia: r.dia, hora: r.hora, titulo: r.titulo, por: r.por,
+          resumo: r.texto.length > 220 ? `${r.texto.slice(0, 217).trimEnd()}…` : r.texto,
+        })),
+      };
+    });
+  }
+
+  /** O primeiro dia inteiro e o último dia inteiro, como instantes, no fuso da instituição. */
+  private janela(de: string, ate: string) {
+    const ini = inicioDoDiaNaInstituicao(de).toISOString();
+    const fim = inicioDoDiaNaInstituicao(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' })
+      .format(new Date(new Date(`${ate}T12:00:00Z`).getTime() + 86400_000))).toISOString();
+    return { ini, fim };
   }
 
   /**
@@ -137,6 +193,7 @@ export class ReportsService {
     de: string; ate: string; finalidade: string; formato?: string;
     secoes?: { titulo: string; texto: string; fonte?: string; autor?: string; em?: string }[];
     partes?: unknown;
+    retirados?: unknown;
   }) {
     const tipo = TIPOS_RELATORIO.find((t) => t.cod === input.kind);
     if (!tipo) throw new BadRequestException('Tipo de relatório desconhecido.');
@@ -152,14 +209,31 @@ export class ReportsService {
         'Descreva a finalidade do relatório (mínimo 10 caracteres). Ela fica no documento e no registro de exportação.');
     }
     if (!input.de || !input.ate) throw new BadRequestException('Informe o período.');
-    /* As partes escolhidas (fase 368): só no Individual completo, e só da lista dele. */
+    if (input.kind === 'historia' && !QUEM_GERA_A_HISTORIA.includes(user.role)) {
+      throw new ForbiddenException(
+        'A história da criança é da equipe técnica, da coordenação e da gestão.');
+    }
+    /* As partes escolhidas (fase 368): só no Individual completo, e só da lista dele. Na
+       história (fase 369), os tipos de registro. */
     let partes: string[] | null = null;
     if (input.partes !== undefined && input.partes !== null) {
       const l = Array.isArray(input.partes) ? input.partes.map(String) : [];
-      if (input.kind !== 'individual' || !l.length || l.some((x) => !PARTES_DO_INDIVIDUAL.includes(x))) {
+      const lista: readonly string[] = input.kind === 'historia'
+        ? TIPOS_DA_HISTORIA.map((t) => t.cod) : PARTES_DO_INDIVIDUAL;
+      if (!['individual', 'historia'].includes(input.kind) || !l.length || l.some((x) => !lista.includes(x))) {
         throw new BadRequestException('Escolha ao menos uma das partes do relatório.');
       }
       partes = [...new Set(l)];
+    }
+    /* Os registros tirados um a um da história (fase 369), pela chave da prévia. */
+    let retirados: string[] | null = null;
+    if (input.retirados !== undefined && input.retirados !== null) {
+      const l = Array.isArray(input.retirados) ? input.retirados : null;
+      if (input.kind !== 'historia' || !l || l.length > MAXIMO_DE_RETIRADOS
+          || l.some((x) => typeof x !== 'string' || x.length > 120)) {
+        throw new BadRequestException('A lista dos registros retirados não veio inteira. Abra a prévia de novo.');
+      }
+      retirados = [...new Set(l as string[])];
     }
     if (tipo.escopo === 'pessoa' && !input.personId) {
       throw new BadRequestException('Este relatório é de um acolhido: informe de quem.');
@@ -181,12 +255,12 @@ export class ReportsService {
       ? []
       : await this.conteudo.montar(user, {
           kind: input.kind, houseId: input.houseId, personId: input.personId,
-          de: input.de, ate: input.ate, partes,
+          de: input.de, ate: input.ate, partes, retirados,
         });
 
     const secoes = [
       ...doSistema.map((s) => ({
-        titulo: s.titulo, texto: s.texto,
+        titulo: s.titulo, texto: s.texto, ...(s.registros ? { registros: true } : {}),
         fonte: s.fonte ?? 'registros da equipe',
         aPreencher: s.aPreencher ?? false,
         autor: s.aPreencher ? null : 'Rede Acolher',
@@ -219,7 +293,9 @@ export class ReportsService {
          ele fala, ou a coordenação da casa não vê nem que ele foi criado. */
       houseId: input.houseId ?? await this.casaDoRelatorio(r.id, user),
       entity: 'report', entityId: r.id,
-      detail: { tipo: input.kind, de: input.de, ate: input.ate, secoes: secoes.length },
+      detail: { tipo: input.kind, de: input.de, ate: input.ate, secoes: secoes.length,
+                ...(input.kind === 'historia' ? { tipos: partes?.length ?? TIPOS_DA_HISTORIA.length,
+                                                   retirados: retirados?.length ?? 0 } : {}) },
     });
 
     return {
@@ -562,6 +638,7 @@ export class ReportsService {
         acolhido: doc.acolhido ?? null,
         secoes: (doc.corpo?.secoes ?? []).map((x: any) => ({
           titulo: x.titulo, texto: x.texto ?? '', fonte: x.fonte, aPreencher: x.aPreencher,
+          registros: x.registros === true,
         })),
         geradoPor: user.fullName,
         cargo: CARGO_LABEL[user.role] ?? user.role,

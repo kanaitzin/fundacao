@@ -28,9 +28,10 @@ import { AuthenticatedUser } from '../../kernel/contracts';
  * os atendimentos da equipe técnica (`/people/:id/technical-sessions`).
  */
 
-/** Quem lê a internação de qualquer criança da casa (a política `int_select`). */
+/** Quem lê a internação de qualquer criança da casa (a política `int_select`; o educador
+    desde a 1773, fase 369). */
 const LE_INTERNACAO = ['equipe_tecnica', 'coordenador', 'gestor_geral', 'lider_diurno',
-  'lider_noturno_geral', 'enfermagem'];
+  'lider_noturno_geral', 'enfermagem', 'educador'];
 /** Quem lê o PIA no dossiê: a equipe técnica, a coordenação e a gestão. */
 const LE_PIA = ['equipe_tecnica', 'coordenador', 'gestor_geral'];
 

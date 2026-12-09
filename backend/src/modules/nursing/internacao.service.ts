@@ -299,7 +299,10 @@ export class InternacaoService {
       const { rows: [h] } = await c.query(
         `SELECT h.*, app_person_display_name(h.person_id) AS acolhido,
                 app_user_display_name(h.opened_by) AS abertaPor,
-                app_user_display_name(h.closed_by) AS encerradaPor
+                app_user_display_name(h.closed_by) AS encerradaPor,
+                /* O educador lê a internação da casa sem o diário (fase 369): a tela diz por
+                   que o diário vem vazio, em vez de parecer que ninguém escreveu. */
+                app_pode_ver_internacao(h.id) AS le_o_diario
            FROM hospitalization h WHERE h.id = $1`, [id]);
       if (!h) throw new NotFoundException('Internação não encontrada, ou fora do seu alcance.');
 
@@ -337,6 +340,7 @@ export class InternacaoService {
         desde: h.started_at, ate: h.ended_at, status: h.status,
         desfecho: h.outcome, observacaoDoDesfecho: h.outcome_note,
         abertaPor: h.abertapor, encerradaPor: h.encerradapor,
+        leODiario: h.le_o_diario === true,
         diario: notas.map((n) => {
           const rotuloDa = (cod: string | null) => CATEGORIAS_DO_ANEXO.find((c) => c.cod === cod)?.label ?? null;
           const anexos = [

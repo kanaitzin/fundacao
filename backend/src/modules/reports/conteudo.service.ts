@@ -5,8 +5,9 @@ import { inicioDoDiaNaInstituicao } from '../../kernel/common/tempo';
 import { ROTULO_DA_CATEGORIA } from './periodo.service';
 import {
   PARTES_DO_INDIVIDUAL, QUEM_LE_O_ATENDIMENTO_TECNICO, ROTULO_DA_SITUACAO, ROTULO_DO_ATENDIMENTO_DE_SAUDE,
-  ROTULO_DO_ENCONTRO, ROTULO_DO_MARCO, rotuloDoCodigo, rotuloDoLocalDoEncontro,
+  ROTULO_DO_ENCONTRO, ROTULO_DO_MARCO, rotuloDoCodigo, rotuloDoLocalDoEncontro, TIPOS_DA_HISTORIA,
 } from './rotulos-dos-registros';
+import { registrosDaHistoria, secoesDaHistoria } from './historia';
 import { ROTULO_DA_VIVENCIA } from './saida-folha';
 
 /**
@@ -43,6 +44,9 @@ export interface Secao {
   texto: string;
   fonte?: string;
   aPreencher?: boolean;
+  /** Registros em ordem de data (fase 369): blocos separados por linha em branco, e a
+      primeira linha de cada bloco, o cabeçalho, sai em negrito no Word. */
+  registros?: boolean;
 }
 
 /** Espaços que só uma pessoa pode preencher, por tipo de relatório. */
@@ -61,6 +65,7 @@ const CAMPOS_DA_PESSOA: Record<string, string[]> = {
   mensal: ['Leitura do mês', 'Encaminhamentos'],
   semanal: ['Leitura da semana'],
   individual: ['Avaliação técnica', 'Encaminhamentos'],
+  historia: ['Síntese da trajetória'],
   historico: ['Síntese institucional'],
   saude: ['Avaliação da Enfermagem'],
   reuniao_tecnica: ['Pauta', 'Deliberações', 'Responsáveis e prazos'],
@@ -148,8 +153,11 @@ export class ConteudoService {
   async montar(user: AuthenticatedUser, params: {
     kind: string; houseId?: string | null; personId?: string | null;
     de: string; ate: string;
-    /** As partes escolhidas (fase 368); sem a lista, entram todas. */
+    /** As partes escolhidas (fase 368); sem a lista, entram todas. Na história (fase 369),
+        os tipos de registro. */
     partes?: string[] | null;
+    /** Os registros que quem gera tirou da história, pela chave (fase 369). */
+    retirados?: string[] | null;
   }): Promise<Secao[]> {
     const ini = inicioDoDiaNaInstituicao(params.de).toISOString();
     // O último dia entra inteiro: a janela vai até o começo do dia seguinte.
@@ -202,6 +210,15 @@ export class ConteudoService {
       }
 
       // ---------- Atividades ----------
+      // ---------- A história em ordem de data (fase 369) ----------
+      if (params.kind === 'historia' && pessoa) {
+        const tipos = params.partes?.length ? params.partes : TIPOS_DA_HISTORIA.map((t) => t.cod);
+        const fora = new Set(params.retirados ?? []);
+        const todos = await registrosDaHistoria(c, { pessoa, ini, fim, de: params.de, ate: params.ate, tipos });
+        const ficam = todos.filter((r) => !fora.has(r.chave));
+        secoes.push(...secoesDaHistoria(ficam, tipos, todos.length - ficam.length));
+      }
+
       if (['diario', 'semanal', 'mensal', 'periodo', 'individual', 'atividades',
            'judiciario', 'audiencia', 'mensal_da_casa', 'historico', 'desenvolvimento'].includes(params.kind)) {
         const { rows: [t] } = await c.query(

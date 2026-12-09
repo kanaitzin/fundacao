@@ -108,3 +108,59 @@ export const PARTES_DO_INDIVIDUAL = [
   'Acompanhamento técnico do período',
   'Linha do tempo do período',
 ];
+
+/**
+ * A HISTÓRIA DA CRIANÇA EM ORDEM DE DATA (fase 369, pedido do dono em 09/12).
+ *
+ * "Quero um relatório com ordem de data de toda a vivência da criança [...] só uma linha não
+ * dá conta." O Individual completo separa por assunto, e a linha do tempo dele tem uma linha
+ * por registro e para em 120. Este relatório traz cada registro inteiro, com quem registrou,
+ * do mais antigo ao mais recente, e quem gera tira antes os tipos e os registros que não quer.
+ *
+ * Os tipos são os que quem gera marca e desmarca; a tela, o servidor e o protótipo leem esta
+ * lista. Gera e lê este relatório quem lê o atendimento técnico (a equipe técnica, a
+ * coordenação e a gestão): ele traz o que foi trabalhado em cada atendimento.
+ */
+export const TIPOS_DA_HISTORIA = [
+  { cod: 'casa', label: 'Chegada e passagens pelas casas' },
+  { cod: 'saude', label: 'Saúde: consultas, atendimentos e condições' },
+  { cod: 'remedios', label: 'Remédios iniciados e suspensos' },
+  { cod: 'internacao', label: 'Internações hospitalares, com o diário' },
+  { cod: 'ocorrencias', label: 'Ocorrências' },
+  { cod: 'atendimentos', label: 'Atendimentos da equipe técnica' },
+  { cod: 'acompanhamentos', label: 'Acompanhamentos técnicos aprovados' },
+  { cod: 'familia', label: 'Família: encontros, visitas e convivência' },
+  { cod: 'escola', label: 'Escola e cursos' },
+  { cod: 'conquistas', label: 'Conquistas e vivências' },
+  { cod: 'documentos', label: 'Documentos e ofícios' },
+] as const;
+
+export const ROTULO_DO_TIPO_DA_HISTORIA: Record<string, string> =
+  Object.fromEntries(TIPOS_DA_HISTORIA.map((t) => [t.cod, t.label]));
+
+/** Quem gera e lê a história (os mesmos que leem o atendimento técnico). */
+export const QUEM_GERA_A_HISTORIA = QUEM_LE_O_ATENDIMENTO_TECNICO;
+
+/** Quantos registros quem gera pode tirar um a um (o teto só segura o absurdo). */
+export const MAXIMO_DE_RETIRADOS = 20000;
+
+/** Os de `TIPOS_DE_VINCULO` (nursing/educacao.service.ts). */
+export const ROTULO_DO_VINCULO_EDUCACIONAL: Record<string, string> = {
+  educacao_infantil: 'Educação infantil', ensino_fundamental: 'Ensino fundamental',
+  ensino_medio: 'Ensino médio', eja: 'EJA', ensino_tecnico: 'Ensino técnico',
+  ensino_superior: 'Ensino superior', educacao_integral: 'Educação integral', scfv: 'SCFV',
+  aprendizagem: 'Aprendizagem profissional', estagio: 'Estágio', curso: 'Curso', outro: 'Outro',
+};
+
+/** Os de `ORGAOS_LISTA` (incidents/incidents.service.ts). */
+export const ROTULO_DO_ORGAO: Record<string, string> = {
+  judiciario: 'Judiciário (Vara da Infância)', conselho_tutelar: 'Conselho Tutelar',
+  ministerio_publico: 'Ministério Público', saude: 'Rede de saúde', escola: 'Escola',
+  rede: 'Outro serviço da rede', outro: 'Outro',
+};
+
+/** As categorias do dossiê (`doc_category`). */
+export const ROTULO_DA_CATEGORIA_DO_DOCUMENTO: Record<string, string> = {
+  saude: 'saúde', escolar: 'escolar', pessoal: 'pessoal',
+  judicial_socioassistencial: 'judicial e socioassistencial', convivencia: 'convivência',
+};

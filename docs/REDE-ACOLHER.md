@@ -1660,8 +1660,11 @@ hospital e **não cobra registro diário de ninguém**; a medicação dada lá e
 histórico de saúde e na folha da Enfermagem **com a origem escrita em cada
 linha**, e nunca na grade da casa.
 
-O educador comum não lê a internação, mas vê **"no hospital"** na lista de
-acolhidos: ele precisa saber por que a cadeira está vazia.
+O educador vê **"no hospital"** na lista de acolhidos, e desde a fase 369
+(decisão do dono em 09/12) lê a internação das crianças da casa no perfil: o
+hospital, o motivo, as datas e o desfecho. **O diário, a medicação do hospital e
+os anexos** continuam com a Enfermagem, a técnica, a coordenação, os líderes e
+quem acompanha a criança no hospital.
 
 ### 8.7.1 Acolhido em experiência familiar
 

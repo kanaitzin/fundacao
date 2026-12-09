@@ -10,8 +10,9 @@
  *  * **ela sai da linha do dia**: some da chamada e da grade de medicação, e
  *    volta sozinha na alta;
  *  * **abrir e encerrar é da técnica e da coordenação**;
- *  * **o educador social comum não vê** — com a exceção do designado para
- *    acompanhar, que precisa escrever o relato do dia;
+ *  * **o educador social lê a internação da casa, sem o diário** (fase 369,
+ *    decidido pelo dono em 09/12); o designado para acompanhar lê o diário e
+ *    escreve o relato do dia;
  *  * **a medicação dada no hospital entra no sistema com a origem escrita.**
  *    Ela não entra na grade da casa: registrá-la lá faria a casa aparecer
  *    administrando o que não administrou;
@@ -168,10 +169,24 @@ describe('Internação hospitalar', () => {
     expect(r.body.message).toMatch(/já tem uma internação aberta/);
   });
 
-  it('o educador comum não vê a internação; o designado para acompanhar, sim', async () => {
-    const semAlcance = await request(http).get(`/api/v1/nursing/hospitalizations/${internacao}`)
+  it('o educador lê a internação sem o diário; o designado para acompanhar lê e escreve', async () => {
+    /* Fase 369 (1773): ele recebe a criança de volta no plantão, e precisa saber que ela
+       esteve fora, onde e por quê. O diário continua com quem o lia. */
+    const semDiario = await request(http).get(`/api/v1/nursing/hospitalizations/${internacao}`)
       .set(auth(tokens.educador));
-    expect([403, 404]).toContain(semAlcance.status);
+    expect(semDiario.status).toBe(200);
+    expect(semDiario.body.hospital).toBe('Hospital Fictício da Criança');
+    expect(semDiario.body.leODiario).toBe(false);
+    expect(semDiario.body.diario).toEqual([]);
+    expect(semDiario.body.medicacaoNoHospital).toEqual([]);
+    const lista = await request(http)
+      .get(`/api/v1/nursing/hospitalizations/person/${crianca}`).set(auth(tokens.educador));
+    expect(lista.body.some((h: any) => h.id === internacao)).toBe(true);
+    const escreveSemAcompanhar = await request(http)
+      .post(`/api/v1/nursing/hospitalizations/${internacao}/notes`)
+      .set(auth(tokens.educador))
+      .send({ tipo: 'relato', texto: 'Tentativa de quem não acompanha, deve ser recusada.' });
+    expect(escreveSemAcompanhar.status).not.toBe(201);
 
     const designou = await request(http)
       .post(`/api/v1/nursing/hospitalizations/${internacao}/companion`)
@@ -183,6 +198,7 @@ describe('Internação hospitalar', () => {
       .set(auth(tokens.educador));
     expect(agoraVe.status).toBe(200);
     expect(agoraVe.body.acolhido).toBe(nomeDaCrianca);
+    expect(agoraVe.body.leODiario).toBe(true);
 
     /* E escreve o relato do dia — que é a razão de ele alcançar. */
     const relato = await request(http)
@@ -257,8 +273,9 @@ describe('Internação hospitalar', () => {
      * transferida, ou se alguém errou o cadastro — e liga para a coordenação
      * às onze da noite para perguntar.
      *
-     * O que ele recebe é o FATO e o lugar. O motivo, o diário e a medicação
-     * do hospital continuam atrás do alcance da internação.
+     * Na lista da casa ele recebe o FATO e o lugar. O motivo ele lê no perfil,
+     * na internação (fase 369); o diário e a medicação do hospital continuam
+     * com quem acompanha.
      */
     const lista = await request(http).get(`/api/v1/people?houseId=${AI3}`)
       .set(auth(tokens.educador));

@@ -325,6 +325,13 @@ export class ReportsController {
     return this.periodo.daCasa(user, houseId, de, ate, { partes, personId });
   }
 
+  /** A prévia da história da criança (fase 369): cada registro que vai entrar, para tirar
+      o que não se quer antes de montar. Ver não grava nada. */
+  @Post('historia/previa')
+  previaDaHistoria(@CurrentUser() user: AuthenticatedUser, @Body(CorpoConferido) body: any) {
+    return this.reports.previaDaHistoria(user, body ?? {});
+  }
+
   /** A folha ANTES de baixar: ver não é exportar, e não gera arquivo. */
   @Post('period/preview')
   periodoPrevia(@CurrentUser() user: AuthenticatedUser,

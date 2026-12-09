@@ -120,4 +120,30 @@ describe('Cinco anos de histórico', () => {
     expect(saude).not.toContain('Relação limitada');
     expect((secao('Escola, cursos e apoios').match(/Escola \d+ \(fictícia\)/g) ?? []).length).toBe(65);
   });
+
+  it('a história de cinco anos vai inteira, um ano por seção, e quem gera pode tirar o que quiser', async () => {
+    const previa = await post(t.tecnica, '/reports/historia/previa', { personId: crianca });
+    expect(previa.status).toBe(201);
+    expect(previa.body.de).toBe(INGRESSO);
+    const regs = previa.body.registros as { chave: string; tipo: string }[];
+    expect(regs.filter((r) => r.tipo === 'saude')).toHaveLength(105);
+    expect(regs.filter((r) => r.tipo === 'escola')).toHaveLength(65);
+    /* Tira a escola inteira pelo tipo e três consultas uma a uma. */
+    const tirar = regs.filter((r) => r.tipo === 'saude').slice(0, 3).map((r) => r.chave);
+    const g = await post(t.tecnica, '/reports', {
+      kind: 'historia', personId: crianca, de: previa.body.de, ate: previa.body.ate,
+      finalidade: 'Suíte dos cinco anos, a história (fictício)',
+      partes: ['casa', 'saude'], retirados: tirar,
+    });
+    expect(g.status).toBe(201);
+    const p = await post(t.tecnica, `/reports/${g.body.id}/preview`, {});
+    const anos = (p.body.secoes as any[]).filter((s) => /^\d{4}$/.test(s.titulo));
+    expect(anos.length).toBeGreaterThanOrEqual(5);
+    const tudo = anos.map((s) => (s.paragrafos ?? []).join('\n')).join('\n');
+    if (process.env.MOSTRAR_HISTORIA) console.log(tudo.slice(0, 3000));
+    expect((tudo.match(/ · Consulta/g) ?? []).length).toBe(102);
+    expect(tudo).not.toMatch(/Escola \d+ \(fictícia\)/);
+    expect(tudo).toContain('Consulta 105 (fictícia)');
+    expect(tudo).not.toContain('Consulta 1 (fictícia)');
+  });
 });

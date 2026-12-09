@@ -220,15 +220,25 @@ export class DocumentoService {
         }));
         for (let i = 0; i < 3; i++) filhos.push(new Paragraph({ text: '' }));
       } else {
+        /* Na história em ordem de data (fase 369), cada registro é um bloco, e a primeira
+           linha dele, o dia, o que é e quem registrou, sai em negrito. */
+        let cabeca = !!s.registros;
         for (const linha of s.texto.split('\n')) {
+          if (s.registros && !linha.trim()) {
+            filhos.push(new Paragraph({ text: '', spacing: { after: 60 } }));
+            cabeca = true;
+            continue;
+          }
           // Parágrafo justificado, com entrelinha: o documento é lido no papel,
           // muitas vezes em voz alta numa audiência, e às vezes por alguém que
           // já leu outros vinte naquele dia.
           filhos.push(new Paragraph({
-            alignment: AlignmentType.JUSTIFIED,
+            alignment: cabeca ? AlignmentType.LEFT : AlignmentType.JUSTIFIED,
+            keepNext: cabeca,
             spacing: { after: 60, line: 300, lineRule: LineRuleType.AUTO },
-            children: [new TextRun({ text: linha, size: 22 })],
+            children: [new TextRun({ text: linha, size: 22, bold: cabeca })],
           }));
+          cabeca = false;
         }
       }
     }
