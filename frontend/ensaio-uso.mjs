@@ -6973,6 +6973,42 @@ console.log('\n🧭 A coluna curta, os atalhos e a barreira de erro (fase 315)')
   await ctxM.close();
 }
 
+// ====================================================== A história em ordem de data (fase 369)
+console.log('\n📜 A história da criança em ordem de data');
+{
+  await trocar('equipe_tecnica');
+  erros.length = 0;
+  await aba('Acolhidos');
+  await clicar(/Alice/);
+  await pg.locator('[role=tab]', { hasText: 'Documentos' }).first().click(); await pg.waitForTimeout(700);
+  const abre = pg.getByRole('button', { name: /Relatório da história em ordem de data/ });
+  cobrar('a aba Documentos tem o relatório da história', (await abre.count()) === 1);
+  await abre.click(); await pg.waitForTimeout(1500);
+  const conta = async () => pg.locator('.historia-conta').innerText().catch(() => '');
+  const n = (t) => Number(/Vão entrar (\d+)/.exec(t)?.[1] ?? 0);
+  const antes = n(await conta());
+  cobrar('a prévia diz quantos registros vão entrar', antes > 5, await conta());
+  cobrar('e começa no acolhimento', (await pg.locator('#hist-de').inputValue()) < (await pg.locator('#hist-ate').inputValue()));
+  const ano = pg.locator('details.historia-ano').first();
+  await ano.locator('summary').click(); await pg.waitForTimeout(300);
+  const datas = await ano.locator('li b').allInnerTexts();
+  const iso = datas.map((d) => d.slice(6, 10) + d.slice(3, 5) + d.slice(0, 2) + (d.slice(10, 17).match(/\d\d:\d\d/)?.[0] ?? '12:00'));
+  cobrar('do mais antigo ao mais recente', iso.join() === [...iso].sort().join(), datas.slice(0, 4).join(' | '));
+  await ano.locator('li input[type=checkbox]').first().uncheck(); await pg.waitForTimeout(300);
+  cobrar('tirar um registro desconta e diz que foi tirado', n(await conta()) === antes - 1 && /tirou 1 registro/.test(await conta()));
+  await pg.locator('fieldset.partes-do-relatorio label', { hasText: 'Atendimentos da equipe técnica' }).locator('input').uncheck();
+  await pg.waitForTimeout(300);
+  cobrar('desmarcar um tipo tira os registros dele', n(await conta()) < antes - 1);
+  await pg.fill('#hist-fin', 'Ensaio da história em ordem de data (fictício)');
+  const [baixado] = await Promise.all([
+    pg.waitForEvent('download', { timeout: 15000 }).catch(() => null),
+    pg.getByRole('button', { name: /Gerar e baixar em Word/ }).click(),
+  ]);
+  cobrar('gera e baixa o Word', !!baixado && /historia/.test(baixado.suggestedFilename()), baixado?.suggestedFilename());
+  cobrar('nenhuma exceção na história', erros.length === 0, erros[0]);
+  await pg.getByRole('button', { name: 'Fechar', exact: true }).last().click(); await pg.waitForTimeout(400);
+}
+
 await colherPrincipal();
 const semFrase = gravaram.filter((g) => g.fora === 'outro-verbo');
 console.log(`\n${gravaram.length} escritas por botão no percurso; `
