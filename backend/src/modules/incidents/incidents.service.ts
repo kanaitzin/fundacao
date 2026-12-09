@@ -191,6 +191,13 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
       if (abandonadas.length) {
         /* Três dias sem o aviso sair: ninguém mais vai mandar. O log diz quais, só pelo identificador. */
         this.log.error(`Avisos de ocorrência que não saíram em três dias: ${abandonadas.map((r: any) => r.incident_id).join(', ')}.`);
+        /* E na auditoria da casa, que a coordenação lê (revisão do banco da 365). */
+        for (const r of abandonadas) {
+          await this.audit.log({
+            action: 'aviso.abandonado', houseId: r.house_id,
+            entity: 'incident', entityId: r.incident_id, detail: { evento: 'aviso da ocorrência' },
+          }).catch(() => undefined);
+        }
       }
       const daVez = rows.filter((r: any) => !r.abandonada);
       const comeco = Date.now();

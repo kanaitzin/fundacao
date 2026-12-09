@@ -35,7 +35,8 @@ export class NotificationsService implements OnModuleInit {
 
   private async onEscalation(e: DomainEvent<EscalationRequest>) {
     if (!e.houseId) return;
-    await this.escalate({ houseId: e.houseId, ...e.payload });
+    /* O dia do escalonamento é o do evento (1770): entregar de novo depois da meia-noite não repete. */
+    await this.escalate({ houseId: e.houseId, ...e.payload, quando: e.at });
   }
 
   private async onDirectNotice(e: DomainEvent<DirectNotice>) {
@@ -47,6 +48,8 @@ export class NotificationsService implements OnModuleInit {
       priority: e.payload.priority,
       entity: e.payload.entity,
       entityId: e.payload.entityId,
+      /* O evento guardado (1769): a segunda entrega do mesmo evento não grava outro aviso (1770). */
+      eventoId: e.id,
     });
   }
 
@@ -67,11 +70,13 @@ export class NotificationsService implements OnModuleInit {
   private async escalate(input: {
     houseId: string; entity: string; entityId: string; level: string; reason: string;
     title: string; body: string; priority?: 'normal' | 'alta' | 'critica'; groupKey?: string;
+    quando?: Date;
   }) {
     const { rows: [r] } = await this.db.query(
-      `SELECT app_emit_escalation($1,$2,$3,$4,$5,$6,$7,$8,$9) AS n`,
+      `SELECT app_emit_escalation($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) AS n`,
       [input.houseId, input.entity, input.entityId, input.level, input.reason,
-       input.title, input.body, input.priority ?? 'normal', input.groupKey ?? null]);
+       input.title, input.body, input.priority ?? 'normal', input.groupKey ?? null,
+       input.quando ?? null]);
 
     const destinatarios = Number(r.n);
     if (destinatarios === 0) return { escalonado: false };   // já havia sido escalonado
@@ -87,12 +92,13 @@ export class NotificationsService implements OnModuleInit {
   /** Aviso direto a uma pessoa (ex.: substituto designado). */
   private async notify(input: {
     userId: string; houseId: string | null; title: string; body?: string;
-    priority?: string; entity?: string; entityId?: string;
+    priority?: string; entity?: string; entityId?: string; eventoId?: string;
   }) {
     await this.db.query(
-      `SELECT app_emit_notification($1,$2,$3,$4,$5,$6,$7)`,
+      `SELECT app_emit_notification($1,$2,$3,$4,$5,$6,$7,$8)`,
       [input.userId, input.houseId, input.title, input.body ?? null,
-       input.priority ?? 'normal', input.entity ?? null, input.entityId ?? null]);
+       input.priority ?? 'normal', input.entity ?? null, input.entityId ?? null,
+       input.eventoId ?? null]);
   }
 
   // ---------- Central (o que o usuário vê) ----------

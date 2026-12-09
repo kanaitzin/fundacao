@@ -151,6 +151,43 @@ describe('Nenhum aviso que sai depois de gravar se perde', () => {
     expect(await avisosDe(entityId)).toHaveLength(1);
   });
 
+  it('o aviso que saiu e não foi marcado não repete na segunda entrega (1770)', async () => {
+    /* A marca falha: o evento saiu, mas fica guardado como se não tivesse saído. */
+    const bus2 = bus as any;
+    const espia = jest.spyOn(bus2, 'marcarQueSaiu').mockResolvedValue(undefined);
+    const direto = randomUUID(), escalado = randomUUID();
+    const antes = new Date();
+    await bus.publish('notice.requested', {
+      userId: lider, title: 'Aviso direto de teste da fase 365', priority: 'normal',
+      entity: 'teste_365', entityId: direto,
+    }, { houseId: AI3, actorId: lider });
+    await publicarAoLider(escalado);
+    espia.mockRestore();
+    const { rows } = await admin.query(
+      `SELECT id FROM evento_a_sair WHERE criado_em >= $1 AND corpo->>'entityId' = ANY($2::text[])`,
+      [antes, [direto, escalado]]);
+    expect(rows).toHaveLength(2);
+    for (const r of rows) await envelhecer(r.id);
+    await bus.reenviarOQueFicou(30);
+    expect(await avisosDe(direto)).toHaveLength(1);
+    expect(await avisosDe(escalado)).toHaveLength(1);
+  });
+
+  it('o dia do escalonamento é o do evento, e não o da entrega (1770)', async () => {
+    const entityId = randomUUID();
+    const ontem = new Date(Date.now() - 24 * 3_600_000);
+    const emitir = () => admin.query(
+      `SELECT app_emit_escalation($1,'teste_365',$2,'lider','teste:365','Teste','Texto neutro.','normal',NULL,$3) AS n`,
+      [AI3, entityId, ontem]);
+    expect(Number((await emitir()).rows[0].n)).toBeGreaterThan(0);
+    /* A segunda entrega do mesmo evento, hoje, cai no mesmo dia da chave: não repete. */
+    expect(Number((await emitir()).rows[0].n)).toBe(0);
+    const { rows } = await admin.query(
+      `SELECT on_date::text AS dia FROM escalation WHERE entity_id = $1`, [entityId]);
+    const diaDeOntem = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(ontem);
+    expect(rows.map((r: any) => r.dia)).toEqual([diaDeOntem]);
+  });
+
   it('a reserva impede duas varreduras de pegar o mesmo evento, e três dias é o limite', async () => {
     const a = randomUUID(), b = randomUUID();
     falhaUmaVez('escalate');

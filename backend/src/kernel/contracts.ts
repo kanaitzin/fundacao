@@ -109,6 +109,8 @@ export interface TimelineQuery {
 /** Evento de domínio publicado no barramento interno. */
 export interface DomainEvent<T = Record<string, unknown>> {
   name: string;
+  /** O evento guardado até sair (fase 365): quem avisa o usa para não repetir na segunda entrega. */
+  id?: string;
   at: Date;
   actorId?: string | null;
   houseId?: string | null;

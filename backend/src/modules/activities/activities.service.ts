@@ -585,8 +585,8 @@ export class ActivitiesService {
       avisoEntregue: falhas.length === 0,
       aviso: falhas.length === 0
         ? 'O substituto precisa tomar ciência para assumir.'
-        : 'Substituto designado, mas o aviso NÃO chegou até ele. Fale com a pessoa '
-          + 'diretamente e confira se ela tomou ciência antes do fim do turno.',
+        : 'Substituto designado, mas o aviso ainda não chegou até ele: sai sozinho em poucos minutos. '
+          + 'Fale com a pessoa diretamente e confira se ela tomou ciência antes do fim do turno.',
     };
   }
 

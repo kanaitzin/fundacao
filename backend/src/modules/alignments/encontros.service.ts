@@ -294,7 +294,9 @@ export class EncontrosService {
           : 'Quem registrou o último encontro não está mais na Fundação, e o dia combinado chegou. '
             + 'A coordenação conduz o próximo e o registra na tela Encontros de alinhamento.',
         entity: 'staff_alignment', entityId: r.out_id,
-      }, { actorId: user.id, houseId: r.out_house ?? undefined });
+      /* O encontro tem a própria volta (a marca devolvida, e o relógio no dia seguinte): o
+         barramento não guarda de novo, ou o aviso sairia duas vezes (revisão do banco da 365). */
+      }, { actorId: user.id, houseId: r.out_house ?? undefined, guardar: false });
       /* A marca foi posta antes da entrega: se a entrega falhou, ela volta, e o relógio tenta
          de novo no dia seguinte (fase 331). Antes o aviso sumia. */
       if (falhas.length && !voltaram.has(r.out_id)) {

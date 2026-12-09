@@ -11,19 +11,20 @@
 -- Aqui o barramento guarda o evento ANTES de entregar, marca quando ele saiu, e
 -- a varredura do servidor entrega de novo o que ficou. Vale para os três
 -- eventos que têm ouvinte: o escalonamento, o aviso direto e o documento
--- fechado. O escalonamento é único por dia no banco, e o documento fechado é
--- único por versão no arquivo: entregar de novo não repete. O aviso direto não
--- é único, mas o ouvinte que falha não gravou nada (é um comando só no banco),
--- e entregar de novo não repete; só a queda do servidor entre a entrega e a
--- marca repete aquele aviso, o mesmo limite da 1768.
+-- fechado. Entregar de novo não repete (notifications/1770): o escalonamento é
+-- único pela entidade, pelo nível e pelo DIA DO EVENTO, e não pelo dia da
+-- entrega; o aviso direto é único pelo identificador do evento; e o documento
+-- fechado é único por versão no arquivo. A entrega original fica reservada por
+-- cinco minutos, e a varredura espera a reserva vencer.
 --
--- O que fica: o nome do evento, o corpo (identificadores, o título e o texto
--- neutro do aviso, nunca o relato) até sair, e depois só o metadado: quando
--- saiu, quantas vezes tentou, ou quando a varredura desistiu.
+-- O que fica: o nome do evento e o corpo (os identificadores, o título e o
+-- texto do aviso, que pode ter o nome da criança, como o aviso da receita que
+-- vence: o mesmo texto que vai para a caixa de quem recebe) até sair; depois,
+-- só o metadado: quando saiu, quantas vezes tentou, ou quando a varredura
+-- desistiu. As linhas ficam, como as da fila do aviso no celular.
 --
--- Quem escreve e lê é só o servidor, sem identidade: a mesma convenção do
--- app_emit_notification e do app_emit_escalation. Numa transação de usuário as
--- três funções recusam.
+-- Quem escreve e lê é só o servidor, sem identidade: numa transação de usuário
+-- as três funções recusam.
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS evento_a_sair (
@@ -42,7 +43,7 @@ CREATE TABLE IF NOT EXISTS evento_a_sair (
 COMMENT ON TABLE evento_a_sair IS
   'Os eventos do barramento que têm ouvinte, guardados antes da entrega (fase 365). Saiu: o corpo é apagado e fica só o metadado. Não saiu: a varredura do servidor entrega de novo, até três dias.';
 COMMENT ON COLUMN evento_a_sair.corpo IS
-  'O que o ouvinte recebe: identificadores, o título e o texto neutro do aviso. Vira NULL quando o evento sai.';
+  'O que o ouvinte recebe: identificadores, o título e o texto do aviso, o mesmo que vai para a caixa de quem recebe. Vira NULL quando o evento sai, ou quando a varredura desiste.';
 
 CREATE INDEX IF NOT EXISTS ix_evento_a_sair_aberto ON evento_a_sair (criado_em)
   WHERE saiu_em IS NULL AND desistido_em IS NULL;
@@ -63,8 +64,9 @@ BEGIN
   IF app_current_user() IS NOT NULL THEN
     RAISE EXCEPTION 'so_o_servidor' USING ERRCODE = 'insufficient_privilege';
   END IF;
-  INSERT INTO evento_a_sair (nome, corpo, house_id, actor_id)
-  VALUES (p_nome, coalesce(p_corpo, '{}'::jsonb), p_casa, p_autor)
+  /* A entrega de agora fica reservada por cinco minutos: a varredura não a pega no meio. */
+  INSERT INTO evento_a_sair (nome, corpo, house_id, actor_id, reservado_ate)
+  VALUES (p_nome, coalesce(p_corpo, '{}'::jsonb), p_casa, p_autor, clock_timestamp() + interval '5 minutes')
   RETURNING id INTO v_id;
   RETURN v_id;
 END $$;
@@ -87,8 +89,10 @@ REVOKE ALL ON FUNCTION app_evento_saiu(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app_evento_saiu(uuid) TO rede_app;
 
 -- A varredura: desiste do que passou de três dias (o corpo vai embora também) e
--- reserva por cinco minutos o que espera há mais de p_segundos, para outra
--- varredura, de outro processo, não pegar o mesmo evento.
+-- reserva o que espera há mais de p_segundos, para outra varredura, de outro
+-- processo, não pegar o mesmo evento. A reserva cresce a cada tentativa (cinco
+-- minutos, depois o dobro, até uma hora), e quem tentou menos vem primeiro: o
+-- evento que sempre falha não prende os outros na frente da fila.
 CREATE OR REPLACE FUNCTION app_eventos_por_reenviar(p_segundos integer)
 RETURNS TABLE (id uuid, nome text, corpo jsonb, house_id uuid, actor_id uuid,
                criado_em timestamptz, abandonado boolean)
@@ -106,14 +110,16 @@ BEGIN
       RETURNING e.id, e.nome, e.house_id, e.actor_id, e.criado_em
     ), vez AS (
       UPDATE evento_a_sair e
-         SET tentativas = e.tentativas + 1, reservado_ate = clock_timestamp() + interval '5 minutes'
+         SET tentativas = e.tentativas + 1,
+             reservado_ate = clock_timestamp()
+               + greatest(interval '5 minutes', least(interval '1 minute' * power(2, least(e.tentativas, 7)), interval '1 hour'))
        WHERE e.id IN (
                SELECT a.id FROM evento_a_sair a
                 WHERE a.saiu_em IS NULL AND a.desistido_em IS NULL
                   AND (a.reservado_ate IS NULL OR a.reservado_ate < clock_timestamp())
                   AND a.criado_em < clock_timestamp() - make_interval(secs => greatest(p_segundos, 30))
                   AND a.criado_em > clock_timestamp() - interval '3 days'
-                ORDER BY a.criado_em
+                ORDER BY a.tentativas, a.criado_em
                 LIMIT 200
                 FOR UPDATE SKIP LOCKED)
       RETURNING e.id, e.nome, e.corpo, e.house_id, e.actor_id, e.criado_em

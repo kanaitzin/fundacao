@@ -1708,13 +1708,13 @@ aplicação não lê nem escreve as tabelas.
 O barramento é do processo, e o ouvinte que falhava levava o aviso junto (fase 365, identity/1769). Hoje os três
 eventos que têm ouvinte (`escalation.requested`, `notice.requested` e `document.closed`, a lista
 `EVENTOS_GUARDADOS` do `event-bus.service.ts`, a mesma do CHECK) são guardados antes da entrega: uma linha por evento,
-com o nome (`nome`), o corpo (`corpo`: identificadores, o título e o texto neutro do aviso, até 64 KB), a casa
+com o nome (`nome`), o corpo (`corpo`: identificadores, o título e o texto do aviso, que pode ter o nome da criança, como o da receita que vence; até 64 KB), a casa
 (`house_id`), quem publicou (`actor_id`), quando nasceu (`criado_em`), quando saiu (`saiu_em`), quantas vezes a
 varredura tentou (`tentativas`), até quando uma varredura o reservou (`reservado_ate`, cinco minutos) e quando ela
 desistiu, três dias sem sair (`desistido_em`). Quando sai, ou quando a varredura desiste, **o corpo vai embora** e fica
 só o metadado. **Quem grava e lê:** só o servidor, sem identidade (`app_guardar_evento`, `app_evento_saiu`,
 `app_eventos_por_reenviar`); numa transação de usuário as três recusam, e a aplicação não lê nem escreve a tabela. Quem
-já guarda o próprio aviso (a ocorrência, acima) publica com `guardar: false`.
+já guarda o próprio aviso (a ocorrência, acima) publica com `guardar: false`. **`notification.evento_id`** (notifications/1770): o evento que fez o aviso direto, único, para a segunda entrega do mesmo evento não gravar outro aviso; e o escalonamento passa a levar o dia do evento (`app_emit_escalation(..., p_quando)`). As linhas da fila ficam depois de sair, só com o metadado (uns 180 bytes cada).
 
 ### `document.mirror_of` e `prescription_document.kind` — o espelho no dossiê
 Nenhuma tabela nova: a fase 125 é **uma coluna em cada lado** e uma função.

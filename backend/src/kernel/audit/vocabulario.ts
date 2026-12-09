@@ -210,6 +210,7 @@ export const VOCABULARIO_DA_AUDITORIA: Record<string, string> = {
   'staff.line_color': 'Cor da linha de um membro da equipe escolhida',
 
   // ----------------------------------------------------------------- Ocorrências
+  'aviso.abandonado': 'Aviso que não conseguiu sair em três dias',
   'incident.open': 'Ocorrência registrada',
   'incident.restraint': 'Contenção registrada',
   'incident.protected': 'Relato restrito registrado',

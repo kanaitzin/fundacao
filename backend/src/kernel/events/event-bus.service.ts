@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } f
 import { mensagemParaOLog } from '../common/sem-conteudo-no-log';
 import { DirectNotice, DocumentClosed, DomainEvent, EscalationRequest } from '../contracts';
 import { DatabaseService } from '../database/database.service';
+import { AuditService } from '../audit/audit.service';
 
 /**
  * OS EVENTOS QUE FICAM GUARDADOS ATÉ SAIR (fase 365).
@@ -65,7 +66,10 @@ export class EventBus implements OnModuleInit, OnModuleDestroy {
   private varredura: NodeJS.Timeout | null = null;
   private varrendo = false;
 
-  constructor(@Optional() @Inject(DatabaseService) private readonly db?: DatabaseService) {}
+  constructor(
+    @Optional() @Inject(DatabaseService) private readonly db?: DatabaseService,
+    @Optional() @Inject(AuditService) private readonly audit?: AuditService,
+  ) {}
 
   onModuleInit() {
     /* Na suíte, o teste chama a varredura quando precisa: a do relógio, no meio de
@@ -120,7 +124,7 @@ export class EventBus implements OnModuleInit, OnModuleDestroy {
         this.log.warn(`Não consegui guardar o evento "${name}" antes de entregar (${(e as Error)?.name ?? 'erro'}); entrego assim mesmo.`);
       }
     }
-    const { falhas } = await this.entregar({ name, at: new Date(), payload, ...quem });
+    const { falhas } = await this.entregar({ name, at: new Date(), payload, ...quem, ...(guardado ? { id: guardado } : {}) });
     if (guardado && !falhas.length) await this.marcarQueSaiu(guardado);
     // Mas quem publicou PRECISA poder saber que falhou.
     //
@@ -174,6 +178,13 @@ export class EventBus implements OnModuleInit, OnModuleDestroy {
       const abandonados = rows.filter((r: any) => r.abandonado);
       if (abandonados.length) {
         this.log.error(`Eventos que não saíram em três dias: ${abandonados.map((r: any) => `${r.nome} ${r.id}`).join(', ')}.`);
+        /* E na auditoria, que a coordenação lê: o log, sozinho, ninguém lê (revisão do banco da 365). */
+        for (const r of abandonados) {
+          await this.audit?.log({
+            action: 'aviso.abandonado', houseId: r.house_id ?? null,
+            entity: 'evento_a_sair', entityId: r.id, detail: { evento: r.nome },
+          }).catch(() => undefined);
+        }
       }
       const daVez = rows.filter((r: any) => !r.abandonado);
       const comeco = Date.now();
@@ -181,7 +192,7 @@ export class EventBus implements OnModuleInit, OnModuleDestroy {
         /* A reserva é de cinco minutos: passados quatro, o resto fica para a próxima rodada. */
         if (Date.now() - comeco > 4 * 60_000) break;
         const { falhas } = await this.entregar({
-          name: r.nome, at: new Date(r.criado_em), payload: r.corpo ?? {},
+          name: r.nome, id: r.id, at: new Date(r.criado_em), payload: r.corpo ?? {},
           actorId: r.actor_id ?? null, houseId: r.house_id ?? null,
         });
         if (!falhas.length) { await this.marcarQueSaiu(r.id); entregues++; }
