@@ -189,6 +189,19 @@ describe('O perfil com muitos registros', () => {
     expect(h.body.atendimentos.map((a: any) => a.id)).toContain(h.body.evolucoes[0].consultaId);
   });
 
+  it('o relato sigiloso diz de qual consulta é, e nada do que foi contado, a quem não lê o sigilo', async () => {
+    const h = await get(t.tecnica, `/nursing/history/${crianca}`);
+    const ev = h.body.evolucoes[0];
+    expect((await post(t.tecnica, `/nursing/health-records/${ev.id}/confidential`,
+      { qual: 'atendimento', sigiloso: true })).status).toBe(201);
+    const doEducador = await get(t.educador, `/nursing/history/${crianca}`);
+    expect(doEducador.status).toBe(200);
+    const oculto = doEducador.body.evolucoes.find((e: any) => e.id === ev.id);
+    expect(oculto.conteudoOculto).toBe(true);
+    expect(oculto.consultaId).toBe(ev.consultaId);
+    expect(JSON.stringify(oculto)).not.toContain('Voltou tranquila');
+  });
+
   it('o encontro com a família registrado no perfil conta no último contato', async () => {
     const r = await get(t.tecnica, `/people/${crianca}/visitas`);
     expect(r.status).toBe(200);

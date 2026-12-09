@@ -155,7 +155,7 @@ describe('As portas do sistema e os desenhos delas', () => {
      * pior jeito de errar, porque a demonstração fica bonita.
      */
     const doServidor = readFileSync(
-      join(__dirname, '..', 'src', 'modules', 'reports', 'impacto.service.ts'), 'utf8');
+      join(__dirname, '..', 'src', 'modules', 'reports', 'rotulos-dos-registros.ts'), 'utf8');
     const mock = readFileSync(join(FRONT, 'mock-casa.ts'), 'utf8');
     const marcos = (fonte: string) =>
       [...fonte.matchAll(/cod: '([a-z_]+)', label: '[^']*', icone: '([a-z_]+)'/g)]
