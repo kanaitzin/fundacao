@@ -4,8 +4,8 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-09T20:30-03:00
-- **Situação:** 350 a 369 fechadas e publicadas. A 369 respondeu o item 59: o relatório *História da criança em ordem de data*, com a prévia para tirar tipos e registros, e o educador lendo a internação sem o diário. Esperando o dono: se o educador lê também o diário da internação, e o próximo pedido.
+- **Atualizado em:** 2026-12-10T11:40-03:00
+- **Situação:** 350 a 369 fechadas e publicadas. Depois da 369, rodados o de acessibilidade (426 telas, sem violação) e o `ensaio:acolhe` (técnica e coordenação, tudo alcançado); o `ensaio:cabe` acusou o *Ver mais antigos* da 368 porque não conhecia o *Recolher* como volta, ensinado ao ensaio, e roda de novo. Esperando o dono: se o educador lê também o diário da internação.
 - **Fase:** 364.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 

@@ -73,7 +73,8 @@ const VERBO_DE_ABRIR = /^(Registrar|Abrir|Ver|Nova|Novo|Pedir|Anexar|Cadastrar|A
 const NAO_APERTAR = /(galeria|câmera|tirar foto|^Registrar a (saída|volta|chegada)|^Registrar que foi)|^(Salvar|Gravar|Confirmar|Assinar|Enviar|Concluir|Excluir|Encerrar|Remover|Tirar|Apagar|Sair|Desmarcar|Aprovar|Recusar|Devolver|Publicar|Dei|Não dei)\b/i;
 const ENTRA = '[data-acolhe-entra], .pessoa-cartao, button.card.row';
 const VOLTA_DA_FOLHA = /^(Fechar|Voltar|Cancelar|Concluir)$/i;
-const VOLTA_DA_SUBTELA = /^(←|Voltar\b|Fechar\b|Cancelar\b)/i;
+/* O Recolher da lista que se abre aos poucos (fase 368) volta a lista ao começo. */
+const VOLTA_DA_SUBTELA = /^(←|Voltar\b|Fechar\b|Cancelar\b|Recolher\b)/i;
 
 /** Mede o estado aberto agora. Devolve a lista de problemas, em frases. */
 async function medir(pg) {
