@@ -16192,10 +16192,10 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
       nomeArquivo: nomeDeArquivo(`relatorio-${r.tipo}-${r.periodo.de}-a-${r.periodo.ate}`),
       conteudoBase64: gerarDocx(doc, timbreEmBytes()),
       aviso: rascunho
-        ? 'Documento gerado em Word, com o timbre e marcado como RASCUNHO na primeira '
-          + 'folha — ele ainda não foi aprovado por outra pessoa.'
-        : 'Documento gerado em Word, com o timbre. A exportação ficou registrada com o seu '
-          + 'nome e a finalidade que você declarou.',
+        ? 'Documento gerado em Word, marcado como RASCUNHO na primeira página. '
+          + 'Ele só deixa de ser rascunho depois da aprovação de outra pessoa.'
+        : 'Documento gerado em Word, com timbre. Exportação registrada com o seu nome, '
+          + 'a finalidade e o horário. Converta para PDF na hora de enviar.',
     };
   }
   if (seg[0] === 'reports' && seg[2] === 'approve') {
