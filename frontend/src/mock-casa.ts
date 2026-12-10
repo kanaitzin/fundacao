@@ -4474,7 +4474,7 @@ function registrosDaHistoriaMock(k: string): RegistroDaHistoriaMock[] {
   for (const o of OCORRENCIAS.filter((y) => y.personId === k)) {
     noInstante('ocorrencias', `ocorrencia:${o.id}`, o.quando ?? o.abertaEm, `Ocorrência: ${CATEGORIAS_OCORRENCIA.find((c) => c.cod === o.categoria)?.label ?? rotuloDoCodigo(o.categoria, {})}`,
       o.protegidoPor ? 'Relato sob acesso restrito; consulte a ocorrência.'
-        : linhas(o.fato, o.presentes && `Quem estava: ${o.presentes}`, o.medidas && `O que foi feito na hora: ${o.medidas}`,
+        : linhas(o.fato, o.medidas && `O que foi feito na hora: ${o.medidas}`,
                  o.pendencias && `O que ficou pendente: ${o.pendencias}`), o.abertaPor);
   }
   for (const t of ATENDIMENTOS_TECNICOS.filter((y) => y.personId === k)) {
@@ -15784,7 +15784,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     if (de > ate) return new Recusa(400, 'A data inicial vem depois da final.');
     const regs = todos.filter((x) => x.dia >= de && x.dia <= ate);
     return {
-      acolhido: k.nome, de, ate, desdeOAcolhimento: desde,
+      acolhido: k.nome, de, ate, desdeOAcolhimento: desde, foraDoAlcance: [],
       tipos: TIPOS_DA_HISTORIA.map((t) => ({ ...t, quantos: regs.filter((x) => x.tipo === t.cod).length })),
       registros: regs.map((x) => ({ chave: x.chave, tipo: x.tipo, dia: x.dia, hora: x.hora, titulo: x.titulo,
         por: x.por, resumo: x.texto.length > 220 ? `${x.texto.slice(0, 217).trimEnd()}…` : x.texto })),

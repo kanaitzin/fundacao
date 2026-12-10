@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { PoolClient } from 'pg';
 import { cargoNoDocumento } from '../../kernel/documentos/folha';
 import {
@@ -77,7 +78,16 @@ export async function registrosDaHistoria(c: PoolClient, args: {
     lista.push({ chave, tipo, dia: r.dia, hora: r.hora ?? null, ordem: Number(r.ordem),
                  titulo, texto: texto.trim(), por: quemRegistrou });
   };
-  const ler = async (sql: string, params: unknown[]) => (await c.query(sql, params)).rows;
+  /* O teto segura só o absurdo, e nunca corta calado: um tipo que passa dele recusa o papel,
+     com a frase do que fazer, em vez de sair com registros a menos (revisão do banco, fase 370). */
+  const ler = async (sql: string, params: unknown[]) => {
+    const { rows } = await c.query(sql, params);
+    if (rows.length > TETO) {
+      throw new BadRequestException(
+        'Um dos tipos tem mais registros no período do que cabe num documento. Escolha um período menor.');
+    }
+    return rows;
+  };
   const PI = [pessoa, ini, fim];
   const PD = [pessoa, de, ate];
 
@@ -105,14 +115,14 @@ export async function registrosDaHistoria(c: PoolClient, args: {
         WHERE s.person_id = $1 AND s.started_at >= $2 AND s.started_at < $3
           AND NOT (EXISTS (SELECT 1 FROM admission_record a WHERE a.episode_id = s.episode_id)
                    AND s.started_at = (SELECT min(x.started_at) FROM house_stay x WHERE x.episode_id = s.episode_id))
-        LIMIT ${TETO}`, PI)) {
+        LIMIT ${TETO + 1}`, PI)) {
       pus('casa', `casa:${r.id}`, r, `Entrou na unidade ${r.casa ?? ''}`.trim(), '');
     }
     for (const r of await ler(
       `SELECT s.id, ${instante('s.ended_at')}, s.end_reason,
               app_house_label(s.house_id) AS casa
          FROM house_stay s WHERE s.person_id = $1 AND s.ended_at >= $2 AND s.ended_at < $3
-        LIMIT ${TETO}`, PI)) {
+        LIMIT ${TETO + 1}`, PI)) {
       pus('casa', `casa:${r.id}:fim`, r, `Saiu da unidade ${r.casa ?? ''}`.trim(), ponto(r.end_reason), null);
     }
   }
@@ -125,10 +135,10 @@ export async function registrosDaHistoria(c: PoolClient, args: {
               kind::text AS kind, confidential, specialty, place, service_professional, reason,
               state_departure, state_during, state_return, procedures, exams_requested,
               exams_results, prescription_note, guidance, restrictions, referrals, observations,
-              companion_name
+              companion_name, status
          FROM health_evolution_legivel
-        WHERE person_id = $1 AND happened_at >= $2 AND happened_at < $3 AND status <> 'rascunho'
-        LIMIT ${TETO}`, PI);
+        WHERE person_id = $1 AND happened_at >= $2 AND happened_at < $3
+        LIMIT ${TETO + 1}`, PI);
     const textoDoRelato = (e: any) => [
       campo('Motivo', e.reason), campo('Na saída', e.state_departure), campo('Durante', e.state_during),
       campo('Na volta', e.state_return), campo('Procedimentos', e.procedures),
@@ -136,6 +146,9 @@ export async function registrosDaHistoria(c: PoolClient, args: {
       campo('Receita', e.prescription_note), campo('Orientações', e.guidance),
       campo('Restrições', e.restrictions), campo('Encaminhamentos', e.referrals),
       campo('Observações', e.observations), campo('Acompanhou', e.companion_name),
+      /* O relato entra também antes da conferência da Enfermagem: é o que aconteceu, e o papel
+         diz que ainda não foi conferido. */
+      e.status !== 'assinada' ? 'Relato ainda sem a conferência da Enfermagem' : null,
     ].filter(Boolean).map(ponto).join('\n');
     const SIGILOSO = 'Registro sigiloso de saúde. O conteúdo fica no registro eletrônico, '
       + 'com a Enfermagem, a equipe técnica e a coordenação.';
@@ -146,7 +159,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
               status, return_on::text AS return_on
          FROM health_encounter_legivel
         WHERE person_id = $1 AND happened_at >= $2 AND happened_at < $3
-        LIMIT ${TETO}`, PI)) {
+        LIMIT ${TETO + 1}`, PI)) {
       const dele = relatos.filter((e) => e.encounter_id === r.id);
       dele.forEach((e) => usados.add(e.id));
       const sigiloso = r.confidential || dele.some((e) => e.confidential);
@@ -170,7 +183,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
          FROM health_condition
         WHERE person_id = $1
           AND coalesce(started_on, (created_at AT TIME ZONE app_fuso())::date) BETWEEN $2::date AND $3::date
-        LIMIT ${TETO}`, PD)) {
+        LIMIT ${TETO + 1}`, PD)) {
       const nome = r.kind === 'alergia' ? 'Alergia' : r.kind === 'intolerancia' ? 'Intolerância' : 'Condição de saúde';
       pus('saude', `condicao:${r.id}`, r, `${nome} registrada: ${r.description}`, [
         campo('Gravidade', r.severity),
@@ -180,7 +193,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
     for (const r of await ler(
       `SELECT id, ${instante('ended_at')}, ${quem('ended_by', 'ended_at')}, kind, description, end_reason
          FROM health_condition
-        WHERE person_id = $1 AND ended_at >= $2 AND ended_at < $3 LIMIT ${TETO}`, PI)) {
+        WHERE person_id = $1 AND ended_at >= $2 AND ended_at < $3 LIMIT ${TETO + 1}`, PI)) {
       pus('saude', `condicao:${r.id}:fim`, r, `Deixou de valer: ${r.description}`, ponto(r.end_reason));
     }
   }
@@ -195,7 +208,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
         WHERE person_id = $1 AND status <> 'rascunho'
           AND coalesce(starts_on, prescribed_on, (created_at AT TIME ZONE app_fuso())::date)
               BETWEEN $2::date AND $3::date
-        LIMIT ${TETO}`, PD)) {
+        LIMIT ${TETO + 1}`, PD)) {
       pus('remedios', `remedio:${r.id}`, r, `Remédio iniciado: ${frase(r.medication, r.dose)}`, [
         campo('Para', r.purpose), campo('Via', r.route), campo('Como dar', r.instructions),
         campo('Prescrito por', r.prescriber),
@@ -206,7 +219,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
       `SELECT id, ${instante('suspended_at')}, ${quem('suspended_by', 'suspended_at')},
               medication, dose, suspended_reason
          FROM prescription
-        WHERE person_id = $1 AND suspended_at >= $2 AND suspended_at < $3 LIMIT ${TETO}`, PI)) {
+        WHERE person_id = $1 AND suspended_at >= $2 AND suspended_at < $3 LIMIT ${TETO + 1}`, PI)) {
       pus('remedios', `remedio:${r.id}:fim`, r, `Remédio suspenso: ${frase(r.medication, r.dose)}`,
         ponto(r.suspended_reason));
     }
@@ -217,7 +230,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
     for (const r of await ler(
       `SELECT id, ${instante('started_at')}, ${quem('opened_by', 'started_at')}, hospital, reason
          FROM hospitalization
-        WHERE person_id = $1 AND started_at >= $2 AND started_at < $3 LIMIT ${TETO}`, PI)) {
+        WHERE person_id = $1 AND started_at >= $2 AND started_at < $3 LIMIT ${TETO + 1}`, PI)) {
       pus('internacao', `internacao:${r.id}`, r, `Internação no ${r.hospital}`, ponto(r.reason));
     }
     for (const r of await ler(
@@ -226,7 +239,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
          FROM hospitalization_note n
          -- rls-join-ok (hospitalization): a nota só se lê pela política da internação dela.
          JOIN hospitalization h ON h.id = n.hospitalization_id
-        WHERE h.person_id = $1 AND n.on_date BETWEEN $2::date AND $3::date LIMIT ${TETO}`, PD)) {
+        WHERE h.person_id = $1 AND n.on_date BETWEEN $2::date AND $3::date LIMIT ${TETO + 1}`, PD)) {
       const tipoDaNota: Record<string, string> = {
         relato: 'relato do dia', retorno_medico: 'retorno médico', exame: 'exame',
         atendimento: 'atendimento', medicacao: 'medicação',
@@ -238,7 +251,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
     for (const r of await ler(
       `SELECT id, ${instante('ended_at')}, ${quem('closed_by', 'ended_at')}, hospital, outcome, outcome_note
          FROM hospitalization
-        WHERE person_id = $1 AND ended_at >= $2 AND ended_at < $3 LIMIT ${TETO}`, PI)) {
+        WHERE person_id = $1 AND ended_at >= $2 AND ended_at < $3 LIMIT ${TETO + 1}`, PI)) {
       const desfecho: Record<string, string> = {
         alta: 'Alta do hospital', transferencia_hospitalar: 'Transferência para outro hospital', obito: 'Óbito',
       };
@@ -252,17 +265,20 @@ export async function registrosDaHistoria(c: PoolClient, args: {
     for (const r of await ler(
       `SELECT i.id, ${instante('i.happened_at')}, ${quem('i.opened_by', 'i.opened_at')},
               i.category, i.access_level, i.status, i.objective_fact, i.immediate_measures,
-              i.people_present, i.contacts, i.pendencies
+              i.pendencies
          FROM incident i
         WHERE i.happened_at >= $2 AND i.happened_at < $3
           AND EXISTS (SELECT 1 FROM incident_person ip WHERE ip.incident_id = i.id AND ip.person_id = $1)
-        LIMIT ${TETO}`, PI)) {
+        LIMIT ${TETO + 1}`, PI)) {
       const cat = ROTULO_DA_CATEGORIA[r.category] ?? rotuloDoCodigo(r.category, {});
       const situacao = `Situação: ${ROTULO_DA_SITUACAO[r.status] ?? rotuloDoCodigo(r.status, {}).toLowerCase()}.`;
       pus('ocorrencias', `ocorrencia:${r.id}`, r, `Ocorrência: ${cat}`, r.access_level === 'restrito'
         ? `Relato sob acesso restrito; consulte a ocorrência. ${situacao}`
-        : [ponto(r.objective_fact), campo('Quem estava', r.people_present),
-           campo('O que foi feito na hora', r.immediate_measures), campo('Quem foi avisado', r.contacts),
+        /* Sem quem estava e quem foi avisado: o papel acompanha a criança e leva os nomes das
+           outras crianças da casa a quem não as cuida (revisão do banco, fase 370). Ficam na
+           ocorrência. */
+        : [ponto(r.objective_fact),
+           campo('O que foi feito na hora', r.immediate_measures),
            campo('O que ficou pendente', r.pendencies), situacao]
             .filter(Boolean).map((x) => ponto(x as string)).join('\n'));
     }
@@ -276,7 +292,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
               app_rotulo_da_area_do_atendimento(area, area_other) AS area,
               setting, place, professional, form, summary
          FROM technical_session
-        WHERE person_id = $1 AND happened_on BETWEEN $2::date AND $3::date LIMIT ${TETO}`, PD)) {
+        WHERE person_id = $1 AND happened_on BETWEEN $2::date AND $3::date LIMIT ${TETO + 1}`, PD)) {
       const hora = r.hora_t ? String(r.hora_t).slice(0, 5) : null;
       const ordem = hora ? Number(r.ordem) + (Number(hora.slice(0, 2)) - 12) * 3600 + Number(hora.slice(3, 5)) * 60
         : Number(r.ordem);
@@ -298,7 +314,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
               app_user_display_name(approved_by) AS aprovou
          FROM followup
         WHERE person_id = $1 AND status = 'aprovado' AND period_end BETWEEN $2::date AND $3::date
-        LIMIT ${TETO}`, PD)) {
+        LIMIT ${TETO + 1}`, PD)) {
       pus('acompanhamentos', `acompanhamento:${r.id}`, r,
         `Acompanhamento de ${dataBr(r.de)} a ${dataBr(r.ate)}`, [
           campo('Saúde, alimentação e medicamentos', r.axis_health),
@@ -316,7 +332,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
       `SELECT id, ${soDia('ocorreu_em')}, ${quem('written_by', 'written_at')},
               tipo, local, orgao, quem, relato
          FROM encontro_ou_visita
-        WHERE person_id = $1 AND ocorreu_em BETWEEN $2::date AND $3::date LIMIT ${TETO}`, PD)) {
+        WHERE person_id = $1 AND ocorreu_em BETWEEN $2::date AND $3::date LIMIT ${TETO + 1}`, PD)) {
       pus('familia', `encontro:${r.id}`, r, frase(rotuloDoCodigo(r.tipo, ROTULO_DO_ENCONTRO),
         r.orgao ? `(${r.orgao})` : null), [
         ponto(rotuloDoLocalDoEncontro(r.tipo, r.local)), campo('Com', r.quem), ponto(r.relato),
@@ -329,7 +345,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
          FROM family_stay f
          -- rls-join-ok (person_contact): o contato é da mesma criança, pela mesma política de pessoa.
          LEFT JOIN person_contact pc ON pc.id = f.contact_id
-        WHERE f.person_id = $1 AND f.started_at >= $2 AND f.started_at < $3 LIMIT ${TETO}`, PI)) {
+        WHERE f.person_id = $1 AND f.started_at >= $2 AND f.started_at < $3 LIMIT ${TETO + 1}`, PI)) {
       pus('familia', `convivencia:${r.id}`, r,
         `Convivência com a família${r.com_quem ? `, com ${r.com_quem}` : ''}`, [
           r.voltou ? `Voltou em ${dataBr(r.voltou)}.` : 'Ainda com a família nesta data.',
@@ -343,7 +359,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
          FROM visit v
          -- rls-join-ok (person_contact): o visitante é contato da mesma criança.
          LEFT JOIN person_contact pc ON pc.id = v.contact_id
-        WHERE v.person_id = $1 AND v.started_at >= $2 AND v.started_at < $3 LIMIT ${TETO}`, PI)) {
+        WHERE v.person_id = $1 AND v.started_at >= $2 AND v.started_at < $3 LIMIT ${TETO + 1}`, PI)) {
       pus('familia', `visita:${r.id}`, r, `Visita recebida na casa${r.visitante ? `: ${r.visitante}` : ''}`, [
         r.saiu ? `Até as ${r.saiu}.` : null, campo('Na entrada', r.start_note), campo('Na saída', r.end_note),
       ].filter(Boolean).map((x) => ponto(x as string)).join('\n'));
@@ -356,7 +372,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
       `SELECT id, ${soDia('starts_on')}, ${quem('created_by', 'created_at')}, kind, kind_other,
               institution, course, grade, shift
          FROM education_link
-        WHERE person_id = $1 AND starts_on BETWEEN $2::date AND $3::date LIMIT ${TETO}`, PD)) {
+        WHERE person_id = $1 AND starts_on BETWEEN $2::date AND $3::date LIMIT ${TETO + 1}`, PD)) {
       const tipo = r.kind === 'outro' && r.kind_other ? r.kind_other : rotuloDoCodigo(r.kind, ROTULO_DO_VINCULO_EDUCACIONAL);
       pus('escola', `vinculo:${r.id}`, r, `Começou: ${tipo}${r.institution ? ` em ${r.institution}` : ''}`, [
         campo('Curso', r.course), campo('Série ou etapa', r.grade), campo('Turno', r.shift),
@@ -366,7 +382,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
       `SELECT id, ${soDia('ended_on')}, ${quem('updated_by', 'updated_at')}, kind, kind_other,
               institution, end_reason
          FROM education_link
-        WHERE person_id = $1 AND ended_on BETWEEN $2::date AND $3::date LIMIT ${TETO}`, PD)) {
+        WHERE person_id = $1 AND ended_on BETWEEN $2::date AND $3::date LIMIT ${TETO + 1}`, PD)) {
       const tipo = r.kind === 'outro' && r.kind_other ? r.kind_other : rotuloDoCodigo(r.kind, ROTULO_DO_VINCULO_EDUCACIONAL);
       pus('escola', `vinculo:${r.id}:fim`, r, `Terminou: ${tipo}${r.institution ? ` em ${r.institution}` : ''}`,
         ponto(r.end_reason));
@@ -374,7 +390,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
     for (const r of await ler(
       `SELECT id, ${soDia('on_date')}, ${quem('created_by', 'created_at')}, narrative
          FROM education_evolution
-        WHERE person_id = $1 AND on_date BETWEEN $2::date AND $3::date LIMIT ${TETO}`, PD)) {
+        WHERE person_id = $1 AND on_date BETWEEN $2::date AND $3::date LIMIT ${TETO + 1}`, PD)) {
       pus('escola', `escola:${r.id}`, r, 'Evolução escolar', ponto(r.narrative));
     }
   }
@@ -385,7 +401,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
       `SELECT id, ${soDia('happened_on')}, ${quem('registered_by', 'registered_at')},
               kind, kind_other, description, institution
          FROM life_milestone
-        WHERE person_id = $1 AND happened_on BETWEEN $2::date AND $3::date LIMIT ${TETO}`, PD)) {
+        WHERE person_id = $1 AND happened_on BETWEEN $2::date AND $3::date LIMIT ${TETO + 1}`, PD)) {
       pus('conquistas', `conquista:${r.id}`, r, `Conquista: ${r.kind === 'outro' && r.kind_other
         ? r.kind_other : rotuloDoCodigo(r.kind, ROTULO_DO_MARCO)}`,
         [ponto(r.description), campo('Onde', r.institution)].filter(Boolean).map((x) => ponto(x as string)).join('\n'));
@@ -393,7 +409,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
     for (const r of await ler(
       `SELECT id, ${soDia('happened_on')}, ${quem('created_by', 'created_at')}, event_type, description
          FROM memory_record
-        WHERE person_id = $1 AND happened_on BETWEEN $2::date AND $3::date LIMIT ${TETO}`, PD)) {
+        WHERE person_id = $1 AND happened_on BETWEEN $2::date AND $3::date LIMIT ${TETO + 1}`, PD)) {
       pus('conquistas', `vivencia:${r.id}`, r,
         `Vivência${r.event_type ? `: ${rotuloDoCodigo(r.event_type, ROTULO_DA_VIVENCIA)}` : ''}`, ponto(r.description));
     }
@@ -406,7 +422,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
               category::text AS category, title, issued_on::text AS issued_on
          FROM document
         WHERE person_id = $1 AND created_at >= $2 AND created_at < $3 AND mirror_of IS NULL
-        LIMIT ${TETO}`, PI)) {
+        LIMIT ${TETO + 1}`, PI)) {
       pus('documentos', `documento:${r.id}`, r, `Documento juntado ao dossiê: ${r.title}`, [
         r.category ? `Documento ${ROTULO_DA_CATEGORIA_DO_DOCUMENTO[r.category] ?? rotuloDoCodigo(r.category, {}).toLowerCase()}.` : null,
         r.issued_on ? `Emitido em ${dataBr(r.issued_on)}.` : null,
@@ -418,7 +434,7 @@ export async function registrosDaHistoria(c: PoolClient, args: {
               to_char(delivered_at AT TIME ZONE app_fuso(), 'YYYY-MM-DD') AS entregue
          FROM external_communication
         WHERE person_id = $1 AND coalesce(occurred_at, created_at) >= $2
-          AND coalesce(occurred_at, created_at) < $3 LIMIT ${TETO}`, PI)) {
+          AND coalesce(occurred_at, created_at) < $3 LIMIT ${TETO + 1}`, PI)) {
       pus('documentos', `oficio:${r.id}`, r,
         `Comunicação a ${rotuloDoCodigo(r.organ, ROTULO_DO_ORGAO)}${r.recipient_role ? `, ${r.recipient_role}` : ''}`, [
           ponto(r.summary), r.entregue ? `Entregue em ${dataBr(r.entregue)}.` : 'Ainda não entregue nesta data.',
@@ -427,6 +443,25 @@ export async function registrosDaHistoria(c: PoolClient, args: {
   }
 
   return lista.sort((a, b) => a.ordem - b.ordem || a.chave.localeCompare(b.chave));
+}
+
+/**
+ * As passagens da criança por casas que quem gera não alcança, no período. Os registros feitos
+ * lá (a ocorrência, a internação, a visita) se leem pela casa da linha, e não entram: o papel
+ * diz isso, em vez de parecer completo (revisão do banco, fase 370).
+ */
+export async function casasForaDoAlcance(c: PoolClient, args: { pessoa: string; ini: string; fim: string })
+  : Promise<{ casa: string; de: string; ate: string }[]> {
+  const { rows } = await c.query(
+    `SELECT coalesce(app_house_label(s.house_id), 'de outra unidade') AS casa,
+            to_char(greatest(s.started_at, $2::timestamptz) AT TIME ZONE app_fuso(), 'YYYY-MM-DD') AS de,
+            to_char((least(coalesce(s.ended_at, $3::timestamptz), $3::timestamptz) - interval '1 second')
+                    AT TIME ZONE app_fuso(), 'YYYY-MM-DD') AS ate
+       FROM house_stay s
+      WHERE s.person_id = $1 AND s.started_at < $3 AND (s.ended_at IS NULL OR s.ended_at > $2)
+        AND NOT (s.house_id = ANY (ARRAY(SELECT app_casas_no_alcance())))
+      ORDER BY s.started_at`, [args.pessoa, args.ini, args.fim]);
+  return rows;
 }
 
 /** O cabeçalho de um registro no papel: o dia, a hora, o que é e quem registrou. */
@@ -439,7 +474,8 @@ export function cabecaDoRegistro(r: RegistroDaHistoria): string {
  * conteúdo inteiro. O que quem gera tirou é dito com a quantidade, nunca com o conteúdo.
  */
 export function secoesDaHistoria(registros: RegistroDaHistoria[], tipos: readonly string[],
-                                 retirados: number): { titulo: string; texto: string; fonte: string; registros?: boolean }[] {
+                                 retirados: number, foraDoAlcance: { casa: string; de: string; ate: string }[] = [],
+): { titulo: string; texto: string; fonte: string; registros?: boolean }[] {
   const entram = TIPOS_DA_HISTORIA.filter((t) => tipos.includes(t.cod)).map((t) => t.label);
   const fora = TIPOS_DA_HISTORIA.filter((t) => !tipos.includes(t.cod)).map((t) => t.label);
   const secoes: { titulo: string; texto: string; fonte: string; registros?: boolean }[] = [{
@@ -451,6 +487,8 @@ export function secoesDaHistoria(registros: RegistroDaHistoria[], tipos: readonl
       retirados > 0
         ? `${retirados === 1 ? 'Um registro foi retirado' : `${retirados} registros foram retirados`} um a um por quem gerou o relatório.`
         : null,
+      ...foraDoAlcance.map((f) => `Podem faltar registros feitos na unidade ${f.casa}, de ${dataBr(f.de)} a ${dataBr(f.ate)}, `
+        + 'que ficam com a equipe daquela unidade.'),
       'O registro de saúde sigiloso e o relato de ocorrência restrita saem só com o dia e o tipo.',
     ].filter(Boolean).join('\n'),
   }];

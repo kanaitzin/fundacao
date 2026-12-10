@@ -7,7 +7,7 @@ import {
   PARTES_DO_INDIVIDUAL, QUEM_LE_O_ATENDIMENTO_TECNICO, ROTULO_DA_SITUACAO, ROTULO_DO_ATENDIMENTO_DE_SAUDE,
   ROTULO_DO_ENCONTRO, ROTULO_DO_MARCO, rotuloDoCodigo, rotuloDoLocalDoEncontro, TIPOS_DA_HISTORIA,
 } from './rotulos-dos-registros';
-import { registrosDaHistoria, secoesDaHistoria } from './historia';
+import { casasForaDoAlcance, registrosDaHistoria, secoesDaHistoria } from './historia';
 import { ROTULO_DA_VIVENCIA } from './saida-folha';
 
 /**
@@ -213,10 +213,11 @@ export class ConteudoService {
       // ---------- A história em ordem de data (fase 369) ----------
       if (params.kind === 'historia' && pessoa) {
         const tipos = params.partes?.length ? params.partes : TIPOS_DA_HISTORIA.map((t) => t.cod);
-        const fora = new Set(params.retirados ?? []);
+        const tirados = new Set(params.retirados ?? []);
         const todos = await registrosDaHistoria(c, { pessoa, ini, fim, de: params.de, ate: params.ate, tipos });
-        const ficam = todos.filter((r) => !fora.has(r.chave));
-        secoes.push(...secoesDaHistoria(ficam, tipos, todos.length - ficam.length));
+        const ficam = todos.filter((r) => !tirados.has(r.chave));
+        const foraDoAlcance = await casasForaDoAlcance(c, { pessoa, ini, fim });
+        secoes.push(...secoesDaHistoria(ficam, tipos, todos.length - ficam.length, foraDoAlcance));
       }
 
       if (['diario', 'semanal', 'mensal', 'periodo', 'individual', 'atividades',

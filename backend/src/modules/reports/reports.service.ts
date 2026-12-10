@@ -9,7 +9,8 @@ import {
   MAXIMO_DE_RETIRADOS, PARTES_DO_INDIVIDUAL, QUEM_GERA_A_HISTORIA, QUEM_LE_O_ATENDIMENTO_TECNICO,
   TIPOS_DA_HISTORIA,
 } from './rotulos-dos-registros';
-import { registrosDaHistoria } from './historia';
+import { casasForaDoAlcance, registrosDaHistoria } from './historia';
+import { DataDoDia } from '../../kernel/common/data-do-dia.pipe';
 import { hojeNaInstituicao, inicioDoDiaNaInstituicao } from '../../kernel/common/tempo';
 import { DocumentoService } from './documento.service';
 import { AuditService } from '../../kernel/audit/audit.service';
@@ -151,21 +152,26 @@ export class ReportsService {
     const pessoa = typeof body?.personId === 'string' ? body.personId : '';
     if (!/^[0-9a-f-]{36}$/i.test(pessoa)) throw new BadRequestException('Escolha a criança.');
     return this.db.asUser(user.id, async (c) => {
+      /* A porta é o alcance de quem gera, o mesmo que a gravação confere (`rep_insert`): o nome
+         sozinho se lê também de quem já saiu da casa (revisão do banco, fase 370). */
       const { rows: [p] } = await c.query(
-        `SELECT app_person_display_name($1::uuid) AS nome,
+        `SELECT CASE WHEN $1::uuid IN (SELECT app_pessoas_no_alcance())
+                     THEN app_person_display_name($1::uuid) END AS nome,
                 least((SELECT min(admitted_on) FROM admission_record WHERE person_id = $1::uuid),
                       (SELECT min((started_at AT TIME ZONE app_fuso())::date) FROM house_stay
                         WHERE person_id = $1::uuid))::text AS desde`, [pessoa]);
       if (!p?.nome) throw new NotFoundException('Acolhido não encontrado, ou fora do seu alcance.');
       const hoje = hojeNaInstituicao();
-      const de = typeof body?.de === 'string' && body.de ? body.de : (p.desde ?? hoje);
-      const ate = typeof body?.ate === 'string' && body.ate ? body.ate : hoje;
+      const dia = new DataDoDia();
+      const de = dia.transform(typeof body?.de === 'string' ? body.de : undefined) ?? p.desde ?? hoje;
+      const ate = dia.transform(typeof body?.ate === 'string' ? body.ate : undefined) ?? hoje;
       if (de > ate) throw new BadRequestException('A data inicial vem depois da final.');
       const { ini, fim } = this.janela(de, ate);
       const registros = await registrosDaHistoria(c, {
         pessoa, ini, fim, de, ate, tipos: TIPOS_DA_HISTORIA.map((t) => t.cod) });
+      const foraDoAlcance = await casasForaDoAlcance(c, { pessoa, ini, fim });
       return {
-        acolhido: p.nome, de, ate, desdeOAcolhimento: p.desde,
+        acolhido: p.nome, de, ate, desdeOAcolhimento: p.desde, foraDoAlcance,
         tipos: TIPOS_DA_HISTORIA.map((t) => ({
           ...t, quantos: registros.filter((r) => r.tipo === t.cod).length })),
         registros: registros.map((r) => ({
@@ -178,9 +184,11 @@ export class ReportsService {
 
   /** O primeiro dia inteiro e o último dia inteiro, como instantes, no fuso da instituição. */
   private janela(de: string, ate: string) {
+    /* O dia seguinte é conta de calendário, sem fuso: o fuso entra só no começo de cada dia. */
+    const seguinte = new Date(Date.UTC(+ate.slice(0, 4), +ate.slice(5, 7) - 1, +ate.slice(8, 10) + 1))
+      .toISOString().slice(0, 10);
     const ini = inicioDoDiaNaInstituicao(de).toISOString();
-    const fim = inicioDoDiaNaInstituicao(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' })
-      .format(new Date(new Date(`${ate}T12:00:00Z`).getTime() + 86400_000))).toISOString();
+    const fim = inicioDoDiaNaInstituicao(seguinte).toISOString();
     return { ini, fim };
   }
 

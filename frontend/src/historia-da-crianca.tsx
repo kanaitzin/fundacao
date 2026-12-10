@@ -23,6 +23,8 @@ interface RegistroDaPrevia {
 }
 interface Previa {
   de: string; ate: string; desdeOAcolhimento: string | null;
+  /** As passagens por casas que quem gera não alcança: o que foi feito lá pode faltar. */
+  foraDoAlcance?: { casa: string; de: string; ate: string }[];
   tipos: { cod: string; label: string; quantos: number }[];
   registros: RegistroDaPrevia[];
 }
@@ -135,6 +137,12 @@ export function EscolhaDaHistoria({ personId, onMudou }: {
               : 'Nenhum registro vai entrar com esta escolha.'}
             {retirados.length > 0 ? ` Você tirou ${quantos(retirados.length, 'registro', 'registros')} um a um.` : ''}
           </p>
+          {(previa.foraDoAlcance ?? []).map((f) => (
+            <p key={`${f.casa}-${f.de}`} className="notice c-info">
+              A criança passou pela unidade {f.casa} de {dia(f.de)} a {dia(f.ate)}. O que foi
+              registrado lá pode faltar, porque fica com a equipe daquela unidade. O relatório diz isso.
+            </p>
+          ))}
           <p className="mutetxt">
             Abra um ano para ver os registros e tirar algum. O registro de saúde sigiloso e o relato
             de ocorrência restrita saem só com o dia e o tipo.

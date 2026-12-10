@@ -4,8 +4,8 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-10T17:20-03:00
-- **Situação:** 350 a 369 fechadas e publicadas. Depois da 369, conferidos o de acessibilidade, o `ensaio:acolhe`, o `ensaio:cabe` (com o *Recolher* ensinado ao ensaio) e a Casa 03 em trinta dias contra o servidor, sem achado. Em andamento: o `ensaio:vazio` (técnica, coordenação, educador), o `ensaio:por-cima` em quatro aparelhos e a revisão do `banco-de-dados` sobre as 1772 a 1774 e o `historia.ts`, sobre a cópia congelada em `369h/`; a folha da história a 320 px conferida sem achado, e o aviso de rascunho do protótipo igualado ao do servidor (tinha travessão). Esperando o dono: se o educador lê também o diário da internação, e o próximo pedido.
+- **Atualizado em:** 2026-12-10T18:10-03:00
+- **Situação:** 350 a 369 fechadas e publicadas. **Fase 370 em andamento**: os consertos da revisão do `banco-de-dados` sobre as 1772 a 1774 e o `historia.ts` (nursing/1775, reports/1776, a suíte `o-relatorio-guardado-sem-brecha`), com os documentos já escritos (o `RESULTADOS_DA_370` no CLAUDE.md espera as suítes); falta a suíte inteira nas duas condições de relógio e o commit que fecha. O `ensaio:vazio` e o `ensaio:por-cima` sobre a 369, sem achado. Esperando o dono: o diário da internação para o educador, e a internação da casa de antes para a casa nova.
 - **Fase:** 364.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
