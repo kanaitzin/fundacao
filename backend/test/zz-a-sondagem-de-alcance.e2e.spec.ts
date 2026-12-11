@@ -204,11 +204,23 @@ describe('A sondagem de alcance — toda leitura, com registro real da Casa 03',
     let onde: string;
     if (tabela === 'transfer_request') onde = `from_house_id = $1 AND to_house_id <> $2`;
     else if (tabela === 'hospitalization_note' || tabela === 'hospitalization_note_attachment') {
-      onde = `hospitalization_id IN (SELECT id FROM hospitalization WHERE house_id = $1)`;
+      onde = `hospitalization_id IN (SELECT h.id FROM hospitalization h WHERE h.house_id = $1
+                AND h.person_id NOT IN (SELECT s.person_id FROM house_stay s WHERE s.house_id = $2))`;
+    } else if (tabela === 'incident' || tabela === 'incident_attachment') {
+      /* A ocorrência de uma criança que passou pela Casa 04 é, desde a fase 372, também dela. */
+      const col = tabela === 'incident' ? 'id' : 'incident_id';
+      onde = `house_id = $1 AND NOT EXISTS (SELECT 1 FROM incident_person ip
+                WHERE ip.incident_id = ${col}
+                  AND ip.person_id IN (SELECT s.person_id FROM house_stay s WHERE s.house_id = $2))`;
     } else if (tabela === 'memory_photo') {
       onde = `memory_id IN (SELECT id FROM memory_record m WHERE m.person_id IN (
                 SELECT s.person_id FROM house_stay s WHERE s.house_id = $1)
               AND m.person_id NOT IN (SELECT s.person_id FROM house_stay s WHERE s.house_id = $2))`;
+    } else if (tem('house_id') && tem('person_id')) {
+      /* Desde a fase 372 a casa nova vê tudo o que é da criança transferida: o registro escolhido é
+         de criança que nunca passou pela Casa 04. */
+      onde = `house_id = $1 AND (person_id IS NULL
+               OR person_id NOT IN (SELECT s.person_id FROM house_stay s WHERE s.house_id = $2))`;
     } else if (tem('house_id')) onde = `house_id = $1 AND $2::uuid IS NOT NULL`;
     else if (tem('person_id')) {
       onde = `person_id IN (SELECT s.person_id FROM house_stay s WHERE s.house_id = $1)

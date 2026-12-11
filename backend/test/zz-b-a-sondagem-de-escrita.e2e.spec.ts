@@ -227,9 +227,23 @@ describe('A sondagem de escrita — toda rota, com registro real da Casa 03', ()
     let onde: string;
     if (tabela === 'shift_draft_item') onde = `draft_id IN (SELECT id FROM shift_draft WHERE house_id = $1)`;
     else if (tabela === 'hospitalization_diary_reader') {
-      onde = `hospitalization_id IN (SELECT id FROM hospitalization WHERE house_id = $1)`;
+      onde = `hospitalization_id IN (SELECT h.id FROM hospitalization h WHERE h.house_id = $1
+                AND h.person_id NOT IN (SELECT s.person_id FROM house_stay s WHERE s.house_id <> $1))`;
     }
     else if (tabela === 'transfer_request') onde = `from_house_id = $1 AND to_house_id <> $2`;
+    else if (tabela === 'incident' || tabela === 'incident_attachment') {
+      const col = tabela === 'incident' ? 'id' : 'incident_id';
+      onde = `house_id = $1 AND NOT EXISTS (SELECT 1 FROM incident_person ip
+                WHERE ip.incident_id = ${col}
+                  AND ip.person_id IN (SELECT s.person_id FROM house_stay s WHERE s.house_id <> $1))`;
+    }
+    /* Desde a fase 372 a casa nova vê tudo o que é da criança transferida: o registro da Casa 03
+       de uma criança que passou pela Casa 04 é, de direito, da Casa 04 também. A sondagem escolhe
+       o registro de criança que nunca saiu da Casa 03. */
+    else if (tem('house_id') && tem('person_id')) {
+      onde = `house_id = $1 AND (person_id IS NULL
+               OR person_id NOT IN (SELECT s.person_id FROM house_stay s WHERE s.house_id <> $1))`;
+    }
     else if (tem('house_id')) onde = `house_id = $1`;
     else if (tem('person_id')) {
       onde = `person_id IN (SELECT s.person_id FROM house_stay s WHERE s.house_id = $1)
