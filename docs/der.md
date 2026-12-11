@@ -253,6 +253,16 @@ internação: a criança fica três semanas e quem vai ao hospital muda a cada
 plantão. Um campo único guardaria só o último, e "quem estava com ela no dia
 12?" ficaria sem resposta.
 
+`hospitalization_diary_reader` (fase 372, nursing/1778) é o educador que a técnica ou a
+coordenação autorizaram a LER o diário de uma internação: `hospitalization_id`, `user_id`,
+`granted_by`, `granted_at` e, ao tirar, `revoked_by`, `revoked_at` e `revoke_reason` (pelo
+menos 5 letras). Uma autorização aberta por pessoa e internação; nada se apaga. Quem grava
+são `app_autorizar_leitura_do_diario` e `app_tirar_leitura_do_diario`; a leitura do diário,
+da medicação do hospital, dos anexos e dos acompanhantes passa pela `app_le_o_diario`, e a
+gravação continua na `app_pode_ver_internacao`: autorizar é para ler. Desde a mesma fase, a
+internação (e o resto do que é da criança) se lê também pela criança no alcance, e não só
+pela casa da linha: na transferência, a casa nova vê tudo o que é da criança.
+
 **`person_contact` são OS TELEFONES DE QUEM APARECE** (migração 0880). Vieram
 da lista que a equipe técnica mantinha à mão: por criança, os contatos da
 genitora, do padrinho, da tia e do vínculo comunitário, todos na mesma célula
@@ -1052,7 +1062,7 @@ ensinou, quem decide e a TI; **a palavra aprovada**, todos, porque é ela que a 
 de todos entende. Nada se apaga nem se reescreve: aprovar e recusar só o que espera,
 retirar só o aprovado (gatilho `app_ordem_da_decisao_da_palavra`).
 
-## Inventário — 174 tabelas por partição
+## Inventário — 175 tabelas por partição
 
 | Partição | Tabelas |
 |---|---|
@@ -1062,7 +1072,7 @@ retirar só o aprovado (gatilho `app_ordem_da_decisao_da_palavra`).
 | incidents (9) | incident, incident_person, incident_protected, incident_restraint, incident_synthesis, external_communication, incident_attachment, incident_notice_pending, incident_notice_sent |
 | medications (18) | prescription, medication_schedule, medication_administration, medication_stock, medication_stock_movement, medication_protocol, medication_authorization, medication_protocol_change, prescription_restriction_change, medication_purchase, medication_purchase_item, medication_purchase_change, medication_purchase_document, house_expense_kind, house_closing_day, house_closing, prescription_document, family_stay_medication |
 | activities (8) | activity, activity_assignment, activity_acknowledgement, activity_execution, substitution_request, commitment, commitment_exception, activity_bulk |
-| nursing (18) | health_encounter, health_evolution, health_confidential_change, nursing_triage, health_summary_issue, education_support, education_evolution, education_concept, education_link, education_link_change, education_grade, education_link_notice, education_attendance, hospitalization, hospitalization_note, hospitalization_note_attachment, hospitalization_medication, hospitalization_companion |
+| nursing (19) | health_encounter, health_evolution, health_confidential_change, nursing_triage, health_summary_issue, education_support, education_evolution, education_concept, education_link, education_link_change, education_grade, education_link_notice, education_attendance, hospitalization, hospitalization_note, hospitalization_note_attachment, hospitalization_medication, hospitalization_companion, hospitalization_diary_reader |
 | reports (7) | followup, followup_source, report_document, report_delivery, export_log, life_milestone, followup_return |
 | checks (6) | collective_check, check_result, check_result_amendment, check_bulk, house_check_model, check_result_addendum |
 | notifications (5) | notification, escalation, escalation_level, push_subscription, notification_push |

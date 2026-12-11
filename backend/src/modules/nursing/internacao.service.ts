@@ -302,7 +302,7 @@ export class InternacaoService {
                 app_user_display_name(h.closed_by) AS encerradaPor,
                 /* O educador lê a internação da casa sem o diário (fase 369): a tela diz por
                    que o diário vem vazio, em vez de parecer que ninguém escreveu. */
-                app_pode_ver_internacao(h.id) AS le_o_diario
+                app_le_o_diario(h.id) AS le_o_diario
            FROM hospitalization h WHERE h.id = $1`, [id]);
       if (!h) throw new NotFoundException('Internação não encontrada, ou fora do seu alcance.');
 
@@ -334,10 +334,23 @@ export class InternacaoService {
            FROM hospitalization_companion a WHERE a.hospitalization_id = $1
           ORDER BY a.from_date DESC`, [id]);
 
+      /* Os educadores autorizados a ler o diário desta internação (fase 372). A lista vem
+         a quem lê a internação inteira; o educador autorizado vê a própria linha. */
+      const { rows: leitores } = await c.query(
+        `SELECT r.id, r.user_id, app_user_display_name(r.user_id) AS quem,
+                app_user_display_name(r.granted_by) AS autorizou, r.granted_at,
+                app_user_display_name(r.revoked_by) AS tirou, r.revoked_at, r.revoke_reason
+           FROM hospitalization_diary_reader r WHERE r.hospitalization_id = $1
+          ORDER BY r.granted_at DESC`, [id]);
+
       return {
         id: h.id, acolhidoId: h.person_id, acolhido: h.acolhido,
         hospital: h.hospital, motivo: h.reason,
         desde: h.started_at, ate: h.ended_at, status: h.status,
+        leitoresDoDiario: leitores.map((l) => ({
+          id: l.id, userId: l.user_id, quem: l.quem, autorizou: l.autorizou, em: l.granted_at,
+          tirouPor: l.tirou, tirouEm: l.revoked_at, motivo: l.revoke_reason,
+        })),
         desfecho: h.outcome, observacaoDoDesfecho: h.outcome_note,
         abertaPor: h.abertapor, encerradaPor: h.encerradapor,
         leODiario: h.le_o_diario === true,
@@ -606,6 +619,54 @@ export class InternacaoService {
         [id, input.userId, input.de ?? null, (input.observacao ?? '').trim() || null, user.id]);
       return { id: r.id, ok: true };
     });
+  }
+
+  // ------------------------------------------------------------------
+  // Quem lê o diário (fase 372, decidido pelo dono em 11/12)
+  // ------------------------------------------------------------------
+
+  /** A técnica ou a coordenação autorizam um educador a ler o diário desta internação. */
+  async autorizarLeitura(user: AuthenticatedUser, id: string, input: { userId?: unknown }) {
+    if (!['equipe_tecnica', 'coordenador'].includes(user.role)) {
+      throw new ForbiddenException('Autorizar a leitura do diário é da equipe técnica e da coordenação.');
+    }
+    const alvo = typeof input?.userId === 'string' ? input.userId : '';
+    if (!/^[0-9a-f-]{36}$/i.test(alvo)) throw new BadRequestException('Escolha o educador.');
+    return this.db.asUser(user.id, async (c) => {
+      try {
+        const { rows: [r] } = await c.query(
+          `SELECT app_autorizar_leitura_do_diario($1, $2) AS id`, [id, alvo]);
+        return { id: r.id, ok: true };
+      } catch (e) {
+        throw this.recusaDaLeitura(e);
+      }
+    });
+  }
+
+  /** Tira a autorização, com o motivo. Fica a linha de quem autorizou e de quem tirou. */
+  async tirarLeitura(user: AuthenticatedUser, leitorId: string, input: { motivo?: unknown }) {
+    if (!['equipe_tecnica', 'coordenador'].includes(user.role)) {
+      throw new ForbiddenException('Tirar a leitura do diário é da equipe técnica e da coordenação.');
+    }
+    const motivo = typeof input?.motivo === 'string' ? input.motivo : '';
+    return this.db.asUser(user.id, async (c) => {
+      try {
+        await c.query(`SELECT app_tirar_leitura_do_diario($1, $2)`, [leitorId, motivo]);
+        return { ok: true };
+      } catch (e) {
+        throw this.recusaDaLeitura(e);
+      }
+    });
+  }
+
+  private recusaDaLeitura(e: unknown) {
+    const m = e instanceof Error ? e.message : '';
+    if (m.includes('registro_inexistente')) return new NotFoundException('Internação não encontrada, ou fora do seu alcance.');
+    if (m.includes('so_educador')) return new BadRequestException('A autorização do diário é para educador da casa, com a conta ativa.');
+    if (m.includes('motivo_curto')) return new BadRequestException('Escreva o motivo, com pelo menos 5 letras.');
+    if (m.includes('motivo_longo')) return new BadRequestException('O motivo passa de 300 letras. Escreva mais curto.');
+    if (m.includes('sem_permissao')) return new ForbiddenException('Autorizar a leitura do diário é da equipe técnica e da coordenação.');
+    return e;
   }
 
   // ------------------------------------------------------------------

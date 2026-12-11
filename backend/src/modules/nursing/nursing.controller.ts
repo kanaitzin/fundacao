@@ -288,6 +288,21 @@ export class NursingController {
     return this.internacao.designar(user, id, body ?? {});
   }
 
+  /** O educador autorizado a ler o diário desta internação (fase 372). */
+  @Post('hospitalizations/:id/leitores')
+  @OGestorSoLe()
+  autorizarLeitura(@CurrentUser() user: AuthenticatedUser,
+                   @Param('id', ParseUUIDPipe) id: string, @Body() body: any) {
+    return this.internacao.autorizarLeitura(user, id, body ?? {});
+  }
+
+  @Post('hospitalizations/leitores/:id/tirar')
+  @OGestorSoLe()
+  tirarLeitura(@CurrentUser() user: AuthenticatedUser,
+               @Param('id', ParseUUIDPipe) id: string, @Body() body: any) {
+    return this.internacao.tirarLeitura(user, id, body ?? {});
+  }
+
   // ---- Resumo de Saúde (§7.4) ----
   @Post('summary/:personId')
   generate(@CurrentUser() user: AuthenticatedUser,

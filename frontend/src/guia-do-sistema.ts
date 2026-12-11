@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 372, dia: '11/12/2026', aba: 'acolhidos',
+    texto: 'Na internação, a técnica ou a coordenação podem autorizar um educador a ler o diário daquela internação, com a medicação do hospital e os anexos; o educador autorizado lê, não escreve, e tirar a autorização pede o motivo. E quando a criança é transferida, a casa nova passa a ver tudo o que é dela: a internação, as ocorrências, as visitas, a convivência, a escola, as saídas e os acompanhamentos que a casa de antes registrou.' },
   { fase: 371, dia: '11/12/2026', aba: 'saude',
     texto: 'Marcar um registro de saúde como sigiloso volta a funcionar sempre: a marcação falhava quando havia um relatório aprovado da criança ou da casa cobrindo aquele dia. O relatório aprovado não muda o que diz, e passa a abrir só para quem lê o sigilo.' },
   { fase: 370, dia: '10/12/2026', aba: 'acolhidos',

@@ -5444,6 +5444,8 @@ interface InternacaoMock {
   desde: string; ate: string | null; status: string; desfecho: string | null;
   abertaPor: string; encerradaPor: string | null; observacaoDoDesfecho: string | null;
   diario: any[]; medicacaoNoHospital: any[]; acompanhantes: any[];
+  /** Os educadores autorizados a ler o diário (fase 372). */
+  leitoresDoDiario?: any[];
 }
 const INTERNACOES: InternacaoMock[] = [
   /*
@@ -12068,23 +12070,58 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     }
   }
 
+  /* Tirar a autorização de ler o diário (fase 372), com o motivo; a linha continua. */
+  if (seg[0] === 'nursing' && seg[1] === 'hospitalizations' && seg[2] === 'leitores' && seg[4] === 'tirar'
+      && metodo === 'POST') {
+    if (!QUEM_ABRE_INT.includes(eu.role)) {
+      return new Recusa(403, 'Tirar a leitura do diário é da equipe técnica e da coordenação.');
+    }
+    const l = INTERNACOES.flatMap((x: any) => x.leitoresDoDiario ?? []).find((x: any) => x.id === seg[3] && !x.tirouEm);
+    if (!l) return new Recusa(404, 'Internação não encontrada, ou fora do seu alcance.');
+    const motivo = String(b.motivo ?? '').trim();
+    if (motivo.length < 5) return new Recusa(400, 'Escreva o motivo, com pelo menos 5 letras.');
+    if (motivo.length > 300) return new Recusa(400, 'O motivo passa de 300 letras. Escreva mais curto.');
+    Object.assign(l, { tirouPor: eu.fullName, tirouEm: new Date().toISOString(), motivo });
+    return { ok: true };
+  }
+
   if (seg[0] === 'nursing' && seg[1] === 'hospitalizations' && seg.length >= 3) {
     const i = INTERNACOES.find((x) => x.id === seg[2]);
     if (!i) return new Recusa(404, 'Internação não encontrada, ou fora do seu alcance.');
     const souAcompanhante = i.acompanhantes.some((a: any) => a.quem === eu.fullName);
+    /* O educador autorizado lê o diário desta internação, sem escrever nele (fase 372). */
+    const autorizado = eu.role === 'educador'
+      && (i.leitoresDoDiario ?? []).some((l: any) => l.userId === eu.id && !l.tirouEm);
+    if (seg[3] === 'leitores' && seg.length === 4 && metodo === 'POST') {
+      if (!QUEM_ABRE_INT.includes(eu.role)) {
+        return new Recusa(403, 'Autorizar a leitura do diário é da equipe técnica e da coordenação.');
+      }
+      const alvo = EQUIPE_CASA.find((m) => m.id === b.userId);
+      if (!alvo || alvo.cargo !== 'educador' || DESATIVADOS.has(alvo.id)) {
+        return new Recusa(400, 'A autorização do diário é para educador da casa, com a conta ativa.');
+      }
+      i.leitoresDoDiario = i.leitoresDoDiario ?? [];
+      const ja = i.leitoresDoDiario.find((l: any) => l.userId === alvo.id && !l.tirouEm);
+      if (ja) return { id: ja.id, ok: true };
+      const novo = { id: `leitor-${uid()}`, userId: alvo.id, quem: alvo.nome, autorizou: eu.fullName,
+                     em: new Date().toISOString(), tirouPor: null, tirouEm: null, motivo: null };
+      i.leitoresDoDiario.unshift(novo);
+      return { id: novo.id, ok: true };
+    }
     /* O educador lê a internação da casa, sem o diário (fase 369, 1773). */
-    if (seg.length === 3 && metodo === 'GET' && eu.role === 'educador' && !souAcompanhante) {
+    if (seg.length === 3 && metodo === 'GET' && eu.role === 'educador' && !souAcompanhante && !autorizado) {
       return { ...resumoInternacao(i), observacaoDoDesfecho: i.observacaoDoDesfecho,
                encerradaPor: i.encerradaPor, leODiario: false,
                diario: [], medicacaoNoHospital: [], acompanhantes: [] };
     }
-    if (!QUEM_VE_INT.includes(eu.role) && !souAcompanhante) {
+    if (!QUEM_VE_INT.includes(eu.role) && !souAcompanhante && !(autorizado && metodo === 'GET')) {
       return new Recusa(403, 'A internação não é do educador social.');
     }
 
     if (seg.length === 3 && metodo === 'GET') {
       return { ...resumoInternacao(i), observacaoDoDesfecho: i.observacaoDoDesfecho,
                encerradaPor: i.encerradaPor, leODiario: true,
+               leitoresDoDiario: (i.leitoresDoDiario ?? []).filter((l: any) => !autorizado || l.userId === eu.id),
                diario: i.diario.map((n: any) => ({
                  ...n, anexos: anexosDaNotaInt(n).map(({ conteudo: _c, ...a }: any) => a) })),
                medicacaoNoHospital: i.medicacaoNoHospital, acompanhantes: i.acompanhantes };
@@ -15784,7 +15821,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     if (de > ate) return new Recusa(400, 'A data inicial vem depois da final.');
     const regs = todos.filter((x) => x.dia >= de && x.dia <= ate);
     return {
-      acolhido: k.nome, de, ate, desdeOAcolhimento: desde, foraDoAlcance: [],
+      acolhido: k.nome, de, ate, desdeOAcolhimento: desde,
       tipos: TIPOS_DA_HISTORIA.map((t) => ({ ...t, quantos: regs.filter((x) => x.tipo === t.cod).length })),
       registros: regs.map((x) => ({ chave: x.chave, tipo: x.tipo, dia: x.dia, hora: x.hora, titulo: x.titulo,
         por: x.por, resumo: x.texto.length > 220 ? `${x.texto.slice(0, 217).trimEnd()}…` : x.texto })),

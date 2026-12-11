@@ -1,3 +1,4 @@
+import { PeriodoNoHospital } from './Internacao';
 import { useCallback, useEffect, useState } from 'react';
 import { TIPOS_DE_VIVENCIA } from '../../../backend/src/modules/people/dossie-exigido';
 import { rotuloDaRaca } from '../../../backend/src/modules/people/dados-do-cadastro.regra';
@@ -1339,7 +1340,7 @@ function Perfil({ personId, houseId, papel, onVoltar }: {
       </Secao>
       )}
       {aba === 'saude' && <HistoricoDeSaude personId={p.id} nome={p.nome} />}
-      {aba === 'saude' && <InternacoesDoAcolhido personId={p.id} />}
+      {aba === 'saude' && <InternacoesDoAcolhido personId={p.id} papel={papel} />}
 
       {/*
         * O QUE A COORDENAÇÃO DESLIGOU (fase 93).
@@ -5724,7 +5725,13 @@ function VisitasDoAcolhido({ personId }: { personId: string }) {
   );
 }
 
-function InternacoesDoAcolhido({ personId }: { personId: string }) {
+/**
+ * AS INTERNAÇÕES DA CRIANÇA, QUE ABREM (fase 372). Até aqui eram uma lista que não abria, e o
+ * educador, que não tem a tela da internação, não chegava ao diário que a técnica ou a
+ * coordenação o autorizaram a ler. Cada linha abre o período no hospital, com a volta à lista.
+ */
+function InternacoesDoAcolhido({ personId, papel }: { personId: string; papel: string }) {
+  const [aberta, setAberta] = useState<string | null>(null);
   const [linhas, setLinhas] = useState<{
     id: string; hospital: string; motivo: string | null;
     desde: string; ate: string | null; status: string; desfecho: string | null;
@@ -5740,12 +5747,19 @@ function InternacoesDoAcolhido({ personId }: { personId: string }) {
   }, [personId]);
 
   if (!linhas || linhas.length === 0) return null;
+  if (aberta) {
+    return (
+      <Secao titulo="Internações hospitalares">
+        <PeriodoNoHospital id={aberta} papel={papel} onVoltar={() => setAberta(null)} />
+      </Secao>
+    );
+  }
   return (
     <Secao titulo="Internações hospitalares">
       <ul className="lista">
         {maisNovoEmCima(linhas, (h) => h.desde).map((h) => (
           <li key={h.id}>
-            <div className="grow">
+            <button data-acolhe-entra="" className="linha-que-abre grow" onClick={() => setAberta(h.id)}>
               <b className="ff">{h.hospital}</b>
               <div className="mutetxt linhadois">
                 {dia(String(h.desde).slice(0, 10))}
@@ -5754,7 +5768,7 @@ function InternacoesDoAcolhido({ personId }: { personId: string }) {
                 {h.abriu ? ` · abriu: ${h.abriu}` : ''}
               </div>
               {h.motivo && <div>{h.motivo}</div>}
-            </div>
+            </button>
           </li>
         ))}
       </ul>

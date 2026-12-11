@@ -5,8 +5,7 @@
  *  - o registro de saúde marcado sigiloso DEPOIS de a história ser gerada: o Gestor Geral,
  *    que não lê o sigilo, deixa de abrir o relatório guardado; a técnica continua abrindo;
  *  - a aplicação só muda a situação do relatório, e nunca o tipo nem a aprovação;
- *  - a história não leva quem estava na ocorrência (nomes de outras crianças), e diz a
- *    passagem por uma casa que quem gera não alcança;
+ *  - a história não leva quem estava na ocorrência (nomes de outras crianças);
  *  - o educador lê a internação só da criança que está hoje na casa dele;
  *  - a folha do período de uma casa não leva a memória escrita noutra casa;
  *  - a prévia recusa a data que não é data, e a criança que já não está no alcance.
@@ -190,7 +189,7 @@ describe('O relatório guardado sem brecha', () => {
     expect(tudo).toContain('Relato ainda sem a conferência da Enfermagem');
   });
 
-  it('o educador lê a internação só da criança que está hoje na casa dele', async () => {
+  it('o educador lê a internação da criança que está hoje na casa dele, e a casa de antes deixa de ler', async () => {
     const conta = (quem: string, transferir: boolean) => como(quem, async (c) => {
       const { rows: [r] } = await c.query(
         `SELECT count(*)::int AS n FROM hospitalization WHERE hospital = 'Hospital Fictício da Suíte 370'`);
@@ -210,7 +209,8 @@ describe('O relatório guardado sem brecha', () => {
     });
     expect(await conta(u.educador, false)).toBe(1);
     expect(await conta(u.educador, true)).toBe(0);
-    expect(await conta(u.educador4, true)).toBe(0);
+    /* Na transferência, a casa nova vê tudo o que é da criança (decisão do dono, 11/12, fase 372). */
+    expect(await conta(u.educador4, true)).toBe(1);
   });
 
   it('a folha do período de uma casa não leva a memória escrita noutra casa', async () => {
@@ -229,7 +229,7 @@ describe('O relatório guardado sem brecha', () => {
     expect(linhas.rows.map((r) => r.texto)).not.toContain('Memória escrita na casa nova (fictício)');
   });
 
-  it('a prévia recusa a data que não é data, e a casa nova ouve que a de antes não entra', async () => {
+  it('a prévia recusa a data que não é data, e a casa nova lê o que a casa de antes registrou', async () => {
     expect((await post(t.tecnica, '/reports/historia/previa', { personId: crianca, de: '2026-02-30' })).status).toBe(400);
     expect((await post(t.tecnica, '/reports/historia/previa', { personId: crianca, ate: 'ontem' })).status).toBe(400);
 
@@ -241,16 +241,17 @@ describe('O relatório guardado sem brecha', () => {
                         WHERE person_id = $1 ORDER BY started_at DESC LIMIT 1`, [crianca, AI4, u.coord4]);
     transferida = true;
 
-    /* A casa de antes não monta mais a prévia, e a nova ouve o que falta. */
+    /* A casa de antes não monta mais a prévia; a nova lê também o que a casa de antes registrou
+       (fase 372: na transferência, a casa nova vê tudo o que é da criança). */
     expect((await post(t.coord, '/reports/historia/previa', { personId: crianca })).status).toBe(404);
     const p = await post(t.coord4, '/reports/historia/previa', { personId: crianca });
     expect(p.status).toBe(201);
-    expect(p.body.foraDoAlcance.map((f: any) => f.casa)).toEqual(['AI3']);
+    expect(p.body.registros.some((r: any) => r.tipo === 'ocorrencias')).toBe(true);
     const g = await post(t.coord4, '/reports', {
       kind: 'historia', personId: crianca, de: p.body.de, ate: p.body.ate,
       finalidade: 'Suíte do relatório guardado, a casa nova (fictício)',
     });
     expect(g.status).toBe(201);
-    expect(await textoDoPapel(t.coord4, g.body.id)).toMatch(/Podem faltar registros feitos na unidade AI3, de /);
+    expect(await textoDoPapel(t.coord4, g.body.id)).toContain('Fato da ocorrência que entra na história');
   });
 });

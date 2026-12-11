@@ -9,7 +9,7 @@ import {
   MAXIMO_DE_RETIRADOS, PARTES_DO_INDIVIDUAL, QUEM_GERA_A_HISTORIA, QUEM_LE_O_ATENDIMENTO_TECNICO,
   TIPOS_DA_HISTORIA,
 } from './rotulos-dos-registros';
-import { casasForaDoAlcance, registrosDaHistoria } from './historia';
+import { registrosDaHistoria } from './historia';
 import { DataDoDia } from '../../kernel/common/data-do-dia.pipe';
 import { hojeNaInstituicao, inicioDoDiaNaInstituicao } from '../../kernel/common/tempo';
 import { DocumentoService } from './documento.service';
@@ -169,9 +169,8 @@ export class ReportsService {
       const { ini, fim } = this.janela(de, ate);
       const registros = await registrosDaHistoria(c, {
         pessoa, ini, fim, de, ate, tipos: TIPOS_DA_HISTORIA.map((t) => t.cod) });
-      const foraDoAlcance = await casasForaDoAlcance(c, { pessoa, ini, fim });
       return {
-        acolhido: p.nome, de, ate, desdeOAcolhimento: p.desde, foraDoAlcance,
+        acolhido: p.nome, de, ate, desdeOAcolhimento: p.desde,
         tipos: TIPOS_DA_HISTORIA.map((t) => ({
           ...t, quantos: registros.filter((r) => r.tipo === t.cod).length })),
         registros: registros.map((r) => ({

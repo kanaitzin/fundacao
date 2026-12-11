@@ -445,25 +445,6 @@ export async function registrosDaHistoria(c: PoolClient, args: {
   return lista.sort((a, b) => a.ordem - b.ordem || a.chave.localeCompare(b.chave));
 }
 
-/**
- * As passagens da criança por casas que quem gera não alcança, no período. Os registros feitos
- * lá (a ocorrência, a internação, a visita) se leem pela casa da linha, e não entram: o papel
- * diz isso, em vez de parecer completo (revisão do banco, fase 370).
- */
-export async function casasForaDoAlcance(c: PoolClient, args: { pessoa: string; ini: string; fim: string })
-  : Promise<{ casa: string; de: string; ate: string }[]> {
-  const { rows } = await c.query(
-    `SELECT coalesce(app_house_label(s.house_id), 'de outra unidade') AS casa,
-            to_char(greatest(s.started_at, $2::timestamptz) AT TIME ZONE app_fuso(), 'YYYY-MM-DD') AS de,
-            to_char((least(coalesce(s.ended_at, $3::timestamptz), $3::timestamptz) - interval '1 second')
-                    AT TIME ZONE app_fuso(), 'YYYY-MM-DD') AS ate
-       FROM house_stay s
-      WHERE s.person_id = $1 AND s.started_at < $3 AND (s.ended_at IS NULL OR s.ended_at > $2)
-        AND NOT (s.house_id = ANY (ARRAY(SELECT app_casas_no_alcance())))
-      ORDER BY s.started_at`, [args.pessoa, args.ini, args.fim]);
-  return rows;
-}
-
 /** O cabeçalho de um registro no papel: o dia, a hora, o que é e quem registrou. */
 export function cabecaDoRegistro(r: RegistroDaHistoria): string {
   return `${dataBr(r.dia)}${r.hora ? `, ${r.hora}` : ''} · ${r.titulo}${r.por ? ` · registrou ${r.por}` : ''}`;
@@ -474,7 +455,7 @@ export function cabecaDoRegistro(r: RegistroDaHistoria): string {
  * conteúdo inteiro. O que quem gera tirou é dito com a quantidade, nunca com o conteúdo.
  */
 export function secoesDaHistoria(registros: RegistroDaHistoria[], tipos: readonly string[],
-                                 retirados: number, foraDoAlcance: { casa: string; de: string; ate: string }[] = [],
+                                 retirados: number,
 ): { titulo: string; texto: string; fonte: string; registros?: boolean }[] {
   const entram = TIPOS_DA_HISTORIA.filter((t) => tipos.includes(t.cod)).map((t) => t.label);
   const fora = TIPOS_DA_HISTORIA.filter((t) => !tipos.includes(t.cod)).map((t) => t.label);
@@ -487,8 +468,6 @@ export function secoesDaHistoria(registros: RegistroDaHistoria[], tipos: readonl
       retirados > 0
         ? `${retirados === 1 ? 'Um registro foi retirado' : `${retirados} registros foram retirados`} um a um por quem gerou o relatório.`
         : null,
-      ...foraDoAlcance.map((f) => `Podem faltar registros feitos na unidade ${f.casa}, de ${dataBr(f.de)} a ${dataBr(f.ate)}, `
-        + 'que ficam com a equipe daquela unidade.'),
       'O registro de saúde sigiloso e o relato de ocorrência restrita saem só com o dia e o tipo.',
     ].filter(Boolean).join('\n'),
   }];

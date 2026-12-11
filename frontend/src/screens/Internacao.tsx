@@ -65,8 +65,13 @@ interface Periodo extends Internacao {
   observacaoDoDesfecho: string | null;
   encerradaPor: string | null;
   diario: Nota[];
-  /** Falso para o educador que não acompanha (fase 369): ele lê a internação, não o diário. */
+  /** Falso para o educador que não acompanha nem foi autorizado (fases 369 e 372). */
   leODiario?: boolean;
+  /** Os educadores autorizados a ler o diário desta internação (fase 372). */
+  leitoresDoDiario?: {
+    id: string; userId: string; quem: string; autorizou: string | null; em: string;
+    tirouPor: string | null; tirouEm: string | null; motivo: string | null;
+  }[];
   medicacaoNoHospital: {
     id: string; quando: string; medicamento: string; dose: string | null;
     via: string | null; observacao: string | null; origem: string; registradoPor: string;
@@ -274,7 +279,8 @@ function FolhaAbrir({ houseId, onFechar, onAbriu }: {
   );
 }
 
-function PeriodoNoHospital({ id, papel, onVoltar }: {
+/** O período no hospital: aberto pela tela da internação e, desde a fase 372, pelo perfil. */
+export function PeriodoNoHospital({ id, papel, onVoltar }: {
   id: string; papel: string; onVoltar: () => void;
 }) {
   const [p, setP] = useState<Periodo | null>(null);
@@ -285,6 +291,8 @@ function PeriodoNoHospital({ id, papel, onVoltar }: {
   const [medicando, setMedicando] = useState(false);
   const [encerrando, setEncerrando] = useState(false);
   const [designando, setDesignando] = useState(false);
+  const [autorizando, setAutorizando] = useState(false);
+  const [tirando, setTirando] = useState<{ id: string; quem: string } | null>(null);
   /** O anexo que está aberto na tela — nunca mais o download às cegas. */
   const [vendoAnexo, setVendoAnexo] = useState<{ notaId: string; anexoId: string; nome: string } | null>(null);
   const [relatorio, setRelatorio] = useState<DocumentoWord | null>(null);
@@ -390,6 +398,47 @@ function PeriodoNoHospital({ id, papel, onVoltar }: {
         ))}
       </div>
 
+      {/* ---------------------------------------------- quem lê o diário (372) */}
+      {podeEncerrar && (
+        <>
+          <div className="eyebrow" style={{ marginTop: 16 }}>Educadores que leem o diário</div>
+          <Explica>
+            O educador lê a internação das crianças da casa, sem o diário. A técnica ou a
+            coordenação autorizam quem também lê o diário desta internação; a autorização vale só
+            para ler, e tirar pede o motivo.
+          </Explica>
+          <button data-acolhe-abre="" className="btn sec block" onClick={() => setAutorizando(true)}>
+            <Icone nome="pessoa" /> Autorizar educador a ler o diário
+          </button>
+          {!(p.leitoresDoDiario ?? []).some((l) => !l.tirouEm) && (
+            <p className="mutetxt">Nenhum educador autorizado nesta internação.</p>
+          )}
+          <div className="stack">
+            {(p.leitoresDoDiario ?? []).map((l) => (
+              <div key={l.id} className="card">
+                <div className="row">
+                  <b className="ff grow">{l.quem}</b>
+                  <span className={`pill ${l.tirouEm ? 'c-mute' : 'c-info'}`}>
+                    {l.tirouEm ? 'autorização tirada' : 'lê o diário'}
+                  </span>
+                </div>
+                <div className="mutetxt">
+                  autorizado por {l.autorizou ?? 'alguém da equipe'} em {dia(l.em)}
+                  {l.tirouEm && `; tirado por ${l.tirouPor ?? 'alguém da equipe'} em ${dia(l.tirouEm)}: ${l.motivo ?? ''}`}
+                </div>
+                {!l.tirouEm && (
+                  <div className="acoes">
+                    <button className="btn sm sec" onClick={() => setTirando({ id: l.id, quem: l.quem })}>
+                      Tirar a autorização
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
       {/* ------------------------------------------------------------ diário */}
       <div className="eyebrow" style={{ marginTop: 16 }}>
         O que aconteceu no hospital · {quantos(p.diasComRelato, 'dia', 'dias')} com relato
@@ -407,7 +456,8 @@ function PeriodoNoHospital({ id, papel, onVoltar }: {
       <div className="stack">
         {p.leODiario === false
           ? <p className="mutetxt">O diário fica com a Enfermagem, a equipe técnica, a coordenação,
-              os líderes e quem acompanha a criança no hospital.</p>
+              os líderes e quem acompanha a criança no hospital. Para ler, peça à técnica ou à
+              coordenação a autorização desta internação.</p>
           : !p.diario.length && <p className="mutetxt">Nada registrado ainda.</p>}
         {p.diario.map((n) => (
           <div key={n.id} className="card">
@@ -491,6 +541,28 @@ function PeriodoNoHospital({ id, papel, onVoltar }: {
               method: 'POST', body: JSON.stringify(d),
             });
             setMedicando(false); setAviso(r.aviso); void carregar();
+          }} />
+      )}
+
+      {autorizando && (
+        <FolhaLeitorDoDiario
+          jaAutorizados={(p.leitoresDoDiario ?? []).filter((l) => !l.tirouEm).map((l) => l.userId)}
+          onFechar={() => setAutorizando(false)}
+          onAutorizar={async (userId) => {
+            await api(`/nursing/hospitalizations/${id}/leitores`, {
+              method: 'POST', body: JSON.stringify({ userId }),
+            });
+            setAutorizando(false); void carregar();
+          }} />
+      )}
+      {tirando && (
+        <FolhaTirarLeitura quem={tirando.quem}
+          onFechar={() => setTirando(null)}
+          onTirar={async (motivo) => {
+            await api(`/nursing/hospitalizations/leitores/${tirando.id}/tirar`, {
+              method: 'POST', body: JSON.stringify({ motivo }),
+            });
+            setTirando(null); void carregar();
           }} />
       )}
 
@@ -748,6 +820,87 @@ function FolhaAcompanhante({ onFechar, onDesignar }: {
             try { await onDesignar({ userId, observacao: observacao.trim() }); }
             catch (e) { setErro(e instanceof Error ? e.message : 'Não foi possível designar.'); }
           }}>Designar</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * AUTORIZAR UM EDUCADOR A LER O DIÁRIO (fase 372, decidido pelo dono em 11/12): por
+ * internação, pela técnica ou pela coordenação. A lista é dos educadores ativos da equipe.
+ */
+function FolhaLeitorDoDiario({ jaAutorizados, onFechar, onAutorizar }: {
+  jaAutorizados: string[]; onFechar: () => void; onAutorizar: (userId: string) => Promise<void>;
+}) {
+  const [educadores, setEducadores] = useState<{ id: string; nome: string }[]>([]);
+  const [carregou, setCarregou] = useState(false);
+  const [userId, setUserId] = useState('');
+  const [erro, setErro] = useState('');
+
+  useEffect(() => {
+    api<any[]>('/staff')
+      .then((r) => setEducadores(r
+        .filter((m) => m.ativo !== false && (m.cargo ?? m.role) === 'educador' && !jaAutorizados.includes(m.id))
+        .map((m) => ({ id: m.id, nome: m.nome ?? m.fullName }))))
+      .catch(() => setEducadores([]))
+      .finally(() => setCarregou(true));
+  }, [jaAutorizados]);
+
+  return (
+    <div className="overlay" role="dialog" aria-modal="true"
+         onClick={(e) => { if (e.target === e.currentTarget) onFechar(); }}>
+      <div className="sheet">
+        <h3>Quem pode ler o diário</h3>
+        <p className="mutetxt">
+          O educador autorizado lê o diário, a medicação do hospital e os anexos desta internação.
+          Escrever no diário continua com quem acompanha a criança.
+        </p>
+        <label className="f" htmlFor="ld-q">Educador</label>
+        <select id="ld-q" value={userId} onChange={(e) => setUserId(e.target.value)}>
+          <option value="">Escolha…</option>
+          {educadores.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
+        </select>
+        {carregou && !educadores.length && (
+          <p className="mutetxt">Nenhum educador para autorizar: todos já leem, ou a equipe não tem educador ativo.</p>
+        )}
+        {erro && <div className="notice c-crit" role="alert">{erro}</div>}
+        <OQueFalta itens={[!userId && 'escolher o educador']} />
+        <div className="row rodape">
+          <button className="btn sec grow" onClick={onFechar}>Cancelar</button>
+          <button className="btn grow" disabled={!userId} onClick={async () => {
+            try { await onAutorizar(userId); }
+            catch (e) { setErro(e instanceof Error ? e.message : 'Não foi possível autorizar.'); }
+          }}>Autorizar</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Tirar a autorização: pede o motivo, e a linha continua com quem autorizou e quem tirou. */
+function FolhaTirarLeitura({ quem, onFechar, onTirar }: {
+  quem: string; onFechar: () => void; onTirar: (motivo: string) => Promise<void>;
+}) {
+  const [motivo, setMotivo] = useState('');
+  const [erro, setErro] = useState('');
+  const curto = motivo.trim().length < 5;
+  return (
+    <div className="overlay" role="dialog" aria-modal="true"
+         onClick={(e) => { if (e.target === e.currentTarget) onFechar(); }}>
+      <div className="sheet">
+        <h3>Tirar a autorização de {quem}</h3>
+        <label className="f" htmlFor="ld-m">Motivo</label>
+        <textarea id="ld-m" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)}
+                  placeholder="Ex.: a criança voltou do hospital e o plantão já sabe o que precisa." />
+        {erro && <div className="notice c-crit" role="alert">{erro}</div>}
+        <OQueFalta itens={[curto && 'escrever o motivo, com pelo menos 5 letras']} />
+        <div className="row rodape">
+          <button className="btn sec grow" onClick={onFechar}>Cancelar</button>
+          <button className="btn grow" disabled={curto} onClick={async () => {
+            try { await onTirar(motivo.trim()); }
+            catch (e) { setErro(e instanceof Error ? e.message : 'Não foi possível tirar.'); }
+          }}>Tirar a autorização</button>
         </div>
       </div>
     </div>

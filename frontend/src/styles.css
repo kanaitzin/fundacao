@@ -3529,3 +3529,11 @@ fieldset.partes-do-relatorio .check { margin: 4px 0; }
 .historia-lista .historia-item .grow { min-width: 0; overflow-wrap: anywhere; }
 .historia-lista .historia-item .linhadois { display: block; }
 .historia-lista li.historia-tirado .grow b { text-decoration: line-through; }
+
+/* A linha da lista que abre o registro (fase 372: as internações do perfil). Parece a linha de
+   sempre, e o foco do teclado aparece. */
+.linha-que-abre {
+  background: none; border: 0; padding: 4px 0; margin: 0; width: 100%;
+  text-align: left; color: inherit; font: inherit; cursor: pointer; display: block;
+}
+.linha-que-abre:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
