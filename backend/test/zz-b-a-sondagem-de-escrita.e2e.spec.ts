@@ -83,6 +83,8 @@ const REGRAS: Array<[RegExp, string, string]> = [
   [/^\/medications\/stock\/:id/, 'id', 'medication_stock'],
   [/^\/nursing\/evolutions\/:id/, 'id', 'health_evolution'],
   [/^\/nursing\/hospitalizations\/:id/, 'id', 'hospitalization'],
+  /* Quem lê o diário (fase 372). */
+  [/^\/nursing\/hospitalizations\/leitores\/:id/, 'id', 'hospitalization_diary_reader'],
   [/^\/nursing\/summary\/issues\/:id/, 'id', 'health_summary_issue'],
   [/^\/nursing\/.*:personId/, 'personId', 'person'],
   [/^\/impacto\/.*:personId/, 'personId', 'person'],
@@ -224,6 +226,9 @@ describe('A sondagem de escrita — toda rota, com registro real da Casa 03', ()
     const tem = (c: string) => cs.some((x) => x.column_name === c);
     let onde: string;
     if (tabela === 'shift_draft_item') onde = `draft_id IN (SELECT id FROM shift_draft WHERE house_id = $1)`;
+    else if (tabela === 'hospitalization_diary_reader') {
+      onde = `hospitalization_id IN (SELECT id FROM hospitalization WHERE house_id = $1)`;
+    }
     else if (tabela === 'transfer_request') onde = `from_house_id = $1 AND to_house_id <> $2`;
     else if (tem('house_id')) onde = `house_id = $1`;
     else if (tem('person_id')) {
