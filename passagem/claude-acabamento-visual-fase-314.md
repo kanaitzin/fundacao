@@ -5,7 +5,7 @@
 
 - **Branch:** `claude/acabamento-visual-fase-314`
 - **Atualizado em:** 2026-12-11T16:40-03:00
-- **Situação:** 350 a 372 fechadas e publicadas. A 372 fez as respostas do dono de 11/12: o diário autorizado por internação e a casa nova que vê tudo o que é da criança (nursing/1778, 1788, 1789; incidents/1779, 1787; e uma migração em cada módulo, 1780 a 1786). Falta, sem decisão de ninguém: a revisão do `banco-de-dados` sobre as 1778 a 1789, o do celular, o `ensaio:cabe` e a simulação contra o servidor. Esperando o dono: o próximo pedido.
+- **Situação:** 350 a 372 fechadas e publicadas. A 372 fez as respostas do dono de 11/12: o diário autorizado por internação e a casa nova que vê tudo o que é da criança (nursing/1778, 1788, 1789; incidents/1779, 1787; e uma migração em cada módulo, 1780 a 1786). Depois do fechamento, em 11/12, rodaram sem achado sobre o protótipo da 372: o do celular (420 telas), o de acessibilidade (1491 telas, nenhuma violação) e o `ensaio:cabe` da coordenação, da técnica e do educador a 390 e 1366 px (1486 estados, 906 voltas). Falta, sem decisão de ninguém: a revisão do `banco-de-dados` sobre as 1778 a 1789 e a simulação contra o servidor. Esperando o dono: o próximo pedido.
 - **Fase:** 364.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
