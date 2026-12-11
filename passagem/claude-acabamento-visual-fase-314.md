@@ -4,8 +4,8 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-11T14:50-03:00
-- **Situação:** 350 a 371 fechadas e publicadas. **Fase 372 em andamento**, com as respostas do dono de 11/12: o diário autorizado por internação e a casa nova que vê tudo o que é da criança (nursing/1778, 1788, 1789; incidents/1779, 1787; people/1780; activities/1781; shifts/1782; checks/1783; medications/1784; reports/1785; statements/1786), a suíte nova `o-diario-autorizado-e-a-casa-nova` e as internações do perfil que abrem. Código e documentos escritos; rodando a suíte nas duas condições e o `ensaio:uso`, e o `RESULTADOS_DA_372` no CLAUDE.md espera por eles.
+- **Atualizado em:** 2026-12-11T16:40-03:00
+- **Situação:** 350 a 372 fechadas e publicadas. A 372 fez as respostas do dono de 11/12: o diário autorizado por internação e a casa nova que vê tudo o que é da criança (nursing/1778, 1788, 1789; incidents/1779, 1787; e uma migração em cada módulo, 1780 a 1786). Falta, sem decisão de ninguém: a revisão do `banco-de-dados` sobre as 1778 a 1789, o do celular, o `ensaio:cabe` e a simulação contra o servidor. Esperando o dono: o próximo pedido.
 - **Fase:** 364.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 
