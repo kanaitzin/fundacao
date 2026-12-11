@@ -4,8 +4,8 @@
 > juntaram e ela mora aqui, no branch do visual.
 
 - **Branch:** `claude/acabamento-visual-fase-314`
-- **Atualizado em:** 2026-12-10T19:20-03:00
-- **Situação:** 350 a 370 fechadas e publicadas. A 370 fechou os achados da revisão do `banco-de-dados` sobre as 1772 a 1774 e o `historia.ts` (nursing/1775, reports/1776), com a suíte inteira verde nas duas condições. Esperando o dono: o diário da internação para o educador, e a internação da casa de antes para a casa nova (item 59).
+- **Atualizado em:** 2026-12-11T11:40-03:00
+- **Situação:** 350 a 370 fechadas. **Fase 371 em andamento**: a suíte do GitHub reprovou o fechamento da 370 (a marca do sigilo batia na trava do relatório aprovado); o conserto é a reports/1777, com teste, e a suíte inteira roda nas duas condições antes do commit que fecha. **Depois, 372**, com as respostas do dono de 11/12: o educador lê o diário da internação com autorização por internação (técnica ou coordenação), e na transferência a casa nova vê tudo o que é da criança, ocorrências inteiras com nomes.
 - **Fase:** 364.
 - **Pedido do dono:** em 12/11, à conta do visual, o plantão *mais intuitivo no uso*; e a esta conta, no fim do dia, *continue a fase 316*, quando o limite de lá acabou.
 

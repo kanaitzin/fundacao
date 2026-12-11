@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 371, dia: '11/12/2026', aba: 'saude',
+    texto: 'Marcar um registro de saúde como sigiloso volta a funcionar sempre: a marcação falhava quando havia um relatório aprovado da criança ou da casa cobrindo aquele dia. O relatório aprovado não muda o que diz, e passa a abrir só para quem lê o sigilo.' },
   { fase: 370, dia: '10/12/2026', aba: 'acolhidos',
     texto: 'O relatório da história fica mais cuidadoso: não leva quem estava na ocorrência nem quem foi avisado, que são nomes de outras crianças, e quando a criança passou por uma casa que você não alcança, a prévia e o documento dizem que os registros de lá podem faltar. O relato de saúde que a Enfermagem ainda não conferiu entra dizendo isso. E o relatório guardado que tinha um registro de saúde marcado como sigiloso depois deixa de abrir para quem não lê o sigilo.' },
   { fase: 369, dia: '09/12/2026', aba: 'acolhidos',

@@ -94,6 +94,11 @@ describe('O relatório guardado sem brecha', () => {
       quandoAconteceu: isoNaInstituicao(diasAtras(25), '15:00'),
       estadoRetorno: 'Relato que segue aberto e espera a Enfermagem (fictício).',
     })).status).toBe(201);
+    expect((await post(t.educador, '/nursing/evolutions', {
+      personId: crianca, houseId: AI3, tipo: 'consulta', local: 'UBS Fictícia, a terceira',
+      quandoAconteceu: isoNaInstituicao(diasAtras(22), '11:00'),
+      estadoRetorno: 'Consulta que fica sigilosa depois do relatório aprovado (fictício).',
+    })).status).toBe(201);
     expect((await post(t.lider, '/incidents', {
       houseId: AI3, categoria: 'desorganizacao_relevante', quando: isoNaInstituicao(diasAtras(20), '21:00'),
       acolhidos: [crianca], fato: 'Fato da ocorrência que entra na história (fictício).',
@@ -129,6 +134,32 @@ describe('O relatório guardado sem brecha', () => {
     expect((lista.body ?? []).some((x: any) => x.id === g.body.id)).toBe(false);
     /* Quem lê o sigilo continua lendo o que estava guardado. */
     expect(await textoDoPapel(t.tecnica, g.body.id)).toContain('Texto de saúde que vai ficar sigiloso depois');
+  });
+
+  it('o sigilo chega também ao relatório aprovado, e a marcação não falha por ele', async () => {
+    /* O relatório aprovado não muda (report_guard): a marca do sigilo batia na trava, e a
+       marcação inteira voltava 500 sempre que havia um aprovado cobrindo o dia (fase 371). */
+    const g = await post(t.tecnica, '/reports', {
+      kind: 'historia', personId: crianca, de: INGRESSO, ate: hojeNaInstituicao(),
+      finalidade: 'Suíte do relatório guardado, o aprovado (fictício)',
+    });
+    expect(g.status).toBe(201);
+    expect((await post(t.tecnica, `/reports/${g.body.id}/submit`, {})).status).toBe(201);
+    expect((await post(t.coord, `/reports/${g.body.id}/approve`, {})).status).toBe(201);
+    expect(await textoDoPapel(t.gestor, g.body.id)).toContain('Consulta que fica sigilosa depois do relatório aprovado');
+
+    const h = await get(t.tecnica, `/nursing/history/${crianca}`);
+    const evo = h.body.evolucoes.find((e: any) => String(e.estadoRetorno ?? '').startsWith('Consulta que fica sigilosa'));
+    expect(evo).toBeTruthy();
+    expect((await post(t.enfermagem, `/nursing/health-records/${evo.id}/confidential`,
+      { qual: 'atendimento', sigiloso: true })).status).toBe(201);
+
+    expect([403, 404]).toContain((await post(t.gestor, `/reports/${g.body.id}/preview`, {})).status);
+    /* O que o relatório aprovado diz não mudou: a técnica lê o mesmo texto, e ele continua aprovado. */
+    expect(await textoDoPapel(t.tecnica, g.body.id)).toContain('Consulta que fica sigilosa depois do relatório aprovado');
+    const { rows: [r] } = await admin.query(
+      `SELECT status, contem_sigilo FROM report_document WHERE id = $1`, [g.body.id]);
+    expect(r).toEqual({ status: 'aprovado', contem_sigilo: true });
   });
 
   it('a aplicação só muda a situação do relatório', async () => {
