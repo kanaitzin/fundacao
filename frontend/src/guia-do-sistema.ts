@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 375, dia: '13/12/2026', aba: 'saude',
+    texto: 'Na internação, quem acompanha a criança no hospital escreve no diário só no período do acompanhamento; depois continua lendo. Quando o educador autorizado lê o diário, fica o registro de quem leu e quando. E na transferência, a casa nova lê também a fala da criança e a síntese técnica da ocorrência, e a internação aberta sai da lista da casa de antes.' },
   { fase: 374, dia: '13/12/2026', aba: 'saude',
     texto: 'Dá para registrar sem abrir o perfil: o botão de escrever no alto de toda tela pergunta o que registrar e de qual criança, e o registro fica no perfil dela. A Saúde ganha Registrar saúde de uma criança (atendimento, medicamento, alergia e restrição) e os Acompanhamentos, Registrar atendimento de uma criança. Família, escola, conquista e documento entram pelo botão do alto.' },
   { fase: 373, dia: '12/12/2026', aba: 'acolhidos',

@@ -275,7 +275,10 @@ export class InternacaoService {
                   ORDER BY a.from_date DESC LIMIT 1) AS acompanhante
            FROM hospitalization h
           -- A criança transferida leva a internação: a casa nova a vê na lista (fase 373).
-          WHERE (h.house_id = $1
+          /* E a internação aberta de quem foi para outra casa sai da lista da casa de antes
+             (fase 375, decisão do dono em 13/12): ela é da casa que cuida agora. A de antes
+             continua lendo o que registrou pelo perfil, e a encerrada continua na lista. */
+          WHERE ((h.house_id = $1 AND NOT app_internacao_foi_com_a_crianca(h.id, $1))
                  OR h.person_id IN (SELECT s.person_id FROM house_stay s
                                      WHERE s.house_id = $1 AND s.status = 'ativa'))
             AND ($2 OR h.status = 'em_andamento')
@@ -306,7 +309,16 @@ export class InternacaoService {
                 app_user_display_name(h.closed_by) AS encerradaPor,
                 /* O educador lê a internação da casa sem o diário (fase 369): a tela diz por
                    que o diário vem vazio, em vez de parecer que ninguém escreveu. */
-                app_le_o_diario(h.id) AS le_o_diario
+                app_le_o_diario(h.id) AS le_o_diario,
+                /* Quem grava no diário (fase 375): o acompanhante, só no período dele. */
+                app_pode_ver_internacao(h.id) AS pode_escrever,
+                /* O educador que lê por autorização da técnica ou da coordenação (fase 372). */
+                EXISTS (SELECT 1 FROM hospitalization_diary_reader r
+                         WHERE r.hospitalization_id = h.id AND r.user_id = app_current_user()
+                           AND r.revoked_at IS NULL) AS autorizado,
+                coalesce((SELECT s.house_id FROM house_stay s
+                           WHERE s.person_id = h.person_id AND s.status = 'ativa' LIMIT 1),
+                         h.house_id) AS casa_de_hoje
            FROM hospitalization h WHERE h.id = $1`, [id]);
       if (!h) throw new NotFoundException('Internação não encontrada, ou fora do seu alcance.');
 
@@ -347,6 +359,22 @@ export class InternacaoService {
            FROM hospitalization_diary_reader r WHERE r.hospitalization_id = $1
           ORDER BY r.granted_at DESC`, [id]);
 
+      /*
+       * A LEITURA DO DIÁRIO PELO EDUCADOR AUTORIZADO DEIXA LINHA (fase 375, decisão do dono
+       * em 13/12). Ele lê porque a técnica ou a coordenação deixaram, internação por
+       * internação; quem autorizou consegue ver depois quem leu e quando. Só quando há o que
+       * ler, como a fala protegida da ocorrência (1530), e sem nada do conteúdo: o ID, a
+       * casa que cuida da criança hoje e o cargo.
+       */
+      if (user.role === 'educador' && h.autorizado === true && h.le_o_diario === true && notas.length) {
+        await this.audit.log({
+          action: 'internacao.diario.lido', actorId: user.id, institutionId: user.institutionId,
+          houseId: (h.casa_de_hoje as string | null) ?? null,
+          entity: 'hospitalization', entityId: id,
+          detail: { cargo: user.role, registros: notas.length },
+        });
+      }
+
       return {
         id: h.id, acolhidoId: h.person_id, acolhido: h.acolhido,
         hospital: h.hospital, motivo: h.reason,
@@ -358,6 +386,7 @@ export class InternacaoService {
         desfecho: h.outcome, observacaoDoDesfecho: h.outcome_note,
         abertaPor: h.abertapor, encerradaPor: h.encerradapor,
         leODiario: h.le_o_diario === true,
+        podeEscrever: h.pode_escrever === true,
         diario: notas.map((n) => {
           const rotuloDa = (cod: string | null) => CATEGORIAS_DO_ANEXO.find((c) => c.cod === cod)?.label ?? null;
           const anexos = [
@@ -395,6 +424,27 @@ export class InternacaoService {
     });
   }
 
+  /**
+   * O ACOMPANHANTE CUJO PERÍODO TERMINOU (fase 375). Ele continua lendo o que acompanhou e
+   * não grava mais (nursing/1795); a recusa diz a data, em vez da frase geral de alcance.
+   */
+  private async periodoQueTerminou(user: AuthenticatedUser, id: string) {
+    const ate = await this.db.asUser(user.id, async (c) => {
+      const { rows: [r] } = await c.query(
+        `SELECT to_char(max(a.to_date), 'DD/MM/YYYY') AS ate
+           FROM hospitalization_companion a
+          WHERE a.hospitalization_id = $1 AND a.user_id = app_current_user()
+            AND NOT app_pode_ver_internacao($1)
+         HAVING bool_and(a.to_date IS NOT NULL AND a.to_date < app_hoje())`, [id]);
+      return (r?.ate as string | null) ?? null;
+    });
+    if (ate) {
+      throw new ForbiddenException(
+        `O seu acompanhamento desta internação terminou em ${ate}. Você continua lendo o diário; `
+        + 'quem registra agora é quem acompanha, a Enfermagem, a equipe técnica, os líderes e a coordenação.');
+    }
+  }
+
   // -------------------------------------------------------------- Escrever
 
   async registrar(user: AuthenticatedUser, id: string, input: {
@@ -410,6 +460,7 @@ export class InternacaoService {
     if (input.tipo && !this.TIPOS_DE_NOTA.some((t) => t.cod === input.tipo)) {
       throw new BadRequestException('Tipo de registro desconhecido.');
     }
+    await this.periodoQueTerminou(user, id);
 
     /* O anexo único de antes é a lista de um: um caminho só daqui para baixo. */
     const lista = (Array.isArray(input.anexos) && input.anexos.length
@@ -571,6 +622,7 @@ export class InternacaoService {
     if (!(input.medicamento ?? '').trim()) {
       throw new BadRequestException('Escreva qual medicamento o hospital administrou.');
     }
+    await this.periodoQueTerminou(user, id);
     return this.db.asUser(user.id, async (c) => {
       try {
         const { rows: [r] } = await c.query(

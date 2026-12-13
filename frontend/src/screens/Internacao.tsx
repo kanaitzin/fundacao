@@ -67,6 +67,8 @@ interface Periodo extends Internacao {
   diario: Nota[];
   /** Falso para o educador que não acompanha nem foi autorizado (fases 369 e 372). */
   leODiario?: boolean;
+  /** Quem grava no diário (fase 375): o acompanhante só no período dele. */
+  podeEscrever?: boolean;
   /** Os educadores autorizados a ler o diário desta internação (fase 372). */
   leitoresDoDiario?: {
     id: string; userId: string; quem: string; autorizou: string | null; em: string;
@@ -444,7 +446,13 @@ export function PeriodoNoHospital({ id, papel, onVoltar }: {
         O que aconteceu no hospital · {quantos(p.diasComRelato, 'dia', 'dias')} com relato
       </div>
       {vocab && <Explica>{vocab.nota}</Explica>}
-      {p.status === 'em_andamento' && papel !== 'gestor_geral' && (
+      {p.status === 'em_andamento' && papel !== 'gestor_geral' && p.podeEscrever === false
+        && p.leODiario !== false && (
+        <p className="mutetxt">Você lê o diário desta internação. Registram quem acompanha a
+          criança no hospital, no período de acompanhamento, a Enfermagem, a equipe técnica, os
+          líderes e a coordenação.</p>
+      )}
+      {p.status === 'em_andamento' && papel !== 'gestor_geral' && p.podeEscrever !== false && (
         <div className="acoes">
           <button data-acolhe-abre="" className="btn sm" onClick={() => setEscrevendo(true)}><Icone nome="escrever" /> Escrever no diário</button>
           <button className="btn sm sec" onClick={() => setMedicando(true)}>

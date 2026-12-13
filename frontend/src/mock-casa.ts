@@ -12089,6 +12089,10 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     const i = INTERNACOES.find((x) => x.id === seg[2]);
     if (!i) return new Recusa(404, 'Internação não encontrada, ou fora do seu alcance.');
     const souAcompanhante = i.acompanhantes.some((a: any) => a.quem === eu.fullName);
+    /* O acompanhante grava só no período dele (fase 375, nursing/1795); depois, só lê. */
+    const meusPeriodos = i.acompanhantes.filter((a: any) => a.quem === eu.fullName);
+    const acompanhoAgora = meusPeriodos.some((a: any) => !a.ate || a.ate >= HOJE);
+    const podeEscrever = QUEM_VE_INT.includes(eu.role) || acompanhoAgora;
     /* O educador autorizado lê o diário desta internação, sem escrever nele (fase 372). */
     const autorizado = eu.role === 'educador'
       && (i.leitoresDoDiario ?? []).some((l: any) => l.userId === eu.id && !l.tirouEm);
@@ -12111,16 +12115,24 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     /* O educador lê a internação da casa, sem o diário (fase 369, 1773). */
     if (seg.length === 3 && metodo === 'GET' && eu.role === 'educador' && !souAcompanhante && !autorizado) {
       return { ...resumoInternacao(i), observacaoDoDesfecho: i.observacaoDoDesfecho,
-               encerradaPor: i.encerradaPor, leODiario: false,
+               encerradaPor: i.encerradaPor, leODiario: false, podeEscrever: false,
                diario: [], medicacaoNoHospital: [], acompanhantes: [] };
     }
     if (!QUEM_VE_INT.includes(eu.role) && !souAcompanhante && !(autorizado && metodo === 'GET')) {
       return new Recusa(403, 'A internação não é do educador social.');
     }
+    if (metodo !== 'GET' && (seg[3] === 'notes' || seg[3] === 'medications') && !podeEscrever) {
+      const ate = meusPeriodos.map((a: any) => a.ate).filter(Boolean).sort().pop();
+      return new Recusa(403, ate && !autorizado
+        ? `O seu acompanhamento desta internação terminou em ${ate.split('-').reverse().join('/')}. `
+          + 'Você continua lendo o diário; quem registra agora é quem acompanha, a Enfermagem, '
+          + 'a equipe técnica, os líderes e a coordenação.'
+        : 'Este registro é de quem acompanha a internação, da equipe técnica, do líder, da Enfermagem e da coordenação.');
+    }
 
     if (seg.length === 3 && metodo === 'GET') {
       return { ...resumoInternacao(i), observacaoDoDesfecho: i.observacaoDoDesfecho,
-               encerradaPor: i.encerradaPor, leODiario: true,
+               encerradaPor: i.encerradaPor, leODiario: true, podeEscrever,
                leitoresDoDiario: (i.leitoresDoDiario ?? []).filter((l: any) => !autorizado || l.userId === eu.id),
                diario: i.diario.map((n: any) => ({
                  ...n, anexos: anexosDaNotaInt(n).map(({ conteudo: _c, ...a }: any) => a) })),

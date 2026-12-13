@@ -244,6 +244,7 @@ export const VOCABULARIO_DA_AUDITORIA: Record<string, string> = {
   'internacao.aberta': 'Internação hospitalar aberta',
   'internacao.encerrada': 'Internação hospitalar encerrada',
   'internacao.anexo.lido': 'Anexo de internação aberto',
+  'internacao.diario.lido': 'Diário de internação lido por educador autorizado',
   'ata.anexo.lido': 'Anexo de linha da ATA aberto',
   'document.texto': 'Texto do papel conferido e guardado',
 
