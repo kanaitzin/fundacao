@@ -274,7 +274,11 @@ export class InternacaoService {
                   WHERE a.hospitalization_id = h.id AND a.to_date IS NULL
                   ORDER BY a.from_date DESC LIMIT 1) AS acompanhante
            FROM hospitalization h
-          WHERE h.house_id = $1 AND ($2 OR h.status = 'em_andamento')
+          -- A criança transferida leva a internação: a casa nova a vê na lista (fase 373).
+          WHERE (h.house_id = $1
+                 OR h.person_id IN (SELECT s.person_id FROM house_stay s
+                                     WHERE s.house_id = $1 AND s.status = 'ativa'))
+            AND ($2 OR h.status = 'em_andamento')
           ORDER BY h.status, h.started_at DESC`, [houseId, incluirEncerradas]);
       return rows.map((r) => ({
         id: r.id, acolhidoId: r.person_id, acolhido: r.acolhido,

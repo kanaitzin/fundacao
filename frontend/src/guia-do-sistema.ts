@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 373, dia: '12/12/2026', aba: 'acolhidos',
+    texto: 'Depois que a criança sai da Fundação, quem lê o que foi registrado por outras casas é a última casa em que ela morou; a casa de antes continua lendo o que ela mesma registrou. E na transferência, a internação aberta aparece na lista da casa nova.' },
   { fase: 372, dia: '11/12/2026', aba: 'acolhidos',
     texto: 'Na internação, a técnica ou a coordenação podem autorizar um educador a ler o diário daquela internação, com a medicação do hospital e os anexos; o educador autorizado lê, não escreve, e tirar a autorização pede o motivo. E quando a criança é transferida, a casa nova passa a ver tudo o que é dela: a internação, as ocorrências, as visitas, a convivência, a escola, as saídas e os acompanhamentos que a casa de antes registrou.' },
   { fase: 371, dia: '11/12/2026', aba: 'saude',
