@@ -12091,7 +12091,7 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
     const souAcompanhante = i.acompanhantes.some((a: any) => a.quem === eu.fullName);
     /* O acompanhante grava só no período dele (fase 375, nursing/1795); depois, só lê. */
     const meusPeriodos = i.acompanhantes.filter((a: any) => a.quem === eu.fullName);
-    const acompanhoAgora = meusPeriodos.some((a: any) => !a.ate || a.ate >= HOJE);
+    const acompanhoAgora = meusPeriodos.some((a: any) => (!a.de || a.de <= HOJE) && (!a.ate || a.ate > HOJE));
     const podeEscrever = QUEM_VE_INT.includes(eu.role) || acompanhoAgora;
     /* O educador autorizado lê o diário desta internação, sem escrever nele (fase 372). */
     const autorizado = eu.role === 'educador'

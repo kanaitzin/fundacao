@@ -2,8 +2,11 @@
  * AS QUATRO ESCOLHAS DA REVISÃO DA 373 (fase 375, respondidas pelo dono em 13/12).
  *
  * O que esta suíte guarda:
- *  - o acompanhante da internação grava no diário só no período dele; terminado o período,
- *    continua lendo, e a recusa diz a data (nursing/1795);
+ *  - o acompanhante da internação grava no diário só dentro do período dele, do dia de
+ *    começo até a véspera do fim; terminado o período, continua lendo, e a recusa diz a
+ *    data (nursing/1795 e 1798);
+ *  - na transferência, o período de quem acompanhava pela casa de antes termina no dia
+ *    (nursing/1798);
  *  - a leitura do diário pelo educador autorizado vai à auditoria, com a casa e sem conteúdo;
  *  - na transferência, a casa nova lê também a parte protegida da ocorrência e a síntese
  *    (incidents/1796);
@@ -97,21 +100,32 @@ describe('As quatro escolhas da revisão da 373', () => {
     await app.close(); await admin.end();
   });
 
-  it('o acompanhante grava só no período dele, e depois continua lendo', async () => {
+  it('o acompanhante grava só dentro do período dele, e depois continua lendo', async () => {
     expect((await post(t.tecnica, `/nursing/hospitalizations/${internacao}/companion`,
       { userId: u.acompanhante, de: diasAtras(3) })).status).toBe(201);
+
+    /* Marcado para começar amanhã, ainda não grava. */
+    await admin.query(`UPDATE hospitalization_companion SET from_date = $2::date
+                        WHERE hospitalization_id = $1 AND user_id = $3`, [internacao, diasAtras(-1), u.acompanhante]);
+    expect((await get(t.acompanhante, `/nursing/hospitalizations/${internacao}`)).body.podeEscrever).toBe(false);
+    expect((await post(t.acompanhante, `/nursing/hospitalizations/${internacao}/notes`,
+      { tipo: 'relato', texto: 'Escrito antes do começo do período.' })).status).toBe(403);
+    await admin.query(`UPDATE hospitalization_companion SET from_date = $2::date
+                        WHERE hospitalization_id = $1 AND user_id = $3`, [internacao, diasAtras(3), u.acompanhante]);
+
     const durante = await get(t.acompanhante, `/nursing/hospitalizations/${internacao}`);
     expect(durante.body.podeEscrever).toBe(true);
     expect((await post(t.acompanhante, `/nursing/hospitalizations/${internacao}/notes`,
       { tipo: 'relato', texto: 'Escrito no período do acompanhamento (fictício).' })).status).toBe(201);
 
-    /* O período termina ontem. */
+    /* O período termina hoje, como na troca de acompanhante: no dia da troca, quem sai já
+       não grava. */
     await admin.query(`UPDATE hospitalization_companion SET to_date = $2::date
-                        WHERE hospitalization_id = $1 AND user_id = $3`, [internacao, diasAtras(1), u.acompanhante]);
+                        WHERE hospitalization_id = $1 AND user_id = $3`, [internacao, diasAtras(0), u.acompanhante]);
     const recusa = await post(t.acompanhante, `/nursing/hospitalizations/${internacao}/notes`,
       { tipo: 'relato', texto: 'Escrito depois do fim do período.' });
     expect(recusa.status).toBe(403);
-    expect(recusa.body.message).toContain(diasAtras(1).split('-').reverse().join('/'));
+    expect(recusa.body.message).toContain(diasAtras(0).split('-').reverse().join('/'));
     expect((await post(t.acompanhante, `/nursing/hospitalizations/${internacao}/medications`,
       { medicamento: 'Dipirona', dose: '1 comprimido' })).status).toBe(403);
     const depois = await get(t.acompanhante, `/nursing/hospitalizations/${internacao}`);
@@ -148,6 +162,10 @@ describe('As quatro escolhas da revisão da 373', () => {
     const lista = async (tok: string, casa: string) =>
       ((await get(tok, `/nursing/hospitalizations?houseId=${casa}`)).body as any[]).map((h) => h.id);
     expect(await lista(t.tecnica, AI3)).toContain(internacao);
+    /* O acompanhante da casa de antes volta a acompanhar, sem data de fim. */
+    await admin.query(`UPDATE hospitalization_companion SET to_date = NULL
+                        WHERE hospitalization_id = $1 AND user_id = $2`, [internacao, u.acompanhante]);
+    expect((await get(t.acompanhante, `/nursing/hospitalizations/${internacao}`)).body.podeEscrever).toBe(true);
 
     await admin.query(`UPDATE house_stay SET status = 'encerrada', ended_at = now() - interval '1 hour',
                          end_reason = 'transferencia' WHERE person_id = $1 AND status = 'ativa'`, [crianca]);
@@ -155,6 +173,17 @@ describe('As quatro escolhas da revisão da 373', () => {
                        SELECT episode_id, person_id, $2, now() - interval '1 hour', $3 FROM house_stay
                         WHERE person_id = $1 ORDER BY started_at DESC LIMIT 1`, [crianca, AI4, u.coord4]);
     transferida = true;
+
+    /* A transferência fecha o período dele no dia: continua lendo, não grava. */
+    const { rows: [periodo] } = await admin.query(
+      `SELECT to_date::text AS ate FROM hospitalization_companion
+        WHERE hospitalization_id = $1 AND user_id = $2`, [internacao, u.acompanhante]);
+    expect(periodo.ate).toBe(hojeNaInstituicao());
+    const leitura = await get(t.acompanhante, `/nursing/hospitalizations/${internacao}`);
+    expect(leitura.status).toBe(200);
+    expect(leitura.body.podeEscrever).toBe(false);
+    expect((await post(t.acompanhante, `/nursing/hospitalizations/${internacao}/notes`,
+      { tipo: 'relato', texto: 'Escrito depois da transferência.' })).status).toBe(403);
 
     const oc = await get(t.coord4, `/incidents/${ocorrencia}`);
     expect(oc.status).toBe(200);

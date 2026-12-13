@@ -366,12 +366,12 @@ export class InternacaoService {
        * ler, como a fala protegida da ocorrência (1530), e sem nada do conteúdo: o ID, a
        * casa que cuida da criança hoje e o cargo.
        */
-      if (user.role === 'educador' && h.autorizado === true && h.le_o_diario === true && notas.length) {
+      if (user.role === 'educador' && h.autorizado === true && h.le_o_diario === true && notas.length + meds.length > 0) {
         await this.audit.log({
           action: 'internacao.diario.lido', actorId: user.id, institutionId: user.institutionId,
           houseId: (h.casa_de_hoje as string | null) ?? null,
           entity: 'hospitalization', entityId: id,
-          detail: { cargo: user.role, registros: notas.length },
+          detail: { cargo: user.role, registros: notas.length + meds.length },
         });
       }
 
@@ -426,7 +426,7 @@ export class InternacaoService {
 
   /**
    * O ACOMPANHANTE CUJO PERÍODO TERMINOU (fase 375). Ele continua lendo o que acompanhou e
-   * não grava mais (nursing/1795); a recusa diz a data, em vez da frase geral de alcance.
+   * não grava mais (nursing/1795 e 1798); a recusa diz a data, em vez da frase geral de alcance.
    */
   private async periodoQueTerminou(user: AuthenticatedUser, id: string) {
     const ate = await this.db.asUser(user.id, async (c) => {
@@ -435,7 +435,7 @@ export class InternacaoService {
            FROM hospitalization_companion a
           WHERE a.hospitalization_id = $1 AND a.user_id = app_current_user()
             AND NOT app_pode_ver_internacao($1)
-         HAVING bool_and(a.to_date IS NOT NULL AND a.to_date < app_hoje())`, [id]);
+         HAVING bool_and(a.to_date IS NOT NULL AND a.to_date <= app_hoje())`, [id]);
       return (r?.ate as string | null) ?? null;
     });
     if (ate) {
