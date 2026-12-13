@@ -89,7 +89,7 @@ describe('A Acolhe+AI mostra o caminho, e não aperta', () => {
     /* O pedido chega ao passo a passo depois do cuidado, e só com o pedido de ver o caminho. */
     expect(fonte).toMatch(/!r\.cuidado && pedeOPassoAPasso\(t\) && \(await mostrarOCaminho\(t\)\)/);
     /* Na procura do passo a passo, nada de olhar aba por aba nem entrar nos registros. */
-    expect(fonte).toMatch(/!mostrar && !alvo && !\(form && pf >= 1\)/);
+    expect(fonte).toMatch(/!mostrar && !alvo && !\(form && pfAssunto >= 1\)/);
     expect(fonte).toMatch(/!mostrar && !alvo && nivel === 0 && chave/);
     expect(readFileSync(join(FRONT, 'styles.css'), 'utf8')).toMatch(/\.acolhe-mostra\{/);
   });
