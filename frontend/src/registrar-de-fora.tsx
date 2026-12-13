@@ -87,22 +87,18 @@ export function Registrar({ houseId, papel, grupos, compacto = false, rotulo }: 
   if (!tipos.length) return null;
 
   function fechar() { setAberto(false); setTipo(null); setCrianca(null); }
-  function abrir() {
-    setRecado('');
-    setTipo(tipos.length === 1 ? tipos[0].id : null);
-    setCrianca(null); setAberto(true);
-  }
+  const sozinho = tipos.length === 1 ? tipos[0].id : null;
   function gravou(msg: string) { fechar(); setRecado(msg); }
 
   return (
     <>
       {compacto ? (
-        <button type="button" className="iconbtn" data-acolhe-abre="" title="Registrar"
-                aria-label="Registrar para uma criança" onClick={abrir}>
+        <button data-acolhe-abre="" type="button" className="iconbtn" title="Registrar"
+                aria-label="Registrar para uma criança" onClick={() => { setRecado(''); setTipo(sozinho); setCrianca(null); setAberto(true); }}>
           <Icone nome="escrever" />
         </button>
       ) : (
-        <button type="button" className="btn sec block registrar-de-fora" data-acolhe-abre="" onClick={abrir}>
+        <button data-acolhe-abre="" type="button" className="btn sec block registrar-de-fora" onClick={() => { setRecado(''); setTipo(sozinho); setCrianca(null); setAberto(true); }}>
           <Icone nome="escrever" /> {rotulo ?? 'Registrar para uma criança'}
         </button>
       )}
