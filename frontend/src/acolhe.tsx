@@ -752,6 +752,10 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
       const form = peloNome ?? melhor(formularios);
       const caminho = caminhos.reduce<HTMLElement | undefined>((m, el) => (!m || temNoCaminho(el.innerText) > temNoCaminho(m.innerText) ? el : m), undefined);
       const pf = form ? tem(form.innerText) : 0;
+      /* O que o botão casa além do nome da tela: "Registrar saúde de uma criança" casava com
+         "saúde" em todo pedido feito na Saúde, e ela deixava de olhar as abas onde moram o
+         Completar ou corrigir e o Juntar papel da nota (achado do ensaio:acolhe na fase 376). */
+      const pfAssunto = form ? assunto.filter((w) => sem(form.innerText).includes(w.slice(0, 5))).length : 0;
       const pc = caminho ? temNoCaminho(caminho.innerText) : 0;
       let alvo: HTMLElement | undefined;
       if (doNome) alvo = doNome;
@@ -761,12 +765,12 @@ export function AcolheAI({ casa, telaAtual, telas, navegar, abrirCrianca, nome, 
       /* Pediu para criar sem dizer o quê ("quero registrar na Cozinha"): o primeiro
          formulário da tela. Com assunto que não casa com nenhum botão, nenhum: "preciso
          cadastrar a vacina do Bruno" abria o Registrar compra da Saúde (fase 205). */
-      else if (form && !soSeCombinar && nivel === 0 && (assunto.length === 0 || pf >= 1) && (!mostrar || pf >= 1)) alvo = form;
+      else if (form && !soSeCombinar && nivel === 0 && (assunto.length === 0 || pfAssunto >= 1) && (!mostrar || pf >= 1)) alvo = form;
       /* Nada casa, mas a tela tem abas que ela ainda não olhou: olha a próxima
          (aba só mostra; o formulário pedido pode estar atrás dela). */
       /* No passo a passo (fase 337) ela não olha aba por aba nem entra nos registros para
          procurar: isso seria apertar. Acende só o que casa com o pedido. */
-      if (!mostrar && !alvo && !(form && pf >= 1) && assunto.length >= (soSeCombinar ? 2 : 1)) {
+      if (!mostrar && !alvo && !(form && pfAssunto >= 1) && assunto.length >= (soSeCombinar ? 2 : 1)) {
         const aba = Array.from(document.querySelectorAll<HTMLElement>('main.conteudo [role="tab"]'))
           .find((el) => el.getClientRects().length > 0 && !abasOlhadas.includes(el.innerText.trim()) && el.getAttribute('aria-selected') !== 'true');
         if (aba) {

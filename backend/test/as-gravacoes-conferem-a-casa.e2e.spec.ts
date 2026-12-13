@@ -34,7 +34,7 @@ const SEM_CASA_DE_PROPOSITO: Record<string, string> = {
 
 /** O que conta como conferir o alcance na linha nova. O autor sozinho não conta. */
 const CONFERE_O_ALCANCE =
-  /alcance|in_scope|EXISTS|app_pode_ver_internacao|app_can_see_benefits|app_can_see_credentials|app_decide_palavra|^false$/;
+  /alcance|in_scope|EXISTS|app_pode_ver_internacao|app_internacao_da_casa_que_cuida|app_can_see_benefits|app_can_see_credentials|app_decide_palavra|^false$/;
 
 describe('As gravações conferem a casa', () => {
   let app: INestApplication, admin: Client, db: DatabaseService;

@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 376, dia: '13/12/2026', aba: 'saude',
+    texto: 'Quando a criança muda de casa, a casa de antes continua lendo a internação, mas quem escreve no diário, escolhe quem acompanha e dá a alta é a casa onde ela está. A alta encerra no dia o período de quem acompanhava, que continua lendo. E na Saúde, a Acolhe+AI abre o registro de saúde de uma criança e as folhas de completar e de juntar papel à nota.' },
   { fase: 375, dia: '13/12/2026', aba: 'saude',
     texto: 'Na internação, quem acompanha a criança no hospital escreve no diário só no período do acompanhamento; depois continua lendo, e quando a criança muda de casa o período termina no dia e a casa nova escolhe quem acompanha. Quando o educador autorizado lê o diário, fica o registro de quem leu e quando. E na transferência, a casa nova lê também a fala da criança e a síntese técnica da ocorrência, e a internação aberta sai da lista da casa de antes.' },
   { fase: 374, dia: '13/12/2026', aba: 'saude',

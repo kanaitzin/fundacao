@@ -196,6 +196,7 @@ export class InternacaoService {
       throw new BadRequestException('Informe como a internação terminou.');
     }
     const ate = this.instanteQueJaPassou(input.ate, 'a alta');
+    await this.casaDeAntes(user, id);
     return this.db.asUser(user.id, async (c) => {
       /* A alta não vem antes da ida ao hospital (fase 331: a tela passou a mandar as duas). */
       if (ate) {
@@ -426,8 +427,26 @@ export class InternacaoService {
 
   /**
    * O ACOMPANHANTE CUJO PERÍODO TERMINOU (fase 375). Ele continua lendo o que acompanhou e
-   * não grava mais (nursing/1795 e 1798); a recusa diz a data, em vez da frase geral de alcance.
+   * não grava mais (nursing/1795, 1798 e 1800); a recusa diz a data, em vez da frase geral de alcance.
    */
+  /**
+   * A CASA DE ANTES SÓ LÊ (fase 376, decisão do dono em 13/12): depois da transferência,
+   * escrever, dar a medicação, designar acompanhante e dar a alta são da casa onde a
+   * criança está (nursing/1800). A recusa diz isso, em vez da frase geral de alcance.
+   */
+  private async casaDeAntes(user: AuthenticatedUser, id: string) {
+    if (!['equipe_tecnica', 'coordenador', 'gestor_geral', 'lider_diurno', 'lider_noturno_geral', 'enfermagem'].includes(user.role)) return;
+    const deAntes = await this.db.asUser(user.id, async (c) => {
+      const { rows: [r] } = await c.query(
+        `SELECT NOT app_internacao_da_casa_que_cuida(h.id) AS de_antes FROM hospitalization h WHERE h.id = $1`, [id]);
+      return r?.de_antes === true;
+    });
+    if (deAntes) {
+      throw new ForbiddenException(
+        'A criança está hoje em outra casa. Você continua lendo a internação; quem registra, designa o acompanhante e dá a alta é a casa onde ela está.');
+    }
+  }
+
   private async periodoQueTerminou(user: AuthenticatedUser, id: string) {
     const ate = await this.db.asUser(user.id, async (c) => {
       const { rows: [r] } = await c.query(
@@ -461,6 +480,7 @@ export class InternacaoService {
       throw new BadRequestException('Tipo de registro desconhecido.');
     }
     await this.periodoQueTerminou(user, id);
+    await this.casaDeAntes(user, id);
 
     /* O anexo único de antes é a lista de um: um caminho só daqui para baixo. */
     const lista = (Array.isArray(input.anexos) && input.anexos.length
@@ -623,6 +643,7 @@ export class InternacaoService {
       throw new BadRequestException('Escreva qual medicamento o hospital administrou.');
     }
     await this.periodoQueTerminou(user, id);
+    await this.casaDeAntes(user, id);
     return this.db.asUser(user.id, async (c) => {
       try {
         const { rows: [r] } = await c.query(
@@ -652,6 +673,7 @@ export class InternacaoService {
   }) {
     this.soTecnicaOuCoordenacao(user);
     if (!input.userId) throw new BadRequestException('Informe quem vai acompanhar.');
+    await this.casaDeAntes(user, id);
     return this.db.asUser(user.id, async (c) => {
       /* A internação é lida ANTES, sob o alcance de quem pede (fase 156): o
          `UPDATE` abaixo filtrava calado, e a política só conferia o cargo — a
@@ -664,8 +686,8 @@ export class InternacaoService {
        * estava com ela no dia 12?" voltaria a não ter resposta.
        */
       await c.query(
-        `UPDATE hospitalization_companion SET to_date = app_hoje()
-          WHERE hospitalization_id = $1 AND to_date IS NULL`, [id]);
+        `UPDATE hospitalization_companion SET to_date = greatest(from_date, app_hoje())
+          WHERE hospitalization_id = $1 AND (to_date IS NULL OR to_date > app_hoje())`, [id]);
       const { rows: [podeAcompanhar] } = await c.query(`SELECT app_acompanha_crianca($1) AS ok`, [input.userId]);
       if (podeAcompanhar?.ok !== true) throw new BadRequestException(FRASE_NAO_ACOMPANHA);
       const { rows: [r] } = await c.query(

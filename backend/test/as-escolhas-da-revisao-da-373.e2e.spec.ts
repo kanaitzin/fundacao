@@ -10,7 +10,11 @@
  *  - a leitura do diário pelo educador autorizado vai à auditoria, com a casa e sem conteúdo;
  *  - na transferência, a casa nova lê também a parte protegida da ocorrência e a síntese
  *    (incidents/1796);
- *  - a internação aberta de quem saiu deixa a lista da casa de antes e entra na da nova.
+ *  - a internação aberta de quem saiu deixa a lista da casa de antes e entra na da nova;
+ *  - depois da transferência, a casa de antes só lê: quem registra, designa o acompanhante
+ *    e dá a alta é a casa onde a criança está (nursing/1800, decidido pelo dono em 13/12);
+ *  - a alta fecha o período de quem acompanhava, e a volta à mesma casa não o fecha (1800);
+ *  - a aplicação não muda a ocorrência por fora das funções (incidents/1801).
  */
 import { Test } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
@@ -34,7 +38,7 @@ describe('As quatro escolhas da revisão da 373', () => {
   const t: Record<string, string> = {};
   const u: Record<string, string> = {};
   let AI3 = '', AI4 = '', crianca = '', internacao = '', ocorrencia = '';
-  let transferida = false;
+  let transferida = false, altaDada = false;
   const FALA = 'Disse que não queria voltar para o quarto (fictício).';
   const SINTESE = 'Síntese técnica da casa de antes (fictício).';
   const auth = (x: string) => ({ Authorization: `Bearer ${x}` });
@@ -56,7 +60,7 @@ describe('As quatro escolhas da revisão da 373', () => {
     for (const [k, email] of Object.entries({
       tecnica: 'tecnica.ai3@paodospobres.dev', lider: 'lider.ai3@paodospobres.dev',
       acompanhante: 'educador.ai3@paodospobres.dev', autorizado: 'educador2.ai3@paodospobres.dev',
-      coord4: 'coord.ai4@paodospobres.dev',
+      coord4: 'coord.ai4@paodospobres.dev', educador4: 'educador.ai4@paodospobres.dev',
     })) {
       t[k] = (await request(http).post('/api/v1/auth/login').send({ email, password: SENHA })).body.token;
       u[k] = (await admin.query(`SELECT id FROM app_user WHERE email = $1`, [email])).rows[0].id;
@@ -91,9 +95,11 @@ describe('As quatro escolhas da revisão da 373', () => {
   });
 
   afterAll(async () => {
-    const f = await post(transferida ? t.coord4 : t.tecnica, `/nursing/hospitalizations/${internacao}/close`,
-      { desfecho: 'alta', observacao: 'Alta da fixture de teste.' });
-    expect(f.status).toBe(201);
+    if (!altaDada) {
+      const f = await post(transferida ? t.coord4 : t.tecnica, `/nursing/hospitalizations/${internacao}/close`,
+        { desfecho: 'alta', observacao: 'Alta da fixture de teste.' });
+      expect(f.status).toBe(201);
+    }
     const r = await post(transferida ? t.coord4 : t.tecnica, `/people/${crianca}/discharge`,
       { motivo: 'Encerramento de fixture de teste' });
     expect([200, 201]).toContain(r.status);
@@ -192,7 +198,62 @@ describe('As quatro escolhas da revisão da 373', () => {
 
     expect(await lista(t.tecnica, AI3)).not.toContain(internacao);
     expect(await lista(t.coord4, AI4)).toContain(internacao);
-    /* A casa de antes continua lendo o que registrou, pelo registro. */
-    expect((await get(t.tecnica, `/nursing/hospitalizations/${internacao}`)).status).toBe(200);
+    /* A casa de antes continua lendo o que registrou, pelo registro, e não grava mais. */
+    const deAntes = await get(t.tecnica, `/nursing/hospitalizations/${internacao}`);
+    expect(deAntes.status).toBe(200);
+    expect(deAntes.body.podeEscrever).toBe(false);
+    const nota = await post(t.tecnica, `/nursing/hospitalizations/${internacao}/notes`,
+      { tipo: 'relato', texto: 'Escrito pela casa de antes depois da transferência.' });
+    expect(nota.status).toBe(403);
+    expect(nota.body.message).toContain('outra casa');
+    expect((await post(t.tecnica, `/nursing/hospitalizations/${internacao}/companion`,
+      { userId: u.autorizado, de: diasAtras(0) })).status).toBe(403);
+    expect((await post(t.tecnica, `/nursing/hospitalizations/${internacao}/close`,
+      { desfecho: 'alta', observacao: 'Alta pela casa de antes.' })).status).toBe(403);
+    /* A casa nova grava. */
+    expect((await get(t.coord4, `/nursing/hospitalizations/${internacao}`)).body.podeEscrever).toBe(true);
+    expect((await post(t.coord4, `/nursing/hospitalizations/${internacao}/notes`,
+      { tipo: 'relato', texto: 'Escrito pela casa nova (fictício).' })).status).toBe(201);
+  });
+
+  it('a volta à mesma casa não fecha o período, e a alta fecha', async () => {
+    expect((await post(t.coord4, `/nursing/hospitalizations/${internacao}/companion`,
+      { userId: u.educador4, de: diasAtras(0) })).status).toBe(201);
+    const ateDe = async () => (await admin.query(
+      `SELECT to_date::text AS ate FROM hospitalization_companion
+        WHERE hospitalization_id = $1 AND user_id = $2`, [internacao, u.educador4])).rows[0].ate;
+    expect(await ateDe()).toBeNull();
+    /* Uma estadia nova na mesma casa (a volta) não encerra quem acompanha. */
+    await admin.query(`UPDATE house_stay SET status = 'encerrada', ended_at = now() - interval '30 minutes',
+                         end_reason = 'transferencia' WHERE person_id = $1 AND status = 'ativa'`, [crianca]);
+    await admin.query(`INSERT INTO house_stay (episode_id, person_id, house_id, started_at, created_by)
+                       SELECT episode_id, person_id, $2, now() - interval '30 minutes', $3 FROM house_stay
+                        WHERE person_id = $1 ORDER BY started_at DESC LIMIT 1`, [crianca, AI4, u.coord4]);
+    expect(await ateDe()).toBeNull();
+    expect((await get(t.educador4, `/nursing/hospitalizations/${internacao}`)).body.podeEscrever).toBe(true);
+
+    const alta = await post(t.coord4, `/nursing/hospitalizations/${internacao}/close`,
+      { desfecho: 'alta', observacao: 'Alta da fixture de teste.' });
+    expect(alta.status).toBe(201);
+    altaDada = true;
+    expect(await ateDe()).toBe(hojeNaInstituicao());
+    const depois = await get(t.educador4, `/nursing/hospitalizations/${internacao}`);
+    expect(depois.status).toBe(200);
+    expect(depois.body.podeEscrever).toBe(false);
+  });
+
+  it('a aplicação não muda a ocorrência por fora das funções', async () => {
+    const app_ = new Client({ connectionString: process.env.DATABASE_APP_URL
+      ?? 'postgres://rede_app:dev-only-change-me-app@127.0.0.1:5432/rede_acolher' });
+    await app_.connect();
+    try {
+      await app_.query('BEGIN');
+      await app_.query(`SELECT set_config('app.user_id', $1, true)`, [u.coord4]);
+      await expect(app_.query(`UPDATE incident SET house_id = $2 WHERE id = $1`, [ocorrencia, AI4]))
+        .rejects.toThrow(/permission denied/);
+    } finally {
+      await app_.query('ROLLBACK').catch(() => undefined);
+      await app_.end();
+    }
   });
 });

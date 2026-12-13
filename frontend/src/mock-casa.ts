@@ -12249,6 +12249,8 @@ function responder(rota: string, seg: string[], q: URLSearchParams,
         return new Recusa(400, 'Informe como a internação terminou.');
       }
       i.status = 'encerrada';
+      /* A alta fecha o período de quem acompanhava (fase 376, nursing/1800). */
+      for (const a of i.acompanhantes) if (!a.ate || a.ate > HOJE) a.ate = (a.de && a.de > HOJE) ? a.de : HOJE;
       i.ate = b.ate ? String(b.ate) : new Date().toISOString();
       i.desfecho = String(b.desfecho);
       i.observacaoDoDesfecho = b.observacao || null;

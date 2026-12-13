@@ -128,6 +128,13 @@ const SECUNDARIAS: Record<string, string[]> = {
 
 function achar(texto: string, telas: TelaDoGuia[]): TelaDoGuia | null {
   const t = sem(texto);
+  /* A tela dita pelo nome depois de "em", "na" ou "no" vale antes das palavras soltas:
+     "quero registrar saúde de uma criança em Saúde" ia aos Acolhidos pela palavra
+     criança (achado do ensaio:acolhe na fase 376, com o botão da 374). */
+  const ditaPeloNome = telas
+    .filter((tela) => new RegExp(`(^|\\s)(em|na|no|nas|nos)\\s+(a\\s+|o\\s+)?${sem(tela.titulo).replace(/[^a-z0-9 ]/g, '.')}(\\s|$|[^a-z])`).test(t))
+    .sort((a, b) => b.titulo.length - a.titulo.length)[0];
+  if (ditaPeloNome) return ditaPeloNome;
   const procurar = (dic: Record<string, string[]>, comTitulo: boolean) => {
     let melhor: { tela: TelaDoGuia; peso: number } | null = null;
     for (const tela of telas) {
