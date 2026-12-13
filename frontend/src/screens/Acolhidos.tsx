@@ -202,9 +202,9 @@ interface Alteracao {
 /** Quem tem a área restrita do §13.1. O menu não oferece o que o cargo não faz. */
 const VE_JUDICIAL = ['equipe_tecnica', 'coordenador', 'gestor_geral'];
 /** Quem cadastra (§6.1) — a mesma regra que o banco aplica no comando. */
-const QUEM_CADASTRA = ['equipe_tecnica', 'coordenador', 'gestor_geral'];
+export const QUEM_CADASTRA = ['equipe_tecnica', 'coordenador', 'gestor_geral'];
 /** Quem cadastra esquema de medicamento: os mesmos da tela Saúde (fase 351, decisão do dono em 05/12). */
-const CADASTRA_ESQUEMA = ['enfermagem', 'coordenador', 'equipe_tecnica'];
+export const CADASTRA_ESQUEMA = ['enfermagem', 'coordenador', 'equipe_tecnica'];
 /*
  * alcance:acolhidos — quem registra SAÍDA e RETORNO, e quem abre o acervo.
  * Conferido contra `PeopleService.discharge/readmit/acervo`. Um líder ou um
@@ -237,7 +237,7 @@ const MOTIVOS_DE_SAIDA = [
  * A Enfermagem tria e assina; a coordenação e a técnica também relatam quando
  * são elas que vão junto. O educador relata e não edita o histórico de saúde.
  */
-const REGISTRA_EVOLUCAO = ['educador', 'lider_diurno', 'lider_noturno_geral',
+export const REGISTRA_EVOLUCAO = ['educador', 'lider_diurno', 'lider_noturno_geral',
   'equipe_tecnica', 'coordenador', 'enfermagem', 'gestor_geral'];
 
 /** Tipos de atendimento, nos códigos do servidor. */
@@ -2990,7 +2990,7 @@ function Secao({ titulo, id, children }: { titulo: string; id?: string; children
  * A receita entra como TEXTO do que foi entregue. Ela não altera a grade de
  * medicamentos: a grade só muda depois que a Enfermagem tria e assina (§11.1).
  */
-function FolhaEvolucao({ nome, personId, onFechar, onEnviar }: {
+export function FolhaEvolucao({ nome, personId, onFechar, onEnviar }: {
   nome: string; personId: string; onFechar: () => void;
   onEnviar: (corpo: Record<string, unknown>) => void;
 }) {
@@ -4691,7 +4691,7 @@ function FolhaFotoDoFamiliar({ contato, onFechar, onGuardou }: {
   );
 }
 
-function FolhaContato({ nome, podePorFoto, onFechar, onSalvar }: {
+export function FolhaContato({ nome, podePorFoto, onFechar, onSalvar }: {
   nome: string; podePorFoto?: boolean; onFechar: () => void;
   onSalvar: (d: Record<string, unknown>, foto: Escolhido | null) => Promise<void>;
 }) {
@@ -5069,7 +5069,7 @@ function Conquistas({ perfil, papel }: { perfil: Perfil; papel: string }) {
   );
 }
 
-function FolhaConquistaDoPerfil({ perfil, onFechar, onSalvou }: {
+export function FolhaConquistaDoPerfil({ perfil, onFechar, onSalvou }: {
   perfil: Perfil; onFechar: () => void; onSalvou: () => void;
 }) {
   const [tipos, setTipos] = useState<{ cod: string; label: string; icone: string }[]>([]);
@@ -5495,7 +5495,7 @@ function EncontrosEVisitas({ personId }: { personId: string }) {
   );
 }
 
-function FolhaEncontro({ onFechar, onGravar }: {
+export function FolhaEncontro({ onFechar, onGravar }: {
   onFechar: () => void; onGravar: (corpo: Record<string, string>) => Promise<void>;
 }) {
   const [tipo, setTipo] = useState('');
@@ -6531,7 +6531,7 @@ function hojeNoAparelho(): string {
 }
 
 /** Cadastrar ou corrigir. Corrigir pede o motivo e manda só o que mudou. */
-function FolhaVinculo({ atual, tipos, turnos, onFechar, onSalvar }: {
+export function FolhaVinculo({ atual, tipos, turnos, onFechar, onSalvar }: {
   atual: VinculoEducacional | null; tipos: Opcao[]; turnos: Opcao[];
   onFechar: () => void; onSalvar: (c: Record<string, unknown>) => Promise<void>;
 }) {
@@ -6747,7 +6747,7 @@ function FolhaNotaDoVinculo({ v, corrige, onFechar, onSalvar }: {
   );
 }
 
-const ESCREVEM_EDUCACAO = ['educador', 'lider_diurno', 'equipe_tecnica', 'coordenador', 'gestor_geral'];
+export const ESCREVEM_EDUCACAO = ['educador', 'lider_diurno', 'equipe_tecnica', 'coordenador', 'gestor_geral'];
 
 function Educacao({ personId, houseId, papel }: {
   personId: string; houseId: string; papel: string;
@@ -7133,7 +7133,7 @@ function FolhaApoioEducacional({ atual, servicos, onFechar, onSalvar }: {
 }
 
 /** A evolução do dia. Não se edita — correção é registro novo. */
-function FolhaEvolucaoEducacional({ onFechar, onSalvar }: {
+export function FolhaEvolucaoEducacional({ onFechar, onSalvar }: {
   onFechar: () => void; onSalvar: (c: Record<string, unknown>) => Promise<void>;
 }) {
   const [texto, setTexto] = useState('');
@@ -7274,7 +7274,7 @@ function AuditoriaDoAcolhido({ personId, papel }: { personId: string; papel: str
  * isso em vez de oferecer uma lista escrita à mão que pode já estar diferente —
  * é a lição da fase 130.
  */
-function FolhaConceito({ conceitos, bimestres, onFechar, onSalvar }: {
+export function FolhaConceito({ conceitos, bimestres, onFechar, onSalvar }: {
   conceitos: { cod: string; label: string }[];
   bimestres: { cod: number; label: string }[];
   onFechar: () => void;
@@ -7377,9 +7377,9 @@ function FolhaConceito({ conceitos, bimestres, onFechar, onSalvar }: {
 }
 
 /** Quem registra alergia, condição e restrição (fase 166): o mesmo que o banco. */
-const ESCREVE_SAUDE = ['enfermagem', 'equipe_tecnica', 'coordenador', 'gestor_geral'];
+export const ESCREVE_SAUDE = ['enfermagem', 'equipe_tecnica', 'coordenador', 'gestor_geral'];
 
-function FolhaRegistroDeSaude({ qual, onFechar, onSalvar }: {
+export function FolhaRegistroDeSaude({ qual, onFechar, onSalvar }: {
   qual: 'condicao' | 'restricao'; onFechar: () => void;
   onSalvar: (d: Record<string, unknown>) => Promise<void>;
 }) {
@@ -8049,7 +8049,7 @@ function FolhaBaixarAtendimentos({ personId, nome, onFechar, onBaixado }: {
   );
 }
 
-function FolhaAtendimentoTecnico({ personId, nome, houseId, onFechar, onRegistrado, soComportamental = false }: {
+export function FolhaAtendimentoTecnico({ personId, nome, houseId, onFechar, onRegistrado, soComportamental = false }: {
   personId: string; nome: string; houseId?: string; onFechar: () => void; onRegistrado: (aviso: string) => void;
   /** Pelo plantão (fase 307): a área já vem escolhida, e é a única. */
   soComportamental?: boolean;

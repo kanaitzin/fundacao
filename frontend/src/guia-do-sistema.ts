@@ -156,6 +156,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 374, dia: '13/12/2026', aba: 'saude',
+    texto: 'Dá para registrar sem abrir o perfil: o botão de escrever no alto de toda tela pergunta o que registrar e de qual criança, e o registro fica no perfil dela. A Saúde ganha Registrar saúde de uma criança (atendimento, medicamento, alergia e restrição) e os Acompanhamentos, Registrar atendimento de uma criança. Família, escola, conquista e documento entram pelo botão do alto.' },
   { fase: 373, dia: '12/12/2026', aba: 'acolhidos',
     texto: 'Depois que a criança sai da Fundação, quem lê o que foi registrado por outras casas é a última casa em que ela morou; a casa de antes continua lendo o que ela mesma registrou. E na transferência, a internação aberta aparece na lista da casa nova.' },
   { fase: 372, dia: '11/12/2026', aba: 'acolhidos',

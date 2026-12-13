@@ -1,3 +1,4 @@
+import { Registrar } from '../registrar-de-fora';
 import { EscolhaDaHistoria, type EscolhaFeita } from '../historia-da-crianca';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
@@ -302,6 +303,8 @@ export function Acompanhamentos({ houseId, casaLabel, papel }: {
   return (
     <>
       {erro && <div className="notice c-crit" role="alert">{erro}</div>}
+      {/* Registrar daqui (fase 374): o atendimento da equipe técnica ou o comportamental, sem abrir o perfil. */}
+      <Registrar houseId={houseId} papel={papel} grupos={['atendimentos']} rotulo="Registrar atendimento de uma criança" />
       {aviso && (
         <div className="notice c-ok" role="status">
           {aviso}

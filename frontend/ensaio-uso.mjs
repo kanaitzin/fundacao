@@ -7009,6 +7009,41 @@ console.log('\n📜 A história da criança em ordem de data');
   await pg.getByRole('button', { name: 'Fechar', exact: true }).last().click(); await pg.waitForTimeout(400);
 }
 
+// ====================================================== Registrar de fora do perfil (fase 374)
+console.log('\n✍️ Registrar sem abrir o perfil');
+{
+  await trocar('equipe_tecnica');
+  erros.length = 0;
+  await aba('Saúde');
+  const porta = pg.getByRole('button', { name: 'Registrar saúde de uma criança' });
+  cobrar('a Saúde tem Registrar saúde de uma criança', (await porta.count()) === 1);
+  await porta.click(); await pg.waitForTimeout(400);
+  const opcoes = await pg.locator('.overlay .opts .opt').allInnerTexts();
+  cobrar('com o atendimento, o medicamento, a alergia e a restrição',
+    ['Atendimento de saúde', 'Medicamento', 'Alergia ou condição', 'Restrição alimentar'].every((o) => opcoes.some((t) => t.includes(o))), opcoes.join(' | '));
+  await pg.locator('.overlay .opts .opt', { hasText: 'Alergia ou condição' }).click(); await pg.waitForTimeout(300);
+  await pg.locator('ul.registrar-criancas button', { hasText: 'Bruno' }).first().click(); await pg.waitForTimeout(600);
+  cobrar('a folha diz para quem é', /Para\s+Bruno/.test(await pg.locator('.registrar-para').innerText().catch(() => '')));
+  await pg.fill('#sr-desc', 'Alergia a camarão (ensaio da fase 374)');
+  await pg.locator('.sheet').last().locator('.rodape button').last().click(); await pg.waitForTimeout(1200);
+  const recado = (await pg.locator('[role=status]').allInnerTexts()).join(' / ');
+  cobrar('o recado diz que fica no perfil', /perfil de Bruno/.test(recado), recado);
+  await aba('Acolhidos');
+  await clicar(/Bruno/);
+  cobrar('a alergia aparece no perfil do Bruno', /camarão/.test(await conteudo()));
+  await trocar('educador');
+  await aba('Acolhidos');
+  const topo = pg.getByRole('button', { name: 'Registrar para uma criança' });
+  cobrar('o botão de escrever está no alto para o educador', (await topo.count()) >= 1);
+  await topo.first().click(); await pg.waitForTimeout(400);
+  const doEducador = await pg.locator('.overlay .opts .opt').allInnerTexts();
+  cobrar('o educador vê só o que ele registra (sem medicamento nem alergia)',
+    doEducador.some((t) => /Atendimento de saúde/.test(t)) && !doEducador.some((t) => /Medicamento|Alergia/.test(t)), doEducador.join(' | '));
+  await pg.locator('.overlay button', { hasText: /^\s*Cancelar\s*$/ }).last().click(); await pg.waitForTimeout(300);
+  cobrar('Cancelar fecha a folha', (await pg.locator('.overlay .opts').count()) === 0);
+  cobrar('nenhuma exceção no registrar de fora', erros.length === 0, erros[0]);
+}
+
 await colherPrincipal();
 const semFrase = gravaram.filter((g) => g.fora === 'outro-verbo');
 console.log(`\n${gravaram.length} escritas por botão no percurso; `

@@ -1,3 +1,4 @@
+import { Registrar } from '../registrar-de-fora';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { BotaoOlho, EscolherAnexo, Escolhido, QuadroDoPdf, base64De } from '../anexos';
@@ -464,6 +465,10 @@ export function Saude({ houseId, casaLabel, papel }: {
           )}
         </>
       )}
+
+      {/* REGISTRAR DAQUI (fase 374): atendimento, medicamento, alergia e restrição sem passar
+          pelo perfil; o registro fica no perfil da criança, como sempre. */}
+      <Registrar houseId={houseId} papel={papel} grupos={['saude']} rotulo="Registrar saúde de uma criança" />
 
       <div className="filtros" role="tablist" aria-label="Seções da saúde">
         <button role="tab" aria-selected={aba === 'doses'} className={aba === 'doses' ? 'on' : ''}

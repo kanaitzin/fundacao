@@ -3537,3 +3537,24 @@ fieldset.partes-do-relatorio .check { margin: 4px 0; }
   text-align: left; color: inherit; font: inherit; cursor: pointer; display: block;
 }
 .linha-que-abre:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+
+/* REGISTRAR DE FORA DO PERFIL (fase 374): a faixa que diz para quem é o registro fica acima da
+   folha, e a folha desce para não ficar por baixo dela; o dossiê aberto de fora cobre a tela. */
+.registrar-para{
+  position:fixed; top:8px; left:50%; transform:translateX(-50%); z-index:51;
+  max-width:calc(100vw - 32px); display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  background:var(--surface); color:var(--ink); border-radius:12px; padding:6px 12px;
+  box-shadow:var(--shadow-2, 0 6px 20px rgba(0,20,45,.25));
+}
+.registrar-erro{ position:fixed; top:64px; left:50%; transform:translateX(-50%); z-index:51;
+  max-width:calc(100vw - 32px) }
+body:has(.registrar-para) .overlay{ padding-top:64px }
+body:has(.registrar-erro) .overlay{ padding-top:120px }
+.registrar-por-cima{
+  position:fixed; inset:0; z-index:50; overflow:auto; background:var(--ground);
+  padding:16px; padding-bottom:calc(var(--barra-pe, 0px) + 24px);
+}
+.registrar-criancas{ max-height:calc(50dvh / var(--zoom-da-letra, 1)); overflow:auto }
+.registrar-criancas button.linha-que-abre{ width:100%; text-align:left; background:none; border:0;
+  padding:8px 4px; gap:10px; color:inherit; font:inherit; min-height:44px; cursor:pointer }
+.registrar-de-fora{ margin-bottom:12px }

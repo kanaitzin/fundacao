@@ -1,3 +1,4 @@
+import { Registrar } from './registrar-de-fora';
 import { marcarChegada } from './chegou-aqui';
 import { useEffect, useState } from 'react';
 import {
@@ -958,6 +959,9 @@ export function App() {
                           onTela={(destino) => { tocarAba(destino); setMais(false); marcarChegada(); }}
                           onAbrir={(id) => { setAbrirCrianca({ id }); setAba('acolhidos'); setMais(false); marcarChegada(); }} />
           )}
+          {/* REGISTRAR (fase 374): os registros da criança de qualquer tela, sem passar pelo
+              perfil; o registro fica no perfil dela. Só na casa aberta. */}
+          {casaAtual && !naVisaoDasOito && <Registrar houseId={casaAtual.id} papel={me.role} compacto />}
           {/* A COR E A LETRA DA TELA (27/09 e fase 183), lembradas neste aparelho. */}
           <button className="iconbtn so-no-monitor" title={`Cor da tela: ${nomeDoTema(temaGuardado() ?? temaAtual())}`}
                   aria-label={rotuloDoTema()} onClick={() => setFolhaTema(true)}>
