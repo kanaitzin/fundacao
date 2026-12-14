@@ -3569,7 +3569,8 @@ body:has(.registrar-erro) .overlay{ padding-top:120px }
   position:fixed; inset:0; z-index:50; overflow:auto; background:var(--ground);
   padding:16px; padding-bottom:calc(var(--barra-pe, 0px) + 24px);
 }
-.registrar-criancas{ max-height:calc(50dvh / var(--zoom-da-letra, 1)); overflow:auto }
+/* A lista das crianças rola com a folha, sem rolagem própria (fase 380): no celular, a caixa que rola
+   dentro da folha que rola escondia o último nome atrás do rodapé, achado pelo `ensaio:aparelhos`. */
 .registrar-criancas button.linha-que-abre{ width:100%; text-align:left; background:none; border:0;
   padding:8px 4px; gap:10px; color:inherit; font:inherit; min-height:44px; cursor:pointer }
 .registrar-de-fora{ margin-bottom:12px }
