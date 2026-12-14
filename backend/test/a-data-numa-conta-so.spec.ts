@@ -68,7 +68,10 @@ describe('A data, numa conta só', () => {
    */
   it('nenhuma tela declara a sua própria conta de data', () => {
     const achados: string[] = [];
-    for (const arquivo of readdirSync(TELAS).filter((f) => f.endsWith('.tsx'))) {
+    /* As telas e as pastas delas (o perfil mora em screens/perfil desde a fase 381). */
+    const arquivosDasTelas = readdirSync(TELAS, { recursive: true }).map(String).filter((f) => f.endsWith('.tsx'));
+    expect(arquivosDasTelas).toContain(join('perfil', 'perfil.tsx'));
+    for (const arquivo of arquivosDasTelas) {
       const linhas = readFileSync(join(TELAS, arquivo), 'utf8').split('\n');
       linhas.forEach((linha, i) => {
         if (/^\s*const\s+(dia|diaCurto)\s*=/.test(linha)) {

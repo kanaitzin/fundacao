@@ -37,6 +37,6 @@ describe('A criança citada no registro de outra', () => {
     const cuidado = readFileSync(join(FRONT, 'cuidado-com-as-palavras.tsx'), 'utf8');
     expect(cuidado).toMatch(/data-crianca-aberta/);
     expect(cuidado).toMatch(/outrasCriancasCitadas\(/);
-    expect(readFileSync(join(FRONT, 'screens', 'Acolhidos.tsx'), 'utf8')).toMatch(/data-crianca-aberta=\{personId\}/);
+    expect(readFileSync(join(FRONT, 'screens', 'perfil', 'perfil.tsx'), 'utf8')).toMatch(/data-crianca-aberta=\{personId\}/);
   });
 });

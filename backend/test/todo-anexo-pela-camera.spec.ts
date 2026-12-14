@@ -50,7 +50,8 @@ describe('todo anexo passa pela câmera do sistema', () => {
   it('toda tela que recebe documento usa o EscolherAnexo', () => {
     const usam = arquivos(join(FRONT, 'screens'))
       .filter((f) => /<(EscolherAnexo|AnexosDaMensagem)\b/.test(readFileSync(f, 'utf8')))
-      .map((f) => f.split('/').pop());
+      /* O perfil mora em screens/perfil desde a fase 381, e conta como a tela dos Acolhidos. */
+      .map((f) => (f.includes('/perfil/') ? 'Acolhidos.tsx' : f.split('/').pop()));
     for (const tela of ['Acolhidos.tsx', 'Dossie.tsx', 'Internacao.tsx', 'Ocorrencias.tsx', 'Portaria.tsx',
       'Saude.tsx', 'TrabalhoSocial.tsx']) {
       expect([tela, usam.includes(tela)]).toEqual([tela, true]);

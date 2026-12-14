@@ -48,6 +48,6 @@ describe('A palavra ao lado do desenho', () => {
     /* A grade de duas colunas das abas, que empurrava a aba para baixo da dobra, saiu. */
     expect(css).not.toMatch(/\.abas-perfil\{ display:grid; grid-template-columns:repeat\(2/);
     /* E a aba aberta entra na vista sozinha. */
-    expect(ler('screens/Acolhidos.tsx')).toMatch(/aria-label="Partes do perfil" ref=\{faixa\}/);
+    expect(ler('screens/perfil/perfil.tsx')).toMatch(/aria-label="Partes do perfil" ref=\{faixa\}/);
   });
 });

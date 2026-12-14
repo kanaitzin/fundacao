@@ -58,7 +58,7 @@ describe('O Guia do sistema', () => {
   });
 
   it('toda aba do perfil da criança está no Guia, na mesma ordem', () => {
-    const acolhidos = ler(join(FRONT, 'screens', 'Acolhidos.tsx'));
+    const acolhidos = ler(join(FRONT, 'screens', 'perfil', 'perfil.tsx'));
     const lista = acolhidos.slice(acolhidos.indexOf('const ABAS_DO_PERFIL'), acolhidos.indexOf('];', acolhidos.indexOf('const ABAS_DO_PERFIL')));
     const doPerfil = [...lista.matchAll(/id: '([a-z_]+)'/g)].map((m) => m[1]);
     expect(doPerfil.length).toBeGreaterThan(5);

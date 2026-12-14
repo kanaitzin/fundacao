@@ -49,7 +49,7 @@ export interface ConvivenciaDoTurno {
 }
 
 /**
- * O rótulo de cada vínculo — UM mapa só, que o `Acolhidos.tsx` também usa.
+ * O rótulo de cada vínculo — UM mapa só, que o perfil (`screens/perfil`) também usa.
  *
  * Havia duas cópias, e a deste bloco tinha sete dos dez valores: uma saída com
  * "vínculo comunitário" aparecia na passagem como `(vinculo_comunitario)`,
