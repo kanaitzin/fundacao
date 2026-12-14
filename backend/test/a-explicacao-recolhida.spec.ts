@@ -76,7 +76,7 @@ describe('A explicação recolhida', () => {
       const s = readFileSync(p, 'utf8');
       if (!/<Explica[\s>]/.test(s) || p.endsWith('explica.tsx')) continue;
       usos += (s.match(/<Explica[\s>]/g) ?? []).length;
-      if (!/import \{ Explica \} from '\.\.?\/explica';/.test(s)) sem.push(relative(TELA, p));
+      if (!/import \{ Explica \} from '(\.\/|(\.\.\/)+)explica';/.test(s)) sem.push(relative(TELA, p));
     }
     expect(sem).toEqual([]);
     expect(usos).toBeGreaterThan(40);
