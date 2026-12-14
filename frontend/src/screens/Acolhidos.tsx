@@ -1,5 +1,5 @@
 import { PeriodoNoHospital } from './Internacao';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { TIPOS_DE_VIVENCIA } from '../../../backend/src/modules/people/dossie-exigido';
 import { rotuloDaRaca } from '../../../backend/src/modules/people/dados-do-cadastro.regra';
 import { FolhaDocumento, baixarArquivo, entregarArquivo } from '../documentos';
@@ -662,12 +662,12 @@ export function Acolhidos({ houseId, casaLabel, papel, abrir, paraALista }: {
               )}
               {p.alertasEssenciais > 0 && (
                 <span className="pill c-crit" title="Alertas essenciais">
-                  <Icone nome="alerta" /> {p.alertasEssenciais}
+                  <Icone nome="alerta" /> {quantos(p.alertasEssenciais, 'alerta', 'alertas')}
                 </span>
               )}
               {p.restricoesAlimentares > 0 && (
                 <span className="pill c-warn" title="Restrições alimentares">
-                  <Icone nome="refeicao" /> {p.restricoesAlimentares}
+                  <Icone nome="refeicao" /> {quantos(p.restricoesAlimentares, 'restrição', 'restrições')}
                 </span>
               )}
             </button>
@@ -2094,8 +2094,21 @@ function AbasDoPerfil({ aba, onAba, leAtendimento }: {
   /* Os Atendimentos da equipe técnica são lidos pela equipe técnica, pela
      coordenação e pela gestão: para os outros cargos a aba nem aparece. */
   const abas = ABAS_DO_PERFIL.filter((a) => a.id !== 'atendimentos' || leAtendimento);
+  /* No celular as abas são uma faixa que rola de lado (fase 378): a aba aberta, também
+     quando quem a abre é a barra de ações ou a Acolhe+AI, entra na vista. Só a faixa
+     anda; a página não rola. */
+  const faixa = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const f = faixa.current;
+    const on = f?.querySelector<HTMLElement>('.aba-perfil.on');
+    if (!f || !on || f.scrollWidth <= f.clientWidth) return;
+    const esq = on.offsetLeft - f.offsetLeft;
+    if (esq < f.scrollLeft || esq + on.offsetWidth > f.scrollLeft + f.clientWidth - 24) {
+      f.scrollLeft = Math.max(0, esq - 12);
+    }
+  }, [aba]);
   return (
-    <nav className="abas-perfil" role="tablist" aria-label="Partes do perfil">
+    <nav className="abas-perfil" role="tablist" aria-label="Partes do perfil" ref={faixa}>
       {abas.map((a) => (
         <button key={a.id} type="button" role="tab" aria-selected={aba === a.id}
                 className={`aba-perfil aba-${a.id}${aba === a.id ? ' on' : ''}`}

@@ -93,9 +93,9 @@ export function Registrar({ houseId, papel, grupos, compacto = false, rotulo }: 
   return (
     <>
       {compacto ? (
-        <button data-acolhe-abre="" type="button" className="iconbtn" title="Registrar"
+        <button data-acolhe-abre="" type="button" className="iconbtn com-rotulo" title="Registrar"
                 aria-label="Registrar para uma criança" onClick={() => { setRecado(''); setTipo(sozinho); setCrianca(null); setAberto(true); }}>
-          <Icone nome="escrever" />
+          <Icone nome="escrever" /><span className="rotulo-topo" aria-hidden="true">Registrar</span>
         </button>
       ) : (
         <button data-acolhe-abre="" type="button" className="btn sec block registrar-de-fora" onClick={() => { setRecado(''); setTipo(sozinho); setCrianca(null); setAberto(true); }}>

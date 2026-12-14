@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { Explica } from '../explica';
+import { ESTADO_DOSE } from '../../../backend/src/modules/medications/estado-da-dose.regra';
 
 /**
  * SINCRONIZAÇÃO — o que ficou pendurado entre o aparelho e o servidor (§17).
@@ -70,6 +71,21 @@ const TIPO: Record<string, string> = {
  * coordenação, e um bloco de chaves e colchetes empurra a decisão para quem
  * lê código — que não é quem estava na casa naquela hora.
  */
+/*
+ * O VALOR COMO SE LÊ (fase 378, a revisão de telas de 14/12): o estado da dose
+ * chegava com o código do banco (`administrado_no_horario`). O nome vem da mesma
+ * lista do servidor; o código que não estiver nela perde os sublinhados.
+ */
+function valorLegivel(valor: unknown): string {
+  const t = String(valor);
+  if (ESTADO_DOSE[t]) return ESTADO_DOSE[t];
+  if (/^[a-z]+(_[a-z0-9]+)+$/.test(t)) {
+    const frase = t.replace(/_/g, ' ');
+    return frase.charAt(0).toUpperCase() + frase.slice(1);
+  }
+  return t;
+}
+
 function Versao({ titulo, dados }: { titulo: string; dados: unknown }) {
   const linhas = dados && typeof dados === 'object' && !Array.isArray(dados)
     ? Object.entries(dados as Record<string, unknown>)
@@ -89,7 +105,7 @@ function Versao({ titulo, dados }: { titulo: string; dados: unknown }) {
               <div className="ff">
                 {valor === null || valor === undefined || valor === ''
                   ? '(em branco)'
-                  : typeof valor === 'object' ? JSON.stringify(valor) : String(valor)}
+                  : typeof valor === 'object' ? JSON.stringify(valor) : valorLegivel(valor)}
               </div>
             </li>
           ))}

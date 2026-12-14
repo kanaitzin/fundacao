@@ -288,7 +288,7 @@ function RelogioDoTopo() {
     hour: '2-digit', minute: '2-digit', timeZone: fuso });
   return (
     <time className="relogio-topo" dateTime={agora.toISOString()} aria-label={`Agora: ${extenso}`}>
-      <span className="relogio-semana">{semana}, </span><span className="relogio-dia">{dia} · </span><b>{hora}</b>
+      <span className="relogio-semana">{semana}, </span><span className="relogio-dia">{dia}<span className="relogio-ponto"> · </span></span><b>{hora}</b>
     </time>
   );
 }
@@ -333,9 +333,9 @@ function BuscaCrianca({ houseId, onAbrir, telas, onTela }: {
     ? telas.filter((t) => sem(`${t.titulo} ${t.descricao}`).includes(sem(termo.trim()))).slice(0, 6) : [];
   return (
     <>
-      <button className="iconbtn" title="Buscar criança ou tela (Ctrl+K)" aria-label="Buscar criança ou tela"
+      <button className="iconbtn com-rotulo" title="Buscar criança ou tela (Ctrl+K)" aria-label="Buscar criança ou tela"
               onClick={() => { setTermo(''); setAberto(true); }}>
-        <Icone nome="busca" />
+        <Icone nome="busca" /><span className="rotulo-topo" aria-hidden="true">Buscar</span>
       </button>
       {aberto && (
         <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="t-busca"
@@ -998,10 +998,10 @@ export function App() {
           )}
           {import.meta.env.VITE_PROTOTIPO === '1' && <BotaoSemSinal />}
           <SeloDaFila />
-          <button className="iconbtn" title="Avisos"
+          <button className="iconbtn com-rotulo" title="Avisos"
                   aria-label={naoLidos ? `Avisos: ${naoLidos} não lidos` : 'Avisos'}
                   onClick={() => setAba('avisos')}>
-            <Icone nome="sino" />
+            <Icone nome="sino" /><span className="rotulo-topo" aria-hidden="true">Avisos</span>
             {naoLidos > 0 && <span key={naoLidos} className="badge mudou">{naoLidos > 9 ? '9+' : naoLidos}</span>}
           </button>
           <button className="iconbtn so-no-monitor" title="Trocar minha senha" aria-label="Trocar minha senha"

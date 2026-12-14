@@ -2253,9 +2253,17 @@ button.cal-turno:focus-visible{ outline:3px solid var(--brand); outline-offset:1
 .aba-judiciario{ --aba:var(--aba-judiciario) } .aba-vida{ --aba:var(--aba-vida) }
 .aba-atendimentos{ --aba:var(--aba-atendimentos) } .aba-cadastro{ --aba:var(--aba-cadastro) }
 .aba-documentos{ --aba:var(--aba-documentos) }
+/* AS ABAS NUMA FAIXA (fase 378, a revisão de telas de 14/12): no celular as nove abas
+   em grade de duas colunas ocupavam uns 230 px, e o conteúdo da aba começava a uns
+   950 px do topo, abaixo da dobra. Hoje é uma faixa de uma linha que rola de lado, com
+   a aba aberta trazida para a vista. */
 @media (max-width: 719px){
-  .abas-perfil{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)) }
-  .aba-perfil{ justify-content:flex-start; font-size:13.5px }
+  .abas-perfil{ flex-wrap:nowrap; overflow-x:auto; scroll-snap-type:x proximity; scrollbar-width:none;
+    margin:4px 0 14px; padding:2px 24px 6px 2px; gap:6px;
+    -webkit-mask-image:linear-gradient(90deg, #000 calc(100% - 22px), transparent 100%);
+            mask-image:linear-gradient(90deg, #000 calc(100% - 22px), transparent 100%) }
+  .abas-perfil::-webkit-scrollbar{ display:none }
+  .aba-perfil{ flex:0 0 auto; white-space:nowrap; min-height:44px; font-size:13.5px; scroll-snap-align:start }
 }
 .atendimentos{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px }
 .atendimentos li{ display:flex; align-items:flex-start; gap:10px }
@@ -2738,11 +2746,15 @@ button[data-gravando]{ cursor:progress }
   background:var(--sunken); border:1px solid var(--line) }
 .acoes-do-perfil .btn{ flex:0 1 auto }
 /* No celular, duas colunas: cinco botões empilhados empurravam as abas para baixo da dobra. */
+/* Fase 378: a grade de duas colunas ocupava uns 170 px acima das abas; hoje a barra é
+   uma linha que rola de lado, como a faixa das abas logo abaixo. */
 @media (max-width:600px){
-  /* Duas colunas quando cabem; com a letra Maior a 360 px, uma, ou *comportamental* vazava. */
-  .acoes-do-perfil{ display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 144px), 1fr)); gap:6px; padding:8px }
-  .acoes-do-perfil .btn{ width:100%; min-width:0; white-space:normal; text-align:left; justify-content:flex-start; line-height:1.2 }
-  .acoes-do-perfil .mutetxt{ grid-column:1 / -1 }
+  .acoes-do-perfil{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; gap:6px; padding:6px 24px 6px 8px;
+    -webkit-mask-image:linear-gradient(90deg, #000 calc(100% - 22px), transparent 100%);
+            mask-image:linear-gradient(90deg, #000 calc(100% - 22px), transparent 100%) }
+  .acoes-do-perfil::-webkit-scrollbar{ display:none }
+  .acoes-do-perfil .btn{ flex:0 0 auto; width:auto; white-space:nowrap; min-height:44px }
+  .acoes-do-perfil .mutetxt{ flex:0 0 100%; white-space:normal }
 }
 /* Fase 309: as crianças de um atendimento em grupo, uma por linha, com o alvo inteiro. */
 .participantes{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:4px 0 8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(130px,100%),1fr));column-gap:10px}
@@ -3156,7 +3168,7 @@ label{ letter-spacing:-.005em }
 .mais-grade > button.card.row{
   margin:0; min-height:60px; padding:10px 12px; gap:10px; align-items:center; text-align:left;
 }
-.mais-grade > button.card.row b.ff{ font-size:14.5px; line-height:1.25; overflow-wrap:anywhere }
+.mais-grade > button.card.row b.ff{ font-size:14.5px; line-height:1.25; overflow-wrap:break-word; -webkit-hyphens:auto; hyphens:auto }
 .mais-grade > button.card.row .mutetxt{ display:none }
 .mais-grade > button.card.row .porta-icone{ flex:none }
 .mais-grade.com-busca{ grid-template-columns:minmax(0, 1fr) }
@@ -3573,3 +3585,21 @@ body:has(.registrar-erro) .overlay{ padding-top:120px }
 .aviso-itens{ padding:0 12px 6px 34px }
 .aviso-itens > *{ padding:10px 0; border-top:1px solid color-mix(in srgb, currentColor 22%, transparent) }
 .aviso-itens > .mutetxt:last-child{ border-top-style:dashed }
+
+/* ------------------------------------------------------------------
+ * A PALAVRA NOS BOTÕES DO ALTO (fase 378, a revisão de telas de 14/12). A regra
+ * da casa é o desenho nunca sozinho, e o Buscar, o Registrar da fase 374 e o sino
+ * eram só desenho. No celular a palavra vai embaixo do desenho, como na barra do
+ * pé, e a data sobe para cima da hora para caber; no computador, ao lado.
+ * ------------------------------------------------------------------ */
+.iconbtn.com-rotulo{ width:auto; min-width:34px; gap:6px; padding:0 10px }
+.rotulo-topo{ font-size:13px; font-weight:700; line-height:1; white-space:nowrap }
+@media (max-width:1079px){
+  .appbar .iconbtn.com-rotulo{ flex-direction:column; gap:2px; height:44px; min-width:44px; padding:3px 4px 2px }
+  .appbar .iconbtn.com-rotulo .icone{ width:18px; height:18px }
+  .appbar .rotulo-topo{ font-size:10px; letter-spacing:-.01em }
+  .appbar .relogio-topo{ display:inline-flex; flex-direction:column; align-items:flex-end; line-height:1.15 }
+  .appbar .relogio-topo .relogio-semana{ display:none }
+  .appbar .relogio-topo .relogio-dia{ font-size:11px }
+  .appbar .relogio-topo .relogio-ponto{ display:none }
+}

@@ -16,6 +16,7 @@ import { paginasDoPdf } from '../../kernel/documentos/paginas-do-pdf';
 import { cnpjConfere, formatarCnpj, normalizarCnpj } from '../../kernel/common/cnpj';
 import { valorDoItem } from '../../kernel/common/dinheiro.regra';
 import { formatarChave, normalizarChave, numeroDaNota, partesDaChave } from '../../kernel/common/chave-da-nota.regra';
+import { ESTADO_DOSE } from './estado-da-dose.regra';
 
 /** Os papéis de uma nota (fase 342). */
 export const TIPOS_DE_PAPEL = ['nota', 'danfe', 'dacte', 'comprovante'];
@@ -41,17 +42,7 @@ const EXIGEM_NOTA = new Set([
   'indisponivel', 'acolhido_ausente', 'incidente',
 ]);
 
-export const ESTADO_DOSE: Record<string, string> = {
-  aguardando_confirmacao: 'Aguardando confirmação',
-  administrado_no_horario: 'Administrado no horário',
-  administrado_com_atraso: 'Dada fora do horário previsto',
-  recusado: 'Recusado',
-  nao_administrado: 'Não administrado',
-  indisponivel: 'Indisponível',
-  suspenso_conforme_orientacao: 'Suspenso conforme orientação',
-  acolhido_ausente: 'Acolhido ausente',
-  incidente: 'Incidente',
-};
+export { ESTADO_DOSE };
 
 /** Alertas do §11.3, em minutos relativos ao horário previsto. */
 export const ALERTAS_MIN = [-30, -15, 0, 30];

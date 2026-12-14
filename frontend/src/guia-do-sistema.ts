@@ -157,6 +157,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 378, dia: '14/12/2026', aba: 'acolhidos',
+    texto: 'No celular, as abas do perfil da criança e os botões de registrar ficam numa linha que corre para o lado, e o que a aba mostra aparece logo abaixo, sem rolar a tela. No alto, os botões dizem Buscar, Registrar e Avisos. Na lista dos acolhidos, ao lado do nome, está escrito quantos alertas e quantas restrições a criança tem. E na Sincronização, o conflito de uma dose mostra o estado com o nome, como na Saúde.' },
   { fase: 377, dia: '14/12/2026', aba: 'dia',
     texto: 'O Dia da Casa mostra a cada um o seu trabalho: a Enfermagem vê em Pendentes e no Passou da hora o remédio e a saúde, e tem a Saúde na barra de baixo; a rotina inteira da casa continua em Toda a rotina. Os avisos do alto, como o Passou da hora, os aniversários, as saídas de hoje, quem está com a família e o relato que falta, chegam fechados numa linha com quantos são, e um toque abre a lista. Na portaria, a barra começa pelo portão, e as visitas de hoje se atualizam sozinhas.' },
   { fase: 376, dia: '13/12/2026', aba: 'saude',
