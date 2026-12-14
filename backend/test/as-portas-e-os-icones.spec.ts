@@ -66,11 +66,12 @@ describe('As portas do sistema e os desenhos delas', () => {
     expect(sem).toEqual([]);
   });
 
-  it('as cinco abas do turno também têm desenho', () => {
+  /* Seis desde a fase 377: a Saúde entrou na barra da Enfermagem. */
+  it('as abas do turno também têm desenho', () => {
     const desenhados = new Set(
       [...iconesTsx.matchAll(/^\s{2}([a-z_]+):\s*\[/gm)].map((m) => m[1]));
     const doTurno = [...appTsx.matchAll(/\{ aba: '[a-z_]+', icone: '([a-z_]+)'/g)].map((m) => m[1]);
-    expect(doTurno.length).toBe(5);
+    expect(doTurno.length).toBe(6);
     expect(doTurno.filter((i) => !desenhados.has(i))).toEqual([]);
   });
 

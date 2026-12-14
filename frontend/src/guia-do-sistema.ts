@@ -90,6 +90,7 @@ export const COM_A_ACOLHE: Record<string, string> = {
 export const CURTA_DO_TURNO: Record<string, string> = {
   metricas: 'Os números das oito casas, sem ranking.',
   dia: 'A linha do dia da casa e o que ainda espera alguém.',
+  saude: 'Na barra da Enfermagem: as doses, as receitas e a triagem.',
   chamada: 'As chamadas da casa: quem está e quem está fora.',
   acolhidos: 'O perfil de cada criança, em abas.',
   passagem: 'A passagem do plantão e o calendário dos turnos.',
