@@ -3449,7 +3449,8 @@ main.conteudo:focus { outline: none; }
 .folha-noite-ligar { min-width: 40px; justify-content: center; padding-left: 8px; padding-right: 8px; }
 .folha-da-noite.recolhida > .row { flex-wrap: nowrap !important; }
 .folha-da-noite.recolhida .btn { white-space: nowrap; flex: none; }
-.folha-da-noite.recolhida h3 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* O título quebra a linha em vez de sair cortado (fase 379: com a letra Maior saía "A folha da noit"). */
+.folha-da-noite.recolhida h3 { min-width: 0; white-space: normal; overflow-wrap: break-word; }
 /* A regra geral do título do cartão (`.card > .row > .grow`, 170 px) vencia esta, e a 390 px de noite o
    Ver os telefones passava da borda (o ensaio:cabe, fase 367). */
 .folha-da-noite.recolhida > .row > h3.grow { min-width: 0; }
