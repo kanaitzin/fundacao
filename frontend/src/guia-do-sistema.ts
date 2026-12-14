@@ -157,6 +157,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 377, dia: '14/12/2026', aba: 'dia',
+    texto: 'O Dia da Casa mostra a cada um o seu trabalho: a Enfermagem vê em Pendentes e no Passou da hora o remédio e a saúde, e tem a Saúde na barra de baixo; a rotina inteira da casa continua em Toda a rotina. Os avisos do alto, como o Passou da hora, os aniversários, as saídas de hoje, quem está com a família e o relato que falta, chegam fechados numa linha com quantos são, e um toque abre a lista. Na portaria, a barra começa pelo portão, e as visitas de hoje se atualizam sozinhas.' },
   { fase: 376, dia: '13/12/2026', aba: 'saude',
     texto: 'Quando a criança muda de casa, a casa de antes continua lendo a internação, mas quem escreve no diário, escolhe quem acompanha e dá a alta é a casa onde ela está. A alta encerra no dia o período de quem acompanhava, que continua lendo. E na Saúde, a Acolhe+AI abre o registro de saúde de uma criança e as folhas de completar e de juntar papel à nota.' },
   { fase: 375, dia: '13/12/2026', aba: 'saude',

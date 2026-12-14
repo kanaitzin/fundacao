@@ -295,7 +295,7 @@ tinham fechado sem o relógio adiantado).
 pauta arrumada para o Marcelo; e a setinha de trocar de casa e o 1.0, com o `implantacao`.
 **Se o dono preferir outra ordem, vale a dele**, e este bloco se reescreve.
 
-### Onde estamos — 13/12/2026, fase 376
+### Onde estamos — 14/12/2026, fase 377
 
 **Não falta código para o piloto.** O Grupo 1 do §9 está vazio desde a fase 139.
 A frente do visual (150 e 151) está FEITA. **A lista de rotas sem teste do §9
@@ -535,8 +535,9 @@ as quatro últimas fases acharam defeito em código que compilava e passava.
 | 374 | **registrar sem abrir o perfil** (pedido de 13/12): treze registros da criança só abriam de dentro do perfil; hoje o botão de escrever no alto de toda tela pergunta o que e de qual criança e abre a mesma folha, e a Saúde e os Acompanhamentos ganham o botão do assunto deles (`registrar-de-fora.tsx`, sem rota nova) |
 | 376 | **só a casa que cuida escreve na internação** (a revisão do banco das 1798 e 1799, respondida pelo dono em 13/12): depois da transferência a casa de antes só lê, e o diário, o acompanhante e a alta são da casa nova (nursing/1800); a alta encerra o período de quem acompanhava; **a aplicação mudava a ocorrência direto**, e a troca da casa da linha contornava a 1799 (incidents/1801); e a Acolhe+AI abre as folhas da Saúde |
 | 375 | **as quatro escolhas da revisão da 373** (respondidas pelo dono em 13/12): o acompanhante grava no diário só dentro do período, e a transferência o fecha (nursing/1795 e 1798), a casa nova lê a parte protegida e a síntese da ocorrência (incidents/1796), a leitura do diário autorizado vai à auditoria, e a internação aberta de quem saiu deixa a lista da casa de antes (nursing/1797, achado pela suíte: o RLS escondia a estadia nova) |
+| 377 | **o Dia de cada cargo com o trabalho dele** (pedido de 13/12): a Enfermagem vê em Pendentes e no Passou da hora só o remédio e a saúde (`TRABALHO_DO_CARGO`) e tem a Saúde na barra; a portaria abre a barra pelo portão; os avisos do alto nascem fechados numa linha (`aviso-que-abre.tsx`); as visitas de hoje do portão se releem a cada 30 s |
 
-**Medido no fim da 376:** 341 migrações, 175 tabelas, 215 suítes, 1844 testes; nas 237 e 238, a suíte inteira
+**Medido no fim da 377:** 341 migrações, 175 tabelas, 216 suítes, 1849 testes; nas 237 e 238, a suíte inteira
 verde (1363 de 1363, depois de consertar as três conferências que o relatório das vivências deixou soltas) e o
 `ensaio:uso` (739 cobranças, sem reprovação, com o relatório das vivências aberto e o Word baixado); **não rodou**
 nas 237 e 238 o relógio adiantado, o do celular, o de acessibilidade, o `ensaio:acolhe` nem a simulação contra o servidor;
