@@ -246,7 +246,7 @@ suíte inteira verde nas DUAS condições de relógio (1481 de 1481 nas duas; as
 tinham fechado sem o relógio adiantado).
 
 **As quatro decisões do dono, respondidas em 08/11** (não pergunte de novo):
-1. **O repositório fica público até o 1.0** (A1). Volta à pauta antes do primeiro dado real.
+1. ~~**O repositório fica público até o 1.0** (A1).~~ **Mudou em 14/12:** o dono pediu para fechar o repositório (terminou a cadeira da faculdade, e os colegas não devem ter mais acesso). A sessão do Claude não muda a visibilidade (o proxy recusa); quem fecha é o dono, em *Settings → General → Make private*. O site do protótipo deixou de publicar sozinho (`prototipo-no-ar.yml` só à mão), e o protótipo vai ao Marcelo pelo arquivo.
 2. **Este arquivo fica como está** (P1): nada de enxugar.
 3. **O tronco passa a ser o `main`** (P3). **A sessão do Claude não consegue criá-lo**: o proxy
    desta sessão só deixa empurrar para branches `claude/...` (o push do `main` e da tag voltou
