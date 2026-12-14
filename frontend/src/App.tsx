@@ -80,7 +80,9 @@ interface House { id: string; code: string; name: string; kind: string; address?
 /** Cor por tipo de unidade — categoria, nunca ranking entre casas. */
 const KIND_TONE: Record<string, string> = { casa_lar: 'c-move', abrigo_institucional: 'c-brand' };
 
-/** As telas que não são do turno; a aba "Mais" fica acesa quando uma delas está aberta. */
+/** As telas que não são do turno; a aba "Mais" fica acesa quando uma delas está aberta.
+    Desde a fase 379 também toda porta da folha Mais (a Cozinha, a Portaria, os Encontros
+    e o Financeiro ficavam fora desta lista, e a barra do pé não acendia nada). */
 const OUTRAS = new Set(['agenda', 'equipe', 'casas', 'saude', 'internacao', 'impacto', 'ocorrencias', 'ata',
   'cofre', 'transferencias', 'acompanhamentos', 'arquivo', 'setores', 'unidades', 'plantao', 'trabalho', 'periodo', 'metricas',
   'rotina', 'escala', 'alinhamentos', 'painel', 'sincronizacao', 'implantacao', 'sugestoes', 'guia', 'ranking']);
@@ -405,6 +407,9 @@ function TrocaCargo({ cargoAtual, onChange }: { cargoAtual: string; onChange: (r
           <option key={c.value} value={c.value}>{c.label}</option>
         ))}
       </select>
+      {/* O teste do sem sinal mora aqui (fase 379), na barra que só o protótipo tem: no
+          alto, o desenho sozinho empurrava o Avisos para uma segunda linha no celular. */}
+      <BotaoSemSinal />
     </div>
   );
 }
@@ -423,7 +428,7 @@ function BotaoSemSinal() {
      desenho do sinal no alto parecia dizer "conectado" sem olhar a conexão. Quem
      diz a conexão de verdade é o selo da fila, que aparece sem internet. */
   return (
-    <button className="iconbtn" title={sem ? 'Teste do protótipo: voltar a ter sinal' : 'Teste do protótipo: simular sem sinal'}
+    <button className="btn sm ghost troca-cargo-sinal" title={sem ? 'Teste do protótipo: voltar a ter sinal' : 'Teste do protótipo: simular sem sinal'}
             aria-pressed={sem}
             aria-label={sem ? 'Voltar a ter sinal' : 'Simular sem sinal'}
             onClick={async () => {
@@ -431,7 +436,7 @@ function BotaoSemSinal() {
               simularSemSinal(!sem);
               setSem(!sem);
             }}>
-      <Icone nome="ferramenta" />
+      <Icone nome="ferramenta" tamanho={16} /> <span aria-hidden="true">{sem ? 'Sem sinal' : 'Testar sem sinal'}</span>
     </button>
   );
 }
@@ -996,7 +1001,6 @@ export function App() {
               <Icone nome={aba === 'impacto' ? 'casas' : 'impacto'} />
             </button>
           )}
-          {import.meta.env.VITE_PROTOTIPO === '1' && <BotaoSemSinal />}
           <SeloDaFila />
           <button className="iconbtn com-rotulo" title="Avisos"
                   aria-label={naoLidos ? `Avisos: ${naoLidos} não lidos` : 'Avisos'}
@@ -1198,7 +1202,7 @@ export function App() {
             </button>
           ))}
           {temMais && (
-            <button className={`so-no-celular ${OUTRAS.has(abaEfetiva) && !abasDoTurno.some((t) => t.aba === abaEfetiva) ? 'on' : ''}`}
+            <button className={`so-no-celular ${(OUTRAS.has(abaEfetiva) || PORTAS.some((p) => p.aba === abaEfetiva)) && !abasDoTurno.some((t) => t.aba === abaEfetiva) ? 'on' : ''}`}
                     onClick={() => setMais(true)}>
               <Icone nome="mais" /> <span className="rotulo">Mais</span>
             </button>
@@ -1329,7 +1333,13 @@ export function App() {
               <span className="irmas-titulo">
                 <Icone nome={daFamilia.familia.icone} tamanho={16} /> {daFamilia.familia.titulo}
               </span>
-              <span className="irmas-lista">
+              {/* A tela aberta entra na vista da faixa no celular, uma vez por tela, só de lado. */}
+              <span className="irmas-lista" ref={(el) => {
+                if (!el || el.dataset.aba === String(abaEfetiva)) return;
+                el.dataset.aba = String(abaEfetiva);
+                const b = el.querySelector<HTMLElement>('button.on');
+                if (b) el.scrollLeft = Math.max(0, b.offsetLeft - el.offsetLeft - 12);
+              }}>
                 {porOrdemAlfabetica(daFamilia.irmas, (irma) => irma.titulo).map((irma) => (
                   <button key={irma.aba} className={abaEfetiva === irma.aba ? 'on' : ''}
                           aria-current={abaEfetiva === irma.aba ? 'page' : undefined}
@@ -1442,7 +1452,7 @@ export function App() {
 
         {abaEfetiva === 'agenda' && ve('agenda') && casaAtual && <Agenda houseId={casaAtual.id} papel={me.role} />}
 
-        {abaEfetiva === 'unidades' && ve('unidades') && <DiaDasUnidades />}
+        {abaEfetiva === 'unidades' && ve('unidades') && <DiaDasUnidades papel={me.role} />}
 
         {abaEfetiva === 'plantao' && ve('plantao') && casaAtual && (
           <PainelPlantao houseId={casaAtual.id}

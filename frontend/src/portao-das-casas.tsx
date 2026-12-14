@@ -116,6 +116,7 @@ export function FaixaDasCasas({ casas, ativa, onEscolher }: {
         return (
           <button key={c.id} type="button" aria-pressed={c.id === ativa}
                   className={`casa-do-portao${c.id === ativa ? ' on' : ''}`}
+                  title={c.nome}
                   style={{ ['--cor-casa' as string]: cor.hex }} onClick={() => onEscolher(c.id)}>
             <span className="casa-do-portao-nome">
               <span className="ponto-da-casa" aria-hidden="true" />

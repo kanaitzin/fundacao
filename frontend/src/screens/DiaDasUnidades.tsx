@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
-import { CATEGORIA, ICONE, categoriaDe } from '../categorias-do-dia';
+import { CATEGORIA, ICONE, TRABALHO_DO_CARGO, categoriaDe, eDoTrabalhoDoCargo } from '../categorias-do-dia';
 import { Icone } from '../icones';
 import { Explica } from '../explica';
 
@@ -58,7 +58,7 @@ const PARTES = [
 const horaDe = (iso: string) => Number(new Intl.DateTimeFormat('en-GB',
   { hour: '2-digit', hour12: false, timeZone: 'America/Sao_Paulo' }).format(new Date(iso)));
 
-export function DiaDasUnidades() {
+export function DiaDasUnidades({ papel = '' }: { papel?: string }) {
   const [data, setData] = useState(hojeLocal());
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [unidades, setUnidades] = useState<{ casa: string; nome: string; eventos: number }[]>([]);
@@ -69,6 +69,10 @@ export function DiaDasUnidades() {
   const [filtro, setFiltro] = useState('');
   /* Só o que ainda precisa de alguém (fase 210): o resto do dia fica a um toque. */
   const [soAtencao, setSoAtencao] = useState(false);
+  /* O TRABALHO DO CARGO (fase 379, como no Dia da Casa da 377): a Enfermagem abre esta tela
+     com o remédio e a saúde das casas; o resto do dia fica a um toque, na caixa. */
+  const temTrabalho = !!TRABALHO_DO_CARGO[papel];
+  const [soDoTrabalho, setSoDoTrabalho] = useState(temTrabalho);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -88,7 +92,8 @@ export function DiaDasUnidades() {
 
   useEffect(() => { void carregar(); }, [carregar]);
 
-  const daCasa = filtro ? eventos.filter((e) => e.casa === filtro) : eventos;
+  const daCasa = (filtro ? eventos.filter((e) => e.casa === filtro) : eventos)
+    .filter((e) => !soDoTrabalho || eDoTrabalhoDoCargo(papel, e.kind ?? 'rotina'));
   const lista = soAtencao ? daCasa.filter((e) => e.severity && e.severity !== 'normal') : daCasa;
   const presentes = CATEGORIA.filter((c) => daCasa.some((e) => categoriaDe(e.kind ?? 'rotina') === c));
 
@@ -128,7 +133,14 @@ export function DiaDasUnidades() {
 
       {carregando && <p className="mutetxt">Carregando o dia…</p>}
 
-      {!carregando && lista.length === 0 && !erro && (
+      {!carregando && lista.length === 0 && !erro && soDoTrabalho && eventos.length > 0 && (
+        <div className="card">
+          <p className="mutetxt" style={{ margin: 0 }}>
+            Nenhum remédio nem saúde neste dia. Desmarque Só remédio e saúde para ver o resto.
+          </p>
+        </div>
+      )}
+      {!carregando && lista.length === 0 && !erro && !(soDoTrabalho && eventos.length > 0) && (
         <div className="card">
           <p className="mutetxt" style={{ margin: 0 }}>
             Nada registrado neste dia nas unidades que você acompanha. Confira a data
@@ -149,6 +161,12 @@ export function DiaDasUnidades() {
           <span className="item"><Icone nome="acolhidos" tamanho={14} /> da casa toda</span>
           <span className="item"><Icone nome="pessoa" tamanho={14} /> de uma criança</span>
         </div>
+      )}
+      {temTrabalho && (
+        <label className="row so-atencao" style={{ gap: 8 }}>
+          <input type="checkbox" checked={soDoTrabalho} onChange={(e) => setSoDoTrabalho(e.target.checked)} />
+          <span>Só remédio e saúde</span>
+        </label>
       )}
       {daCasa.length > 0 && (
         <label className="row so-atencao" style={{ gap: 8 }}>

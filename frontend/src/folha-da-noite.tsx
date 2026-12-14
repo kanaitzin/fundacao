@@ -99,8 +99,11 @@ export function FolhaDaNoite({ houseId, noite, casaLabel }: { houseId: string; n
             : null;
         })()}
         {!vazia && (
-          <button className="btn sm sec" aria-expanded={aberta} onClick={() => setAberta(!aberta)}>
-            {aberta ? 'Recolher' : 'Ver os telefones'}
+          <button className="btn sm sec" aria-expanded={aberta} onClick={() => setAberta(!aberta)}
+                  aria-label={aberta ? 'Recolher' : 'Ver os telefones'}>
+            {/* A 360 px o título saía cortado, "A folha da noit" (fase 379): no celular
+                estreito o botão diz só Telefones, e o título cabe inteiro. */}
+            {aberta ? 'Recolher' : <><span className="rotulo-longo">Ver os telefones</span><span className="rotulo-curto" aria-hidden="true">Telefones</span></>}
           </button>
         )}
       </div>

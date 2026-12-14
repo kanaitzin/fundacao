@@ -3603,3 +3603,38 @@ body:has(.registrar-erro) .overlay{ padding-top:120px }
   .appbar .relogio-topo .relogio-dia{ font-size:11px }
   .appbar .relogio-topo .relogio-ponto{ display:none }
 }
+
+/* O teste do sem sinal na barra do Ver como (fase 379). */
+.troca-cargo-sinal{ margin-left:auto; min-height:34px; font-size:12px }
+.rotulo-curto{ display:none }
+@media (max-width:400px){
+  .folha-da-noite.recolhida .rotulo-longo{ display:none }
+  .folha-da-noite.recolhida .rotulo-curto{ display:inline }
+}
+/* A chamada no celular estreito (fase 379): a pílula e o Mudar apertavam o nome, e
+   "Café da manhã" quebrava palavra por palavra a 360 px. Abaixo de 420 px o nome tem a
+   linha inteira, a pílula vem embaixo e o Mudar fica à direita, debaixo do cartão. */
+@media (max-width:420px){
+  .chamada-da-casa{ flex-wrap:wrap; justify-content:flex-end; gap:6px }
+  .chamada-da-casa > .chamadacard{ flex:1 1 100%; flex-wrap:wrap; row-gap:6px }
+  .chamada-da-casa > .chamadacard > .grow{ flex:1 1 100% }
+}
+/* AS TELAS IRMÃS NUMA FAIXA (fase 379, a revisão de telas): no celular a faixa quebrava em
+   três linhas antes do título (Equipe, Arquivo e acessos). Abaixo de 720 px é uma linha que
+   rola de lado, como as abas do perfil na 378, com o título da família em cima. */
+@media (max-width:719px){
+  .irmas{ padding:6px 0 4px 10px; gap:2px }
+  .irmas-titulo{ flex:1 1 100% }
+  .irmas-lista{ flex:1 1 100%; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding-right:24px;
+    -webkit-mask-image:linear-gradient(90deg, #000 calc(100% - 22px), transparent 100%);
+            mask-image:linear-gradient(90deg, #000 calc(100% - 22px), transparent 100%) }
+  .irmas-lista::-webkit-scrollbar{ display:none }
+  .irmas-lista button{ flex:0 0 auto; white-space:nowrap; min-height:44px }
+}
+/* AS OITO CASAS DO PORTÃO EM DUAS COLUNAS (fase 379, a revisão de telas): a 360 px eram
+   uma casa por linha, uns 470 px antes de quem aguarda e da busca, que é o trabalho do
+   porteiro. No celular o cartão leva a sigla e os números; o nome fica no título (title). */
+@media (max-width:600px){
+  .faixa-das-casas{ grid-template-columns:repeat(2, minmax(0, 1fr)) }
+  .casa-do-portao-sub{ display:none }
+}
