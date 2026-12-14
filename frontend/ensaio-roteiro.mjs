@@ -419,7 +419,8 @@ const TAREFAS = [
   {
     cargo: 'educador', secao: '1.12',
     nome: 'O Felipe chegou da casa da mãe — registre a chegada',
-    caminho: [{ aba: 'Acolhidos' }],
+    /* O aviso Com a família nasce fechado (fase 377): um toque abre a lista. */
+    caminho: [{ aba: 'Acolhidos' }, { clicar: /Com a família/ }],
     procurar: [/Com a família/i, /Felipe/, /Chegou/],
   },
   /*
@@ -454,7 +455,7 @@ const TAREFAS = [
   {
     cargo: 'educador', secao: '4.2',
     nome: 'Tem aniversário na casa esta semana',
-    caminho: [{ aba: 'Dia' }],
+    caminho: [{ aba: 'Dia' }, { clicar: /Aniversário na semana/ }],
     procurar: [/faz \d+ anos/, /A casa está ciente/],
   },
   {

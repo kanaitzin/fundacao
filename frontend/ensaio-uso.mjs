@@ -183,6 +183,13 @@ async function fecharCor() {
   await pg.waitForTimeout(200);
 }
 
+/* O aviso que abre (fase 377): nasce fechado; abre se ainda estiver fechado. */
+async function abrirOAviso(chave) {
+  const cab = pg.locator(`main [data-aviso="${chave}"] > .aviso-cabeca`).first();
+  if (await cab.count() && (await cab.getAttribute('aria-expanded')) === 'false') {
+    await cab.click(); await pg.waitForTimeout(250);
+  }
+}
 async function fechar() {
   for (let i = 0; i < 3; i++) {
     /* A foto grande (fase 274) fecha pelo X, que tem o nome Fechar e não a palavra escrita. */
@@ -1815,14 +1822,10 @@ await fechar();
  */
 cobrar('a técnica volta à lista da casa', await aba('Acolhidos'));
 await pg.waitForTimeout(600);
-/* O cartão Com a família nasce curto (fase 316): com quem está, o Relato e os Remédios
-   abrem com o Ver mais. */
-{
-  const verMais = pg.locator('main .cartao-curto').getByRole('button', { name: 'Ver mais', exact: true });
-  if (await verMais.count()) { await verMais.first().click(); await pg.waitForTimeout(300); }
-}
+/* O aviso Com a família nasce fechado (fase 377): um toque abre com quem está, o Relato e os Remédios. */
+await abrirOAviso('com-a-familia');
 /* O Felipe abre o protótipo na casa da mãe, a Gessi: a folha tem de dizer os dois. */
-const remediosDoFelipe = pg.locator('main .card .row').filter({ hasText: /Felipe/ })
+const remediosDoFelipe = pg.locator('main .aviso-que-abre .row').filter({ hasText: /Felipe/ })
   .filter({ hasText: /Gessi/ }).locator('button', { hasText: /Remédios/ }).first();
 cobrar('a linha de quem está com a família tem os remédios para levar', (await remediosDoFelipe.count()) > 0);
 if (await remediosDoFelipe.count()) {
@@ -1857,7 +1860,8 @@ cobrar('o educador abre a lista da casa', await aba('Acolhidos'));
  * PRIMEIRO "Chegou" podia registrar a chegada do Felipe, com o resto do bloco
  * verde lendo o retorno errado.
  */
-const linhaDaAlice = pg.locator('main .card .row').filter({ hasText: /Alice/ })
+await abrirOAviso('com-a-familia');
+const linhaDaAlice = pg.locator('main .aviso-que-abre .row').filter({ hasText: /Alice/ })
   .filter({ has: pg.locator('button', { hasText: /^Chegou$/ }) }).first();
 cobrar('o educador vê a Alice entre quem está com a família',
   /Com a família/i.test(await conteudo()) && (await linhaDaAlice.count()) > 0,
@@ -1870,10 +1874,6 @@ cobrar('o educador vê a Alice entre quem está com a família',
  * é o que permite registrar o telefonema de sábado.
  */
 if (await linhaDaAlice.count()) {
-  {
-    const verMais = pg.locator('main .cartao-curto').getByRole('button', { name: 'Ver mais', exact: true });
-    if (await verMais.count()) { await verMais.first().click(); await pg.waitForTimeout(300); }
-  }
   await linhaDaAlice.locator('button', { hasText: /Relato/ }).first().click();
   await pg.waitForTimeout(800);
   const folhaDoRelato = await pg.locator('.overlay .sheet').innerText();

@@ -63,3 +63,16 @@ const POR_KIND = new Map(
 const ROTINA = CATEGORIA[CATEGORIA.length - 1];
 export const categoriaDe = (kind: string) => POR_KIND.get(kind) ?? ROTINA;
 
+
+/**
+ * O TRABALHO DE CADA CARGO NO DIA (fase 377, pedido de 13/12: "da enfermagem, tá trazendo
+ * coisa da cozinha, de servir almoço; elas são de remédios").
+ *
+ * O cargo que está aqui vê em Pendentes e no Passou da hora só o que é dele. Toda a rotina
+ * continua com o dia inteiro da casa, para quem quiser ver. Cargo que não está aqui vê tudo.
+ */
+export const TRABALHO_DO_CARGO: Record<string, ReadonlySet<string>> = {
+  enfermagem: new Set([...CATEGORIA[0].kinds, ...CATEGORIA[1].kinds]),
+};
+export const eDoTrabalhoDoCargo = (papel: string, kind: string) =>
+  !TRABALHO_DO_CARGO[papel] || TRABALHO_DO_CARGO[papel].has(kind);

@@ -3558,3 +3558,18 @@ body:has(.registrar-erro) .overlay{ padding-top:120px }
 .registrar-criancas button.linha-que-abre{ width:100%; text-align:left; background:none; border:0;
   padding:8px 4px; gap:10px; color:inherit; font:inherit; min-height:44px; cursor:pointer }
 .registrar-de-fora{ margin-bottom:12px }
+
+/* O AVISO QUE ABRE (fase 377): nasce fechado numa linha, com o título e quantos são; um toque
+   abre a lista, com uma linha separando cada item. A cor do aviso continua à vista. */
+.aviso-que-abre{ margin:0 0 12px; padding:0 }
+.aviso-que-abre.card{ padding:0 }
+.aviso-cabeca{ display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:10px 12px;
+  background:transparent; border:0; color:inherit; font:inherit; text-align:left; cursor:pointer }
+.aviso-cabeca[aria-expanded="true"] .vinculo-triangulo{ transform:rotate(90deg) }
+.aviso-titulo{ flex:1 1 auto; min-width:0 }
+.aviso-quantos{ flex:0 0 auto }
+.aviso-acao{ flex:0 0 auto; font-size:.85em; text-decoration:underline; text-underline-offset:3px }
+.aviso-destaque{ padding:0 12px 10px 34px }
+.aviso-itens{ padding:0 12px 6px 34px }
+.aviso-itens > *{ padding:10px 0; border-top:1px solid color-mix(in srgb, currentColor 22%, transparent) }
+.aviso-itens > .mutetxt:last-child{ border-top-style:dashed }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AvisoQueAbre } from '../aviso-que-abre';
 import { api, apiOuFila } from '../api';
 import { chaveDaGravacao, gravacaoConcluida } from '../fila-offline';
 import { AnexosDaMensagem, BotaoOlho, Escolhido, QuadroDoPdf, paraEnviar } from '../anexos';
@@ -298,27 +299,26 @@ export function Ocorrencias({ houseId, papel }: { houseId: string; papel: string
         * relato de um episódio grave num aviso.
         */}
       {cobrancas.length > 0 && (
-        <div className="notice c-warn" role="status">
-          <b>Falta o seu relato</b>
-          <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
-            {cobrancas.map((k) => (
-              <li key={k.id} style={{ marginBottom: 6 }}>
-                {k.pergunta}{' '}
-                <button className="btn sm ghost"
-                        onClick={() => {
-                          const alvo = lista.find((o) => o.id === k.entidadeId);
-                          if (alvo) { setRelatando(alvo); } else { abrirDetalhe(k.entidadeId); }
-                        }}>
-                  Responder
-                </button>
-              </li>
-            ))}
-          </ul>
-          <div className="mutetxt" style={{ marginTop: 6 }}>
+        /* O AVISO QUE ABRE (fase 377): fechado numa linha com quantos relatos faltam. */
+        <AvisoQueAbre chave="falta-o-seu-relato" tom="c-warn" quantos={cobrancas.length}
+                      titulo="Falta o seu relato">
+          {cobrancas.map((k) => (
+            <div key={k.id} className="row">
+              <span className="grow">{k.pergunta}</span>
+              <button className="btn sm ghost"
+                      onClick={() => {
+                        const alvo = lista.find((o) => o.id === k.entidadeId);
+                        if (alvo) { setRelatando(alvo); } else { abrirDetalhe(k.entidadeId); }
+                      }}>
+                Responder
+              </button>
+            </div>
+          ))}
+          <div className="mutetxt">
             Se você não presenciou, marque “Não presenciei”. Isso também é uma resposta,
             e fica registrada com o seu nome.
           </div>
-        </div>
+        </AvisoQueAbre>
       )}
       {aviso && (
         <div className="notice c-ok" role="status">

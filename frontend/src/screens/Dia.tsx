@@ -1,6 +1,7 @@
 import { OQueMudou } from './OQueMudou';
 import { FolhaDaNoite } from '../folha-da-noite';
-import { CATEGORIA, ICONE, categoriaDe } from '../categorias-do-dia';
+import { CATEGORIA, ICONE, TRABALHO_DO_CARGO, categoriaDe, eDoTrabalhoDoCargo } from '../categorias-do-dia';
+import { AvisoQueAbre } from '../aviso-que-abre';
 import { FINALIZADOS_DO_DIA } from '../acolhe-que-le';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { api, apiOuFila } from '../api';
@@ -274,11 +275,12 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
   const eventos = useMemo(() => {
     const lista = dados?.eventos ?? [];
     if (filtro === 'pendentes') {
-      return lista.filter((e) => !e.feito && !FINALIZADOS.has(e.state)).sort((a, b) => a.at.localeCompare(b.at));
+      return lista.filter((e) => !e.feito && !FINALIZADOS.has(e.state) && eDoTrabalhoDoCargo(papel, e.kind))
+        .sort((a, b) => a.at.localeCompare(b.at));
     }
     if (filtro === 'tudo' && parte !== 'dia') return lista.filter((e) => parteDoDia(e.at) === parte);
     return lista;
-  }, [dados, filtro, parte]);
+  }, [dados, filtro, parte, papel]);
 
   /* Onde entra o traço do AGORA: antes do primeiro evento que ainda vem. Sem
      evento depois de agora, ou sem nenhum antes, o traço não aparece. */
@@ -400,7 +402,7 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
   const noite = horaAqui >= 20 || horaAqui < 8;
   const passouDaHora = noite && dados
     ? dados.eventos.filter((e) => !e.feito && !FINALIZADOS.has(e.state) && new Date(e.at).getTime() < Date.now()
-        && e.severity !== 'normal').sort((a, b) => a.at.localeCompare(b.at))
+        && e.severity !== 'normal' && eDoTrabalhoDoCargo(papel, e.kind)).sort((a, b) => a.at.localeCompare(b.at))
     : [];
   const irParaALinha = (id: string) => {
     setFiltro('pendentes'); setParte('dia');
@@ -415,18 +417,18 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
   return (
     <>
       {passouDaHora.length > 0 && (
-        <section className="notice c-crit passou-da-hora" role="status" aria-label="Passou da hora e ainda espera alguém">
-          <b>Passou da hora e ainda espera alguém</b>
-          <ul className="lista-seca">
-            {passouDaHora.slice(0, 3).map((e) => (
-              <li key={e.id} className="row">
-                <span className="grow">{hhmm(e.at)} · {e.title}{e.personName ? ` · ${e.personName}` : ''}</span>
-                <button type="button" className="btn sm ghost" onClick={() => irParaALinha(e.id)}>Ver na linha</button>
-              </li>
-            ))}
-          </ul>
-          {passouDaHora.length > 3 && <div className="mutetxt">E mais {passouDaHora.length - 3} em Pendentes.</div>}
-        </section>
+        /* O AVISO QUE ABRE (fase 377): à noite, fechado numa linha com quantos passaram da
+           hora; um toque abre cada um, com a hora, o nome e o Ver na linha. */
+        <AvisoQueAbre chave="passou-da-hora" tom="c-crit" quantos={passouDaHora.length}
+                      titulo="Passou da hora e ainda espera alguém">
+          {passouDaHora.slice(0, 5).map((e) => (
+            <div key={e.id} className="row">
+              <span className="grow"><b>{hhmm(e.at)}</b> {e.title}{e.personName ? `, ${e.personName}` : ''}</span>
+              <button type="button" className="btn sm ghost" onClick={() => irParaALinha(e.id)}>Ver na linha</button>
+            </div>
+          ))}
+          {passouDaHora.length > 5 && <div className="mutetxt">E mais {passouDaHora.length - 5} em Pendentes.</div>}
+        </AvisoQueAbre>
       )}
       {/*
         * ANIVERSÁRIO NA SEMANA (fase 98, pedido do Marcelo).
@@ -438,7 +440,9 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
         * de quem abre a semana, mas sem a faixa.
         */}
       {proximaFesta.length > 0 && (
-        <div className="notice c-brand" role="status">
+        /* O AVISO QUE ABRE (fase 377): os aniversários da semana nascem fechados numa linha. */
+        <AvisoQueAbre chave="aniversarios" tom="c-brand" quantos={proximaFesta.length}
+                      titulo="Aniversário na semana">
           {proximaFesta.map((f) => (
             <div className="row" key={f.personId}>
               <span className="grow">
@@ -455,7 +459,7 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
               </button>}
             </div>
           ))}
-        </div>
+        </AvisoQueAbre>
       )}
 
       <div className="diahead">
@@ -513,6 +517,9 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
           </button>
         ))}
       </nav>
+      {filtro === 'pendentes' && TRABALHO_DO_CARGO[papel] && (
+        <p className="mutetxt">Em Pendentes ficam o remédio e a saúde. A rotina inteira da casa está em Toda a rotina.</p>
+      )}
       {filtro === 'tudo' && (
         <nav className="filtros" aria-label="Parte do dia">
           {([['dia', 'O dia inteiro'], ['manha', 'Manhã'], ['tarde', 'Tarde'], ['noite', 'Noite']] as const).map(([cod, label]) => (
@@ -524,7 +531,7 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
         </nav>
       )}
 
-      {!soLe && filtro !== 'os20' && coletivasAteAgora.length > 0 && !concluindo && (
+      {!soLe && !TRABALHO_DO_CARGO[papel] && filtro !== 'os20' && coletivasAteAgora.length > 0 && !concluindo && (
         <button className="btn sec block" onClick={() => setConcluindo(true)}>
           Concluí as atividades coletivas até agora
         </button>

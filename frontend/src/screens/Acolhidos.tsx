@@ -43,6 +43,7 @@ import { QUEM_GERA_A_HISTORIA } from '../../../backend/src/modules/reports/rotul
 import { isValidCpf } from '../../../backend/src/kernel/common/cpf';
 import { campoDoInstante, dataNaInstituicao, hojeNaInstituicao, isoDoCampo } from '../../../backend/src/kernel/common/tempo';
 import { TIPOS_DE_ENCONTRO, rotuloDoLocal } from '../../../backend/src/modules/people/encontros-e-visitas.regra';
+import { AvisoQueAbre } from '../aviso-que-abre';
 
 /**
  * OS ACOLHIDOS DA CASA e o PERFIL (§6, §13).
@@ -321,8 +322,6 @@ export function Acolhidos({ houseId, casaLabel, papel, abrir, paraALista }: {
   const [erro, setErro] = useState('');
   const [busca, setBusca] = useState('');
   /* Os dois cartões do alto nascem curtos (fase 316). */
-  const [saidasAbertas, setSaidasAbertas] = useState(false);
-  const [familiaAberta, setFamiliaAberta] = useState(false);
   const [cadastrando, setCadastrando] = useState(false);
   const [aviso, setAviso] = useState('');
   const [acervo, setAcervo] = useState<Acervo | null>(null);
@@ -532,20 +531,10 @@ export function Acolhidos({ houseId, casaLabel, papel, abrir, paraALista }: {
         * motivo que o gerou.
         */}
       {observar.length > 0 && (
-        <div className="card stack cartao-curto" style={{ marginBottom: 12 }}>
-          {/* CARTÃO CURTO (fase 316, decisão de 12/11): o nome e a situação ficam à vista, e o
-              motivo, desde quando e quem decidiu abrem com um toque. Aberto, o bloco empurrava
-              a lista das crianças para a segunda tela do celular. */}
-          {/* Com a data por extenso (fase 276, avaliação de 05/11): "hoje" vira o dia. */}
-          <div className="row" style={{ flexWrap: 'wrap', gap: '6px 10px' }}>
-            <div className="eyebrow grow" style={{ margin: 0 }}>
-              Saídas de hoje, {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' })}: atenção
-            </div>
-            <button type="button" className="btn sm sec" aria-expanded={saidasAbertas}
-                    onClick={() => setSaidasAbertas((x) => !x)}>
-              {saidasAbertas ? 'Fechar' : 'Ver o motivo'}
-            </button>
-          </div>
+        /* O AVISO QUE ABRE (fase 377, pedido de 13/12): nasce fechado numa linha, com quantas
+           saídas pedem atenção; um toque abre o nome, a situação, o motivo e quem decidiu. */
+        <AvisoQueAbre chave="saidas-de-hoje" quantos={observar.length}
+          titulo={<>Saídas de hoje, {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' })}: atenção</>}>
           {observar.map((o) => (
             <div key={o.personId}>
               <div className="row">
@@ -554,15 +543,15 @@ export function Acolhidos({ houseId, casaLabel, papel, abrir, paraALista }: {
                   {SAIDA_ROTULO[o.status]?.txt ?? o.status}
                 </span>
               </div>
-              {saidasAbertas && <div className="mutetxt">{o.motivo}</div>}
-              {saidasAbertas && (o.desde || o.decididoPor) && (
+              <div className="mutetxt">{o.motivo}</div>
+              {(o.desde || o.decididoPor) && (
                 <div className="mutetxt">
                   {o.desde ? `Vale desde ${dia(o.desde)}` : 'Vale'}
                   {o.decididoPor ? `, decidido por ${o.decididoPor}` : ''}
                   {o.onde ? `. Para: ${o.onde}` : ''}.
                 </div>
               )}
-              {saidasAbertas && o.aRevisar && (
+              {o.aRevisar && (
                 <div className="mutetxt">
                   <b>Combinado revisar até {dia(o.ate!)}.</b>{' '}
                   Continua valendo até alguém decidir outra coisa.
@@ -570,7 +559,7 @@ export function Acolhidos({ houseId, casaLabel, papel, abrir, paraALista }: {
               )}
             </div>
           ))}
-        </div>
+        </AvisoQueAbre>
       )}
 
       {/*
@@ -581,31 +570,27 @@ export function Acolhidos({ houseId, casaLabel, papel, abrir, paraALista }: {
         * coisa. Quem está fora continua contando na casa e na vaga.
         */}
       {fora.length > 0 && (
-        <div className="card stack cartao-curto" style={{ marginBottom: 12 }}>
-          {/* CARTÃO CURTO (fase 316): o nome, a hora da volta e o Chegou ficam à vista; com
-              quem está, o Relato e os Remédios abrem com um toque. */}
-          <div className="row" style={{ flexWrap: 'wrap', gap: '6px 10px' }}>
-            <div className="eyebrow grow" style={{ margin: 0 }}>Com a família</div>
-            <button type="button" className="btn sm sec" aria-expanded={familiaAberta}
-                    onClick={() => setFamiliaAberta((x) => !x)}>
-              {familiaAberta ? 'Fechar' : 'Ver mais'}
-            </button>
-          </div>
+        /* O AVISO QUE ABRE (fase 377): fechado numa linha com quantos estão fora; o retorno
+           ainda não registrado fica à vista mesmo fechado, com o nome. Um toque abre cada
+           criança com a hora da volta, com quem está, o Relato, os Remédios e o Chegou. */
+        <AvisoQueAbre chave="com-a-familia" quantos={fora.length} titulo="Com a família"
+          destaque={fora.some((c) => c.atrasado) ? (
+            <span className="pill c-crit">
+              {fora.filter((c) => c.atrasado).map((c) => c.quem.split(' ')[0]).join(', ')}: retorno ainda não registrado
+            </span>
+          ) : undefined}>
           {fora.map((c) => (
             <div key={c.id} className="row" style={{ gap: 10, alignItems: 'flex-start' }}>
               <div className="grow">
                 <b className="ff">{c.quem}</b>
-                {familiaAberta && (
-                  <div className="mutetxt">
-                    com {c.comQuem} ({VINCULO[c.vinculo] ?? rotuloDoVinculo(c.vinculo).toLowerCase()})
-                    {c.finalidade ? ` · ${c.finalidade}` : ''}
-                  </div>
-                )}
+                <div className="mutetxt">
+                  com {c.comQuem} ({VINCULO[c.vinculo] ?? rotuloDoVinculo(c.vinculo).toLowerCase()})
+                  {c.finalidade ? ` · ${c.finalidade}` : ''}
+                </div>
                 <div className="estado">
                   {/*
-                    * Duas frases, nenhuma acusação. O sistema não chama isto de
-                    * evasão: "não voltou às 18h" e "evadiu" são coisas
-                    * diferentes até alguém apurar, e quem apura é gente.
+                    * Duas frases, nenhuma acusação. "Não voltou às 18h" e "evadiu" são
+                    * coisas diferentes até alguém apurar, e quem apura é gente.
                     */}
                   {c.atrasado ? (
                     <span className="pill c-crit">
@@ -613,7 +598,7 @@ export function Acolhidos({ houseId, casaLabel, papel, abrir, paraALista }: {
                     </span>
                   ) : c.avisar ? (
                     <span className="pill c-warn">
-                      chega às {horaCurta(c.retornoPrevisto)} — fiquem de olho
+                      chega às {horaCurta(c.retornoPrevisto)}, fiquem de olho
                     </span>
                   ) : (
                     <span className="pill c-move">volta {horaCurta(c.retornoPrevisto)}</span>
@@ -621,33 +606,15 @@ export function Acolhidos({ houseId, casaLabel, papel, abrir, paraALista }: {
                 </div>
               </div>
               <div className="acoes">
-                {/*
-                  * O REMÉDIO QUE VAI JUNTO (1050).
-                  *
-                  * Quem está com a família saiu da grade — a casa não é
-                  * lembrada da dose das 20h porque não é ela quem vai dar. Este
-                  * botão fecha o buraco que essa decisão abriu.
-                  */}
-                {familiaAberta && VE_REMEDIO.includes(papel) && (
+                {/* O remédio que vai junto (1050) e o relato desde a saída (fase 122). */}
+                {VE_REMEDIO.includes(papel) && (
                   <button className="btn sec sm" onClick={() => setRemedios(c)}>
                     <Icone nome="medicamento" /> Remédios
                   </button>
                 )}
-                {/*
-                  * O RELATO, DISPONÍVEL DESDE A SAÍDA (fase 122).
-                  *
-                  * *"Quando o jovem sair para a visita em casa, se abre essa
-                  * pergunta para ser respondida depois."* O botão existe
-                  * enquanto ela está fora e continua existindo depois que ela
-                  * volta — no perfil. Não há prazo, não há tarja de pendente e
-                  * não há contador: um campo que cobra faz o educador
-                  * perguntar de novo para a criança.
-                  */}
-                {familiaAberta && (
-                  <button className="btn sec sm" onClick={() => setRelatando(c)}>
-                    <Icone nome="escrever" /> Relato
-                  </button>
-                )}
+                <button className="btn sec sm" onClick={() => setRelatando(c)}>
+                  <Icone nome="escrever" /> Relato
+                </button>
                 <button className="btn sec sm"
                         onClick={() => { setRecebendo(c); setNotaRetorno(''); setTrouxeRetorno(''); }}>
                   Chegou
@@ -655,7 +622,7 @@ export function Acolhidos({ houseId, casaLabel, papel, abrir, paraALista }: {
               </div>
             </div>
           ))}
-        </div>
+        </AvisoQueAbre>
       )}
 
       {/* A LISTA PRIMEIRO (fase 316, decisão de 12/11): a busca e as crianças vêm logo depois

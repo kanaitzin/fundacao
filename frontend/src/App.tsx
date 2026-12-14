@@ -826,6 +826,9 @@ export function App() {
     /* O nome da equipe (decisão de 05/11). Na barra do celular vai a forma curta:
        a 390 px, "O Dia da Casa" saía cortado em todas as telas (ensaio:celular). */
     { aba: 'dia', icone: 'dia', label: 'O Dia da Casa', curto: 'Dia da Casa' },
+    /* A ENFERMAGEM CUIDA DO REMÉDIO (fase 377, pedido de 13/12): a Saúde na barra dela, ao
+       lado do Dia, e não escondida no Mais. Os outros cargos continuam com ela nas portas. */
+    ...(me.role === 'enfermagem' ? [{ aba: 'saude', icone: 'saude', label: 'Saúde' }] : []),
     { aba: 'chamada', icone: 'chamada', label: 'Chamada' },
     { aba: 'acolhidos', icone: 'acolhidos', label: 'Acolhidos' },
     { aba: 'passagem', icone: 'passagem', label: 'Passagem' },
@@ -846,8 +849,11 @@ export function App() {
    * "Mais" sozinho, da largura da tela, que abria uma folha com dois botões.
    * No monitor elas já estão na coluna, e por isso são só do celular.
    */
+  /* Os encontros de alinhamento vão por último (fase 377): na barra da portaria, o
+     primeiro botão é o portão, que é o trabalho dela. */
   const portasNaBarra = abasDoTurno.length === 0 && doMais.length <= 4
-    ? PORTAS.filter((porta) => ve(porta.aba)) : [];
+    ? PORTAS.filter((porta) => ve(porta.aba))
+        .sort((a, b) => Number(a.aba === 'encontros') - Number(b.aba === 'encontros')) : [];
   const temMais = doMais.length > 0 && !portasNaBarra.length;
 
   /*

@@ -268,16 +268,21 @@ export function VisitasDeHoje({ casa, volta }: { casa: CasaDoPortao; volta: numb
   useEffect(() => {
     let vivo = true;
     setCarregou(false); setErro('');
-    api<VisitaDoDia[]>(`/people/portaria/visitas-do-dia?houseId=${casa.id}`)
-      .then((r) => { if (vivo) { setLista(r); setCarregou(true); } })
+    const ler = () => api<VisitaDoDia[]>(`/people/portaria/visitas-do-dia?houseId=${casa.id}`)
+      .then((r) => { if (vivo) { setLista(r); setErro(''); setCarregou(true); } })
       .catch((e) => { if (vivo) { setErro(erroDe(e, 'Não foi possível abrir as visitas de hoje.')); setCarregou(true); } });
-    return () => { vivo = false; };
+    ler();
+    /* AO VIVO (fase 377, pedido de 13/12: "se as visitas ficam aparecendo em tempo correndo"):
+       a lista se relê a cada 30 segundos com a tela à vista, como as casas e as esperas, e o
+       "na casa há" anda junto. Com a tela escondida, não pergunta nada. */
+    const relogio = window.setInterval(() => { if (document.visibilityState === 'visible') ler(); }, 30_000);
+    return () => { vivo = false; window.clearInterval(relogio); };
   }, [casa.id, volta]);
 
   return (
     <section className="visitas-de-hoje" aria-label="Visitas de hoje"
              style={{ ['--cor-casa' as string]: corDaUnidade(casa.codigo).hex }}>
-      <div className="eyebrow">Visitas de hoje · <EtiquetaDaCasa codigo={casa.codigo} curta /> · {lista.length}</div>
+      <div className="eyebrow">Visitas de hoje · <EtiquetaDaCasa codigo={casa.codigo} curta />{carregou && !erro ? ` · ${lista.length}` : ''}</div>
       {erro && <div className="notice c-crit" role="alert">{erro}</div>}
       {carregou && !erro && lista.length === 0 && <p className="mutetxt">Nenhuma visita hoje nesta casa.</p>}
       {lista.length > 0 && (
