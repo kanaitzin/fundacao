@@ -35,6 +35,8 @@ describe('A revisão de telas de 14/12', () => {
     const dia = ler('screens/Dia.tsx');
     expect(dia).toMatch(/juntarRefeicaoEChamada\(dados\?\.eventos/);
     expect(dia).toMatch(/ev\.personName \? 'Do plantão' : 'Coletivo'/);
+    /* A linha junta só aparece como feita quando a chamada dela também foi (o ensaio:uso achou). */
+    expect(dia).toMatch(/className=\{`ev \$\{categoriaDe\(ev\.kind\)\.classe\} \$\{chamadaPendente\(ev\) \? ''/);
     /* Os pedidos vêm antes da linha do dia, e não depois. */
     expect(dia.indexOf('chave="pedidos-de-substituicao"')).toBeGreaterThan(0);
     expect(dia.indexOf('chave="pedidos-de-substituicao"')).toBeLessThan(dia.indexOf('<ol className="linha">'));

@@ -637,7 +637,7 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
             <li className="agora" aria-hidden="true"><span>agora · {hhmm(new Date().toISOString())}</span></li>
           )}
           <li data-ev={ev.id}
-              className={`ev ${categoriaDe(ev.kind).classe} ${ev.feito ? 'feito feito-ok' : FINALIZADOS.has(ev.state) ? 'feito' : ''}`}>
+              className={`ev ${categoriaDe(ev.kind).classe} ${chamadaPendente(ev) ? '' : ev.feito ? 'feito feito-ok' : FINALIZADOS.has(ev.state) ? 'feito' : ''}`}>
             <div className="hora">{hhmm(ev.at)}</div>
             <div className="corpo">
               <div className="tit">
