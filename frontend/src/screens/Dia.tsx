@@ -2,6 +2,7 @@ import { OQueMudou } from './OQueMudou';
 import { FolhaDaNoite } from '../folha-da-noite';
 import { CATEGORIA, ICONE, TRABALHO_DO_CARGO, categoriaDe, eDoTrabalhoDoCargo } from '../categorias-do-dia';
 import { AvisoQueAbre } from '../aviso-que-abre';
+import { chamadaPendente, juntarRefeicaoEChamada } from '../refeicao-e-chamada';
 import { FINALIZADOS_DO_DIA } from '../acolhe-que-le';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { api, apiOuFila } from '../api';
@@ -55,6 +56,8 @@ interface Evento {
   actions?: { command: string; label: string }[];
   /** Já foi feito (fase 273): concluída, dose dada, chamada confirmada, ATA fechada. */
   feito?: boolean;
+  /** A chamada da mesma refeição, junta na linha da atividade (fase 379). */
+  chamada?: Evento;
 }
 
 interface Aniversariante {
@@ -273,9 +276,9 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
    * verde, ou só a manhã, a tarde ou a noite (fase 278).
    */
   const eventos = useMemo(() => {
-    const lista = dados?.eventos ?? [];
+    const lista = juntarRefeicaoEChamada(dados?.eventos ?? []);
     if (filtro === 'pendentes') {
-      return lista.filter((e) => !e.feito && !FINALIZADOS.has(e.state) && eDoTrabalhoDoCargo(papel, e.kind))
+      return lista.filter((e) => ((!e.feito && !FINALIZADOS.has(e.state)) || chamadaPendente(e)) && eDoTrabalhoDoCargo(papel, e.kind))
         .sort((a, b) => a.at.localeCompare(b.at));
     }
     if (filtro === 'tudo' && parte !== 'dia') return lista.filter((e) => parteDoDia(e.at) === parte);
@@ -401,8 +404,8 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
   const horaAqui = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
   const noite = horaAqui >= 20 || horaAqui < 8;
   const passouDaHora = noite && dados
-    ? dados.eventos.filter((e) => !e.feito && !FINALIZADOS.has(e.state) && new Date(e.at).getTime() < Date.now()
-        && e.severity !== 'normal' && eDoTrabalhoDoCargo(papel, e.kind)).sort((a, b) => a.at.localeCompare(b.at))
+    ? juntarRefeicaoEChamada(dados.eventos).filter((e) => ((!e.feito && !FINALIZADOS.has(e.state)) || chamadaPendente(e)) && new Date(e.at).getTime() < Date.now()
+        && (e.severity !== 'normal' || (!!e.chamada && e.chamada.severity !== 'normal')) && eDoTrabalhoDoCargo(papel, e.kind)).sort((a, b) => a.at.localeCompare(b.at))
     : [];
   const irParaALinha = (id: string) => {
     setFiltro('pendentes'); setParte('dia');
@@ -498,6 +501,41 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
       {/* O que mudou desde o último plantão (fase 186): antes do filtro do dia,
           porque é a primeira coisa que quem chega precisa saber. */}
       <OQueMudou pessoa={pessoa} papel={papel} houseId={houseId} irPara={irPara} alcanca={alcanca} />
+
+      {/*
+        * OS PEDIDOS DE SUBSTITUIÇÃO EM ABERTO, NO ALTO (fase 379, decidido pelo dono em 14/12:
+        * *sobe os pedidos*). Ficavam depois da linha do dia, a uns 9 mil pixels no celular, e
+        * quem decide é a coordenação. Aqui, logo depois do que mudou, num aviso que abre com
+        * um toque. A atividade continua marcada na linha.
+        */}
+      {emAberto.length > 0 && (!TRABALHO_DO_CARGO[papel] || DECIDE_SUB.includes(papel)) && (
+        <AvisoQueAbre chave="pedidos-de-substituicao" tom="c-warn" quantos={emAberto.length}
+                      titulo="Pedidos de substituição esperando decisão">
+          {emAberto.map((s) => (
+            <div key={s.id}>
+              <div className="row">
+                <div className="grow">
+                  <b className="ff">{s.atividade}</b>
+                  <div className="mutetxt linhadois">
+                    {hhmm(s.horario)} · pedido por {s.pedidoPor}
+                  </div>
+                </div>
+                {DECIDE_SUB.includes(papel) && (
+                  <button className="btn sec sm" onClick={() => setDecidindo(s)}>
+                    Decidir
+                  </button>
+                )}
+              </div>
+              {s.motivo && <p style={{ margin: '6px 0 0' }}>{s.motivo}</p>}
+              {/* O pedido ficou sem sentido enquanto esperava: o servidor diz isso, e a
+                  tela mostra ANTES de a pessoa tentar decidir. */}
+              {s.semEfeito && s.aviso && (
+                <div className="notice c-mute" style={{ marginTop: 8 }}>{s.aviso}</div>
+              )}
+            </div>
+          ))}
+        </AvisoQueAbre>
+      )}
 
       {/* A folha da noite (fase 357): os telefones e o que fazer, escritos pela casa. À noite,
           aberta logo aqui; de dia, numa linha, depois do Foi à aula. */}
@@ -614,7 +652,7 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
                     estiver no plantão, escrito na linha. */}
                 {meuNome && ev.responsible === meuNome
                   ? <span className="pill c-info pill-voce">Você</span>
-                  : !ev.responsible && <span className="pill c-mute pill-voce">Coletivo</span>}{' '}
+                  : !ev.responsible && <span className="pill c-mute pill-voce">{ev.personName ? 'Do plantão' : 'Coletivo'}</span>}{' '}
                 {ev.personName ?? 'Casa toda'}{ev.responsible ? ' · ' : ''}
                 {/* O círculo do cargo de quem é responsável (fase 172). O nome
                     continua escrito ao lado: o círculo é apoio, não substituto. */}
@@ -638,6 +676,19 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
                 </button>
               </div>
               {ev.note && <div className="mutetxt">{ev.note}</div>}
+              {ev.chamada && (
+                <div className="estado chamada-junta">
+                  <span className="mutetxt">Chamada:</span>{' '}
+                  <span className={`pill ${ev.chamada.feito ? 'c-ok pill-feito' : TOM_SEVERIDADE[ev.chamada.severity]}`}>
+                    {ev.chamada.feito && <Icone nome="conferido" tamanho={14} />}{ev.chamada.state}
+                  </span>
+                  {!soLe && !ev.chamada.feito && (ev.chamada.actions ?? []).some((a) => a.command === 'check.open') && (
+                    <button type="button" className="btn sm" onClick={() => {
+                      pedirAChamada(ev.chamada!.id.slice(6)); irPara('chamada');
+                    }}>Abrir chamada</button>
+                  )}
+                </div>
+              )}
 
               {detalhe === ev.id && (
                 <dl className="detalhes-do-dia">
@@ -889,46 +940,6 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
         * educador — e o educador não alcança a tela de Saúde (§7).
         */}
       <SeNecessario houseId={houseId} papel={papel} />
-
-      {/*
-        * OS PEDIDOS DE SUBSTITUIÇÃO EM ABERTO.
-        *
-        * Ficam DEPOIS da linha do tempo e não dentro dela: o pedido não é uma
-        * atividade, é um recado esperando decisão. Enquanto ele espera, a
-        * atividade continua na linha, marcada — e quem decide precisa ver os
-        * dois lugares.
-        */}
-      {emAberto.length > 0 && (
-        <>
-          <div className="eyebrow">Pedidos de substituição · {emAberto.length}</div>
-          <div className="stack">
-            {emAberto.map((s) => (
-              <article className="card" key={s.id}>
-                <div className="row">
-                  <div className="grow">
-                    <b className="ff">{s.atividade}</b>
-                    <div className="mutetxt linhadois">
-                      {hhmm(s.horario)} · pedido por {s.pedidoPor}
-                    </div>
-                  </div>
-                  <span className="pill c-warn">Aguardando</span>
-                </div>
-                {s.motivo && <p style={{ margin: '8px 0 0' }}>{s.motivo}</p>}
-                {/* O pedido ficou sem sentido enquanto esperava: o servidor diz
-                    isso, e a tela mostra ANTES de a pessoa tentar decidir. */}
-                {s.semEfeito && s.aviso && (
-                  <div className="notice c-mute" style={{ marginTop: 8 }}>{s.aviso}</div>
-                )}
-                {DECIDE_SUB.includes(papel) && (
-                  <button className="btn sec sm" onClick={() => setDecidindo(s)}>
-                    Decidir
-                  </button>
-                )}
-              </article>
-            ))}
-          </div>
-        </>
-      )}
 
       {/* Os pedidos já decididos ficam legíveis: quem pediu precisa poder ver
           a recusa e o motivo dela sem perguntar a ninguém. */}

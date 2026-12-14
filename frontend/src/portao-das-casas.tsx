@@ -110,7 +110,13 @@ export function FaixaDasCasas({ casas, ativa, onEscolher }: {
   casas: CasaDoPortao[]; ativa: string; onEscolher: (id: string) => void;
 }) {
   return (
-    <div className="faixa-das-casas" role="group" aria-label="As casas do portão">
+    <div className="faixa-das-casas" role="group" aria-label="As casas do portão" ref={(el) => {
+      /* No celular a faixa rola de lado: a casa escolhida entra na vista, uma vez por escolha. */
+      if (!el || el.dataset.ativa === ativa) return;
+      el.dataset.ativa = ativa;
+      const b = el.querySelector<HTMLElement>('.casa-do-portao.on');
+      if (b && el.scrollWidth > el.clientWidth) el.scrollLeft = Math.max(0, b.offsetLeft - el.offsetLeft - 12);
+    }}>
       {casas.map((c) => {
         const cor = corDaUnidade(c.codigo);
         return (

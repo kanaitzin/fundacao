@@ -436,7 +436,7 @@ function BotaoSemSinal() {
               simularSemSinal(!sem);
               setSem(!sem);
             }}>
-      <Icone nome="ferramenta" tamanho={16} /> <span aria-hidden="true">{sem ? 'Sem sinal' : 'Testar sem sinal'}</span>
+      <Icone nome="ferramenta" tamanho={16} /> <span aria-hidden="true">{sem ? 'Sem sinal' : <><span className="sinal-longo">Testar sem sinal</span><span className="sinal-curto">Sem sinal</span></>}</span>
     </button>
   );
 }
@@ -1380,7 +1380,10 @@ export function App() {
           * nome. A simulação contra o servidor viu o noturno olhando a AI1 achando
           * que olhava a dele (fase 213). O nome da casa vai no alto, com a troca.
           */}
-        {!casa && casaAtual && TELAS_DA_CASA.has(String(abaEfetiva)) && (
+        {/* Desde a fase 379 (decidido pelo dono em 14/12) o cartão só aparece para quem não tem
+            o botão do alto: com mais de uma casa, o alto já diz Vendo AI3 com a troca, e o cartão
+            se repetia em quase toda tela. */}
+        {!casa && casaAtual && houses.length <= 1 && TELAS_DA_CASA.has(String(abaEfetiva)) && (
           <div className="notice c-info casa-aberta" role="status">
             <span>Você está na <b>{casaAtual.code} · {casaAtual.name}</b>.</span>{' '}
             {houses.length > 1 && (

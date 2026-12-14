@@ -295,7 +295,7 @@ tinham fechado sem o relógio adiantado).
 pauta arrumada para o Marcelo; e a setinha de trocar de casa e o 1.0, com o `implantacao`.
 **Se o dono preferir outra ordem, vale a dele**, e este bloco se reescreve.
 
-### Onde estamos — 14/12/2026, fase 378
+### Onde estamos — 14/12/2026, fase 379
 
 **Não falta código para o piloto.** O Grupo 1 do §9 está vazio desde a fase 139.
 A frente do visual (150 e 151) está FEITA. **A lista de rotas sem teste do §9
@@ -537,8 +537,9 @@ as quatro últimas fases acharam defeito em código que compilava e passava.
 | 375 | **as quatro escolhas da revisão da 373** (respondidas pelo dono em 13/12): o acompanhante grava no diário só dentro do período, e a transferência o fecha (nursing/1795 e 1798), a casa nova lê a parte protegida e a síntese da ocorrência (incidents/1796), a leitura do diário autorizado vai à auditoria, e a internação aberta de quem saiu deixa a lista da casa de antes (nursing/1797, achado pela suíte: o RLS escondia a estadia nova) |
 | 377 | **o Dia de cada cargo com o trabalho dele** (pedido de 13/12): a Enfermagem vê em Pendentes e no Passou da hora só o remédio e a saúde (`TRABALHO_DO_CARGO`) e tem a Saúde na barra; a portaria abre a barra pelo portão; os avisos do alto nascem fechados numa linha (`aviso-que-abre.tsx`); as visitas de hoje do portão se releem a cada 30 s |
 | 378 | **o perfil que abre na aba, e a palavra ao lado do desenho** (a revisão de todas as telas, 14/12): no celular as abas e a barra de registrar viram faixas de uma linha (o conteúdo da aba subia de 950 para 650 px); Buscar, Registrar e Avisos com a palavra; *1 alerta* e *1 restrição* na lista; o estado da dose pelo nome na Sincronização (`estado-da-dose.regra.ts`) |
+| 379 | **a revisão de telas refeita, e o Dia mais curto** (pedidos de 14/12): a barra do pé acende o Mais em toda porta, o teste do sem sinal na barra do Ver como, a folha da noite inteira a 360 px, a faixa das irmãs e as oito casas do portão em faixas de uma linha, a Enfermagem com *Só remédio e saúde* no dia das casas; e, decidido pelo dono, a refeição e a chamada numa linha (`refeicao-e-chamada.ts`), *Do plantão*, o *Você está na…* só sem o botão da casa e os pedidos de substituição no alto |
 
-**Medido no fim da 378:** 341 migrações, 175 tabelas, 217 suítes, 1853 testes; nas 237 e 238, a suíte inteira
+**Medido no fim da 379:** 341 migrações, 175 tabelas, 218 suítes, 1857 testes; nas 237 e 238, a suíte inteira
 verde (1363 de 1363, depois de consertar as três conferências que o relatório das vivências deixou soltas) e o
 `ensaio:uso` (739 cobranças, sem reprovação, com o relatório das vivências aberto e o Word baixado); **não rodou**
 nas 237 e 238 o relógio adiantado, o do celular, o de acessibilidade, o `ensaio:acolhe` nem a simulação contra o servidor;

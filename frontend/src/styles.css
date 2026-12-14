@@ -3638,3 +3638,47 @@ body:has(.registrar-erro) .overlay{ padding-top:120px }
   .faixa-das-casas{ grid-template-columns:repeat(2, minmax(0, 1fr)) }
   .casa-do-portao-sub{ display:none }
 }
+
+/* OS CARTÕES DO DIA MAIS BAIXOS NO CELULAR (fase 379, decidido pelo dono em 14/12): o Dia
+   passava de 11 mil pixels a 360 px. A categoria por extenso sai da tela do celular (a
+   borda, o desenho e a legenda dizem a mesma coisa) e continua no papel; o cartão perde
+   folga por dentro e entre um e outro. */
+@media screen and (max-width:719px){
+  .linha{ gap:8px }
+  .linha .ev .corpo{ padding:9px 11px; border-radius:14px }
+  .linha .ev .corpo > * + *{ margin-top:4px }
+  .linha .ev .catrot{ display:none }
+  .linha .acoes{ gap:6px; margin-top:6px }
+  .chamada-junta{ display:flex; flex-wrap:wrap; align-items:center; gap:6px }
+}
+.chamada-junta{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:6px }
+/* O ALTO NUMA LINHA COM O BOTÃO DA CASA (fase 379): a Subgerência e a Enfermagem, com o
+   Vendo AI3 no alto, ficavam com o Registrar e o Avisos numa segunda linha a 360 px. No
+   celular estreito o logo e o desenho da casa saem do alto quando o botão da casa está lá
+   (o logo continua na entrada e no papel), e o botão fica só com a sigla. */
+@media (max-width:430px){
+  .appbar .top:has(.troca-casa) .logochip{ display:none }
+  .appbar .troca-casa .icone, .appbar .troca-casa .troca-casa-texto small,
+  .appbar .troca-casa .troca-casa-texto span{ display:none }
+  .appbar .troca-casa{ padding-left:10px; padding-right:8px }
+  .troca-cargo{ flex-wrap:nowrap; padding:6px 10px; gap:6px }
+  .troca-cargo-sel{ min-width:0 }
+  .troca-cargo-sinal{ padding:4px 8px }
+  .troca-cargo-sinal .sinal-longo{ display:none }
+}
+/* As oito casas do portão numa faixa que rola de lado no celular (fase 379): em duas
+   colunas ainda eram uns 360 px antes de quem aguarda e da busca. */
+@media (max-width:600px){
+  .faixa-das-casas{ display:flex; overflow-x:auto; scrollbar-width:none; gap:8px; padding-bottom:4px;
+    -webkit-mask-image:linear-gradient(90deg, #000 calc(100% - 22px), transparent 100%);
+            mask-image:linear-gradient(90deg, #000 calc(100% - 22px), transparent 100%) }
+  .faixa-das-casas::-webkit-scrollbar{ display:none }
+  .faixa-das-casas > .casa-do-portao{ flex:0 0 132px }
+}
+@media (max-width:430px){
+  .appbar .top:has(.troca-casa){ gap:5px; column-gap:5px }
+  .appbar:has(.troca-casa){ padding-left:8px; padding-right:8px }
+  .appbar .top:has(.troca-casa) .relogio-topo{ font-size:11px }
+}
+.sinal-curto{ display:none }
+@media (max-width:430px){ .troca-cargo-sinal .sinal-curto{ display:inline } }

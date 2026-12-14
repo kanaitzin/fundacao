@@ -380,8 +380,13 @@ for (const conta of CONTAS) {
          vive a dela: aqui a cobrança é a tela DIZER qual casa está aberta (fase 213). */
       const semCasa = /\((lider_noturno_geral|enfermagem|gestor_geral)\)$|^geral /.test(conta.quem);
       if (semCasa) {
+        /* Desde a fase 379 quem alcança mais de uma casa vê a casa no botão do alto
+           (Vendo AI3), e o cartão Você está na… fica só para quem alcança uma. */
         const aviso = pg.locator('.casa-aberta');
-        if (!(await aviso.count()) || !/Você está na \S+ · /.test(await aviso.innerText())) {
+        const doAlto = pg.locator('.appbar button.troca-casa');
+        const diz = (await aviso.count()) ? /Você está na \S+ · /.test(await aviso.innerText())
+          : (await doAlto.count()) ? /^Vendo \S+ · /.test((await doAlto.getAttribute('aria-label')) ?? '') : false;
+        if (!diz) {
           anota(conta.quem, onde, 'quem não tem casa de trabalho abre a Passagem sem saber de qual casa');
         }
       } else if (!(await turnos.count())) anota(conta.quem, onde, 'nem este mês nem o anterior têm turno no calendário');
