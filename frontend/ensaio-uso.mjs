@@ -5369,7 +5369,10 @@ console.log('\n🕘 O perfil em ordem, com a hora e a busca dos atendimentos (fa
   {
     const cartao = await pgO.locator('ol.relatorio-tecnico > li.linha-atendimento').first().innerText();
     cobrar('o cartão do atendimento tem a faixa com a área e a data, e quem cadastrou (fase 305)',
-      /Atendimento · Assistência Social/.test(cartao) && /Cadastrado por/.test(cartao) && /Relato do atendimento/.test(cartao), cartao.slice(0, 160));
+      /Atendimento · Assistência Social/.test(cartao) && /registrado por/.test(cartao) && /Relato do atendimento/.test(cartao), cartao.slice(0, 160));
+    const deQuem = await pgO.locator('ol.relatorio-tecnico > li.linha-atendimento').first().locator('.cartao-de-quem').innerText().catch(() => '');
+    cobrar('e a linha em destaque diz de qual criança é e quem registrou, sem a função (fase 380)',
+      /^\S.+ · registrado por \S/.test(deQuem) && !/\(|Psicólog|Assistente social|técnica/i.test(deQuem), deQuem);
     const docsNaLinha = pgO.locator('ol.relatorio-tecnico > li.linha-documento');
     cobrar('os documentos do dossiê entram na mesma linha dos atendimentos (fase 305)', await docsNaLinha.count() > 0);
     await docsNaLinha.first().getByRole('button', { name: /^Abrir / }).click(); await esp(3000);

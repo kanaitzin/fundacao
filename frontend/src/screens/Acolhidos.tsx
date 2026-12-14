@@ -7790,9 +7790,15 @@ function AtendimentosDaEquipeTecnica({ personId, nome, papel, houseId }: { perso
                       <span className={`cartao-faixa faixa-${a.area}`}>
                         <b>Atendimento · {a.areaRotulo}</b><span>{dia(a.dia)}</span>
                       </span>
-                      <span className="cartao-quem">Cadastrado por <b>{a.por}</b></span>
                       <span className="cartao-restrito"><Icone nome="cadeado" /> Equipe técnica</span>
                     </header>
+                    {/* De quem é e quem escreveu (fase 380, escolhido pelo dono em 14/12): uma linha em
+                        destaque, centrada, com o nome da criança e só o nome de quem registrou, sem a
+                        função. No atendimento em grupo, o mesmo relato aparece em vários perfis, e esta
+                        linha diz de qual criança é o cartão aberto. */}
+                    <p className="cartao-de-quem">
+                      <b>{nome}</b> <span aria-hidden="true">·</span> registrado por <b>{a.por}</b>
+                    </p>
                     <dl className="cartao-campos">
                       <div><dt>Área</dt><dd>{a.areaRotulo}</dd></div>
                       <div><dt>Data e hora</dt><dd>{dia(a.dia)}{a.hora ? ` às ${a.hora}` : ''}</dd></div>

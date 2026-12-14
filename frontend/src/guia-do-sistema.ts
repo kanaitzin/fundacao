@@ -157,6 +157,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 380, dia: '14/12/2026', aba: 'acolhidos',
+    texto: 'No perfil da criança, na aba Atendimentos, cada cartão de atendimento traz logo abaixo da faixa, em destaque, o nome da criança e o nome de quem registrou. No atendimento em grupo, que aparece no perfil de cada criança que participou, fica claro de quem é o cartão aberto.' },
   { fase: 379, dia: '14/12/2026', aba: 'dia',
     texto: 'No Dia da Casa, a refeição e a chamada dela aparecem numa linha só, com a situação da chamada e o Abrir chamada, e o que é de quem estiver no plantão diz Do plantão ao lado do nome da criança. Os pedidos de substituição esperando decisão sobem para perto do alto, e os cartões do dia ficam mais baixos no celular. Quem acompanha mais de uma casa vê a casa só no botão do alto. A barra de baixo acende o Mais em toda tela dele; a portaria vê as oito casas numa faixa que corre para o lado; e a Enfermagem vê o dia das casas pelo remédio e a saúde, com a caixa para ver o resto.' },
   { fase: 378, dia: '14/12/2026', aba: 'acolhidos',

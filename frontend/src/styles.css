@@ -2388,6 +2388,8 @@ button.cal-turno:focus-visible{ outline:3px solid var(--brand); outline-offset:1
 .cartao-faixa b{ font-weight:800 }
 .cartao-quem{ color:var(--ink-2); font-size:13.5px }
 .cartao-quem b{ color:var(--ink); font-weight:600 }
+.cartao-de-quem{ margin:0; text-align:center; font-size:15.5px; color:var(--ink-2); overflow-wrap:anywhere }
+.cartao-de-quem b{ color:var(--ink); font-weight:700 }
 .cartao-restrito{ margin-left:auto; display:inline-flex; align-items:center; gap:4px; color:var(--ink-2); font-size:13px; font-style:italic }
 .cartao-campos{ margin:0; display:grid; gap:8px 16px; grid-template-columns:repeat(auto-fill, minmax(min(180px, 100%), 1fr)) }
 .cartao-campos div{ min-width:0 }
