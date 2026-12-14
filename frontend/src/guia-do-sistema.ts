@@ -157,6 +157,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 381, dia: '14/12/2026', aba: 'acolhidos',
+    texto: 'Por dentro, o perfil da criança foi arrumado em partes, uma para cada aba, para o sistema crescer sem se embaralhar. Na tela nada muda: as abas, os botões e os registros continuam onde estavam.' },
   { fase: 380, dia: '14/12/2026', aba: 'acolhidos',
     texto: 'No perfil da criança, na aba Atendimentos, cada cartão de atendimento traz logo abaixo da faixa, em destaque, o nome da criança e o nome de quem registrou. No atendimento em grupo, que aparece no perfil de cada criança que participou, fica claro de quem é o cartão aberto.' },
   { fase: 379, dia: '14/12/2026', aba: 'dia',

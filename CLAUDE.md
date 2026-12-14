@@ -228,6 +228,7 @@ e qual é o caminho certo.
 | `frontend/src/calendario-turnos.tsx` | **o calendário das ATAs** (fase 206), na Passagem e no Arquivo: lê o recorte do mês do `/shifts/ata-archive`, e as cores são as de ESTADO da pílula da ATA. Os números do mês são da casa, nunca de pessoa |
 | `frontend/ensaio-o-que-cada-setor-ve.mjs` | **o que cada setor vê** (fase 246): uma conta de cada cargo, contra o servidor de verdade, aperta cada botão de cada tela e anota o que o servidor recusa; o inventário sai em `inventario.md`. Chamado pela simulação com `SIM_SETORES=1`, por último, porque grava. **Botão que a tela mostra e o servidor recusa é achado** |
 | `backend/src/kernel/common/o-gestor-so-le.guard.ts` | **o Gestor Geral lê a casa** (fase 246): `@OGestorSoLe()` na porta de cada rota de escrita da ATA, do Dia, da internação, da Cozinha, dos combinados, da rotina e da escala; o `o-gestor-so-le.spec.ts` cobra, negando por padrão |
+| `frontend/src/screens/perfil/` | **o perfil da criança, um arquivo por aba** (fase 381): `perfil.tsx` é a tela e as abas; `comum.tsx` guarda o que as abas usam juntas e não importa nada da pasta. Parte nova do perfil entra no arquivo da aba dela |
 | `frontend/src/cargos.tsx` | **a cor de cada cargo e o círculo de iniciais** (fase 151). Ela convive com DUAS outras: a cor de ESTADO (crítico/atenção — não se toca, e o cargo não usa a família dela) e a cor de AUTOR (`tomDoAutor`, qual colega escreveu — a coordenação escolhe, 0990). Três perguntas diferentes; o dia em que duas responderem à mesma, a cor deixa de informar |
 
 ## O que fazer agora
@@ -295,7 +296,7 @@ tinham fechado sem o relógio adiantado).
 pauta arrumada para o Marcelo; e a setinha de trocar de casa e o 1.0, com o `implantacao`.
 **Se o dono preferir outra ordem, vale a dele**, e este bloco se reescreve.
 
-### Onde estamos — 14/12/2026, fase 380
+### Onde estamos — 14/12/2026, fase 381
 
 **Não falta código para o piloto.** O Grupo 1 do §9 está vazio desde a fase 139.
 A frente do visual (150 e 151) está FEITA. **A lista de rotas sem teste do §9
@@ -539,8 +540,9 @@ as quatro últimas fases acharam defeito em código que compilava e passava.
 | 378 | **o perfil que abre na aba, e a palavra ao lado do desenho** (a revisão de todas as telas, 14/12): no celular as abas e a barra de registrar viram faixas de uma linha (o conteúdo da aba subia de 950 para 650 px); Buscar, Registrar e Avisos com a palavra; *1 alerta* e *1 restrição* na lista; o estado da dose pelo nome na Sincronização (`estado-da-dose.regra.ts`) |
 | 379 | **a revisão de telas refeita, e o Dia mais curto** (pedidos de 14/12): a barra do pé acende o Mais em toda porta, o teste do sem sinal na barra do Ver como, a folha da noite inteira a 360 px, a faixa das irmãs e as oito casas do portão em faixas de uma linha, a Enfermagem com *Só remédio e saúde* no dia das casas; e, decidido pelo dono, a refeição e a chamada numa linha (`refeicao-e-chamada.ts`), *Do plantão*, o *Você está na…* só sem o botão da casa e os pedidos de substituição no alto |
 | 380 | **o cartão do atendimento diz de quem é e quem escreveu** (escolhido pelo dono em 14/12): uma linha em destaque com o nome da criança e só o nome de quem registrou, logo abaixo da faixa (`cartao-de-quem`); no atendimento em grupo, diz de qual criança é o cartão aberto |
+| 381 | **o perfil em uma pasta, um arquivo por aba** (escolhido pelo dono em 14/12: *Arrumar o código*): o `Acolhidos.tsx` de 8.203 linhas virou `screens/perfil/`, só mudando de lugar |
 
-**Medido no fim da 380:** 341 migrações, 175 tabelas, 218 suítes, 1857 testes; nas 237 e 238, a suíte inteira
+**Medido no fim da 381:** 341 migrações, 175 tabelas, 218 suítes, 1857 testes; nas 237 e 238, a suíte inteira
 verde (1363 de 1363, depois de consertar as três conferências que o relatório das vivências deixou soltas) e o
 `ensaio:uso` (739 cobranças, sem reprovação, com o relatório das vivências aberto e o Word baixado); **não rodou**
 nas 237 e 238 o relógio adiantado, o do celular, o de acessibilidade, o `ensaio:acolhe` nem a simulação contra o servidor;
@@ -664,6 +666,8 @@ o item respondido sai do §0.
    ele cadastrar as coordenações das outras casas. **A Acolhe+AI do 1.0 começa em modo guia** (custo zero); o modelo (o
    Claude com chave, ou o computador do Pão) é o 2.0. O protótipo continua no GitHub Pages para mostrar, e o 1.0 fica um mês
    com eles. **Publicar o 1.0 é deploy: fazer só quando ela pedir, e com o que ela mandar (e-mail do Marcelo, senha de app).**
+
+**FEITO — fase 381** (§2): o perfil em uma pasta, um arquivo por aba (o dono escolheu *Arrumar o código* em 14/12). **O perfil mora em `frontend/src/screens/perfil/`**: `perfil.tsx` (a tela e as abas), um arquivo por aba, `ficha.tsx` (o cadastro e a foto), `evolucao.tsx` e `comum.tsx` (os tipos, os cargos e os pedaços que as abas e a lista usam juntos); o `Acolhidos.tsx` ficou com a lista e a chegada e reexporta o que as outras telas importavam. **Parte nova do perfil entra no arquivo da aba dela**, e o que duas abas usam vai ao `comum.tsx`, que não importa nada da pasta (assim não há volta de importação). **Teste estático que lê tela entra nas subpastas** (`readdirSync` com `recursive`), e quem procura um trecho do perfil lê `screens/perfil/perfil.tsx`. A divisão foi por script sobre a árvore do TypeScript (no scratchpad, `f381/dividir.cjs` e `organizar.cjs`), com o texto conferido linha por linha antes e depois. **Medido:** os dois `tsc`, a suíte inteira nas DUAS condições de relógio (1868 de 1868 nas duas; no relógio real a conferência da explicação recolhida reprovou por só aceitar `../explica`, e passou a aceitar a pasta) e o `ensaio:uso` (1110 cobranças, sem reprovação). **Não rodou:** o do celular, o de acessibilidade e os outros ensaios (nenhuma tela mudou). **Próxima:** 382, as notas e o financeiro fora do `medications.service.ts`; depois o `mock-casa.ts` por assunto; o enxugar deste arquivo só com o sim do dono (decisão de 08/11).
 
 **FEITO — fase 380** (§2): o cartão do atendimento com o nome da criança e quem registrou em destaque, escolhido pelo dono em 14/12 entre as três propostas (as outras duas, os favoritos e o *esperando por você* da coordenação, seguem esperando). **Cartão de registro que pode aparecer em mais de um perfil diz de qual criança é** (`cartao-de-quem`), e o autor vai só pelo nome, sem a função. **Lista dentro de folha não tem rolagem própria**: o `ensaio:aparelhos` achou a lista das crianças do *Registrar* de fora (374) numa caixa que rolava dentro da folha, com o último nome atrás do rodapé no iPhone SE; hoje rola com a folha. **Medido:** a sonda no protótipo como técnica a 390 e 1366 px (sem erro, nada andando para o lado), a suíte inteira nas DUAS condições de relógio (1868 de 1868 nas duas), o `ensaio:uso` (1110 cobranças, sem reprovação, com a nova; rodou sobre o protótipo de antes do conserto da lista, que é só de estilo e foi conferido pelo `ensaio:aparelhos`), o `ensaio:vazio` sobre a 379 (398 telas, sem achado) e o `ensaio:aparelhos` (depois do conserto, sem achado). **Próxima:** a escolher pelo dono; os favoritos e o *esperando por você* da coordenação seguem propostos.
 
