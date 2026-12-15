@@ -4,12 +4,16 @@ import { SessionGuard, CurrentUser } from '../identity';
 import { AuthenticatedUser } from '../../kernel/contracts';
 import { hojeNaInstituicao } from '../../kernel/common/tempo';
 import { MedicationsService, ALERTAS_MIN } from './medications.service';
+import { NotasDaCasaService } from './notas-da-casa.service';
 import { DataDoDia, CorpoConferido } from '../../kernel/common/data-do-dia.pipe';
 
 @Controller('medications')
 @UseGuards(SessionGuard)
 export class MedicationsController {
-  constructor(@Inject(MedicationsService) private readonly meds: MedicationsService) {}
+  constructor(
+    @Inject(MedicationsService) private readonly meds: MedicationsService,
+    @Inject(NotasDaCasaService) private readonly notas: NotasDaCasaService,
+  ) {}
 
   /** Grade do dia da casa. */
   @Get()
@@ -186,7 +190,7 @@ export class MedicationsController {
           @Query('houseId', ParseUUIDPipe) houseId: string,
           @Query('de', DataDoDia) de: string, @Query('ate', DataDoDia) ate: string,
           @Query('tipo') tipo?: string) {
-    return this.meds.compras(user, houseId, de, ate, typeof tipo === 'string' && /^[0-9a-z_-]{3,40}$/i.test(tipo) ? tipo : null);
+    return this.notas.compras(user, houseId, de, ate, typeof tipo === 'string' && /^[0-9a-z_-]{3,40}$/i.test(tipo) ? tipo : null);
   }
 
   /*
@@ -195,56 +199,56 @@ export class MedicationsController {
    */
   @Get('financeiro/tipos')
   tiposDeGasto(@CurrentUser() user: AuthenticatedUser, @Query('houseId', ParseUUIDPipe) houseId: string) {
-    return this.meds.tiposDeGasto(user, houseId);
+    return this.notas.tiposDeGasto(user, houseId);
   }
 
   @Post('financeiro/tipos')
   criarTipoDeGasto(@CurrentUser() user: AuthenticatedUser, @Body(CorpoConferido) body: any) {
-    return this.meds.criarTipoDeGasto(user, body ?? {});
+    return this.notas.criarTipoDeGasto(user, body ?? {});
   }
 
   @Post('financeiro/tipos/:tipoId/arquivar')
   arquivarTipoDeGasto(@CurrentUser() user: AuthenticatedUser, @Param('tipoId', ParseUUIDPipe) tipoId: string) {
-    return this.meds.arquivarTipoDeGasto(user, tipoId);
+    return this.notas.arquivarTipoDeGasto(user, tipoId);
   }
 
   @Get('financeiro/periodo')
   periodoDaCasa(@CurrentUser() user: AuthenticatedUser, @Query('houseId', ParseUUIDPipe) houseId: string,
                 @Query('dia', DataDoDia) dia?: string) {
-    return this.meds.periodoDaCasa(user, houseId, dia);
+    return this.notas.periodoDaCasa(user, houseId, dia);
   }
 
   @Post('financeiro/dia-do-fechamento')
   escolherDiaDoFechamento(@CurrentUser() user: AuthenticatedUser, @Body(CorpoConferido) body: any) {
-    return this.meds.escolherDiaDoFechamento(user, body ?? {});
+    return this.notas.escolherDiaDoFechamento(user, body ?? {});
   }
 
   @Get('financeiro/resumo')
   resumoDoGasto(@CurrentUser() user: AuthenticatedUser, @Query('houseId', ParseUUIDPipe) houseId: string,
                 @Query('de', DataDoDia) de: string, @Query('ate', DataDoDia) ate: string) {
-    return this.meds.resumoDoGasto(user, houseId, de, ate);
+    return this.notas.resumoDoGasto(user, houseId, de, ate);
   }
 
   @Post('financeiro/fechar')
   fecharPeriodo(@CurrentUser() user: AuthenticatedUser, @Body(CorpoConferido) body: any) {
-    return this.meds.fecharPeriodo(user, body ?? {});
+    return this.notas.fecharPeriodo(user, body ?? {});
   }
 
   /* A prestação do mês em Word, PDF ou Excel (fase 344). */
   @Post('financeiro/prestacao')
   prestacao(@CurrentUser() user: AuthenticatedUser, @Body(CorpoConferido) body: any) {
-    return this.meds.prestacao(user, body ?? {});
+    return this.notas.prestacao(user, body ?? {});
   }
 
   @Post('financeiro/fechamentos/:fechamentoId/reabrir')
   reabrirPeriodo(@CurrentUser() user: AuthenticatedUser, @Param('fechamentoId', ParseUUIDPipe) fechamentoId: string,
                  @Body(CorpoConferido) body: any) {
-    return this.meds.reabrirPeriodo(user, fechamentoId, body ?? {});
+    return this.notas.reabrirPeriodo(user, fechamentoId, body ?? {});
   }
 
   @Post('purchases')
   registrarCompra(@CurrentUser() user: AuthenticatedUser, @Body() body: any) {
-    return this.meds.registrarCompra(user, body);
+    return this.notas.registrarCompra(user, body);
   }
 
   /*
@@ -256,31 +260,31 @@ export class MedicationsController {
   @Post('purchases/:compraId/corrigir')
   corrigirCompra(@CurrentUser() user: AuthenticatedUser,
                  @Param('compraId', ParseUUIDPipe) compraId: string, @Body(CorpoConferido) body: any) {
-    return this.meds.corrigirCompra(user, compraId, body ?? {});
+    return this.notas.corrigirCompra(user, compraId, body ?? {});
   }
 
   @Post('purchases/:compraId/retirar')
   retirarCompra(@CurrentUser() user: AuthenticatedUser,
                 @Param('compraId', ParseUUIDPipe) compraId: string, @Body(CorpoConferido) body: any) {
-    return this.meds.retirarCompra(user, compraId, body ?? {});
+    return this.notas.retirarCompra(user, compraId, body ?? {});
   }
 
   @Post('purchases/:compraId/papeis')
   anexarPapelDaCompra(@CurrentUser() user: AuthenticatedUser,
                       @Param('compraId', ParseUUIDPipe) compraId: string, @Body(CorpoConferido) body: any) {
-    return this.meds.anexarPapelDaCompra(user, compraId, body ?? {});
+    return this.notas.anexarPapelDaCompra(user, compraId, body ?? {});
   }
 
   @Post('purchases/papeis/:docId/tirar')
   tirarPapelDaCompra(@CurrentUser() user: AuthenticatedUser,
                      @Param('docId', ParseUUIDPipe) docId: string, @Body(CorpoConferido) body: any) {
-    return this.meds.tirarPapelDaCompra(user, docId, body ?? {});
+    return this.notas.tirarPapelDaCompra(user, docId, body ?? {});
   }
 
   @Get('purchases/papeis/:docId/file')
   abrirPapelDaCompra(@CurrentUser() user: AuthenticatedUser,
                      @Param('docId', ParseUUIDPipe) docId: string) {
-    return this.meds.abrirPapelDaCompra(user, docId);
+    return this.notas.abrirPapelDaCompra(user, docId);
   }
 
   /* A receita digitalizada fica junto da prescrição que ela autoriza. */
@@ -314,7 +318,7 @@ export class MedicationsController {
   @Get('purchases/:compraId/file')
   abrirNota(@CurrentUser() user: AuthenticatedUser,
             @Param('compraId', ParseUUIDPipe) compraId: string) {
-    return this.meds.abrirNotaFiscal(user, compraId);
+    return this.notas.abrirNotaFiscal(user, compraId);
   }
 
   @Get('stock')
@@ -366,7 +370,7 @@ export class MedicationsController {
 
   @Post('purchases/export')
   exportarCompras(@CurrentUser() user: AuthenticatedUser, @Body(CorpoConferido) body: any) {
-    return this.meds.exportarCompras(user, body ?? {});
+    return this.notas.exportarCompras(user, body ?? {});
   }
 
   @Post('stock/:id/flag-low')

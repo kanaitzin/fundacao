@@ -157,6 +157,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 383, dia: '15/12/2026', aba: 'financeiro',
+    texto: 'Por dentro, as notas e o financeiro da casa ganharam a sua própria parte no sistema, separada do remédio, para crescer sem se embaralhar. Na tela nada muda: as notas, os tipos de gasto, o fechamento e a prestação do mês continuam onde estavam.' },
   { fase: 382, dia: '15/12/2026', aba: 'escala',
     texto: 'Na Escala, os botões Próximos 30 dias, Mês passado e Outras datas viram uma escolha só, como os filtros das outras telas, com o escolhido marcado. No celular, o filtro que não cabe na tela corre para o lado, em vez de quebrar em duas linhas. O botão secundário, como Folha para a parede e Baixar a prestação, ganha contorno e deixa de parecer um campo de escrever. Os números da criança que estão em zero ficam mais discretos. O Arquivo documental abre com um aviso só antes do botão. E a Equipe mostra só quem está desativado, sem escrever Ativo em todo cartão.' },
   { fase: 381, dia: '14/12/2026', aba: 'acolhidos',

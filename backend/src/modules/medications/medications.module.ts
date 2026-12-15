@@ -3,6 +3,7 @@ import { IdentityModule } from '../identity';
 import { SyncModule } from '../sync';
 import { MedicationsController } from './medications.controller';
 import { MedicationsService } from './medications.service';
+import { NotasDaCasaService } from './notas-da-casa.service';
 import { MedicationsTimelineProvider } from './medications.timeline';
 import { MedicationsOfflineHandlers } from './medications.offline';
 
@@ -15,7 +16,7 @@ import { MedicationsOfflineHandlers } from './medications.offline';
 @Module({
   imports: [IdentityModule, SyncModule],
   controllers: [MedicationsController],
-  providers: [MedicationsService, MedicationsTimelineProvider, MedicationsOfflineHandlers],
+  providers: [MedicationsService, NotasDaCasaService, MedicationsTimelineProvider, MedicationsOfflineHandlers],
   exports: [MedicationsService],
 })
 export class MedicationsModule {}

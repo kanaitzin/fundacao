@@ -296,7 +296,7 @@ tinham fechado sem o relógio adiantado).
 pauta arrumada para o Marcelo; e a setinha de trocar de casa e o 1.0, com o `implantacao`.
 **Se o dono preferir outra ordem, vale a dele**, e este bloco se reescreve.
 
-### Onde estamos — 15/12/2026, fase 382
+### Onde estamos — 15/12/2026, fase 383
 
 **Não falta código para o piloto.** O Grupo 1 do §9 está vazio desde a fase 139.
 A frente do visual (150 e 151) está FEITA. **A lista de rotas sem teste do §9
@@ -542,8 +542,9 @@ as quatro últimas fases acharam defeito em código que compilava e passava.
 | 380 | **o cartão do atendimento diz de quem é e quem escreveu** (escolhido pelo dono em 14/12): uma linha em destaque com o nome da criança e só o nome de quem registrou, logo abaixo da faixa (`cartao-de-quem`); no atendimento em grupo, diz de qual criança é o cartão aberto |
 | 381 | **o perfil em uma pasta, um arquivo por aba** (escolhido pelo dono em 14/12: *Arrumar o código*): o `Acolhidos.tsx` de 8.203 linhas virou `screens/perfil/`, só mudando de lugar |
 | 382 | **o resto da revisão de telas** (14/12): o recorte da Escala como filtro, o filtro que rola de lado no celular, o botão secundário com contorno (parecia campo), um aviso só no Arquivo documental, o zero que recua nos números da criança e a Equipe sem o *Ativo* em todo cartão |
+| 383 | **as notas e o financeiro fora do serviço do remédio**: o `medications.service.ts` de 2.566 linhas virou o serviço do remédio (1.694) e o `notas-da-casa.service.ts` (as notas, os tipos de gasto, o fechamento e a prestação), com o `armario-e-notas.comum.ts` entre os dois, só mudando de lugar |
 
-**Medido no fim da 382:** 341 migrações, 175 tabelas, 219 suítes, 1860 testes; nas 237 e 238, a suíte inteira
+**Medido no fim da 383:** 341 migrações, 175 tabelas, 219 suítes, 1860 testes; nas 237 e 238, a suíte inteira
 verde (1363 de 1363, depois de consertar as três conferências que o relatório das vivências deixou soltas) e o
 `ensaio:uso` (739 cobranças, sem reprovação, com o relatório das vivências aberto e o Word baixado); **não rodou**
 nas 237 e 238 o relógio adiantado, o do celular, o de acessibilidade, o `ensaio:acolhe` nem a simulação contra o servidor;
@@ -667,6 +668,8 @@ o item respondido sai do §0.
    ele cadastrar as coordenações das outras casas. **A Acolhe+AI do 1.0 começa em modo guia** (custo zero); o modelo (o
    Claude com chave, ou o computador do Pão) é o 2.0. O protótipo continua no GitHub Pages para mostrar, e o 1.0 fica um mês
    com eles. **Publicar o 1.0 é deploy: fazer só quando ela pedir, e com o que ela mandar (e-mail do Marcelo, senha de app).**
+
+**FEITO — fase 383** (§2): as notas e o financeiro fora do `medications.service.ts`, como a 381 planejou (*continue*). **Mexeu em nota, tipo de gasto, período, fechamento ou prestação, o lugar é o `notas-da-casa.service.ts`** (`NotasDaCasaService`, no mesmo módulo e no mesmo controlador, com as rotas em `/medications/...` de sempre); o remédio, a dose, o armário e a receita ficam no `medications.service.ts`; e o que os dois usam juntos (`LE_O_ARMARIO`, `reais`, `periodoDoCorpo`, `rotuloDaCasa`, `abrirDocumento`) mora no `armario-e-notas.comum.ts`, que não importa nenhum dos dois. A divisão foi por script (no scratchpad, `383/dividir.py` e `montar.py`), com cada trecho cortado inteiro. **Medido:** os dois `tsc`, as 43 suítes estáticas e a suíte inteira nas DUAS condições de relógio. **Não rodou:** nenhum ensaio de tela (a tela não mudou; o protótipo foi refeito só pela linha das Novidades). **Próxima:** o `mock-casa.ts` por assunto, se o dono quiser; e, do dono, o site (tornar o repositório público e o Source do Pages em GitHub Actions).
 
 **FEITO — fase 382** (§2): o resto da revisão de telas de 14/12 (pedido do dono depois de instalar a revisão de design: *reviste todas as telas de tudo, veja o que podemos aproveitar*, e *continue*), que esta conta tinha começado antes de a outra fechar as 378 a 381. **Escolha entre recortes é filtro** (`nav.filtros`, com o escolhido marcado), nunca botões grandes de pesos diferentes: o cheio parece a ação principal. **No celular, o filtro que não cabe rola de lado** (`.filtros` sem quebra abaixo de 560 px). **O botão secundário tem contorno da marca sobre a superfície** (`.btn.sec`, no fim do `styles.css`): o azul-claro da largura da tela era o mesmo jeito do campo de texto. **Antes da ação, um aviso só**, e em caixa só o que pede alguém (o estado da fila); o que explica vai em texto e no Como funciona. **O zero dos números da criança recua**, e **a lista diz só a exceção** (o *Desativado*, nunca o *Ativo* em todo cartão). Sem rota nova. **Medido:** a `o-resto-da-revisao-de-telas` (3 de 3); a suíte inteira nas DUAS condições de relógio (1871 de 1871 no relógio real e 1871 de 1871 às 22h30 de Porto Alegre, contando os casos do `it.each`); e, sobre o protótipo final, o `ensaio:uso` (1105 cobranças, sem reprovação), o do celular nas letras normal e Maior (sem achado) e o de acessibilidade (1498 telas, sete temas, nenhuma violação, com o botão secundário novo). **Não rodou:** o `ensaio:cabe`, o `ensaio:por-cima` e a simulação contra o servidor (nada no servidor mudou). **Ficou da revisão, sem conserto:** a Equipe com até cinco botões por cartão (a proposta é um principal e *Mais ações*, decisão de desenho), as pílulas que dizem categoria e não estado (F48) e o computador que estica os cartões do Dia (duas colunas acima de 1280 px), e a escala de letra (32 tamanhos) e os 657 estilos soltos, que esperam a direção visual. **Próxima:** a 383, as notas e o financeiro fora do `medications.service.ts`, como a outra conta planejou; e, do dono, o site (tornar o repositório público e o Source do Pages em GitHub Actions).
 
