@@ -26,6 +26,7 @@ import { join } from 'node:path';
 
 const FRONT = join(__dirname, '..', '..', 'frontend', 'src');
 import { porOrdemAlfabetica, colunaCurta, irmaQueAbre } from '../../frontend/src/portas';
+import { lerOServidorDeMentira } from './setup/o-servidor-de-mentira';
 
 const portasTs = readFileSync(join(FRONT, 'portas.ts'), 'utf8');
 const iconesTsx = readFileSync(join(FRONT, 'icones.tsx'), 'utf8');
@@ -157,7 +158,7 @@ describe('As portas do sistema e os desenhos delas', () => {
      */
     const doServidor = readFileSync(
       join(__dirname, '..', 'src', 'modules', 'reports', 'rotulos-dos-registros.ts'), 'utf8');
-    const mock = readFileSync(join(FRONT, 'mock-casa.ts'), 'utf8');
+    const mock = lerOServidorDeMentira();
     const marcos = (fonte: string) =>
       [...fonte.matchAll(/cod: '([a-z_]+)', label: '[^']*', icone: '([a-z_]+)'/g)]
         .map((m) => `${m[1]}=${m[2]}`);

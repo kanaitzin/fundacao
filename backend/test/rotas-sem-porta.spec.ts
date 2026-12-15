@@ -21,6 +21,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { lerOServidorDeMentira } from './setup/o-servidor-de-mentira';
 
 const SRC = join(__dirname, '..', 'src');
 const FRONT = join(__dirname, '..', '..', 'frontend', 'src');
@@ -257,7 +258,7 @@ describe('Rotas sem porta', () => {
  */
 describe('Ações da linha do tempo sem botão na tela', () => {
   const DIA = readFileSync(join(FRONT, 'screens', 'Dia.tsx'), 'utf8');
-  const MOCK = readFileSync(join(FRONT, 'mock-casa.ts'), 'utf8');
+  const MOCK = lerOServidorDeMentira();
 
   /** Os comandos que os provedores de linha do tempo emitem. */
   const comandos = [...new Set(

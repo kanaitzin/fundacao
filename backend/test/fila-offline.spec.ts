@@ -18,6 +18,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { TIPOS_OFFLINE, TIPOS_OFFLINE_KINDS } from '../src/modules/sync/tipos-offline';
+import { lerOServidorDeMentira } from './setup/o-servidor-de-mentira';
 
 const SRC = join(__dirname, '..', 'src');
 const FRONT = join(__dirname, '..', '..', 'frontend', 'src');
@@ -93,7 +94,7 @@ describe('fila offline — as duas outras pontas', () => {
   });
 
   it('o servidor de mentira anuncia a mesma lista', () => {
-    const mock = readFileSync(join(FRONT, 'mock-casa.ts'), 'utf8');
+    const mock = lerOServidorDeMentira();
     expect(mock).toContain('TIPOS_OFFLINE_KINDS');
     expect(mock).toContain("rota === '/sync/push'");
   });
@@ -104,7 +105,7 @@ describe('fila offline — as duas outras pontas', () => {
      * como no servidor. Um mock que devolva todos os ids ensinaria a equipe a
      * confiar num apagamento que o sistema real não faz (§17.2).
      */
-    const mock = readFileSync(join(FRONT, 'mock-casa.ts'), 'utf8');
+    const mock = lerOServidorDeMentira();
     const trecho = mock.slice(mock.indexOf("rota === '/sync/push'"));
     expect(trecho).toContain("podeLimpar: resultados.filter");
   });

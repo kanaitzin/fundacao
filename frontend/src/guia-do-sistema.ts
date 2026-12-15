@@ -157,6 +157,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 384, dia: '15/12/2026', aba: 'guia',
+    texto: 'Por dentro, a demonstração do sistema foi arrumada por assunto, para crescer sem se embaralhar: a entrada, a equipe, o dia, a chamada, a ATA, o perfil, a saúde, as ocorrências e os relatórios, cada um no seu lugar. Na tela nada muda: cada tela responde como antes.' },
   { fase: 383, dia: '15/12/2026', aba: 'financeiro',
     texto: 'Por dentro, as notas e o financeiro da casa ganharam a sua própria parte no sistema, separada do remédio, para crescer sem se embaralhar. Na tela nada muda: as notas, os tipos de gasto, o fechamento e a prestação do mês continuam onde estavam.' },
   { fase: 382, dia: '15/12/2026', aba: 'escala',

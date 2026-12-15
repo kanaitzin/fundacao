@@ -13,6 +13,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, relative } from 'path';
+import { ARQUIVOS_DO_SERVIDOR_DE_MENTIRA } from './setup/o-servidor-de-mentira';
 
 const RAIZ = join(__dirname, '..', '..');
 const MARCAS = /—|o sistema não decide|de prop[óo]sito|justamente|do contrário|é pior do que|seria suposição|ninguém alcança|por construção|é por isso que/i;
@@ -49,7 +50,7 @@ function recados(p: string): { linha: number; texto: string }[] {
 describe('As recusas falam como colega', () => {
   const fontes = [
     ...arquivos(join(RAIZ, 'backend', 'src')),
-    join(RAIZ, 'frontend', 'src', 'mock-casa.ts'),
+    ...ARQUIVOS_DO_SERVIDOR_DE_MENTIRA,
   ];
 
   it('há recados para ler (a busca não ficou vazia por engano)', () => {

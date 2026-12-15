@@ -16,6 +16,7 @@ import * as ts from 'typescript';
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative } from 'path';
 import { ALCANCE_POR_CARGO } from '../src/modules/identity/alcance';
+import { lerOServidorDeMentira } from './setup/o-servidor-de-mentira';
 
 const RAIZ = join(__dirname, '..', '..');
 
@@ -78,7 +79,7 @@ function abasQueExistem(): Set<string> {
 
 /** Os avisos do protótipo: a lista semeada e os que o servidor de mentira acrescenta. */
 function tiposDoPrototipo(): Set<string> {
-  const mock = readFileSync(join(RAIZ, 'frontend', 'src', 'mock-casa.ts'), 'utf8');
+  const mock = lerOServidorDeMentira();
   const semeados = /const AVISOS = \[([\s\S]*?)\n\];/.exec(mock)?.[1] ?? '';
   const novos = [...mock.matchAll(/AVISOS\.(unshift|push)\(([\s\S]{0,600}?)\)\s*;/g)].map((m) => m[2]).join('\n');
   return new Set([...`${semeados}\n${novos}`.matchAll(/entidade: '([a-z_]+)'/g)].map((m) => m[1]));

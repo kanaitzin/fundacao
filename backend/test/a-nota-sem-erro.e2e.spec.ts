@@ -22,6 +22,7 @@ import JSZip from 'jszip';
 import { AppModule } from '../src/app.module';
 import { lerQuantidade, lerValor, valorDoItem } from '../src/kernel/common/dinheiro.regra';
 import { cnpjConfere, formatarCnpj, normalizarCnpj } from '../src/kernel/common/cnpj';
+import { lerOServidorDeMentira } from './setup/o-servidor-de-mentira';
 
 const SENHA = 'senha-dev-123';
 const adminUrl = process.env.DATABASE_URL
@@ -149,7 +150,7 @@ describe('A nota sem erro', () => {
     expect(saude).not.toMatch(/replace\(\/\\\.\/g, ''\)\.replace\(',', '\.'\)\) \* 100/);
     expect(saude).toMatch(/lerValor/);
     expect(saude).not.toMatch(/id="cp-cnpj" inputMode="numeric"/);
-    const mock = readFileSync(join(FRONT, 'mock-casa.ts'), 'utf8');
+    const mock = lerOServidorDeMentira();
     expect(mock).toMatch(/from '\.\.\/\.\.\/backend\/src\/kernel\/common\/cnpj'/);
     expect(mock).toMatch(/const deC = q\.get\('de'\)/);
   });

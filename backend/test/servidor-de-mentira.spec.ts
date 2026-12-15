@@ -32,9 +32,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CODIGOS_DE_CAMPO } from '../src/modules/people/campos-do-perfil';
+import { lerOServidorDeMentira } from './setup/o-servidor-de-mentira';
 
 const RAIZ = join(__dirname, '..', '..');
-const MOCK = join(RAIZ, 'frontend', 'src', 'mock-casa.ts');
 const APP = join(RAIZ, 'frontend', 'src', 'App.tsx');
 const ENSAIOS = ['ensaio-roteiro.mjs', 'ensaio-uso.mjs'];
 
@@ -55,7 +55,7 @@ function semComentarios(src: string): string {
   return src.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (c) => c.replace(/[^\n]/g, ' '));
 }
 
-const mock = semComentarios(readFileSync(MOCK, 'utf8'));
+const mock = semComentarios(lerOServidorDeMentira());
 
 /** Os acolhidos declarados: `id: 'pNN'`. */
 function idsDeAcolhido(): Set<string> {

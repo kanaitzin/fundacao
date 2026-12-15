@@ -21,13 +21,14 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { Client } from 'pg';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { AppModule } from '../src/app.module';
 import { DatabaseService } from '../src/kernel/database/database.service';
 import { FRASE_DA_SENHA, PALAVRAS_DA_SENHA, oQueFaltaNaSenha, senhaAceita }
   from '../src/kernel/common/senha.regra';
 import { senhaInicial } from '../src/modules/identity/staff.service';
 import { daPropriaMaquina, enderecoDaTentativa, inteiroPositivo } from '../src/modules/identity/auth.service';
+import { ARQUIVOS_DO_SERVIDOR_DE_MENTIRA } from './setup/o-servidor-de-mentira';
 
 const SENHA = 'senha-dev-123';
 const adminUrl = process.env.DATABASE_URL
@@ -109,9 +110,10 @@ describe('A senha e a entrada', () => {
     expect(ler('backend/src/modules/identity/staff.service.ts')).toMatch(/senhaInicialSorteada\(randomInt\)/);
     /* No protótipo, desde a fase 312, o sorteio passa pelo do diário (`prototipo-guardado.ts`),
        que se repete igual quando a página reabre; fora do diário, continua o crypto. */
-    expect(ler('frontend/src/mock-casa.ts')).toMatch(/function senhaInicialDoPrototipo[\s\S]{0,400}crypto\.getRandomValues/);
+    expect(ler('frontend/src/rotas-da-casa/comum.ts')).toMatch(/function senhaInicialDoPrototipo[\s\S]{0,400}crypto\.getRandomValues/);
     for (const p of ['backend/src/modules/identity/staff.service.ts', 'backend/src/kernel/common/senha.regra.ts',
-      'frontend/src/mock-casa.ts', 'frontend/src/prototipo-guardado.ts']) {
+      'frontend/src/mock-casa.ts', 'frontend/src/prototipo-guardado.ts',
+      ...ARQUIVOS_DO_SERVIDOR_DE_MENTIRA.map((p) => relative(RAIZ, p))]) {
       expect([p, /Math\.random\(/.test(ler(p))]).toEqual([p, false]);
     }
   });
