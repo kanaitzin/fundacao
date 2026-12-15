@@ -388,6 +388,7 @@ const aCasa = {
   get temLiberacao() { return temLiberacao; },
   get tipoDaNota() { return tipoDaNota; },
   get tipoDoDataUrl() { return tipoDoDataUrl; },
+  get turnoDaAta() { return turnoDaAta; },
   get todosKids() { return todosKids; },
   get uid() { return uid; },
   get vinculoMock() { return vinculoMock; },

@@ -1422,7 +1422,7 @@ export function App() {
         )}
 
         {abaEfetiva === 'avisos' && (
-          <Avisos alcanca={ve} irPara={(destino) => { setAba(destino as typeof aba); setMais(false); marcarChegada(); }}
+          <Avisos alcanca={ve} papel={me.role} irPara={(destino) => { setAba(destino as typeof aba); setMais(false); marcarChegada(); }}
                   onMudou={() => {
             api<{ naoLidas: number }>('/notifications/count')
               .then((r) => setNaoLidos(r.naoLidas)).catch(() => {});

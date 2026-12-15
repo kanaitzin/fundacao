@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import {
+  type ItemQueEspera, ONDE_SE_DECIDE, TEM_O_QUE_ESPERA,
+} from '../../../backend/src/modules/reports/esperando-por-voce.regra';
 
 /**
  * AVISOS (§19) — a caixa de entrada do escalonamento.
@@ -86,8 +89,11 @@ const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR',
   { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
     timeZone: 'America/Sao_Paulo' });
 
-export function Avisos({ onMudou, irPara, alcanca = () => false }: {
+export function Avisos({ onMudou, irPara, alcanca = () => false, papel }: {
   onMudou?: () => void;
+  /* O cargo de quem olha (fase 385): a coordenação e a técnica têm a aba
+     Esperando por você, com o que espera a decisão delas. */
+  papel?: string;
   /* Abrir a tela do aviso. Sem o alcance do cargo, o botão não aparece: a tela
      diz onde continuar, mas não leva a uma porta fechada. */
   irPara?: (aba: string) => void; alcanca?: (aba: string) => boolean;
@@ -95,10 +101,26 @@ export function Avisos({ onMudou, irPara, alcanca = () => false }: {
   const [lista, setLista] = useState<Aviso[]>([]);
   /* Antes da primeira resposta, nada de "Nada esperando você" (fase 254). */
   const [carregou, setCarregou] = useState(false);
-  const [so, setSo] = useState<'todos' | 'nao_lidos'>('nao_lidos');
+  const [so, setSo] = useState<'todos' | 'nao_lidos' | 'esperando'>('nao_lidos');
   const [erro, setErro] = useState('');
+  /* ESPERANDO POR VOCÊ (fase 385): os pedidos da equipe e o que está para
+     aprovar. Os avisos dizem o que aconteceu; esta aba diz o que ainda espera, e
+     o item sai dela sozinho quando alguém decide. */
+  const temEspera = TEM_O_QUE_ESPERA(papel);
+  const [espera, setEspera] = useState<ItemQueEspera[]>([]);
+  const [carregouEspera, setCarregouEspera] = useState(false);
+  async function carregarEspera() {
+    if (!temEspera) return;
+    try {
+      setEspera(await api<ItemQueEspera[]>('/reports/esperando-por-voce'));
+      setCarregouEspera(true);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível ver o que espera você.');
+    }
+  }
+  useEffect(() => { void carregarEspera(); }, [temEspera]);
 
-  async function carregar(filtro = so) {
+  async function carregar(filtro: 'todos' | 'nao_lidos' = so === 'todos' ? 'todos' : 'nao_lidos') {
     setErro('');
     try {
       // A rota vai escrita, e não montada dentro da string: é assim que o
@@ -152,8 +174,49 @@ export function Avisos({ onMudou, irPara, alcanca = () => false }: {
                 onClick={() => { setSo('todos'); carregar('todos'); }}>
           Tudo
         </button>
+        {temEspera && (
+          <button role="tab" aria-selected={so === 'esperando'} className={so === 'esperando' ? 'on' : ''}
+                  onClick={() => { setSo('esperando'); void carregarEspera(); }}>
+            Esperando por você{espera.length ? ` · ${espera.length}` : ''}
+          </button>
+        )}
       </div>
 
+      {so === 'esperando' ? (
+        <div className="stack" style={{ marginTop: 12 }}>
+          {espera.map((it) => {
+            const onde = ONDE_SE_DECIDE[it.tipo];
+            return (
+              <div className="card stack" key={`${it.tipo}:${it.id}`}>
+                <div className="row">
+                  <span className="pill c-warn">Espera a sua decisão</span>
+                  <span className="grow" />
+                  <span className="mutetxt">{quando(it.em)}</span>
+                </div>
+                <b className="ff">{onde.nome}</b>
+                <div>{it.sobre}</div>
+                <div className="mutetxt">
+                  {it.quem ? `Por ${it.quem}` : 'Sem o nome de quem pediu'}
+                  {it.casa ? ` · ${it.casa}` : ''}. Decida {onde.onde}.
+                </div>
+                {irPara && alcanca(onde.aba) && (
+                  <div className="row">
+                    <button className="btn sm sec" onClick={() => irPara(onde.aba)}>Abrir</button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          {carregouEspera && espera.length === 0 && (
+            <div className="card">
+              <p className="mutetxt" style={{ margin: 0 }}>
+                Nada esperando por você agora. Os pedidos da equipe e o que estiver para aprovar
+                aparecem aqui, e saem quando alguém decide.
+              </p>
+            </div>
+          )}
+        </div>
+      ) : (
       <div className="stack" style={{ marginTop: 12 }}>
         {lista.map((a) => (
           <div className={`card stack ${a.lida ? 'feito' : ''}`} key={a.id}>
@@ -200,17 +263,18 @@ export function Avisos({ onMudou, irPara, alcanca = () => false }: {
           <div className="card">
             <p className="mutetxt" style={{ margin: 0 }}>
               {so === 'nao_lidos'
-                ? 'Nada esperando você. Toque em "Tudo" para ver os avisos já lidos.'
+                ? 'Nenhum aviso novo. Toque em "Tudo" para ver os avisos já lidos.'
                 : 'Nenhum aviso até agora.'}
             </p>
           </div>
         )}
       </div>
+      )}
 
-      <p className="mutetxt" style={{ marginTop: 12 }}>
+      {so !== 'esperando' && <p className="mutetxt" style={{ marginTop: 12 }}>
         <b>Ler não é dar ciência.</b> O aviso fica lido quando você o abre; Estou ciente é um
         ato separado, com o seu nome e o horário, e diz que você assumiu.
-      </p>
+      </p>}
     </>
   );
 }

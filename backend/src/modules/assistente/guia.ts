@@ -232,6 +232,7 @@ Ninguém no sistema é anônimo e nada se apaga: tudo tem autor e histórico.
 - /reports/ID/delivery  entregas de um relatório
 - /reports/kinds  tipos de relatório
 - /reports/o-que-mudou?houseId=  o que mudou desde o último plantão
+- /reports/esperando-por-voce  os pedidos da equipe e o que está para aprovar, que esperam a decisão de quem conversa (só coordenação e técnica; a aba Esperando por você dos Avisos)
 - /reports/period?houseId=  o período da casa
 - /reports/period/options  opções do período
 - /reports/period/meals?houseId=&de=&ate=  refeições no período

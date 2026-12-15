@@ -10,6 +10,9 @@ import { ErroApi } from '../api';
 import type { Casa } from '../mock-casa';
 import { SEGUE } from './segue';
 import type { RelatoMock } from './tipos';
+import {
+  type ItemQueEspera, O_QUE_ESPERA_CADA_CARGO,
+} from '../../../backend/src/modules/reports/esperando-por-voce.regra';
 
 export function rotasRelatosAvisosEAcolhe(aCasa: Casa, rota: string, seg: string[], q: URLSearchParams,
                    b: any, metodo: string): unknown {
@@ -258,6 +261,69 @@ export function rotasRelatosAvisosEAcolhe(aCasa: Casa, rota: string, seg: string
   }
   if (rota === '/avisos-no-celular/estado') return { ligado: false };
   if (rota === '/avisos-no-celular/desligar') return { ligado: false, desligado: false };
+  /*
+   * ESPERANDO POR VOCÊ (fase 385): o que espera a decisão de quem olha, pela
+   * mesma lista do servidor (`esperando-por-voce.regra.ts`). O pedido da própria
+   * pessoa e o texto que ela escreveu não entram: ninguém decide o próprio pedido.
+   */
+  if (rota === '/reports/esperando-por-voce') {
+    const tipos = O_QUE_ESPERA_CADA_CARGO[aCasa.eu.role] ?? [];
+    const eu = aCasa.eu;
+    const casa = aCasa.CASA.code;
+    const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+    const daAta = (ataId: string) => {
+      const t = aCasa.turnoDaAta(ataId);
+      return t ? `ATA ${t.turno === 'diurno' ? 'diurna' : 'noturna'} de ${ddmm(t.data)}` : 'ATA';
+    };
+    const itens: ItemQueEspera[] = [];
+    if (tipos.includes('substituicao')) {
+      for (const p of aCasa.PEDIDOS_SUB.filter((x) => x.status === 'solicitada' && x.pedidoPor !== eu.fullName)) {
+        itens.push({ tipo: 'substituicao', id: p.id, sobre: p.atividade, quem: p.pedidoPor,
+          em: p.solicitadoEm, casa });
+      }
+    }
+    if (tipos.includes('escrever_na_ata')) {
+      for (const p of aCasa.PEDIDOS_DE_ESCRITA.filter((x) => x.autorizado === null && x.quemId !== eu.id)) {
+        itens.push({ tipo: 'escrever_na_ata', id: p.id, sobre: daAta(p.ataId), quem: p.quem, em: p.em, casa });
+      }
+    }
+    if (tipos.includes('ler_a_linha_restrita') && aCasa.DECIDE_LEITURA.includes(eu.role)) {
+      for (const p of aCasa.PEDIDOS_DE_LEITURA.filter((x) => x.liberado === null && !x.retiradoEm
+          && x.quemId !== eu.id)) {
+        itens.push({ tipo: 'ler_a_linha_restrita', id: p.id, sobre: daAta(p.ataId), quem: p.quem, em: p.em, casa });
+      }
+    }
+    if (tipos.includes('acompanhamento')) {
+      for (const f of aCasa.ACOMPANHAMENTOS.filter((x) => x.situacao === 'em_aprovacao'
+          && x.redator !== eu.fullName)) {
+        const envio = [...f.historico].reverse().find((h) => h.acao === 'enviado para aprovação');
+        itens.push({ tipo: 'acompanhamento', id: f.id,
+          sobre: `Acompanhamento ${f.tipo} de ${aCasa.kid(f.personId)?.nome ?? 'uma criança'}, ${f.periodo}`,
+          quem: f.redator, em: envio?.em ?? new Date().toISOString(), casa });
+      }
+    }
+    if (tipos.includes('relatorio')) {
+      for (const r of aCasa.RELATORIOS.filter((x) => x.situacao === 'em_aprovacao' && x.autor !== eu.fullName)) {
+        const de = r.personId ? ` de ${aCasa.kid(r.personId)?.nome ?? 'uma criança'}` : ' da casa';
+        const periodo = r.periodo.de === r.periodo.ate ? `, ${ddmm(r.periodo.de)}`
+          : `, de ${ddmm(r.periodo.de)} a ${ddmm(r.periodo.ate)}`;
+        itens.push({ tipo: 'relatorio', id: r.id, sobre: `${r.tipo}${de}${periodo}`, quem: r.autor,
+          em: r.em, casa: r.unidade ?? null });
+      }
+    }
+    if (tipos.includes('comunicacao_externa')) {
+      for (const c of aCasa.COMUNICACOES.filter((x) => x.status === 'em_revisao' && x.autorId !== eu.id)) {
+        itens.push({ tipo: 'comunicacao_externa', id: c.id, sobre: aCasa.ORGAOS_EXTERNOS.find((o) => o.cod === c.orgao)?.label ?? 'Outro órgão',
+          quem: c.responsavel, em: c.quando ?? new Date().toISOString(), casa });
+      }
+    }
+    if (tipos.includes('palavra')) {
+      for (const w of aCasa.PALAVRAS_ENSINADAS.filter((x) => x.decisoes.length === 0 && x.autorId !== eu.id)) {
+        itens.push({ tipo: 'palavra', id: w.id, sobre: w.diz, quem: w.autor, em: w.criadaEm, casa });
+      }
+    }
+    return itens.sort((x, y) => x.em.localeCompare(y.em));
+  }
   if (rota === '/notifications/count') {
     return { naoLidas: aCasa.AVISOS.filter((a) => !a.lida).length,
              tituloSeguro: 'Há uma pendência na Rede Acolher' };

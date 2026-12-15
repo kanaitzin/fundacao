@@ -12,6 +12,7 @@ import { MetricasService } from './metricas.service';
 import { RankingService } from './ranking.service';
 import { PeriodoService } from './periodo.service';
 import { OQueMudouService } from './o-que-mudou.service';
+import { EsperandoPorVoceService } from './esperando-por-voce.service';
 import { NumerosDaCriancaService } from './numeros-da-crianca.service';
 import { DataDoDia, CorpoConferido } from '../../kernel/common/data-do-dia.pipe';
 
@@ -226,6 +227,7 @@ export class ReportsController {
     @Inject(RankingService) private readonly ranking_: RankingService,
     @Inject(PeriodoService) private readonly periodo: PeriodoService,
     @Inject(OQueMudouService) private readonly oQueMudou: OQueMudouService,
+    @Inject(EsperandoPorVoceService) private readonly esperando: EsperandoPorVoceService,
     @Inject(NumerosDaCriancaService) private readonly numeros: NumerosDaCriancaService,
   ) {}
 
@@ -240,6 +242,16 @@ export class ReportsController {
   desdeOMeuPlantao(@CurrentUser() user: AuthenticatedUser,
                    @Query('houseId', ParseUUIDPipe) houseId: string) {
     return this.oQueMudou.desdeOMeuPlantao(user, houseId);
+  }
+
+  /**
+   * ESPERANDO POR VOCÊ (fase 385): os pedidos da equipe e o que está para
+   * aprovar, que esperam a decisão de quem pergunta. Sem casa na consulta: o
+   * alcance de quem pergunta é que limita, e cada item diz a casa.
+   */
+  @Get('esperando-por-voce')
+  esperandoPorVoce(@CurrentUser() user: AuthenticatedUser) {
+    return this.esperando.daPessoa(user);
   }
 
   /**

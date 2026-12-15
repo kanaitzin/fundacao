@@ -7047,6 +7047,49 @@ console.log('\n✍️ Registrar sem abrir o perfil');
   cobrar('nenhuma exceção no registrar de fora', erros.length === 0, erros[0]);
 }
 
+// ====================================================== Esperando por você (fase 385)
+/*
+ * A coordenação e a técnica encontram nos Avisos o que espera a decisão delas,
+ * cada uma só o que a regra dela deixa decidir, com quem pediu e a casa, e o
+ * Abrir leva à tela onde se decide. O educador não tem a aba. Quando alguém
+ * decide, o item sai.
+ */
+console.log('\n⏳ Esperando por você');
+{
+  const abrirEspera = async () => {
+    await pg.getByRole('button', { name: /^Avisos/ }).first().click(); await pg.waitForTimeout(800);
+    const t = pg.getByRole('tab', { name: /Esperando por você/ });
+    if (!(await t.count())) return null;
+    await t.click(); await pg.waitForTimeout(700);
+    return pg.locator('main.conteudo .card.stack', { hasText: 'Espera a sua decisão' });
+  };
+  await trocar('coordenador');
+  erros.length = 0;
+  let itens = await abrirEspera();
+  cobrar('a coordenação tem a aba Esperando por você', itens !== null);
+  const daCoord = itens ? await itens.allInnerTexts() : [];
+  cobrar('com o pedido de substituição, a leitura da ATA, o acompanhamento e o relatório para aprovar',
+    ['Pedido de substituição', 'Pedido para ler a linha restrita da ATA', 'Acompanhamento para aprovar',
+     'Relatório para aprovar'].every((n) => daCoord.some((t) => t.includes(n))), daCoord.join(' || ').slice(0, 600));
+  cobrar('cada item diz quem pediu, a casa e onde se decide',
+    daCoord.length > 0 && daCoord.every((t) => /Por .+ · AI3\. Decida /.test(t)), daCoord[0]);
+  cobrar('e não leva o motivo do pedido',
+    !daCoord.some((t) => /Preciso saber como a Alice passou a noite|Preciso sair às 16h/.test(t)));
+  await itens.filter({ hasText: 'Pedido de substituição' }).first().getByRole('button', { name: 'Abrir' }).click();
+  await pg.waitForTimeout(800);
+  cobrar('o Abrir do pedido de substituição leva ao Painel do plantão', /Painel do plantão|Pedidos de substituição/i.test(await conteudo()));
+  await trocar('equipe_tecnica');
+  itens = await abrirEspera();
+  const daTecnica = itens ? await itens.allInnerTexts() : [];
+  cobrar('a técnica tem a aba, sem o que só a coordenação aprova',
+    daTecnica.some((t) => t.includes('Pedido de substituição'))
+    && !daTecnica.some((t) => /Acompanhamento para aprovar|Relatório para aprovar/.test(t)), daTecnica.join(' || ').slice(0, 400));
+  await trocar('educador');
+  await pg.getByRole('button', { name: /^Avisos/ }).first().click(); await pg.waitForTimeout(800);
+  cobrar('o educador não tem a aba', (await pg.getByRole('tab', { name: /Esperando por você/ }).count()) === 0);
+  cobrar('nenhuma exceção no Esperando por você', erros.length === 0, erros[0]);
+}
+
 await colherPrincipal();
 const semFrase = gravaram.filter((g) => g.fora === 'outro-verbo');
 console.log(`\n${gravaram.length} escritas por botão no percurso; `

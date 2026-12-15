@@ -157,6 +157,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 385, dia: '15/12/2026',
+    texto: 'Nos Avisos, a coordenação da casa e a equipe técnica ganham a aba Esperando por você, com o que ainda espera a sua decisão: os pedidos de substituição, os pedidos para escrever na ATA de outro turno e para ler a linha restrita, e o que está para aprovar (acompanhamentos, relatórios, comunicações externas e as palavras ensinadas à Acolhe+AI). Cada um diz quem pediu, quando e de qual casa, sem o conteúdo, e o Abrir leva à tela onde se decide. O que você pediu ou escreveu não aparece, e o item sai da aba quando alguém decide.' },
   { fase: 384, dia: '15/12/2026', aba: 'guia',
     texto: 'Por dentro, a demonstração do sistema foi arrumada por assunto, para crescer sem se embaralhar: a entrada, a equipe, o dia, a chamada, a ATA, o perfil, a saúde, as ocorrências e os relatórios, cada um no seu lugar. Na tela nada muda: cada tela responde como antes.' },
   { fase: 383, dia: '15/12/2026', aba: 'financeiro',

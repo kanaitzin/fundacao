@@ -10,6 +10,7 @@ import { RankingService } from './ranking.service';
 import { PeriodoService } from './periodo.service';
 import { OQueMudouService } from './o-que-mudou.service';
 import { NumerosDaCriancaService } from './numeros-da-crianca.service';
+import { EsperandoPorVoceService } from './esperando-por-voce.service';
 import { ConteudoService } from './conteudo.service';
 import { DocumentoService } from './documento.service';
 
@@ -24,7 +25,7 @@ import { DocumentoService } from './documento.service';
   imports: [IdentityModule],
   controllers: [FollowupsController, ReportsController, ImpactoController],
   providers: [FollowupsService, ReportsService, ImpactoService, PanelService, MetricasService, RankingService,
-    PeriodoService, ConteudoService, DocumentoService, OQueMudouService, NumerosDaCriancaService],
+    PeriodoService, ConteudoService, DocumentoService, OQueMudouService, NumerosDaCriancaService, EsperandoPorVoceService],
   exports: [ReportsService, FollowupsService],
 })
 export class ReportsModule {}
