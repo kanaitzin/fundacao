@@ -143,12 +143,14 @@ export function Arquivo({ houseId, papel }: { houseId: string; papel: string }) 
 
       <div className="card raise stack">
         <h3 style={{ fontSize: 17, margin: 0 }}>Arquivo documental</h3>
-        <div className="mutetxt">Cópia do que fechou, no Drive institucional.</div>
-        <div className="notice c-info">
-          Aqui vai a cópia documental do que a instituição <b>fechou</b>: ATA, passagem,
+        {/* Um aviso só antes da ação (fase 382, a revisão de telas de 14/12): eram três
+            caixas, azul, roxa e amarela, antes do botão. O que explica vira texto; fica em
+            caixa só o estado da fila, que pede alguém. */}
+        <div className="mutetxt">
+          Cópia, no Drive institucional, do que a instituição <b>fechou</b>: ATA, passagem,
           ocorrência, acompanhamento, relatório.
         </div>
-        <Explica className="notice c-med" resumo={<>O <b>educador social não abre o Drive</b>.</>}>
+        <Explica className="mutetxt" resumo={<>O <b>educador social não abre o Drive</b>.</>}>
           O <b>educador social não abre o Drive</b>. O que ele precisa ler do acolhido
           está no perfil, onde cada leitura fica registrada com o nome de quem abriu.
         </Explica>

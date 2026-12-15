@@ -181,14 +181,16 @@ export function Escala({ houseId, casaLabel, papel }: {
           </label>
         </div>
         )}
-        <div className="row">
-          {/* O recorte escolhido fica marcado (fase 276): na avaliação de 05/11, o botão
-              do recorte que já estava aberto parecia não fazer nada. */}
-          <button className="btn sec grow" aria-pressed={de === plantao && ate === somaDias(plantao, 29)}
+        {/* O RECORTE É UM FILTRO (fase 382, a revisão de telas de 14/12): eram três botões
+            grandes, cada um de um jeito, e o escolhido, cheio, parecia a ação principal.
+            Hoje é o controle segmentado das outras telas. O escolhido fica marcado (fase 276). */}
+        <nav className="filtros" aria-label="Período da escala">
+          <button className={de === plantao && ate === somaDias(plantao, 29) ? 'on' : ''}
+                  aria-pressed={de === plantao && ate === somaDias(plantao, 29)}
                   onClick={() => { setDe(plantao); setAte(somaDias(plantao, 29)); }}>
             Próximos 30 dias
           </button>
-          <button className="btn sec grow"
+          <button className={de === somaDias(`${hoje.slice(0, 7)}-01`, -1).slice(0, 8) + '01' && ate === somaDias(`${hoje.slice(0, 7)}-01`, -1) ? 'on' : ''}
                   aria-pressed={de === somaDias(`${hoje.slice(0, 7)}-01`, -1).slice(0, 8) + '01' && ate === somaDias(`${hoje.slice(0, 7)}-01`, -1)}
                   onClick={() => {
             /* O mês passado inteiro: é o recorte de quem está investigando um
@@ -201,10 +203,10 @@ export function Escala({ houseId, casaLabel, papel }: {
           }}>
             Mês passado
           </button>
-          <button className="btn ghost grow" aria-expanded={outrasDatas} onClick={() => setOutrasDatas(!outrasDatas)}>
+          <button className={outrasDatas ? 'on' : ''} aria-expanded={outrasDatas} onClick={() => setOutrasDatas(!outrasDatas)}>
             {outrasDatas ? 'Fechar as datas' : 'Outras datas'}
           </button>
-        </div>
+        </nav>
         {dados && (
           <div className={`notice ${dados.turnosSemNinguem.length ? 'c-warn' : 'c-ok'}`}>
             {dados.aviso}

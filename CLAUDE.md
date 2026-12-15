@@ -296,7 +296,7 @@ tinham fechado sem o relógio adiantado).
 pauta arrumada para o Marcelo; e a setinha de trocar de casa e o 1.0, com o `implantacao`.
 **Se o dono preferir outra ordem, vale a dele**, e este bloco se reescreve.
 
-### Onde estamos — 14/12/2026, fase 381
+### Onde estamos — 15/12/2026, fase 382
 
 **Não falta código para o piloto.** O Grupo 1 do §9 está vazio desde a fase 139.
 A frente do visual (150 e 151) está FEITA. **A lista de rotas sem teste do §9
@@ -541,8 +541,9 @@ as quatro últimas fases acharam defeito em código que compilava e passava.
 | 379 | **a revisão de telas refeita, e o Dia mais curto** (pedidos de 14/12): a barra do pé acende o Mais em toda porta, o teste do sem sinal na barra do Ver como, a folha da noite inteira a 360 px, a faixa das irmãs e as oito casas do portão em faixas de uma linha, a Enfermagem com *Só remédio e saúde* no dia das casas; e, decidido pelo dono, a refeição e a chamada numa linha (`refeicao-e-chamada.ts`), *Do plantão*, o *Você está na…* só sem o botão da casa e os pedidos de substituição no alto |
 | 380 | **o cartão do atendimento diz de quem é e quem escreveu** (escolhido pelo dono em 14/12): uma linha em destaque com o nome da criança e só o nome de quem registrou, logo abaixo da faixa (`cartao-de-quem`); no atendimento em grupo, diz de qual criança é o cartão aberto |
 | 381 | **o perfil em uma pasta, um arquivo por aba** (escolhido pelo dono em 14/12: *Arrumar o código*): o `Acolhidos.tsx` de 8.203 linhas virou `screens/perfil/`, só mudando de lugar |
+| 382 | **o resto da revisão de telas** (14/12): o recorte da Escala como filtro, o filtro que rola de lado no celular, o botão secundário com contorno (parecia campo), um aviso só no Arquivo documental, o zero que recua nos números da criança e a Equipe sem o *Ativo* em todo cartão |
 
-**Medido no fim da 381:** 341 migrações, 175 tabelas, 218 suítes, 1857 testes; nas 237 e 238, a suíte inteira
+**Medido no fim da 382:** 341 migrações, 175 tabelas, 219 suítes, 1860 testes; nas 237 e 238, a suíte inteira
 verde (1363 de 1363, depois de consertar as três conferências que o relatório das vivências deixou soltas) e o
 `ensaio:uso` (739 cobranças, sem reprovação, com o relatório das vivências aberto e o Word baixado); **não rodou**
 nas 237 e 238 o relógio adiantado, o do celular, o de acessibilidade, o `ensaio:acolhe` nem a simulação contra o servidor;

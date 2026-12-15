@@ -218,9 +218,10 @@ export function Equipe({ papel, irPara, todasAsCasas }: { papel: string; irPara?
                   <div className="mono membro-email">{m.email}</div>
                 </div>
                 <div className="membro-situacao">
-                  {m.ativo
-                    ? <span className="pill c-ok">Ativo</span>
-                    : <span className="pill c-mute">Desativado</span>}
+                  {/* Só a exceção aparece (fase 382, a revisão de telas de 14/12): o "Ativo"
+                      verde em todos os dezoito cartões não dizia nada, e a contagem de
+                      ativos já está no alto da lista. */}
+                  {!m.ativo && <span className="pill c-mute">Desativado</span>}
                   {m.ativo && m.emailAConfirmar && (
                     <span className="pill c-warn" title="O esqueci minha senha e o convite esperam a confirmação">
                       e-mail a confirmar

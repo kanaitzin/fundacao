@@ -1516,9 +1516,13 @@ textarea{
    não cabiam e vazavam da pílula. No celular, cada um fica do tamanho do que
    escreve e o que não cabe desce para a linha de baixo. */
 div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
+/* No celular o filtro é uma linha que rola de lado quando não cabe (fase 382, a
+   revisão de telas de 14/12): com seis opções, a Saúde quebrava em duas linhas, com a
+   segunda centralizada, e parecia outro controle. Quem cabe continua do mesmo jeito. */
 @media (max-width:560px){
-  .filtros{ flex-wrap:wrap }
-  .filtros button{ flex:1 1 auto }
+  .filtros{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none }
+  .filtros::-webkit-scrollbar{ display:none }
+  .filtros button{ flex:1 0 auto; white-space:nowrap }
 }
 
 /* ---------- O celular: barra no pé e topo numa linha (fase 184) ----------
@@ -2166,7 +2170,10 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
 }
 .lista.contas li > span{ font-size:12.5px; line-height:1.3; color:var(--ink-2) }
 .lista.contas li > b{ font-family:"Plus Jakarta Sans",sans-serif; font-size:22px; font-weight:800; color:var(--titulo); line-height:1.1 }
-.lista.contas li.zero > b{ color:var(--muted) }
+.lista.contas li.zero > b{ color:var(--muted); font-size:17px; font-weight:700 }
+/* O zero recua (fase 382): seis zeros do mesmo tamanho que o número que importa
+   faziam a Saúde da criança parecer cheia do que não aconteceu. */
+.lista.contas li.zero{ background:transparent; border:1px dashed var(--line) }
 .unidade .lista.contas{ grid-template-columns:repeat(3, minmax(0, 1fr)) }
 @media (max-width:420px){ .unidade .lista.contas{ grid-template-columns:1fr 1fr } }
 /* A cor da linha é botão: no cartão ela ficava com 23 px de altura, abaixo dos
@@ -2827,6 +2834,14 @@ button.card{ cursor:pointer }
 .btn.sm{ border-radius:10px; padding:8px 13px; font-size:13px }
 .btn.sec{
   border-color:color-mix(in srgb, var(--brand) 16%, transparent); box-shadow:none;
+}
+/* O SECUNDÁRIO NÃO PARECE CAMPO (fase 382, a revisão de telas de 14/12): o fundo
+   azul-claro da largura da tela, sem sombra, era o mesmo jeito do campo de texto
+   (Folha para a parede, Tipos de gasto, Baixar a prestação, Nova chamada da casa).
+   Hoje é contorno da marca sobre a superfície, com a letra da marca: continua mais
+   leve que o principal, cheio, e mais forte que o fantasma, cinza. */
+.btn.sec:not([aria-pressed="true"]):not(:disabled){
+  background:var(--surface); border:1.5px solid color-mix(in srgb, var(--brand) 55%, var(--line));
 }
 .btn.ghost{ background:var(--surface); border-width:1px; border-color:var(--line-2); box-shadow:var(--shadow-1) }
 .appbar .btn.ghost{ background:var(--raised); box-shadow:none }
