@@ -27,11 +27,13 @@ name: O protótipo no ar
 # commit (head_sha), não o do branch naquele instante. O workflow_run só olha o
 # arquivo que está no branch padrão do repositório; o Run workflow à mão continua.
 #
-# DESLIGADO EM 14/12 (decisão do dono): o repositório passa a ser privado, o site
-# deixa de publicar sozinho e o protótipo vai ao Marcelo direto, pelo arquivo.
-# Só o Run workflow à mão continua, e numa conta gratuita ele falha com o
-# repositório privado.
+# Em 14/12 o repositório ficou privado por uma hora e o site caiu (a conta é
+# gratuita); o dono pediu para voltar tudo como era, e o gatilho voltou.
 on:
+  workflow_run:
+    workflows: ["A suíte"]
+    types: [completed]
+    branches: [main, claude/work-system-code-ready-0e3hh2]
   workflow_dispatch:
 
 permissions:
