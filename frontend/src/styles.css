@@ -1481,6 +1481,10 @@ textarea{
    da linha pede pelo menos oito letras de largura; sem elas, o vizinho desce. O espaço
    vazio que só empurra (`<span class="grow" />`) não pede nada. */
 :root[data-letra] .row > .grow:not(:empty){ flex-basis:8em }
+/* No rodapé da folha, o botão pede a largura da própria frase: "Gravar a folha da noite"
+   não cabia em 150 px com a letra Maior a 360 px (fase 386), e com a largura da frase os
+   dois botões descem um sob o outro quando não cabem lado a lado. */
+:root[data-letra] .rodape > .btn.grow{ flex-basis:auto }
 :root[data-letra] .unidade > .row{ flex-wrap:wrap !important }
 /* As contas da casa: duas colunas só se cada uma tiver nove letras; senão, uma. */
 :root[data-letra] .unidade .lista.contas{ grid-template-columns:repeat(auto-fill, minmax(min(9em, 100%), 1fr)) }
@@ -3517,6 +3521,11 @@ main.conteudo:focus { outline: none; }
 .barra-cheia.acima{ background:var(--amber-solid) }
 .barra-valor{ font-variant-numeric:tabular-nums; font-size:.88rem; color:var(--ink-2); white-space:nowrap }
 .quadro-tabela{ width:100%; border-collapse:collapse; font-size:.9rem }
+/* A tabela que não cabe rola dentro do próprio cartão, e nunca leva a tela para o lado: os seis
+   meses do Painel andavam 86 px a 360 px com a letra Maior (fase 386). O foco do teclado entra
+   nela para quem rola pelas setas. */
+.tabela-que-rola{ max-width:100%; overflow-x:auto; border-radius:var(--r-xs) }
+.tabela-que-rola:focus-visible{ outline:3px solid var(--brand); outline-offset:2px }
 .quadro-tabela th, .quadro-tabela td{ text-align:left; padding:6px 8px; border-bottom:1px solid var(--line) }
 .quadro-tabela td{ font-variant-numeric:tabular-nums }
 .quadro-multiplos{ display:grid; gap:12px; grid-template-columns:repeat(auto-fill, minmax(min(13em, 100%), 1fr)) }

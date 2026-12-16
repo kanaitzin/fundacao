@@ -538,7 +538,8 @@ function OcupacaoDasUnidades({ cartoes, aberta, onAbrir }: {
       </div>
       <div className="mutetxt">Cada barra mede a casa contra as vagas dela. As casas seguem a ordem do código.</div>
       {tabela ? (
-        <table className="quadro-tabela">
+        <div className="tabela-que-rola" tabIndex={0} role="region" aria-labelledby="t-ocupacao">
+          <table className="quadro-tabela">
           <thead><tr><th scope="col">Unidade</th><th scope="col">Acolhidos</th><th scope="col">Vagas</th></tr></thead>
           <tbody>
             {cartoes.map((c) => (
@@ -547,6 +548,7 @@ function OcupacaoDasUnidades({ cartoes, aberta, onAbrir }: {
             ))}
           </tbody>
         </table>
+        </div>
       ) : (
         <ul className="barras">
           {cartoes.map((c) => {
@@ -610,7 +612,8 @@ function SeisMeses({ casa, ate }: { casa: Cartao; ate: string }) {
         </button>
       </div>
       {tabela ? (
-        <table className="quadro-tabela">
+        <div className="tabela-que-rola" tabIndex={0} role="region" aria-labelledby="t-seis-meses">
+          <table className="quadro-tabela">
           <thead><tr><th scope="col">Mês</th>{series.map((x) => <th scope="col" key={x.titulo}>{x.titulo}</th>)}</tr></thead>
           <tbody>
             {lista.map((mes, i) => (
@@ -619,6 +622,7 @@ function SeisMeses({ casa, ate }: { casa: Cartao; ate: string }) {
             ))}
           </tbody>
         </table>
+        </div>
       ) : (
         <div className="quadro-multiplos">
           {series.map((x) => <Colunas key={x.titulo} titulo={x.titulo} serie={x.s} />)}

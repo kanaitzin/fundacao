@@ -361,7 +361,8 @@ function OsSeisPeriodos({ lista }: { lista: PeriodoComResumo[] | null }) {
         </button>
       </div>
       {tabela ? (
-        <table className="quadro-tabela">
+        <div className="tabela-que-rola" tabIndex={0} role="region" aria-labelledby="t-seis-periodos">
+          <table className="quadro-tabela">
           <thead><tr><th scope="col">Período</th><th scope="col">Gasto</th><th scope="col">Notas</th></tr></thead>
           <tbody>
             {lista.map((p) => (
@@ -371,6 +372,7 @@ function OsSeisPeriodos({ lista }: { lista: PeriodoComResumo[] | null }) {
             ))}
           </tbody>
         </table>
+        </div>
       ) : (
         <div className="quadro-multiplos">
           <Colunas titulo="Gasto" serie={gasto} formatar={reaisDe} />
