@@ -58,7 +58,9 @@
   --shadow-1:0 1px 2px rgba(15,28,46,.05), 0 1px 3px rgba(15,28,46,.08);
   --shadow-2:0 2px 6px rgba(15,28,46,.06), 0 10px 24px rgba(15,28,46,.09);
   --focus:#0A7BC4;
-  --r-sm:9px; --r-md:13px; --r-lg:18px;
+  /* A ESCALA (fase 386): os cantos são estes cinco e a pílula; a letra é a escala escrita
+   * no o-visual-numa-escala.spec.ts. Valor fora dela reprova a suíte. */
+  --r-xs:6px; --r-sm:10px; --r-md:12px; --r-lg:16px; --r-xl:20px; --r-pilula:999px;
 }
 
 /* ---------- Tema escuro ---------- */
@@ -147,7 +149,7 @@ h1, h2, h3, .ff {
 @media (max-width:379px){
   .appbar .wordmark{ display:none }
 }
-.logochip { background: #fff; border-radius: 9px; padding: 3px 7px; display: inline-flex; align-items: center; flex: none; }
+.logochip { background: #fff; border-radius: 10px; padding: 3px 7px; display: inline-flex; align-items: center; flex: none; }
 .logochip img { height: 26px; width: auto; display: block; }
 .appbar .wordmark {
   font-family: "Plus Jakarta Sans", sans-serif; font-weight: 800; font-size: 16px;
@@ -155,14 +157,14 @@ h1, h2, h3, .ff {
 }
 .appbar .rolechip {
   flex: none; background: var(--brand-soft); border: 1px solid var(--line);
-  border-radius: 999px; padding: 4px 11px; font-size: 11.5px; font-weight: 700;
+  border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 700;
   font-family: "Plus Jakarta Sans", sans-serif; color: var(--titulo); white-space: nowrap;
 }
 /* Quem está usando, numa linha só (fase 172): o nome e a casa, do tamanho de uma
    confirmação, e não de um título. */
 .appbar .quem { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; margin-top: 8px }
 .appbar h1 { font-size: 15px; font-weight: 700; color: var(--titulo); margin: 0; letter-spacing:-.01em }
-.appbar .sub { font-size: 12.5px; color: var(--muted); }
+.appbar .sub { font-size: 13px; color: var(--muted); }
 main { flex: 1; padding: 16px 14px 40px; }
 
 /* ---------- Componentes ---------- */
@@ -198,7 +200,7 @@ input {
 }
 .btn {
   width: 100%; margin-top: 18px; padding: 12px; border: none; border-radius: var(--r-sm);
-  background: var(--brand-solid); color: var(--on-solid); font-weight: 700; font-size: 14.5px;
+  background: var(--brand-solid); color: var(--on-solid); font-weight: 700; font-size: 15px;
   font-family: "Plus Jakarta Sans", sans-serif; cursor: pointer; box-shadow: var(--shadow-1);
 }
 /* TRÊS PESOS, e a diferença tem de ser vista de relance:
@@ -222,7 +224,7 @@ input {
 /* Pílulas de estado — cor viva por matiz */
 .pill {
   display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 3px 10px;
-  font-size: 11.5px; font-weight: 800; font-family: "Plus Jakarta Sans", sans-serif; white-space: nowrap;
+  font-size: 12px; font-weight: 800; font-family: "Plus Jakarta Sans", sans-serif; white-space: nowrap;
   background: color-mix(in srgb, var(--c) 15%, var(--surface));
   color: var(--ct); border: 1px solid color-mix(in srgb, var(--c) 34%, transparent);
 }
@@ -252,7 +254,7 @@ input {
 .linha-ata.restrita { border-left-style: double; border-left-width: 6px; }
 
 .notice {
-  border-radius: var(--r-md); padding: 11px 13px; font-size: 13.5px; line-height: 1.4;
+  border-radius: var(--r-md); padding: 11px 13px; font-size: 14px; line-height: 1.4;
   background: color-mix(in srgb, var(--c) 12%, var(--surface));
   border-left: 4px solid var(--c); color: var(--ink-2);
 }
@@ -294,10 +296,10 @@ input {
 .loginlogo img{ display:block; margin:0 auto; width:auto; max-width:132px; height:auto }
 /* No escuro a arte precisa do seu próprio branco para não sumir no fundo. */
 :root[data-theme="dark"] .loginlogo img, :root:not([data-theme]) .loginlogo img{
-  background:#fff; border-radius:14px; padding:10px 14px;
+  background:#fff; border-radius:12px; padding:10px 14px;
 }
 .logincard h1{
-  font-size:27px; line-height:1.2; margin:0; color:var(--titulo); letter-spacing:-.01em;
+  font-size:28px; line-height:1.2; margin:0; color:var(--titulo); letter-spacing:-.01em;
   font-family:"Plus Jakarta Sans",system-ui,sans-serif; font-weight:800;
 }
 :root[data-theme="dark"] .logincard h1, :root:not([data-theme]) .logincard h1{ color:var(--ink) }
@@ -307,7 +309,7 @@ input {
 }
 .loginsub{ margin:8px 0 0; font-size:13px; color:var(--muted); text-align:center }
 .loginhint{
-  margin:8px 0 4px; font-size:12.5px; line-height:1.5; color:var(--muted);
+  margin:8px 0 4px; font-size:13px; line-height:1.5; color:var(--muted);
 }
 .loginfoot{
   margin:18px 0 0; font-size:12px; line-height:1.5;
@@ -316,7 +318,7 @@ input {
 .demochips{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center }
 .chipbtn{
   border:1px solid var(--line-2); background:var(--surface); color:var(--brand);
-  border-radius:999px; padding:7px 14px; font-size:12.5px; font-weight:600;
+  border-radius:999px; padding:7px 14px; font-size:13px; font-weight:600;
   cursor:pointer; font-family:inherit;
 }
 .chipbtn:hover{ background:var(--brand-soft); border-color:var(--brand) }
@@ -352,7 +354,7 @@ input {
 .iconbtn{ position:relative }
 .badge{
   position:absolute; top:-6px; right:-6px; min-width:18px; height:18px;
-  padding:0 4px; border-radius:9px; background:var(--crit,#c0392b); color:#fff;
+  padding:0 4px; border-radius:10px; background:var(--red-solid); color:var(--on-solid);
   font-size:11px; font-weight:700; line-height:18px; text-align:center;
   border:2px solid var(--surface);
 }
@@ -393,10 +395,10 @@ input {
 
 /* ---------- Tabela de equipe ---------- */
 .tablewrap{ overflow-x:auto; border:1px solid var(--line); border-radius:12px }
-.tabela{ width:100%; border-collapse:collapse; font-size:13.5px; min-width:1080px }
+.tabela{ width:100%; border-collapse:collapse; font-size:14px; min-width:1080px }
 .tabela thead th{
   background:var(--navy); color:var(--on-navy); text-align:left;
-  padding:11px 14px; font-size:11.5px; letter-spacing:.06em; text-transform:uppercase;
+  padding:11px 14px; font-size:12px; letter-spacing:.06em; text-transform:uppercase;
   font-weight:700; white-space:nowrap;
 }
 .tabela td{ padding:11px 14px; border-top:1px solid var(--line); vertical-align:middle }
@@ -406,7 +408,7 @@ input {
 .tabela .mono{ white-space:nowrap }
 .tabela tbody tr:hover{ background:var(--raised) }
 
-.tabela .mono{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; color:var(--muted) }
+.tabela .mono{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; color:var(--muted) }
 .tabela .acoes{ white-space:nowrap; text-align:right }
 
 /* ---------- A tabela vira LISTA no celular ----------
@@ -426,7 +428,7 @@ input {
   }
   .tabela tr.inativo{ background:var(--sunken) }
   .tabela td{ border-top:none; padding:3px 0; white-space:normal }
-  .tabela td:first-child{ white-space:normal; font-size:15.5px; margin-bottom:4px }
+  .tabela td:first-child{ white-space:normal; font-size:16px; margin-bottom:4px }
   /* O rótulo da coluna volta como etiqueta pequena, e só onde ajuda: nome e
      ações se explicam sozinhos. */
   .tabela td[data-rotulo]:not(:empty)::before{
@@ -460,8 +462,8 @@ input {
   box-shadow:0 24px 60px rgba(0,20,45,.4);
 }
 .sheet.modal h3{ margin:0 0 6px; font-size:17px; color:var(--titulo) }
-.sheet.modal .mutetxt{ font-size:12.5px; line-height:1.5 }
-.sheet.modal .notice{ font-size:12.5px; line-height:1.5 }
+.sheet.modal .mutetxt{ font-size:13px; line-height:1.5 }
+.sheet.modal .notice{ font-size:13px; line-height:1.5 }
 .senhabox{
   margin-top:10px; padding:10px 12px; border-radius:10px;
   background:var(--sunken); border:1px dashed var(--line-2);
@@ -473,7 +475,7 @@ input {
 }
 select{
   width:100%; padding:11px 12px; border:1px solid var(--campo); border-radius:10px;
-  background:var(--surface); color:var(--ink); font-size:14.5px; font-family:inherit;
+  background:var(--surface); color:var(--ink); font-size:15px; font-family:inherit;
 }
 select:focus, .logincard input:focus{ outline:2px solid var(--brand); outline-offset:1px }
 
@@ -494,7 +496,7 @@ select:focus, .logincard input:focus{ outline:2px solid var(--brand); outline-of
    altura mínima e a escolhida é a única preenchida. */
 .filtros{
   display:flex; gap:4px; margin-bottom:14px; padding:4px;
-  background:var(--sunken); border:1px solid var(--line); border-radius:14px;
+  background:var(--sunken); border:1px solid var(--line); border-radius:12px;
 }
 .filtros button{
   flex:1 1 0; min-width:0; min-height:42px; padding:7px 8px;
@@ -513,7 +515,7 @@ select:focus, .logincard input:focus{ outline:2px solid var(--brand); outline-of
 .linha{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px }
 .linha .ev{
   display:grid; grid-template-columns:56px 1fr; gap:10px; align-items:start;
-  background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px;
+  background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px;
   /* A CATEGORIA pinta a borda esquerda; o ESTADO continua na pílula.
      São dois canais porque são duas perguntas: "isto é o quê" e "isto ainda
      exige alguma coisa de mim". Um matiz só teria de responder as duas, e às
@@ -543,7 +545,7 @@ select:focus, .logincard input:focus{ outline:2px solid var(--brand); outline-of
 .cat-rotina      { --cat: var(--slate);   }
 
 .catrot{
-  font-family:"Plus Jakarta Sans",sans-serif; font-weight:700; font-size:11.5px;
+  font-family:"Plus Jakarta Sans",sans-serif; font-weight:700; font-size:12px;
   letter-spacing:.02em; text-transform:uppercase; color:var(--muted);
 }
 .legenda{
@@ -551,14 +553,14 @@ select:focus, .logincard input:focus{ outline:2px solid var(--brand); outline-of
   padding:10px 12px; margin-bottom:10px;
   background:var(--sunken); border-radius:var(--r-md);
 }
-.legenda .item{ display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:var(--ink-2) }
+.legenda .item{ display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--ink-2) }
 .legenda .ponto{
   width:12px; height:12px; border-radius:3px; flex:none;
   background:var(--cat, var(--line));
 }
 
 .linha .hora{
-  font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13.5px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:14px;
   font-weight:700; color:var(--ink-2); padding-top:3px;
   font-variant-numeric:tabular-nums;
 }
@@ -587,7 +589,7 @@ select:focus, .logincard input:focus{ outline:2px solid var(--brand); outline-of
   width:auto; display:inline-flex; min-height:44px; padding:10px 15px;
 }
 .linha .acoes .btn.ghost, .chamada .acoes .btn.ghost{
-  min-height:40px; padding:8px 13px; font-size:12.5px;
+  min-height:40px; padding:8px 13px; font-size:13px;
 }
 .chamada .acoes{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px }
 
@@ -604,7 +606,7 @@ button.card:hover{ border-color:var(--brand) }
 .chamada{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px }
 .chamada .ev{
   display:block; background:var(--surface); border:1px solid var(--line);
-  border-radius:14px; padding:12px;
+  border-radius:12px; padding:12px;
 }
 
 /* O alerta essencial e a restrição ficam NA LINHA, onde a marcação acontece —
@@ -612,8 +614,8 @@ button.card:hover{ border-color:var(--brand) }
    naquele momento. */
 .alerta{
   background:color-mix(in srgb, var(--red,#B42318) 9%, var(--surface));
-  border-left:3px solid var(--red,#B42318); border-radius:8px;
-  padding:6px 9px; font-size:12.5px; color:var(--ink-2); margin-top:2px;
+  border-left:3px solid var(--red,#B42318); border-radius:10px;
+  padding:6px 9px; font-size:13px; color:var(--ink-2); margin-top:2px;
 }
 .alerta.rest{
   background:color-mix(in srgb, var(--amber,#B45309) 10%, var(--surface));
@@ -624,7 +626,7 @@ button.card:hover{ border-color:var(--brand) }
 .opts{ display:flex; flex-wrap:wrap; gap:7px; margin:12px 0 4px }
 .opt{
   border:1.5px solid var(--line-2); background:var(--surface); color:var(--ink-2);
-  border-radius:999px; padding:8px 13px; font-size:12.5px; font-weight:700;
+  border-radius:999px; padding:8px 13px; font-size:13px; font-weight:700;
   font-family:"Plus Jakarta Sans",system-ui,sans-serif; cursor:pointer;
 }
 /* A escolhida é a única preenchida — e o preenchimento usa o par sólido do
@@ -649,7 +651,7 @@ button.card:hover{ border-color:var(--brand) }
 textarea{
   width:100%; min-height:96px; padding:11px 12px; border:1px solid var(--campo);
   border-radius:10px; background:var(--surface); color:var(--ink);
-  font:inherit; font-size:14.5px; resize:vertical;
+  font:inherit; font-size:15px; resize:vertical;
 }
 
 /* ---------------------------------------------------------------
@@ -664,11 +666,11 @@ textarea{
 .passagem .eyebrow{ margin-bottom:8px }
 .bloco{
   margin:10px 0 0; padding:10px 12px; border-radius:10px;
-  background:var(--raised); font-size:14.5px; line-height:1.5;
+  background:var(--raised); font-size:15px; line-height:1.5;
   white-space:pre-wrap;
 }
 .bloco small{
-  display:block; margin-bottom:3px; font-size:11.5px; letter-spacing:.04em;
+  display:block; margin-bottom:3px; font-size:12px; letter-spacing:.04em;
   text-transform:uppercase; color:var(--muted);
 }
 /* O campo que a próxima pessoa vai ler primeiro. */
@@ -683,7 +685,7 @@ textarea{
 .bloco.compl small{ text-transform:none; letter-spacing:0; font-size:12px }
 .check{
   display:flex; align-items:center; gap:10px; margin-top:12px;
-  font-size:14.5px; cursor:pointer;
+  font-size:15px; cursor:pointer;
 }
 .check input{ width:20px; height:20px; accent-color:var(--brand-solid) }
 
@@ -712,7 +714,7 @@ textarea{
 .doses li:first-child{ border-top:0; padding-top:0 }
 
 .doses .hora{
-  font-variant-numeric:tabular-nums; font-weight:700; font-size:13.5px;
+  font-variant-numeric:tabular-nums; font-weight:700; font-size:14px;
   color:var(--ink-2); min-width:42px;
 }
 
@@ -731,7 +733,7 @@ textarea{
 }
 .troca-cargo-sel{
   flex:1; min-width:180px; max-width:320px;
-  border:1.5px solid var(--brand); border-radius:8px;
+  border:1.5px solid var(--brand); border-radius:10px;
   padding:5px 10px; font-size:13px; font-weight:600;
   color:var(--ink); background:var(--surface); cursor:pointer;
   outline:none;
@@ -746,7 +748,7 @@ textarea{
   /* Rótulo e valor colados numa linha só ("NOMERafa Nova") era o que a tela
      de conferência mostrava — justamente a tela cujo trabalho inteiro é ser
      lida com atenção antes de gravar. */
-  display:block; font-size:11.5px; text-transform:uppercase; letter-spacing:.04em;
+  display:block; font-size:12px; text-transform:uppercase; letter-spacing:.04em;
   margin-bottom:2px;
 }
 .conf .ff{ display:block }
@@ -772,7 +774,7 @@ textarea{
   .appbar{ padding:10px 14px 12px }
   .appbar .wordmark{ font-size:14px }
   .appbar h1{ font-size:14px }
-  .appbar .sub{ font-size:11.5px }
+  .appbar .sub{ font-size:12px }
   .logochip img{ height:20px }
   .logincard{ padding:26px 20px 20px }
   .tabbar{ padding:10px 12px 0 }
@@ -781,7 +783,7 @@ textarea{
   .diahead .resumo{ margin-left:0 }
   /* No celular a folha vem de baixo, como o dedo espera. */
   .overlay{ align-items:flex-end; padding:0 }
-  .sheet{ border-radius:18px 18px 0 0; max-width:none }
+  .sheet{ border-radius:16px 16px 0 0; max-width:none }
 }
 
 /* ============================================================
@@ -826,7 +828,7 @@ textarea{
 .conferidos li.saiu b{ font-weight:600 }
 
 .mutetxt{ color:var(--muted); font-size:13px; line-height:1.45 }
-.mono{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; overflow-wrap:anywhere }
+.mono{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; overflow-wrap:anywhere }
 .divider{ border:0; border-top:1px solid var(--line); margin:12px 0 }
 
 /* Quatro números de estado operacional. Não é placar: são contagens do
@@ -844,7 +846,7 @@ textarea{
   display:block; font-family:"Plus Jakarta Sans",system-ui,sans-serif;
   font-size:24px; font-weight:800; color:var(--ct,var(--ink)); letter-spacing:-.02em;
 }
-.painel .tile span{ display:block; font-size:12.5px; color:var(--muted); margin-top:2px }
+.painel .tile span{ display:block; font-size:13px; color:var(--muted); margin-top:2px }
 
 /* As listas destas telas usam .lista com linhas em .row: sem isso o
    conteúdo encosta na borda de cima da linha seguinte. */
@@ -875,7 +877,7 @@ textarea{
    trabalha, em vez de crescer. */
 .conferidos{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px }
 .conferidos li{
-  background:var(--surface); border:1px solid var(--line); border-radius:11px; overflow:hidden;
+  background:var(--surface); border:1px solid var(--line); border-radius:12px; overflow:hidden;
 }
 
 .conferidos .linhaconf{
@@ -886,7 +888,7 @@ textarea{
 }
 .conferidos .linhaconf:hover{ background:var(--raised) }
 .conferidos .linhaconf .grow{ flex:1 1 auto; min-width:0; font-weight:700;
-  font-family:"Plus Jakarta Sans",system-ui,sans-serif; font-size:14.5px;
+  font-family:"Plus Jakarta Sans",system-ui,sans-serif; font-size:15px;
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .conferidos .linhaconf .seta{ color:var(--muted); font-size:13px; flex:0 0 auto }
 .conferidos .corpo{ padding:0 12px 12px; display:flex; flex-direction:column; gap:7px }
@@ -912,16 +914,16 @@ textarea{
    ========================================================================== */
 .papel{
   background:#FFFDF9; color:#1A1A1A;
-  border:1px solid #D9D2C7; border-radius:8px;
+  border:1px solid #D9D2C7; border-radius:10px;
   padding:22px 20px; margin-top:10px;
   max-height:calc(56vh / var(--zoom-da-letra, 1)); overflow:auto;
-  font-family:Georgia, "Times New Roman", serif; font-size:13.5px; line-height:1.6;
+  font-family:Georgia, "Times New Roman", serif; font-size:14px; line-height:1.6;
 }
 .papel-timbre{
   text-align:center; border-bottom:1px solid #D9D2C7; padding-bottom:10px; margin-bottom:14px;
   display:flex; flex-direction:column; gap:2px;
 }
-.papel-timbre b{ font-size:11.5px; letter-spacing:.04em; color:#1F3864 }
+.papel-timbre b{ font-size:12px; letter-spacing:.04em; color:#1F3864 }
 .papel-timbre span{ font-size:10.5px; color:#5B6B7B }
 .papel-rascunho{
   text-align:center; font-weight:700; color:#B45309; margin:0 0 12px;
@@ -931,13 +933,13 @@ textarea{
 }
 .papel-sub{ text-align:center; margin:0 0 16px; color:#4A4A4A }
 .papel-secao{
-  font-size:13.5px; margin:16px 0 6px; text-transform:uppercase; letter-spacing:.02em;
+  font-size:14px; margin:16px 0 6px; text-transform:uppercase; letter-spacing:.02em;
 }
 .papel-ident{ margin:0 0 3px }
 .papel-par{ margin:0 0 8px; text-align:justify; text-indent:1.25em }
 .papel-itens{ margin:0 0 8px; padding-left:20px }
 .papel-itens li{ margin-bottom:4px }
-.papel-fonte{ font-size:11.5px; color:#5B6B7B; font-style:italic; margin:4px 0 10px }
+.papel-fonte{ font-size:12px; color:#5B6B7B; font-style:italic; margin:4px 0 10px }
 .papel-preencher{ font-style:italic; color:#5B6B7B; margin:0 0 8px }
 .papel-linha{ border-bottom:1px solid #B9B2A6; height:14px; margin-bottom:6px }
 .papel-assina{
@@ -949,7 +951,7 @@ textarea{
 .papel-tabela th, .papel-tabela td{
   border:1px solid #C9C2B6; padding:5px 7px; text-align:left; vertical-align:top;
 }
-.papel-tabela th{ background:#EFEAE1; font-size:11.5px }
+.papel-tabela th{ background:#EFEAE1; font-size:12px }
 .rolar{ overflow-x:auto; -webkit-overflow-scrolling:touch }
 
 /*
@@ -1088,7 +1090,7 @@ textarea{
     font-size:15px; color:var(--titulo); letter-spacing:-.02em; line-height:1.2;
   }
   .marca-lateral small{
-    display:block; font-size:11.5px; color:var(--muted); margin-top:1px;
+    display:block; font-size:12px; color:var(--muted); margin-top:1px;
     overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:170px;
   }
 
@@ -1098,7 +1100,7 @@ textarea{
   .tabbar{ display:flex; flex-direction:column; gap:2px; padding:0 }
   .tabbar button{
     flex:0 0 auto; flex-direction:row; justify-content:flex-start; gap:10px;
-    min-height:40px; padding:9px 11px; font-size:13.5px; text-align:left;
+    min-height:40px; padding:9px 11px; font-size:14px; text-align:left;
   }
   /* No monitor a folha "Mais" some: as portas estão todas abertas abaixo, e um
      botão que abre uma lista já visível é um clique cobrado à toa. */
@@ -1114,7 +1116,7 @@ textarea{
   .portas-lateral button{
     display:flex; align-items:center; gap:10px; width:100%;
     border:1px solid transparent; background:transparent; color:var(--ink-2);
-    border-radius:var(--r-sm); padding:8px 11px; font-size:13.5px; font-weight:600;
+    border-radius:var(--r-sm); padding:8px 11px; font-size:14px; font-weight:600;
     line-height:1.2; cursor:pointer; font-family:"Plus Jakarta Sans",inherit;
     text-align:left;
   }
@@ -1196,12 +1198,12 @@ textarea{
 @media (min-width:1080px){
   .tabbar button, .portas-lateral button{
     gap:11px; min-height:44px; padding:6px 10px 6px 6px; border-radius:12px;
-    font-size:13.5px; font-weight:700; color:var(--ink-2);
+    font-size:14px; font-weight:700; color:var(--ink-2);
     border:1px solid transparent; background:transparent;
     transition:background .12s ease, transform .12s ease, box-shadow .12s ease;
   }
   .tabbar button .icone, .portas-lateral button .icone{
-    box-sizing:content-box; padding:6px; border-radius:9px;
+    box-sizing:content-box; padding:6px; border-radius:10px;
     background:var(--sunken); color:var(--brand);
     transition:background .12s ease, color .12s ease;
   }
@@ -1261,7 +1263,7 @@ textarea{
 }
 .foto34 img{ width:100%; height:100%; object-fit:cover; display:block }
 .foto34.vazia{ cursor:default; border-style:dashed }
-.foto34.vazia small{ font-size:11.5px; font-weight:700 }
+.foto34.vazia small{ font-size:12px; font-weight:700 }
 .foto34-grande{ display:block; width:min(100%, 300px); aspect-ratio:3/4; object-fit:cover;
   margin:8px auto; border-radius:12px; border:1px solid var(--line-2) }
 .visitante-corpo{ display:flex; flex-direction:column; gap:8px; min-width:0 }
@@ -1270,10 +1272,10 @@ textarea{
   color:var(--titulo); line-height:1.25 }
 .visitante-dados{ display:grid; grid-template-columns:max-content 1fr; gap:4px 12px; margin:0;
   font-size:14px }
-.visitante-dados dt{ color:var(--muted); font-weight:700; font-size:12.5px; padding-top:1px }
+.visitante-dados dt{ color:var(--muted); font-weight:700; font-size:13px; padding-top:1px }
 .visitante-dados dd{ margin:0; color:var(--ink); overflow-wrap:anywhere }
 .visitante-dados .ver-cpf{ margin-left:8px; min-height:28px; vertical-align:baseline }
-.visitante-dados .ver-cpf-nota{ display:block; font-size:12.5px; margin-top:2px }
+.visitante-dados .ver-cpf-nota{ display:block; font-size:13px; margin-top:2px }
 .visitante-dados .ver-cpf-nota.erro{ color:var(--red-solid) }
 .visitante-aviso{ margin:0; font-size:14px }
 .visitante-acoes{ display:flex; flex-direction:column; gap:8px; margin-top:2px }
@@ -1435,7 +1437,7 @@ textarea{
 .casas-lista{ display:grid; grid-template-columns:repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap:10px; margin:8px 0 14px }
 .casas-lista button{
   display:grid; gap:2px; align-content:start; min-height:76px; padding:10px 12px;
-  border:2px solid var(--line); border-radius:14px; background:var(--surface);
+  border:2px solid var(--line); border-radius:12px; background:var(--surface);
   color:var(--ink); font:inherit; text-align:left; cursor:pointer; min-width:0;
 }
 .casas-lista button:hover{ border-color:var(--brand) }
@@ -1452,7 +1454,7 @@ textarea{
   color:var(--ink); font:inherit; font-weight:700; text-align:left; cursor:pointer;
 }
 .temas-lista button[aria-pressed="true"]{ border-color:var(--brand); box-shadow:0 0 0 2px var(--brand-soft) }
-.temas-lista .amostra{ width:30px; height:30px; border-radius:8px; flex:none; border:1px solid rgba(0,0,0,.25) }
+.temas-lista .amostra{ width:30px; height:30px; border-radius:10px; flex:none; border:1px solid rgba(0,0,0,.25) }
 
 /* O TAMANHO DA LETRA (fase 183): a página inteira cresce junto, com o botão
    do tamanho da palavra. O `zoom` reflui o layout, sem rolagem lateral. */
@@ -1500,7 +1502,7 @@ textarea{
    ============================================================ */
 @media (max-width:440px){
   .tabbar{ gap:2px; padding:10px 6px 0 }
-  .tabbar button{ padding-left:1px; padding-right:1px; font-size:11.5px; letter-spacing:-.015em }
+  .tabbar button{ padding-left:1px; padding-right:1px; font-size:12px; letter-spacing:-.015em }
 }
 @media (max-width:370px){
   .tabbar button{ font-size:10.5px }
@@ -1542,7 +1544,7 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
 .aviso-celular h4{ margin:0 0 6px }
 .aviso-celular .btn{ width:100% }
 .aviso-exemplo{ display:flex; flex-direction:column; gap:2px; margin:8px 0; padding:10px 12px;
-  border-radius:14px; background:var(--surface); border:1px solid var(--line); font-size:.95em }
+  border-radius:12px; background:var(--surface); border:1px solid var(--line); font-size:.95em }
 @media (max-width:1079px){
   .appbar .so-no-monitor, .appbar .wordmark{ display:none }
   .conta-celular{
@@ -1598,20 +1600,20 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
 .acolhe-painel{
   position:fixed; right:16px; bottom:16px; z-index:56; width:420px; max-width:calc(100vw - 32px);
   height:min(720px, calc((100vh - 32px) / var(--zoom-da-letra, 1))); display:flex; flex-direction:column;
-  background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:18px;
+  background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:16px;
   box-shadow:0 12px 40px rgba(0,0,0,.28); overflow:hidden;
 }
 .acolhe-topo{ display:flex; align-items:center; gap:10px; padding:12px 12px 8px 16px; border-bottom:1px solid var(--line); color:var(--titulo) }
 .acolhe-topo h2{ margin:0; font-size:17px }
-.acolhe-opcoes{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:8px 16px; border-bottom:1px solid var(--line); font-size:13.5px }
-.acolhe-opcoes label{ display:flex; align-items:center; gap:8px; margin:0; font-size:13.5px; font-weight:600; min-width:0 }
+.acolhe-opcoes{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:8px 16px; border-bottom:1px solid var(--line); font-size:14px }
+.acolhe-opcoes label{ display:flex; align-items:center; gap:8px; margin:0; font-size:14px; font-weight:600; min-width:0 }
 .acolhe-opcoes label span{ white-space:normal; min-width:0 }
 .acolhe-voz select{ width:auto; min-height:36px; margin:0; border-radius:10px; padding:0 8px }
-.acolhe-aviso{ margin:8px 16px 0; padding:10px 12px; border-radius:12px; background:var(--brand-soft); color:var(--ink); font-size:13.5px }
+.acolhe-aviso{ margin:8px 16px 0; padding:10px 12px; border-radius:12px; background:var(--brand-soft); color:var(--ink); font-size:14px }
 .acolhe-aviso p{ margin:6px 0 8px }
 .acolhe-conversa{ flex:1 1 auto; overflow-y:auto; padding:12px 16px; display:flex; flex-direction:column; gap:10px }
 .acolhe-linha{ max-width:92%; display:flex; flex-direction:column; gap:4px }
-.acolhe-linha.pessoa{ align-self:flex-end; background:var(--brand-soft); border-radius:14px 14px 4px 14px; padding:8px 12px }
+.acolhe-linha.pessoa{ align-self:flex-end; background:var(--brand-soft); border-radius:12px 12px 4px 12px; padding:8px 12px }
 .acolhe-linha.acolhe{ align-self:flex-start }
 .acolhe-linha.nota{ align-self:center; color:var(--muted); font-size:13px }
 .acolhe-texto{ margin:0; white-space:pre-wrap; line-height:1.45 }
@@ -1630,7 +1632,7 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
 
 /* AS BOAS-VINDAS (fase 300): a saudação, quem ela é e as frases de um toque. */
 .acolhe-boas-vindas{ display:flex; flex-direction:column; gap:10px }
-.acolhe-boas-vindas p{ margin:0; color:var(--ink); font-size:14.5px; line-height:1.5 }
+.acolhe-boas-vindas p{ margin:0; color:var(--ink); font-size:15px; line-height:1.5 }
 .acolhe-ola{ display:flex; align-items:center; gap:12px }
 .acolhe-ola strong{ font-size:20px; color:var(--titulo) }
 .acolhe-boas-vindas .eyebrow{ margin-top:6px }
@@ -1646,7 +1648,7 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
 /* O BOTÃO DA CONVERSA POR VOZ, ao lado do microfone. */
 .acolhe-voz-botao{ display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 14px;
   border:1.5px solid var(--brand); border-radius:999px; background:var(--brand-soft); color:var(--brand);
-  font:inherit; font-size:13.5px; font-weight:700; cursor:pointer; white-space:nowrap }
+  font:inherit; font-size:14px; font-weight:700; cursor:pointer; white-space:nowrap }
 .acolhe-voz-botao:hover, .acolhe-voz-botao[aria-pressed="true"]{ background:var(--brand-solid); color:var(--on-solid); border-color:var(--brand-solid) }
 
 /* A TELA DA CONVERSA POR VOZ: o círculo que respira enquanto ouve, gira devagar
@@ -1678,8 +1680,8 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
 .acolhe-voz-botoes .btn{ display:inline-flex; align-items:center; gap:6px }
 .acolhe-voz-dica{ margin:0; font-size:13px }
 .acolhe-anexo{ display:inline-flex; align-items:center; gap:4px; font-size:13px; color:var(--muted) }
-.acolhe-proposta{ display:flex; flex-direction:column; gap:8px; padding:12px; border:1px solid var(--line-2); border-radius:14px; background:var(--surface) }
-.acolhe-estado{ margin:0; font-size:13.5px; font-weight:600 }
+.acolhe-proposta{ display:flex; flex-direction:column; gap:8px; padding:12px; border:1px solid var(--line-2); border-radius:12px; background:var(--surface) }
+.acolhe-estado{ margin:0; font-size:14px; font-weight:600 }
 .acolhe-estado.feita{ color:var(--emerald-solid) }
 .acolhe-estado.erro{ color:var(--red-solid) }
 .acolhe-anexar{ padding:8px 16px 0; border-top:1px solid var(--line) }
@@ -1705,11 +1707,11 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
 .acolhe-faixa-texto{ flex:1 1 auto; min-width:0; font-size:14px; line-height:1.35 }
 .acolhe-faixa .btn{ flex:none }
 .acolhe-conta{ margin:0; display:flex; flex-direction:column; gap:2px; padding:8px 12px; border-radius:12px;
-  border:1px solid var(--line-2); background:var(--surface); color:var(--ink); font-size:13.5px; text-align:left }
+  border:1px solid var(--line-2); background:var(--surface); color:var(--ink); font-size:14px; text-align:left }
 .acolhe-conta-linha{ overflow-wrap:anywhere }
 .acolhe-conta code{ font-size:13px; color:var(--muted) }
 .acolhe-linha.nota:has(.acolhe-conta){ align-self:stretch; max-width:100% }
-.acolhe-tabela{ display:flex; flex-direction:column; gap:6px; padding:10px; border:1px solid var(--line-2); border-radius:14px; background:var(--surface); max-width:100% }
+.acolhe-tabela{ display:flex; flex-direction:column; gap:6px; padding:10px; border:1px solid var(--line-2); border-radius:12px; background:var(--surface); max-width:100% }
 .acolhe-tabela-rolar{ overflow-x:auto; max-height:320px; overflow-y:auto }
 .acolhe-tabela table{ border-collapse:collapse; font-size:13px; width:100% }
 .acolhe-tabela th, .acolhe-tabela td{ padding:4px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top }
@@ -1810,13 +1812,13 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
 .acolhe-rascunho textarea{ width:100%; resize:vertical; border-radius:10px; border:1px solid var(--campo); padding:8px 10px; font:inherit; line-height:1.45; background:var(--surface); color:var(--ink) }
 .acolhe-rascunho-fotos{ list-style:none; margin:0; padding:0; display:flex; gap:8px; flex-wrap:wrap }
 .acolhe-rascunho-fotos li{ display:flex; flex-direction:column; gap:4px; align-items:flex-start }
-.acolhe-rascunho-fotos img{ height:72px; width:auto; border-radius:8px; border:1px solid var(--line-2) }
-.acolhe-destino{ display:flex; align-items:center; gap:8px; margin:0; font-size:13.5px; font-weight:600 }
+.acolhe-rascunho-fotos img{ height:72px; width:auto; border-radius:10px; border:1px solid var(--line-2) }
+.acolhe-destino{ display:flex; align-items:center; gap:8px; margin:0; font-size:14px; font-weight:600 }
 .acolhe-destino select{ width:auto; min-height:36px; margin:0; border-radius:10px; padding:0 8px }
 .acolhe-feito{ margin:0; display:flex; flex-direction:column; gap:6px }
 .acolhe-feito div{ display:flex; flex-direction:column }
 .acolhe-feito dt{ font-weight:600; font-size:13px; color:var(--titulo) }
-.acolhe-feito dd{ margin:0; white-space:pre-wrap; font-size:13.5px }
+.acolhe-feito dd{ margin:0; white-space:pre-wrap; font-size:14px }
 .acolhe-linha.acolhe:has(.acolhe-rascunho){ align-self:stretch; max-width:100% }
 
 /* O símbolo da Acolhe+AI é o do logo da Fundação: sempre sobre branco, em qualquer tema. */
@@ -1877,7 +1879,7 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
 /* OS CONTATOS: o rosto de quem aparece pela criança. */
 .contato-cartao{ border-radius:16px }
 .contato-cabeca{ gap:12px; align-items:center; margin-bottom:6px }
-.contato-cabeca b{ font-size:15.5px }
+.contato-cabeca b{ font-size:16px }
 
 /* A COLUNA DO MONITOR: mais leve. O azulejo só aparece no item em foco e no
    aberto; o aberto continua preenchido na cor da marca, com um degradê e uma
@@ -1891,7 +1893,7 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
   .marca-lateral .logochip img{ height:34px }
   .marca-lateral b{ font-size:16px }
   .tabbar button, .portas-lateral button{
-    min-height:40px; padding:4px 10px 4px 4px; border-radius:11px; font-weight:650;
+    min-height:40px; padding:4px 10px 4px 4px; border-radius:12px; font-weight:650;
   }
   .tabbar button .icone, .portas-lateral button .icone{ background:transparent; color:var(--muted) }
   .tabbar button:hover, .portas-lateral button:hover{ transform:none; border-color:transparent; background:var(--brand-soft) }
@@ -1960,7 +1962,7 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
 }
 .linha .ic{
   display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px;
-  border-radius:9px; background:color-mix(in srgb, var(--cat, var(--line)) 16%, var(--surface)); color:var(--ink);
+  border-radius:10px; background:color-mix(in srgb, var(--cat, var(--line)) 16%, var(--surface)); color:var(--ink);
 }
 .linha .tit{ align-items:center }
 .linha .agora{ position:relative; display:grid; grid-template-columns:56px 1fr; gap:30px; align-items:center; margin:2px 0 }
@@ -1980,7 +1982,7 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
   .linha::before{ left:59px }
   .linha .ev{ grid-template-columns:48px 1fr; gap:24px; padding:0 }
   .linha .ev::before{ left:53px }
-  .linha .hora{ font-size:13.5px; padding-right:4px }
+  .linha .hora{ font-size:14px; padding-right:4px }
   .linha .agora{ grid-template-columns:48px 1fr; gap:24px }
   .linha .agora::before{ left:48px }
   .perfil-topo .retrato{ width:88px; height:88px }
@@ -2003,7 +2005,7 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
   .linha .ev::before{ left:55px; width:12px; height:12px; top:15px }
   .linha .hora{ padding-right:4px }
   .linha .agora::before{ left:50px }
-  .linha .hora{ font-size:12.5px }
+  .linha .hora{ font-size:13px }
   .linha .ev .corpo{ padding:10px 11px }
 }
 
@@ -2030,14 +2032,14 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
   color:var(--titulo); padding-top:11px; text-align:right; min-width:0;
 }
 .doses.grade li > .avatar{ margin-top:2px }
-.doses.grade li b.ff{ font-size:16.5px }
+.doses.grade li b.ff{ font-size:17px }
 .doses.grade li > .btn{ align-self:center }
 .doses.grade li > .bloco{ grid-column:3 / -1 }
 .doses.grade li.feito{ box-shadow:none }
 .doses.grade li.vazio{ display:block }
 @media (max-width:620px){
   .doses.grade li, .doses.grade li:first-child{ grid-template-columns:auto 1fr; gap:10px 12px; padding:12px }
-  .doses.grade li > .hora{ grid-column:1 / -1; text-align:left; padding-top:0; font-size:14.5px }
+  .doses.grade li > .hora{ grid-column:1 / -1; text-align:left; padding-top:0; font-size:15px }
   .doses.grade li > .avatar{ grid-row:2 }
   .doses.grade li > .btn, .doses.grade li > .bloco{ grid-column:1 / -1; justify-self:stretch }
 }
@@ -2051,14 +2053,14 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
 .oc-selo .icone{ width:22px; height:22px }
 
 /* AS OCORRÊNCIAS: o dia e a hora à esquerda, o resto ao lado. */
-.ocorrencia{ border-radius:18px; padding:16px 18px; gap:14px }
+.ocorrencia{ border-radius:16px; padding:16px 18px; gap:14px }
 .oc-cabeca{ display:flex; gap:16px; align-items:flex-start }
 .oc-quando{
   flex:none; width:64px; text-align:center; padding:8px 4px; border-radius:12px;
   background:var(--sunken); display:flex; flex-direction:column; gap:1px;
 }
 .oc-quando b{ font-family:"Plus Jakarta Sans",sans-serif; font-size:16px; font-weight:800; color:var(--titulo) }
-.oc-quando span{ font-size:12.5px; font-weight:700; color:var(--ink-2); font-variant-numeric:tabular-nums }
+.oc-quando span{ font-size:13px; font-weight:700; color:var(--ink-2); font-variant-numeric:tabular-nums }
 .ocorrencia .pill{ white-space:normal; max-width:100% }
 .ocorrencia > .oc-detalhes{ align-self:flex-end; min-width:150px }
 .ocorrencia.aberta > .oc-detalhes{ align-self:stretch }
@@ -2070,7 +2072,7 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
 }
 .oc-caminho li{
   position:relative; display:flex; flex-direction:column; align-items:center; gap:6px;
-  text-align:center; font-size:12.5px; font-weight:650; color:var(--muted); line-height:1.25;
+  text-align:center; font-size:13px; font-weight:650; color:var(--muted); line-height:1.25;
 }
 .oc-caminho li::before{
   content:""; position:absolute; top:8px; right:50%; width:100%; height:2px; background:var(--line-2);
@@ -2096,7 +2098,7 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
   .ocorrencia{ padding:14px 12px }
   .oc-cabeca{ gap:12px }
   .oc-quando{ width:54px }
-  .oc-caminho li{ font-size:11.5px }
+  .oc-caminho li{ font-size:12px }
   .ocorrencia > .oc-detalhes{ align-self:stretch }
 }
 @media (min-width:760px){ .oc-caminho{ max-width:620px; margin-left:80px } }
@@ -2128,7 +2130,7 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
    linha de baixo, em vez de espremer o nome numa coluna de 70 px (letra Maior, 05/11). */
 .membro-cabeca > .grow{ flex:1 1 10em }
 .membro-cabeca .cargo-chip{ width:44px; height:44px; font-size:15px; flex:none }
-.membro-cabeca b.ff{ font-size:15.5px }
+.membro-cabeca b.ff{ font-size:16px }
 .membro-email{ color:var(--muted); overflow-wrap:anywhere; margin-top:2px }
 .membro-situacao{ display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex:none }
 .membro-dados{ display:grid; grid-template-columns:repeat(3, minmax(0, auto)); justify-content:start; gap:6px 18px; margin:0 }
@@ -2151,7 +2153,7 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
 .unidades-grade{ display:grid; gap:12px; grid-template-columns:minmax(0, 1fr) }
 @media (min-width:900px){ .unidades-grade{ grid-template-columns:repeat(2, minmax(0, 1fr)) } }
 @media (min-width:1500px){ .unidades-grade{ grid-template-columns:repeat(3, minmax(0, 1fr)) } }
-.unidade{ border-radius:18px; padding:16px 18px }
+.unidade{ border-radius:16px; padding:16px 18px }
 .unidade.aberta{ border-color:var(--brand-solid); box-shadow:0 0 0 2px color-mix(in srgb, var(--brand-solid) 30%, transparent), var(--shadow-1) }
 .casa-selo{
   display:inline-flex; align-items:center; justify-content:center; flex:none;
@@ -2168,7 +2170,7 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
   display:flex; flex-direction:column-reverse; align-items:flex-start; justify-content:flex-end; gap:2px;
   background:var(--sunken); border:0; border-radius:12px; padding:10px 12px;
 }
-.lista.contas li > span{ font-size:12.5px; line-height:1.3; color:var(--ink-2) }
+.lista.contas li > span{ font-size:13px; line-height:1.3; color:var(--ink-2) }
 .lista.contas li > b{ font-family:"Plus Jakarta Sans",sans-serif; font-size:22px; font-weight:800; color:var(--titulo); line-height:1.1 }
 .lista.contas li.zero > b{ color:var(--muted); font-size:17px; font-weight:700 }
 /* O zero recua (fase 382): seis zeros do mesmo tamanho que o número que importa
@@ -2193,14 +2195,14 @@ div.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
 .cal-mes b{ min-width:128px; text-align:center }
 .cal-mes .btn{ min-width:36px; min-height:36px; display:inline-flex; align-items:center; justify-content:center }
 .cal-legenda{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:6px 14px;
-  font-size:12.5px; color:var(--ink-2) }
+  font-size:13px; color:var(--ink-2) }
 .cal-legenda li{ display:inline-flex; align-items:center; gap:5px }
 .cal-amostra{ width:14px; height:14px; border-radius:4px; display:inline-block;
   background:color-mix(in srgb, var(--c) 26%, var(--surface)); border:1.5px solid var(--ct) }
 .cal-amostra.vazio{ background:transparent; border:1.5px dashed var(--line-2) }
 .cal-semana, .cal-dias{ display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:4px }
 .cal-semana span{ font-size:11px; font-weight:700; color:var(--muted); text-align:center; text-transform:uppercase }
-.cal-dia{ display:flex; flex-direction:column; gap:3px; padding:3px; border-radius:8px;
+.cal-dia{ display:flex; flex-direction:column; gap:3px; padding:3px; border-radius:10px;
   background:color-mix(in srgb, var(--line) 35%, transparent); min-width:0 }
 .cal-dia.fora{ background:transparent }
 .cal-dia.hoje{ outline:2px solid var(--brand); outline-offset:-1px }
@@ -2270,7 +2272,7 @@ button.cal-turno:focus-visible{ outline:3px solid var(--brand); outline-offset:1
     -webkit-mask-image:linear-gradient(90deg, #000 calc(100% - 22px), transparent 100%);
             mask-image:linear-gradient(90deg, #000 calc(100% - 22px), transparent 100%) }
   .abas-perfil::-webkit-scrollbar{ display:none }
-  .aba-perfil{ flex:0 0 auto; white-space:nowrap; min-height:44px; font-size:13.5px; scroll-snap-align:start }
+  .aba-perfil{ flex:0 0 auto; white-space:nowrap; min-height:44px; font-size:14px; scroll-snap-align:start }
 }
 .atendimentos{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px }
 .atendimentos li{ display:flex; align-items:flex-start; gap:10px }
@@ -2300,8 +2302,8 @@ button.cal-turno:focus-visible{ outline:3px solid var(--brand); outline-offset:1
   background:var(--surface); border:1px solid var(--line); border-left:4px solid var(--cat, var(--slate)) }
 .dia-item .hora{ font-weight:800; color:var(--ink-2); font-size:14px }
 .dia-item .ic{ color:var(--cat, var(--slate)); display:inline-flex; padding-top:1px }
-.dia-item b{ font-size:14.5px }
-.dia-item .mutetxt{ font-size:12.5px }
+.dia-item b{ font-size:15px }
+.dia-item .mutetxt{ font-size:13px }
 .dia-item .quem-e{ display:inline-flex; align-items:center; gap:3px }
 @media (max-width: 719px){
   .dia-item{ grid-template-columns:44px 18px minmax(0, 1fr); padding:7px 9px }
@@ -2357,7 +2359,7 @@ button.cal-turno:focus-visible{ outline:3px solid var(--brand); outline-offset:1
   grid-template-columns:repeat(auto-fill, minmax(min(210px, 100%), 1fr)) }
 .ficha-geral li{ display:flex; flex-direction:column; gap:2px; background:var(--surface);
   border:1px solid var(--line); border-radius:12px; padding:10px 12px; min-width:0 }
-.ficha-geral li > span{ font-size:12.5px; color:var(--ink-2); font-weight:700; letter-spacing:.01em }
+.ficha-geral li > span{ font-size:13px; color:var(--ink-2); font-weight:700; letter-spacing:.01em }
 .ficha-geral li > b{ font-family:"Plus Jakarta Sans",sans-serif; font-size:17px; font-weight:800;
   color:var(--titulo); line-height:1.25; overflow-wrap:anywhere }
 .ficha-geral li > small{ font-size:13px; color:var(--ink-2); overflow-wrap:anywhere }
@@ -2393,9 +2395,9 @@ button.cal-turno:focus-visible{ outline:3px solid var(--brand); outline-offset:1
 .cartao-faixa{ display:inline-flex; gap:16px; justify-content:space-between; align-items:center; flex-wrap:wrap;
   background:var(--faixa, var(--ink-2)); color:#fff; border-radius:6px; padding:5px 12px; min-width:min(260px, 100%) }
 .cartao-faixa b{ font-weight:800 }
-.cartao-quem{ color:var(--ink-2); font-size:13.5px }
+.cartao-quem{ color:var(--ink-2); font-size:14px }
 .cartao-quem b{ color:var(--ink); font-weight:600 }
-.cartao-de-quem{ margin:0; text-align:center; font-size:15.5px; color:var(--ink-2); overflow-wrap:anywhere }
+.cartao-de-quem{ margin:0; text-align:center; font-size:16px; color:var(--ink-2); overflow-wrap:anywhere }
 .cartao-de-quem b{ color:var(--ink); font-weight:700 }
 .cartao-restrito{ margin-left:auto; display:inline-flex; align-items:center; gap:4px; color:var(--ink-2); font-size:13px; font-style:italic }
 .cartao-campos{ margin:0; display:grid; gap:8px 16px; grid-template-columns:repeat(auto-fill, minmax(min(180px, 100%), 1fr)) }
@@ -2409,7 +2411,7 @@ button.cal-turno:focus-visible{ outline:3px solid var(--brand); outline-offset:1
 .cartao-arquivo span{ min-width:0; overflow-wrap:anywhere }
 @media (max-width: 719px){
   .ficha-geral{ grid-template-columns:repeat(2, minmax(0, 1fr)) }
-  .ficha-geral li > b{ font-size:15.5px }
+  .ficha-geral li > b{ font-size:16px }
 }
 
 /* A EXPLICAÇÃO RECOLHIDA (fase 230): o "Como funciona" que abre o texto inteiro.
@@ -2452,7 +2454,7 @@ button.cal-turno:focus-visible{ outline:3px solid var(--brand); outline-offset:1
 .guia-novidades, .guia-abas{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px }
 .guia-novidades li{ display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; max-width:80ch }
 .guia-dia{ flex:none; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums }
-.guia-abas li{ padding:8px 12px; border-left:4px solid var(--aba, var(--line)); background:var(--surface); border-radius:8px; line-height:1.5 }
+.guia-abas li{ padding:8px 12px; border-left:4px solid var(--aba, var(--line)); background:var(--surface); border-radius:10px; line-height:1.5 }
 /* O gráfico da folha (fase 236): rótulo, barra e número, na cor da marca. */
 .papel-grafico{list-style:none;margin:6px 0 10px;padding:0;display:grid;gap:4px}
 .papel-grafico li{display:grid;grid-template-columns:minmax(0,34%) 1fr auto;gap:8px;align-items:center}
@@ -2620,7 +2622,7 @@ button[data-gravando]{ cursor:progress }
 }
 .foto-ampliada-quadro figcaption{ color:#fff; text-align:center; display:grid; gap:2px; font-size:14px;
   background:rgba(4,12,24,.8); padding:6px 14px; border-radius:10px }
-.foto-ampliada-quadro figcaption span{ font-size:12.5px; opacity:.85 }
+.foto-ampliada-quadro figcaption span{ font-size:13px; opacity:.85 }
 .foto-ampliada-x{
   position:absolute; top:-10px; right:-10px; z-index:1;
   width:44px; height:44px; border-radius:50%; border:2px solid #fff;
@@ -2660,10 +2662,10 @@ button[data-gravando]{ cursor:progress }
 @media (max-width:420px){ .relogio-topo .relogio-semana{ display:none } .relogio-topo{ font-size:12px; padding:0 2px } }
 
 /* O DIA DA CASA (fase 278): Você e Coletivo na linha, e o Ver detalhes. */
-.linha .pill-voce{ font-size:11.5px; padding:1px 8px; margin-right:2px }
+.linha .pill-voce{ font-size:12px; padding:1px 8px; margin-right:2px }
 .linha .ver-detalhes{ align-self:flex-start; margin-top:4px }
 .detalhes-do-dia{ display:grid; grid-template-columns:max-content 1fr; gap:3px 12px; margin:6px 0 0;
-  padding:8px 10px; border-radius:10px; background:var(--surface-2, var(--surface)); border:1px solid var(--line); font-size:13.5px }
+  padding:8px 10px; border-radius:10px; background:var(--surface-2, var(--surface)); border:1px solid var(--line); font-size:14px }
 .detalhes-do-dia dt{ color:var(--muted); font-weight:700 }
 .detalhes-do-dia dd{ margin:0; overflow-wrap:anywhere }
 .detalhes-do-dia .detalhes-origem{ grid-column:1 / -1; margin-top:4px }
@@ -2674,11 +2676,11 @@ button[data-gravando]{ cursor:progress }
 .escala-dia.aberto{ border-color:var(--brand); background:color-mix(in srgb, var(--brand) 12%, var(--surface)) }
 .escala-dia.falta{ background:color-mix(in srgb, var(--amber, #b45309) 12%, var(--surface)) }
 .escala-dia:focus-visible{ outline:3px solid var(--brand); outline-offset:1px }
-.escala-conta{ display:inline-flex; align-items:center; gap:2px; font-size:11.5px; color:var(--ink-2); line-height:1.1 }
+.escala-conta{ display:inline-flex; align-items:center; gap:2px; font-size:12px; color:var(--ink-2); line-height:1.1 }
 .escala-falta{ font-size:10.5px; font-weight:800; color:var(--amber-solid, #92400e); text-transform:uppercase }
 
 /* O COMPROMISSO INTEIRO (fase 280): os dados em linhas com rótulo. */
-.compromisso-dados{ display:grid; grid-template-columns:max-content 1fr; gap:2px 10px; margin:4px 0 0; font-size:13.5px }
+.compromisso-dados{ display:grid; grid-template-columns:max-content 1fr; gap:2px 10px; margin:4px 0 0; font-size:14px }
 .compromisso-dados dt{ color:var(--muted); font-weight:700 }
 .compromisso-dados dd{ margin:0; overflow-wrap:anywhere }
 
@@ -2706,7 +2708,7 @@ button[data-gravando]{ cursor:progress }
 .vinculo-triangulo{ flex:0 0 auto; transition:transform var(--mov-curto, .15s) ease; color:var(--muted) }
 .vinculo-cabeca[aria-expanded="true"] .vinculo-triangulo{ transform:rotate(90deg) }
 .vinculo-resumo{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px }
-.vinculo-tipo{ font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted) }
+.vinculo-tipo{ font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted) }
 .vinculo-corpo{ padding:0 12px 12px 34px }
 .vinculo-parte{ margin:10px 0 4px; font-weight:700 }
 .vinculo-historico{ margin:0; padding-left:18px; display:grid; gap:6px }
@@ -2739,7 +2741,7 @@ button[data-gravando]{ cursor:progress }
 .plano-refeicoes{ list-style:none; margin:0; padding:0; display:grid; gap:6px }
 .plano-refeicoes li{ display:flex; gap:10px; align-items:baseline; padding:6px 0; border-bottom:1px solid var(--line) }
 .plano-refeicoes li:last-child{ border-bottom:0 }
-.plano-refeicoes li.feita{ background:var(--feito-fundo, transparent); border-radius:8px; padding-left:6px }
+.plano-refeicoes li.feita{ background:var(--feito-fundo, transparent); border-radius:10px; padding-left:6px }
 .plano-hora{ flex:0 0 auto; font-weight:700; font-variant-numeric:tabular-nums; min-width:3.2em }
 .plano-restricoes{ margin:4px 0 0; padding-left:18px; display:grid; gap:4px }
 .refeicoes-cartoes{ list-style:none; margin:0 0 12px; padding:0; display:grid; gap:10px;
@@ -2747,7 +2749,7 @@ button[data-gravando]{ cursor:progress }
 .refeicao-cabeca{ display:flex; justify-content:space-between; gap:8px; align-items:baseline; flex-wrap:wrap }
 .refeicao-numeros{ display:grid; grid-template-columns:repeat(auto-fill, minmax(min(84px, 100%), 1fr)); gap:8px; margin:8px 0 0 }
 .refeicao-numeros div{ margin:0 }
-.refeicao-numeros dt{ font-size:12.5px; color:var(--muted) }
+.refeicao-numeros dt{ font-size:13px; color:var(--muted) }
 .refeicao-numeros dd{ margin:0; font-size:22px; font-weight:700; font-variant-numeric:tabular-nums }
 
 /* A barra de ações do perfil (fase 308): os registros da criança num lugar só, acima das abas. */
@@ -2787,7 +2789,6 @@ button[data-gravando]{ cursor:progress }
    duas metades.
    ============================================================ */
 :root{
-  --r-sm:10px; --r-md:14px; --r-lg:20px;
   /* A sombra tem a tinta azulada da marca e duas camadas: uma junto da borda,
      que desenha o canto, e uma larga, que diz que a peça flutua. */
   --shadow-1:0 1px 2px rgba(13,26,43,.06), 0 1px 1px rgba(13,26,43,.03);
@@ -2887,7 +2888,7 @@ label{ letter-spacing:-.005em }
 .pill{ padding:3px 10px; letter-spacing:.005em }
 
 /* ---------- O controle segmentado e as listas ---------- */
-.filtros{ border-radius:14px; padding:4px }
+.filtros{ border-radius:12px; padding:4px }
 .filtros button{ border-radius:10px }
 .eyebrow{ letter-spacing:.08em }
 
@@ -2899,14 +2900,14 @@ label{ letter-spacing:-.005em }
   .overlay{ backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px) }
 }
 .sheet, .sheet.modal{ border-radius:20px; box-shadow:var(--shadow-3) }
-.sheet h3, .sheet.modal h3{ font-size:19px; letter-spacing:-.02em }
+.sheet h3, .sheet.modal h3{ font-size:20px; letter-spacing:-.02em }
 .acolhe-botao{ box-shadow:0 2px 6px rgba(0,30,60,.18), 0 12px 28px -8px rgba(0,50,98,.45) }
-.iconbtn{ border-radius:11px }
+.iconbtn{ border-radius:12px }
 .rolechip{ letter-spacing:.005em }
 .troca-cargo-sel{ border-radius:10px }
 
 /* ---------- A navegação ---------- */
-.tabbar button{ border-radius:14px }
+.tabbar button{ border-radius:12px }
 @media (max-width:1079px){
   .navegacao{ box-shadow:0 -1px 0 var(--line), 0 -12px 28px -12px rgba(0,30,60,.20); border-top:none }
 }
@@ -2956,7 +2957,7 @@ label{ letter-spacing:-.005em }
   .appbar .topo-controles{
     order:4; display:flex; align-items:center; gap:10px; flex:none; margin-left:auto;
   }
-  .appbar .cargo-chip.sm{ width:36px; height:36px; font-size:12.5px }
+  .appbar .cargo-chip.sm{ width:36px; height:36px; font-size:13px }
   .iconbtn{ width:38px; height:38px }
   .appbar .btn.sm{ min-height:38px }
 
@@ -3006,12 +3007,12 @@ label{ letter-spacing:-.005em }
     radial-gradient(1200px 600px at 30% -12%, #0A4A86 0%, transparent 60%),
     linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 55%, #001B38 100%);
 }
-.logincard{ border-radius:24px; padding:32px 30px 24px; box-shadow:var(--shadow-3) }
+.logincard{ border-radius:20px; padding:32px 30px 24px; box-shadow:var(--shadow-3) }
 .logincard h1{ font-size:28px; letter-spacing:-.025em }
-.logincard h1 span{ font-size:14.5px; margin-top:6px }
+.logincard h1 span{ font-size:15px; margin-top:6px }
 .loginbrand{ margin-bottom:18px }
-.logincard .btn.block{ margin-top:20px; min-height:48px; font-size:15.5px }
-.logincard .btn.ghost.block{ min-height:44px; font-size:14.5px; box-shadow:none }
+.logincard .btn.block{ margin-top:20px; min-height:48px; font-size:16px }
+.logincard .btn.ghost.block{ min-height:44px; font-size:15px; box-shadow:none }
 .demochips{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px }
 .chipbtn{
   border-radius:10px; padding:9px 8px; min-height:40px; text-align:center; line-height:1.2;
@@ -3030,7 +3031,7 @@ label{ letter-spacing:-.005em }
   box-shadow:0 1px 2px rgba(13,26,43,.08), 0 8px 20px -10px rgba(13,26,43,.25);
 }
 .papel-timbre{ border-bottom-color:#B8C4D6; padding-bottom:12px; margin-bottom:16px }
-.papel-titulo{ font-size:15.5px; letter-spacing:.02em }
+.papel-titulo{ font-size:16px; letter-spacing:.02em }
 .papel-secao{
   border-bottom:1px solid #B8C4D6; padding-bottom:3px; margin:18px 0 8px;
 }
@@ -3041,7 +3042,7 @@ label{ letter-spacing:-.005em }
    480 px a pré-visualização ficava com a letra de bula. */
 @media (min-width:1080px){
   .sheet:has(.papel){ max-width:780px }
-  .papel{ font-size:14.5px; padding:34px 44px }
+  .papel{ font-size:15px; padding:34px 44px }
 }
 /* O mesmo para o botão que tem irmãos no bloco mas nenhum botão ao lado
    (Marcar compromisso, Abrir o período): continua numa linha só dele, do
@@ -3057,7 +3058,7 @@ label{ letter-spacing:-.005em }
    O título do grupo é o `summary`: um toque fecha ou abre, e a setinha diz o
    estado. Aberto é o padrão; o aparelho lembra o que a pessoa fechou. */
 .portas-lateral details.grupo > summary{
-  list-style:none; cursor:pointer; border-radius:8px; padding:4px 0; margin:0 0 2px;
+  list-style:none; cursor:pointer; border-radius:10px; padding:4px 0; margin:0 0 2px;
   display:flex; align-items:center;
 }
 .portas-lateral details.grupo > summary::-webkit-details-marker{ display:none }
@@ -3100,7 +3101,7 @@ label{ letter-spacing:-.005em }
 .irmas{
   display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px;
   margin:0 0 14px; padding:6px 8px 6px 12px;
-  background:var(--surface); border:1px solid var(--line); border-radius:14px;
+  background:var(--surface); border:1px solid var(--line); border-radius:12px;
 }
 .irmas-titulo{
   display:inline-flex; align-items:center; gap:6px; flex:none;
@@ -3118,7 +3119,7 @@ label{ letter-spacing:-.005em }
 .irmas-fixar{
   display:none; appearance:none; align-items:center; gap:6px; flex:none; margin-left:auto;
   border:1px dashed var(--line-strong,var(--line)); background:transparent; color:var(--muted);
-  font:inherit; font-size:12.5px; font-weight:700; min-height:36px; padding:6px 10px; border-radius:10px; cursor:pointer;
+  font:inherit; font-size:13px; font-weight:700; min-height:36px; padding:6px 10px; border-radius:10px; cursor:pointer;
 }
 .irmas-fixar:hover{ color:var(--ink); border-color:var(--brand) }
 .irmas-fixar[aria-pressed="true"]{ border-style:solid; border-color:var(--brand); color:var(--brand-ink,var(--ink)); background:var(--brand-soft) }
@@ -3137,14 +3138,14 @@ label{ letter-spacing:-.005em }
   .menu-modo-botao{
     appearance:none; display:flex; align-items:center; gap:8px; width:100%;
     border:0; background:transparent; color:var(--muted); cursor:pointer;
-    font:inherit; font-size:12.5px; font-weight:700; text-align:left; min-height:36px; padding:6px 8px; border-radius:10px;
+    font:inherit; font-size:13px; font-weight:700; text-align:left; min-height:36px; padding:6px 8px; border-radius:10px;
   }
   .menu-modo-botao:hover{ background:var(--raised); color:var(--ink) }
 }
 @media (max-width:520px){
   .irmas{ padding:6px 8px }
   .irmas-titulo{ flex:1 0 100% }
-  .irmas-lista button{ font-size:13.5px; padding:8px 10px }
+  .irmas-lista button{ font-size:14px; padding:8px 10px }
 }
 
 /* A barreira de erro (fase 315): um cartão comum, com o título do tamanho do de uma tela. */
@@ -3171,7 +3172,7 @@ label{ letter-spacing:-.005em }
   .ficha-no-topo .ficha-geral{ grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px }
   .ficha-no-topo .ficha-geral li{ padding:8px 12px }
   .ficha-no-topo .ficha-geral li > b{ font-size:15px }
-  .ficha-no-topo .ficha-geral li > small{ font-size:12.5px }
+  .ficha-no-topo .ficha-geral li > small{ font-size:13px }
 }
 
 /* Fase 316: o título da tela que não tem faixa de abas, e o atalho para escrever na ATA. */
@@ -3185,7 +3186,7 @@ label{ letter-spacing:-.005em }
 .mais-grade > button.card.row{
   margin:0; min-height:60px; padding:10px 12px; gap:10px; align-items:center; text-align:left;
 }
-.mais-grade > button.card.row b.ff{ font-size:14.5px; line-height:1.25; overflow-wrap:break-word; -webkit-hyphens:auto; hyphens:auto }
+.mais-grade > button.card.row b.ff{ font-size:15px; line-height:1.25; overflow-wrap:break-word; -webkit-hyphens:auto; hyphens:auto }
 .mais-grade > button.card.row .mutetxt{ display:none }
 .mais-grade > button.card.row .porta-icone{ flex:none }
 .mais-grade.com-busca{ grid-template-columns:minmax(0, 1fr) }
@@ -3201,15 +3202,15 @@ label{ letter-spacing:-.005em }
 @media (min-width:720px){ .roteiro-do-turno{ grid-template-columns:repeat(4, minmax(0, 1fr)) } }
 .roteiro-passo{
   appearance:none; display:flex; align-items:center; gap:10px; min-height:56px; padding:8px 12px;
-  background:var(--surface); border:1px solid var(--line); border-radius:14px; cursor:pointer;
+  background:var(--surface); border:1px solid var(--line); border-radius:12px; cursor:pointer;
   font:inherit; color:var(--ink); text-align:left; box-shadow:var(--shadow-1);
 }
 .roteiro-passo:hover{ border-color:var(--brand) }
 .roteiro-icone{ flex:none; width:32px; height:32px; border-radius:10px; display:grid; place-items:center;
   background:var(--raised); color:var(--muted) }
 .roteiro-texto{ display:flex; flex-direction:column; min-width:0; line-height:1.25 }
-.roteiro-texto b{ font-family:"Plus Jakarta Sans", sans-serif; font-size:14.5px }
-.roteiro-texto small{ font-size:12.5px; color:var(--ink-2); overflow-wrap:anywhere }
+.roteiro-texto b{ font-family:"Plus Jakarta Sans", sans-serif; font-size:15px }
+.roteiro-texto small{ font-size:13px; color:var(--ink-2); overflow-wrap:anywhere }
 .roteiro-espera{ border-color:color-mix(in srgb, var(--c) 50%, transparent); background:color-mix(in srgb, var(--c) 12%, var(--surface)) }
 .roteiro-espera .roteiro-icone{ background:transparent; color:var(--ink) }
 .roteiro-espera .roteiro-texto small{ color:var(--ink); font-weight:700 }
@@ -3268,7 +3269,7 @@ label{ letter-spacing:-.005em }
 .pular-para-o-conteudo {
   position: absolute; left: 8px; top: -60px; z-index: 200;
   background: var(--surface, #fff); color: var(--ink, #111); border: 2px solid var(--brand, #1F5E9E);
-  border-radius: 8px; padding: 10px 14px; font-weight: 600; text-decoration: none;
+  border-radius: 10px; padding: 10px 14px; font-weight: 600; text-decoration: none;
 }
 .pular-para-o-conteudo:focus { top: 8px; }
 main.conteudo:focus { outline: none; }
@@ -3279,7 +3280,7 @@ main.conteudo:focus { outline: none; }
 }
 .trava-cartao {
   width: min(420px, 100%); background: var(--surface, #fff); color: var(--ink, #111);
-  border: 1px solid var(--line, #d0d7de); border-radius: 14px; padding: 20px;
+  border: 1px solid var(--line, #d0d7de); border-radius: 12px; padding: 20px;
   display: grid; gap: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .12);
 }
 .trava-cartao h2 { margin: 0; text-align: center; }
@@ -3424,8 +3425,8 @@ main.conteudo:focus { outline: none; }
   .barras-das-casas .bc-trilho{ grid-column:1 / -1; order:3 }
 }
 .bc-nome{ min-width:0; overflow-wrap:anywhere }
-.bc-trilho{ display:block; height:14px; background:var(--sunken); border-radius:7px; overflow:hidden }
-.bc-barra{ display:block; height:100%; background:var(--cor-casa); border-radius:7px; min-width:2px }
+.bc-trilho{ display:block; height:14px; background:var(--sunken); border-radius:6px; overflow:hidden }
+.bc-barra{ display:block; height:100%; background:var(--cor-casa); border-radius:6px; min-width:2px }
 .bc-n{ font-variant-numeric:tabular-nums; color:var(--ink-2); font-size:14px }
 .cartoes-das-casas{ display:grid; gap:12px; margin-top:16px;
   grid-template-columns:repeat(auto-fill, minmax(min(100%, 260px), 1fr)) }
@@ -3664,7 +3665,7 @@ body:has(.registrar-erro) .overlay{ padding-top:120px }
    folga por dentro e entre um e outro. */
 @media screen and (max-width:719px){
   .linha{ gap:8px }
-  .linha .ev .corpo{ padding:9px 11px; border-radius:14px }
+  .linha .ev .corpo{ padding:9px 11px; border-radius:12px }
   .linha .ev .corpo > * + *{ margin-top:4px }
   .linha .ev .catrot{ display:none }
   .linha .acoes{ gap:6px; margin-top:6px }
@@ -3701,3 +3702,55 @@ body:has(.registrar-erro) .overlay{ padding-top:120px }
 }
 .sinal-curto{ display:none }
 @media (max-width:430px){ .troca-cargo-sinal .sinal-curto{ display:inline } }
+
+/* ============================================================
+   O COMPUTADOR NUMA ESCALA SÓ (fase 386)
+   A auditoria de consistência de 16/12 mediu, a 1366 e a 1920 px: botões de
+   largura inteira (até 1046 px) como no celular, o título da tela em três
+   tamanhos e o de seção em quatro, cartões encostados e as abas da Saúde
+   quebrando em duas linhas com espaço sobrando. Só a pele muda: nenhum alvo de
+   toque diminui e nada sai da tela.
+   ============================================================ */
+
+/* OS CARTÕES NÃO SE ENCOSTAM. Na pilha (`.stack`) o espaço vem do `gap`; solto direto
+   na tela, um cartão logo depois de outro, ou de um botão largo, ficava colado nele
+   (a Escala, a Cozinha, a ATA, os Encontros, o Painel e o Dia). Vale no celular também. */
+:where(main.conteudo, main.conteudo div:not([class])) > :is(.card, .btn.block) + :is(.card, ul.stack, section.card, .filtros),
+:where(main.conteudo, main.conteudo div:not([class])) > .card + .btn.block{ margin-top:12px }
+
+/* Os títulos: um tamanho para o da tela e um para o de seção, em toda tela que
+   não diz o seu. `:where` não pesa nada: classe que já escolhe o tamanho vence. */
+:where(.conteudo) :where(h2){ font-size:22px }
+:where(.conteudo) :where(h3){ font-size:17px }
+
+@media (min-width:1080px){
+  :where(.conteudo) :where(h2), .titulo-da-tela, .diahead h2{ font-size:26px }
+
+  /* O BOTÃO DO TAMANHO DO QUE DIZ, também o que pede a largura toda. Fora de
+     folha e de janela, no monitor, o `.block` deixa de ser faixa: fica com a
+     largura da frase, e os vizinhos ficam lado a lado. No celular e dentro da
+     folha ele continua inteiro. */
+  .conteudo .btn.block:not(:where(.overlay *, .sheet *, .logincard *, .trava-cartao *)){
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    width:auto; min-width:min(240px, 100%); max-width:100%;
+  }
+  .conteudo .stack > .btn.block:not(:where(.overlay *, .sheet *)){ align-self:flex-start }
+  /* A pilha que só tem botões vira uma fileira. */
+  .conteudo .stack:not(:where(.overlay *, .sheet *)):has(> .btn + .btn):not(:has(> :not(.btn))){
+    flex-direction:row; flex-wrap:wrap; align-items:center;
+  }
+  /* Na fileira de ações, o principal não estica até empurrar os outros para baixo. */
+  .conteudo .row > .btn.grow:not(:where(.overlay *, .sheet *)){ flex:0 1 auto; min-width:min(240px, 100%) }
+  /* O `.btn` nasce com a largura toda (é o do celular); na fileira e na pilha do
+     monitor ele fica do tamanho da frase. */
+  .conteudo .row > .btn:not(:where(.overlay *, .sheet *, .logincard *)){ width:auto }
+  .conteudo .stack > .btn:not(:where(.overlay *, .sheet *, .logincard *)){ width:auto; align-self:flex-start; min-width:min(240px, 100%) }
+
+  /* As abas de dentro de uma tela do tamanho do que escrevem, numa linha. */
+  .filtros{ max-width:100%; width:fit-content; flex-wrap:wrap }
+  .filtros button{ flex:0 0 auto; white-space:nowrap; padding:7px 14px }
+
+  /* A faixa das telas irmãs cabe numa linha a 1366 px. */
+  .irmas-lista{ gap:2px }
+  .irmas-lista button{ padding:8px }
+}
