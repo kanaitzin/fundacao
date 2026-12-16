@@ -1676,8 +1676,12 @@ async function coordenacaoGeral(inst: Casa, casas: Casa[], dia: string, n: numbe
     await agenda.esperar('INST', dia, '09:20');
     const d = await inst.get('geral', `/timeline/all?date=${somaDias(dia, -1)}`, { rotulo: 'o dia das unidades, pela Coordenação Geral' });
     if (d) instFatos.diasDasUnidades++;
-    const unidades = lista(d, 'unidades');
-    if (d && unidades.length !== casas.length && n > 7) anotar('coordenação geral', 'geral', 'o dia das unidades', `mostra ${unidades.length} casas`);
+    // A Coordenação Geral alcança todas as casas da instituição, e não só as
+    // que a simulação faz viver: com SIM_CASAS=AI3,AI4 o dia mostra as oito, e
+    // está certo. O que seria defeito é uma casa simulada faltar no dia dela.
+    const unidades = lista(d, 'unidades') as { casa?: string }[];
+    const faltam = casas.filter((c) => !unidades.some((u) => u.casa === c.codigo)).map((c) => c.codigo);
+    if (d && faltam.length && n > 7) anotar('coordenação geral', 'geral', 'o dia das unidades', `não mostra ${faltam.join(', ')}`);
   }
   if (dia.slice(8) === '21') {
     await agenda.esperar('INST', dia, '11:00');
