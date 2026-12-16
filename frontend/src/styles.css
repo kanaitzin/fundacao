@@ -3724,8 +3724,8 @@ body:has(.registrar-erro) .overlay{ padding-top:120px }
 /* OS CARTÕES NÃO SE ENCOSTAM. Na pilha (`.stack`) o espaço vem do `gap`; solto direto
    na tela, um cartão logo depois de outro, ou de um botão largo, ficava colado nele
    (a Escala, a Cozinha, a ATA, os Encontros, o Painel e o Dia). Vale no celular também. */
-:where(main.conteudo, main.conteudo div:not([class])) > :is(.card, .btn.block) + :is(.card, ul.stack, section.card, .filtros),
-:where(main.conteudo, main.conteudo div:not([class])) > .card + .btn.block{ margin-top:12px }
+:where(main.conteudo, main.conteudo div:not([class]), .dia-lado, .dia-principal) > :is(.card, .btn.block) + :is(.card, ul.stack, section.card, .filtros),
+:where(main.conteudo, main.conteudo div:not([class]), .dia-lado, .dia-principal) > .card + .btn.block{ margin-top:12px }
 
 /* Os títulos: um tamanho para o da tela e um para o de seção, em toda tela que
    não diz o seu. `:where` não pesa nada: classe que já escolhe o tamanho vence. */
@@ -3762,4 +3762,49 @@ body:has(.registrar-erro) .overlay{ padding-top:120px }
   /* A faixa das telas irmãs cabe numa linha a 1366 px. */
   .irmas-lista{ gap:2px }
   .irmas-lista button{ padding:8px }
+}
+
+/* O DIA EM DUAS COLUNAS (fase 387, escolhido pelo dono em 16/12). No computador largo, a
+   linha do dia fica na coluna principal e os cartões de apoio (o que mudou, os pedidos de
+   substituição, o Foi à aula e a folha da noite) na coluna do lado, as duas a partir do
+   alto: a linha do dia começava a quase 900 px do topo. Abaixo da largura, os dois
+   invólucros não desenham caixa (display:contents) e tudo fica como sempre foi. Com a
+   letra aumentada, que é um zoom da página, as duas colunas pedem mais tela. */
+.dia-colunas, .dia-lado, .dia-principal{ display:contents }
+main.conteudo > .dia-colunas{ animation:none }
+/* O cartão que fecha o dia-lado e o que abre o dia-principal ficam em invólucros diferentes: a
+   separação da 386 entre eles se refaz aqui, para o celular ficar como era. */
+.dia-lado:has(> :is(.card, .btn.block):last-child) + .dia-principal > :is(.card, ul.stack, section.card, .filtros, .btn.block):first-child{ margin-top:12px }
+@media (prefers-reduced-motion: no-preference){
+  :is(.dia-lado, .dia-principal) > *{ animation:mov-entra var(--mov-medio) var(--curva-entra) backwards }
+}
+@media (prefers-reduced-motion: reduce){
+  :is(.dia-lado, .dia-principal) > *{ animation:mov-aparece var(--mov-curto) linear backwards }
+}
+@media (min-width:1280px){
+  :root:not([data-letra]) .dia-colunas{ display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,360px); gap:20px; align-items:start; margin-top:12px }
+  :root:not([data-letra]) .dia-colunas:has(> .dia-lado:empty){ grid-template-columns:minmax(0,1fr) }
+  :root:not([data-letra]) .dia-lado{ display:flex; flex-direction:column; gap:12px; grid-column:2; grid-row:1; min-width:0 }
+  :root:not([data-letra]) .dia-lado:empty{ display:none }
+  :root:not([data-letra]) .dia-lado > *{ margin-top:0; margin-bottom:0 }
+  :root:not([data-letra]) .dia-principal{ display:block; grid-column:1; grid-row:1; min-width:0 }
+  :root:not([data-letra]) .dia-principal > :first-child{ margin-top:0 !important }
+}
+@media (min-width:1500px){
+  :root[data-letra="grande"] .dia-colunas{ display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,360px); gap:20px; align-items:start; margin-top:12px }
+  :root[data-letra="grande"] .dia-colunas:has(> .dia-lado:empty){ grid-template-columns:minmax(0,1fr) }
+  :root[data-letra="grande"] .dia-lado{ display:flex; flex-direction:column; gap:12px; grid-column:2; grid-row:1; min-width:0 }
+  :root[data-letra="grande"] .dia-lado:empty{ display:none }
+  :root[data-letra="grande"] .dia-lado > *{ margin-top:0; margin-bottom:0 }
+  :root[data-letra="grande"] .dia-principal{ display:block; grid-column:1; grid-row:1; min-width:0 }
+  :root[data-letra="grande"] .dia-principal > :first-child{ margin-top:0 !important }
+}
+@media (min-width:1700px){
+  :root[data-letra="maior"] .dia-colunas{ display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,360px); gap:20px; align-items:start; margin-top:12px }
+  :root[data-letra="maior"] .dia-colunas:has(> .dia-lado:empty){ grid-template-columns:minmax(0,1fr) }
+  :root[data-letra="maior"] .dia-lado{ display:flex; flex-direction:column; gap:12px; grid-column:2; grid-row:1; min-width:0 }
+  :root[data-letra="maior"] .dia-lado:empty{ display:none }
+  :root[data-letra="maior"] .dia-lado > *{ margin-top:0; margin-bottom:0 }
+  :root[data-letra="maior"] .dia-principal{ display:block; grid-column:1; grid-row:1; min-width:0 }
+  :root[data-letra="maior"] .dia-principal > :first-child{ margin-top:0 !important }
 }

@@ -498,6 +498,19 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
           }} />
       )}
 
+      {/*
+        * O DIA EM DUAS COLUNAS (fase 387, escolhido pelo dono em 16/12).
+        *
+        * No computador largo, a linha do dia começava a quase 900 px do topo, embaixo de
+        * cinco cartões de apoio esticados pela tela inteira. Lá, os cartões de apoio vão
+        * para a coluna do lado (`dia-lado`) e a linha do dia fica na principal
+        * (`dia-principal`), as duas a partir do alto. Abaixo de 1280 px os dois invólucros
+        * não desenham caixa nenhuma (`display:contents`), e a ordem é a de sempre: os
+        * cartões de apoio antes do filtro do dia. Cartão novo de apoio entra no `dia-lado`;
+        * o que é da linha do dia, no `dia-principal`.
+        */}
+      <div className="dia-colunas">
+      <div className="dia-lado">
       {/* O que mudou desde o último plantão (fase 186): antes do filtro do dia,
           porque é a primeira coisa que quem chega precisa saber. */}
       <OQueMudou pessoa={pessoa} papel={papel} houseId={houseId} irPara={irPara} alcanca={alcanca} />
@@ -545,7 +558,9 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
           ele desce para depois do dia (fase 330). */}
       {!noite && <FoiAAula houseId={houseId} />}
       {!noite && <FolhaDaNoite houseId={houseId} noite={false} casaLabel={casaLabel} />}
+      </div>
 
+      <div className="dia-principal">
       <nav className="filtros" aria-label="Filtro do dia">
         {([['pendentes', 'Pendentes'], ['tudo', 'Toda a rotina'], ['minhas', 'Minhas'],
            ['os20', 'Por criança']] as const).map(([cod, label]) => (
@@ -1114,6 +1129,8 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
         />
       )}
       {noite && <FoiAAula houseId={houseId} />}
+      </div>
+      </div>
     </>
   );
 }

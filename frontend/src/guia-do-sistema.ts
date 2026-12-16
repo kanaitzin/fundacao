@@ -157,6 +157,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 387, dia: '16/12/2026', aba: 'dia',
+    texto: 'No computador de tela larga, O Dia da Casa fica em duas colunas: a linha do dia na principal, logo depois do roteiro do turno, e o que mudou, os pedidos de substituição, o Foi à aula e a folha da noite na coluna do lado. Antes a linha do dia começava lá embaixo, depois desses cartões. No celular e no tablet nada mudou de lugar.' },
   { fase: 386, dia: '16/12/2026', aba: 'guia',
     texto: 'No computador, as telas ficam mais arrumadas: os botões têm o tamanho do que dizem e ficam lado a lado, em vez de faixas de uma ponta à outra; o título de cada tela tem o mesmo tamanho em todas; os cartões não se encostam mais; e as abas de dentro de uma tela, como as da Saúde, cabem numa linha. As letras e os cantos seguem uma escala só. Nenhuma tela nem função mudou de lugar.' },
   { fase: 385, dia: '15/12/2026',

@@ -129,7 +129,7 @@ for (const ap of APARELHOS) {
   const cargos = (await sel.locator('option').evaluateAll((os) => os.map((o) => o.value))).filter((c) => !CARGOS || CARGOS.includes(c));
   const tocar = async (loc) => { await loc.click({ timeout: 4000 }).catch(() => loc.evaluate((e) => e.click()).catch(() => {})); };
   const abasDeDentro = async (base) => {
-    const q = 'main.conteudo [role=tab], main.conteudo > .filtros button';
+    const q = 'main.conteudo [role=tab], main.conteudo > .filtros button, main.conteudo .dia-principal > .filtros button';
     const n = Math.min(await pg.locator(q).count(), 7);
     for (let k = 0; k < n; k++) {
       const a = pg.locator(q).nth(k);
