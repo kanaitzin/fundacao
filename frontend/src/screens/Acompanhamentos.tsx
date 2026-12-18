@@ -10,6 +10,7 @@ import { Icone } from '../icones';
 import { Explica } from '../explica';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
 import { OQueFalta } from '../o-que-falta';
+import { FolhaDoMotivo } from '../folha-do-motivo';
 
 /**
  * ACOMPANHAMENTOS E RELATÓRIOS.
@@ -104,6 +105,8 @@ export function Acompanhamentos({ houseId, casaLabel, papel }: {
   const [carregou, setCarregou] = useState(false);
   const [relatorios, setRelatorios] = useState<Relatorio[]>([]);
   const [baixando, setBaixando] = useState('');
+  /** O relatório que espera a finalidade antes de baixar (fase 389). */
+  const [pedindoFinalidade, setPedindoFinalidade] = useState<Relatorio | null>(null);
   /* A folha antes de baixar: conferir sem sair da tela. */
   const [previa, setPrevia] = useState<{ doc: DocumentoWord; r: Relatorio } | null>(null);
   const [gerando, setGerando] = useState(false);
@@ -159,12 +162,9 @@ export function Acompanhamentos({ houseId, casaLabel, papel }: {
     }
   }
 
-  async function baixar(r: Relatorio) {
-    const finalidade = window.prompt(
-      'Para que este documento vai ser usado? Fica registrado junto com o seu nome.',
-      r.finalidade ?? '');
-    if (!finalidade || !finalidade.trim()) return;
+  function baixar(r: Relatorio) { setPedindoFinalidade(r); }
 
+  async function baixarCom(r: Relatorio, finalidade: string) {
     setBaixando(r.id);
     try {
       const res = await api<{ nomeArquivo: string; conteudoBase64: string; aviso: string }>(
@@ -441,7 +441,7 @@ export function Acompanhamentos({ houseId, casaLabel, papel }: {
                       Ver em folha
                     </button>
                     <button className="btn sm ghost" disabled={baixando === r.id}
-                            onClick={() => void baixar(r)}>
+                            onClick={() => baixar(r)}>
                       {baixando === r.id ? 'Preparando…' : 'Baixar em Word'}
                     </button>
                     {r.situacao === 'aprovado' && (
@@ -510,11 +510,29 @@ export function Acompanhamentos({ houseId, casaLabel, papel }: {
           onFechar={() => setRastro(null)} />
       )}
 
+      {pedindoFinalidade && (
+        <FolhaDoMotivo
+          titulo="Baixar o documento"
+          explicacao={'A finalidade fica registrada junto com o seu nome, como em toda '
+            + 'saída de documento.'}
+          rotulo="Para que este documento vai ser usado"
+          exemplo="Ex.: relatório pedido pela Vara da Infância para a audiência de 20/12."
+          botao="Baixar" minimo={10} oQue="a finalidade"
+          inicial={pedindoFinalidade.finalidade ?? ''}
+          onFechar={() => setPedindoFinalidade(null)}
+          onEnviar={(finalidade) => {
+            const r = pedindoFinalidade;
+            setPedindoFinalidade(null);
+            void baixarCom(r, finalidade);
+          }}
+        />
+      )}
+
       {previa && (
         <FolhaDocumento
           doc={previa.doc} onFechar={() => setPrevia(null)}
           /* O download passa pelo servidor porque exportar é ato auditado. */
-          onBaixar={() => { const r = previa.r; setPrevia(null); void baixar(r); }} />
+          onBaixar={() => { const r = previa.r; setPrevia(null); baixar(r); }} />
       )}
     </>
   );

@@ -4160,6 +4160,21 @@ cobrar('no cartão da Equipe, um botão à vista e o resto no Mais ações (fase
     const fora = [...l.querySelectorAll(':scope > .membro-acoes > button.btn')];
     return fora.length <= 1;
   })));
+/* O Desativar abre a folha do motivo, com o campo à vista, e não a caixa do navegador (fase 389). */
+{
+  let caixa = false;
+  const viu = () => { caixa = true; };
+  pg.on('dialog', viu);
+  await pg.getByRole('button', { name: /^Desativar$/ }).first().click();
+  await pg.waitForTimeout(300);
+  const folha = pg.locator('.sheet').filter({ has: pg.locator('#motivo-txt') });
+  const abriu = await folha.isVisible();
+  const falta = abriu ? await folha.locator('.o-que-falta').innerText().catch(() => '') : '';
+  cobrar('o Desativar pede o motivo numa folha, com o que falta dito (fase 389)',
+    abriu && !caixa && /motivo/.test(falta), falta || 'a folha não abriu');
+  if (abriu) await folha.getByRole('button', { name: /^Cancelar$/ }).click();
+  pg.off('dialog', viu);
+}
 /* A própria Subgerência entra pela conta dela. Recarregar zera o
    servidor de mentira, e por isso este é o último passo. */
 erros.length = 0;

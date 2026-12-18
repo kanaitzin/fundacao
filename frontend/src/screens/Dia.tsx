@@ -16,6 +16,7 @@ import { isoDoCampo } from '../../../backend/src/kernel/common/tempo';
 import { EscolherAnexo, base64De } from '../anexos';
 import type { Escolhido } from '../anexos';
 import { OQueFalta } from '../o-que-falta';
+import { FolhaDoMotivo } from '../folha-do-motivo';
 import { pedirAChamada } from '../chamada-a-abrir';
 
 /**
@@ -1024,7 +1025,7 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
       )}
 
       {pedindoSub && (
-        <FolhaMotivoSimples
+        <FolhaDoMotivo
           titulo={`Não vou conseguir · ${pedindoSub.title}`}
           explicacao={'O pedido fica EM ABERTO até o líder do turno, a equipe técnica ou a '
             + 'coordenação decidir — e a atividade continua na linha do dia, marcada como '
@@ -1336,43 +1337,6 @@ function FolhaDelegar({ evento, houseId, onFechar, onDelegar }: {
           <button className="btn sec grow" onClick={onFechar}>Cancelar</button>
           <button className="btn grow" disabled={!pode} onClick={() => onDelegar(quem, motivo.trim())}>
             Passar adiante
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/**
- * FOLHA DE MOTIVO — o pedido de substituição.
- *
- * O motivo é o que a próxima pessoa vai ler para decidir. "Não posso" não
- * decide nada; "saio às 16h e a fono é às 15h" decide na hora.
- */
-function FolhaMotivoSimples({ titulo, explicacao, rotulo, exemplo, botao, onFechar, onEnviar }: {
-  titulo: string; explicacao: string; rotulo: string; exemplo: string; botao: string;
-  onFechar: () => void; onEnviar: (motivo: string) => void;
-}) {
-  const [motivo, setMotivo] = useState('');
-  const pode = motivo.trim().length >= 15;
-  return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="t-sub"
-         onClick={(e) => { if (e.target === e.currentTarget) onFechar(); }}>
-      <div className="sheet modal">
-        <h3 id="t-sub">{titulo}</h3>
-        <div className="notice c-info">{explicacao}</div>
-        <label className="f" htmlFor="sub-txt">
-          {rotulo}
-        </label>
-        <textarea id="sub-txt" value={motivo} onChange={(e) => setMotivo(e.target.value)}
-                  placeholder={exemplo} />
-        <OQueFalta itens={[
-          motivo.trim().length < 15 && 'escrever o motivo, com pelo menos 15 letras',
-        ]} />
-        <div className="row rodape">
-          <button className="btn sec grow" onClick={onFechar}>Cancelar</button>
-          <button className="btn grow" disabled={!pode} onClick={() => onEnviar(motivo.trim())}>
-            {botao}
           </button>
         </div>
       </div>

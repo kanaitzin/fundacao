@@ -5,6 +5,7 @@ import { pedirAPessoa } from '../pessoa-a-abrir';
 import { Cargo, EtiquetaDoCargo } from '../cargos';
 import { CARGO_COM_PROFISSAO, PROFISSOES } from '../../../backend/src/modules/identity/profissao.regra';
 import { Explica } from '../explica';
+import { FolhaDoMotivo } from '../folha-do-motivo';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
 
 interface Setor {
@@ -101,6 +102,7 @@ export function Equipe({ papel, irPara, todasAsCasas }: { papel: string; irPara?
   const [registrando, setRegistrando] = useState(false);
   const [revogando, setRevogando] = useState<Aparelho | null>(null);
   const [confirmando, setConfirmando] = useState<Membro | null>(null);
+  const [desativando, setDesativando] = useState<Membro | null>(null);
 
   /* Com quem eu faço o encontro de alinhamento (fase 322): a rota diz, e o banco decide. */
   const [alinhaveis, setAlinhaveis] = useState<Set<string>>(new Set());
@@ -350,13 +352,9 @@ export function Equipe({ papel, irPara, todasAsCasas }: { papel: string; irPara?
                       Nova senha
                     </button>
                     {m.ativo && (
-                      <button className="btn sm ghost" onClick={() => {
-                        const motivo = prompt('Motivo da desativação (fica registrado):') ?? '';
-                        if (motivo.trim().length >= 5) {
-                          acao(() => api(`/staff/${m.id}/deactivate`, {
-                            method: 'POST', body: JSON.stringify({ motivo }) }));
-                        }
-                      }}>Desativar</button>
+                      <button className="btn sm ghost" onClick={() => setDesativando(m)}>
+                        Desativar
+                      </button>
                     )}
                       </div>
                     </details>
@@ -509,6 +507,24 @@ export function Equipe({ papel, irPara, todasAsCasas }: { papel: string; irPara?
 
       {/* O líder da portaria (fase 353): o Gestor Geral e a Subgerência escolhem quem é. */}
       {aba === 'pessoas' && (papel === 'gestor_geral' || todasAsCasas) && <Porteiros />}
+
+      {desativando && (
+        <FolhaDoMotivo
+          titulo={`Desativar ${desativando.nome}`}
+          explicacao={'O acesso acaba na hora e as sessões abertas caem. Tudo o que a pessoa '
+            + 'registrou continua com o nome dela, e a conta pode ser reativada depois.'}
+          rotulo="Motivo da desativação (fica registrado)"
+          exemplo="Ex.: encerrou o contrato em 17/12."
+          botao="Desativar" minimo={5}
+          onFechar={() => setDesativando(null)}
+          onEnviar={(motivo) => {
+            const m = desativando;
+            setDesativando(null);
+            acao(() => api(`/staff/${m.id}/deactivate`, {
+              method: 'POST', body: JSON.stringify({ motivo }) }));
+          }}
+        />
+      )}
 
       {form && (
         <FormCadastro

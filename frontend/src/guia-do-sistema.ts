@@ -157,6 +157,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 389, dia: '18/12/2026', aba: 'equipe',
+    texto: 'Desativar alguém na Equipe, reabrir uma ocorrência e baixar um relatório dos Acompanhamentos agora abrem uma folha com o campo do motivo ou da finalidade à vista, que diz o que falta antes do botão. Antes vinha uma caixinha do navegador, que sumia com um toque fora. E a ocorrência reaberta já aparece reaberta, sem precisar fechar e abrir de novo.' },
   { fase: 388, dia: '18/12/2026', aba: 'equipe',
     texto: 'Na Equipe, cada cartão mostra um botão só: Convidar, Confirmar o e-mail ou, para quem foi desativado, Reativar. Editar, Nova senha, Desativar e, para o Gestor Geral, Tornar Subgerente ficam em Mais ações, que abre ali mesmo no cartão. Nenhuma função saiu.' },
   { fase: 387, dia: '16/12/2026', aba: 'dia',

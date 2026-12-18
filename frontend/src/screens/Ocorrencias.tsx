@@ -8,6 +8,7 @@ import { FolhaDocumento } from '../documentos';
 import type { ArquivoGerado } from '../documentos';
 import type { DocumentoWord } from '../docx';
 import { quemAssina } from '../quem-assina';
+import { FolhaDoMotivo } from '../folha-do-motivo';
 import { diaCurto as dia, diaEHora } from '../rotulos';
 import { Icone } from '../icones';
 import { Explica } from '../explica';
@@ -198,6 +199,7 @@ export function Ocorrencias({ houseId, papel }: { houseId: string; papel: string
   } | null>(null);
   const [aberta, setAberta] = useState<string | null>(null);
   const [encerrando, setEncerrando] = useState<ItemLista | null>(null);
+  const [reabrindo, setReabrindo] = useState<ItemLista | null>(null);
   /* As cobranças de relato: as MINHAS, e quem falta em cada ocorrência. */
   const [cobrancas, setCobrancas] = useState<Cobranca[]>([]);
   const [quemFalta, setQuemFalta] = useState<Record<string, Falta[]>>({});
@@ -736,14 +738,9 @@ export function Ocorrencias({ houseId, papel }: { houseId: string; papel: string
                       </button>
                     )}
                     {d.status === 'fechada' && analisa && (
-                      <button className="btn sm ghost" onClick={() => {
-                        const motivo = prompt('Por que reabrir? Fica registrado com o seu nome:') ?? '';
-                        if (motivo.trim().length >= 5) {
-                          acao(() => api(`/incidents/${o.id}/review`, {
-                            method: 'POST',
-                            body: JSON.stringify({ decisao: 'reabrir', nota: motivo }) }));
-                        }
-                      }}>Reabrir com histórico</button>
+                      <button className="btn sm ghost" onClick={() => setReabrindo(o)}>
+                        Reabrir com histórico
+                      </button>
                     )}
                   </div>
                   {d.status !== 'fechada' && !analisa && (
@@ -1044,6 +1041,24 @@ export function Ocorrencias({ houseId, papel }: { houseId: string; papel: string
             });
             if (ok) setEncerrando(null);
           }} />
+      )}
+
+      {reabrindo && (
+        <FolhaDoMotivo
+          titulo="Reabrir a ocorrência"
+          explicacao={'A ocorrência volta para análise. O fechamento de antes continua no '
+            + 'histórico, e o motivo fica registrado com o seu nome.'}
+          rotulo="Por que reabrir"
+          exemplo="Ex.: a escola mandou um relato novo sobre o mesmo dia."
+          botao="Reabrir" minimo={5}
+          onFechar={() => setReabrindo(null)}
+          onEnviar={async (motivo) => {
+            const o = reabrindo;
+            const ok = await acao(() => api(`/incidents/${o.id}/review`, {
+              method: 'POST', body: JSON.stringify({ decisao: 'reabrir', nota: motivo }) }));
+            if (ok) { setReabrindo(null); await abrirDetalhe(o.id, true); }
+          }}
+        />
       )}
     </>
   );
