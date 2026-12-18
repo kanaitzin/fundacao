@@ -35,7 +35,7 @@ function casa(id: string): Servidor {
 
 /** As rotas da instituição: respondidas pela casa-modelo. */
 const DA_INSTITUICAO = [
-  /^\/auth\//, /^\/prototipo\//, /^\/users\/me$/, /^\/houses$/, /^\/houses\/directory$/,
+  /^\/auth\//, /^\/prototipo\//, /^\/users\/me$/, /^\/users\/me\/favoritos$/, /^\/houses$/, /^\/houses\/directory$/,
   /^\/reports\/panel$/, /^\/reports\/metrics$/, /^\/reports\/ranking$/, /^\/timeline\/all$/, /^\/shifts\/general-ata/,
   /^\/impacto\/panorama$/, /^\/implantacao\//, /^\/assistente\//, /^\/staff\/alcance$/,
   /^\/avisos-no-celular\//, /^\/transfers\//,

@@ -20,7 +20,7 @@ começava escolhendo em qual acreditar.*
 
 | Arquivo | Por que sobreviveu |
 |---|---|
-| `der.md` | as 175 tabelas com o que cada coluna guarda. É referência de dado, não narrativa, e o `documentacao.spec.ts` cobra que toda tabela apareça lá |
+| `der.md` | as 176 tabelas com o que cada coluna guarda. É referência de dado, não narrativa, e o `documentacao.spec.ts` cobra que toda tabela apareça lá |
 | `roteiro-marcelo.md` (+ `.docx`) | é entregue à Casa 03, escrito para quem não conhece o sistema. O `.docx` é GERADO do `.md` por `scripts/roteiro-em-word.mjs` — não editar o Word à mão |
 
 ---
@@ -90,10 +90,10 @@ discordavam entre si.
 | Quanto | De onde sai |
 |---|---|
 | **19 partições** isoladas | pastas em `backend/src/modules/` |
-| **341 migrações** | `.sql` dentro das partições |
-| **175 tabelas** | `CREATE TABLE` nas migrações |
-| **222 suítes** | `backend/test/*.spec.ts` |
-| **1871 testes** | `it(` / `test(` nas suítes |
+| **342 migrações** | `.sql` dentro das partições |
+| **176 tabelas** | `CREATE TABLE` nas migrações |
+| **223 suítes** | `backend/test/*.spec.ts` |
+| **1875 testes** | `it(` / `test(` nas suítes |
 | **43 telas React** | `frontend/src/screens/*.tsx` |
 | **10 rotas sem porta** de tela | lista de exceções do `rotas-sem-porta.spec.ts` |
 | **15 ensaios de navegador** | scripts `ensaio*` do `frontend/package.json` |
@@ -590,6 +590,7 @@ arqueologia.
 | 387 | **O Dia em duas colunas no computador largo** (escolhido pelo dono em 16/12, a pauta item 60(c)). Medido a 1366 e 1920 px: a linha do dia só começava a 880 px do topo na coordenação (748 na Enfermagem), embaixo do que mudou, dos pedidos de substituição, do Foi à aula e da folha da noite, cada um esticado em mais de mil pixels. Hoje, a partir de 1280 px com a letra normal (1500 com a Grande, 1700 com a Maior, porque a letra aumentada é um zoom da página), a linha do dia fica na coluna principal e esses cartões numa coluna do lado, as duas a partir do alto: a linha começa a 450 px (408 na Enfermagem). Os dois invólucros (`dia-lado`, `dia-principal`, no `Dia.tsx`) não desenham caixa abaixo disso (`display:contents`), e a separação da 386 entre o último cartão e o filtro do dia se refaz atravessando o invólucro. Conferido elemento por elemento, antes e depois, de dia e de noite, na coordenação, no educador e na Enfermagem, a 360 e 1279 px e a 1366 px com a letra Maior: nada mudou de lugar. O `ensaio:por-cima` passou a achar o filtro do dia dentro da coluna principal. |
 | 388 | **Um botão à vista e o resto em Mais ações, na Equipe** (escolhido pelo dono em 18/12, a pauta item 60(b)). Cada cartão da Equipe tinha até cinco botões (Editar, Convidar ou Confirmar o e-mail, Tornar Subgerente, Nova senha, Desativar ou Reativar), dezoito a vinte cartões por tela. Hoje fica à vista o que a conta pede agora (Convidar, Confirmar o e-mail ou, desativada, Reativar), e o resto abre no próprio cartão por um `details` (*Mais ações*, com o nome da pessoa para o leitor de tela). Nenhuma função saiu nem mudou de regra. O `ensaio:uso` abre o Mais ações para achar o Tornar Subgerente e cobra um botão à vista por cartão. |
 | 389 | **O motivo numa folha, e não na caixa do navegador** (anotado na 388). Desde a 331 o motivo e a finalidade vão num campo à vista, e três botões ainda usavam a caixa do navegador (`prompt`): o Desativar da Equipe, o Reabrir com histórico das Ocorrências e o Baixar em Word dos Acompanhamentos. Hoje os três abrem a `FolhaDoMotivo` (`frontend/src/folha-do-motivo.tsx`, a mesma que o Dia usava para o pedido de substituição), com o mínimo que o servidor confere e o que falta dito acima do botão. De passagem, a ocorrência reaberta continuava mostrando o detalhe de antes; hoje é relido. A `o-motivo-na-folha` reprova a caixa que voltar. |
+| 390 | **Os favoritos de cada pessoa** (pedido e decisões do dono em 18/12: *no computador e no celular os mesmos menus escolhidos como principal; pressionando nos botões dos menus no celular, abre todos e tu seleciona quais ficam*, e *viram a barra de baixo*). Até cinco telas por pessoa, guardadas no servidor (`user_favorite_screens`, identity/1802, só pela `app_meus_favoritos` e pela `app_gravar_favoritos`, para a própria conta ativa; cada escolha é uma linha nova), e conferidas pela `favoritos.regra.ts` (a mesma no servidor e no protótipo: até cinco, sem repetir, só telas do cargo). No celular são a barra de baixo, no computador o alto da coluna; sem escolha, a barra de sempre. Escolhe-se segurando o dedo na barra (600 ms, ou o botão direito), pelo *Escolher a barra de baixo* do Mais, pelo *Escolher os favoritos* da coluna ou pelo *Pôr nos favoritos* da faixa das irmãs; a aba do turno que sai dos favoritos vai para o Mais e para *Do turno*, no alto da coluna. Os atalhos da 315, que moravam só no aparelho, viraram os favoritos (`frontend/src/favoritos.tsx`). |
 | 355 | **As revisões da 1760 e as decisões de 06/12 sobre a portaria** (pedido do dono em 06/12: *rode os ensaios que não rodaram e as revisões da 1760*). As revisões do `banco-de-dados` e do `auditor-seguranca-lgpd` acharam, e a people/1761 fecha: a espera vale no dia em que a pessoa chegou (`app_espera_de_hoje`; a de outro dia só se encerra como *foi embora*); *entrou* confere de novo a autorização, o combinado e se a criança ainda está na casa; os textos do portão têm tamanho (CHECK no banco, 60 no documento, 500 nas notas, 300 no motivo do limite); a portaria lê só a observação que a portaria escreveu (`app_visitas_do_dia_no_portao`, pelo cargo de quem escreveu na época), e da equipe da casa só que existe; a ordem das travas é a mesma em toda função (o contato, depois a espera); quem aguarda não entra por fora da espera (`espera_ja_aberta`); as leituras por intervalo de instantes e as casas do portão como conjunto (`app_casas_do_portao`, `ix_visit_wait_aberta_casa`); o limite pela hora do relógio de verdade (`clock_timestamp`) e em fila com as entradas; os dois ajudantes sem alcance fora da aplicação. **Decidido pelo dono em 06/12:** só a portaria registra se a pessoa entrou ou foi embora (`desfecho_da_portaria`, `REGISTRA_O_DESFECHO`); a saída e a volta das crianças pelo portão valem nas oito casas; o Líder Noturno Geral continua liberando, e passa a ser avisado (nível `lider_noturno`); o histórico das visitas fica legível em qualquer dia; e o limite por hora passa a ser também da coordenação (a sua casa) e do líder da portaria (`app_define_limite_de_visitas`), com a exceção que a casa abre não barrada pela hora cheia, e contando nela. Suíte `a-portaria-das-oito-casas` (13 casos) |
 | 353 | **O líder da portaria cadastra os porteiros das oito casas** (pedido do dono em 05/12: *acesso ao pessoal da portaria, vamos fazer um para o líder da portaria e ele depois cadastra os demais*; decidido no mesmo dia: de todas as casas). Não é cargo novo: é a conta da portaria com a marca `lider_da_portaria` (identity/1759), que só o Gestor Geral e a Subgerência dão e tiram, na Equipe, em *Porteiros das casas*; o CHECK só aceita a marca na portaria, e um gatilho a tira quando o cargo muda. O líder ganha a aba **Porteiros** na Portaria (`frontend/src/porteiros.tsx`): cadastra o porteiro de qualquer casa da instituição, com a senha inicial mostrada uma vez e trocada no primeiro acesso; desativa com o motivo (as sessões se encerram, e o que ele registrou continua com o nome dele) e reativa. Não mexe na própria conta nem na de outro líder. Como a portaria não alcança casa pelas políticas, a lista e as casas vêm de funções SECURITY DEFINER com `search_path` (`app_porteiros`, `app_casas_para_porteiro`, `app_porteiro_criar`, `app_porteiro_ativo`, `app_marcar_lider_da_portaria`); cada ação vai à auditoria. Rotas `GET` e `POST /staff/porteiros`, `POST /staff/porteiros/:id/ativo` e `POST /staff/:id/lider-da-portaria`; `/users/me` diz `liderDaPortaria`. Suíte `o-lider-da-portaria` (6 casos) |
 | 352 | **Encontros e visitas familiares e visitas institucionais** (pedido do dono em 05/12; decidido: na aba Família do perfil, e a institucional nos dois sentidos). O cartão *Encontros e visitas* registra o encontro com a família, a visita familiar e a visita institucional, com o dia, onde foi (na casa, na casa da família, noutro lugar; na institucional, o órgão veio à casa ou a criança foi ao órgão), o órgão, quem esteve e o relato. Nada se apaga. Escrevem a técnica, a coordenação, a gestão, os dois líderes e o educador; a Enfermagem lê (`encontro_ou_visita`, people/1758, com a escrita só pela `app_registrar_encontro_ou_visita` e a data pelo `app_hoje()`); `GET` e `POST /people/:id/encontros-e-visitas`, no catálogo da Acolhe+AI. Suíte `os-encontros-e-as-visitas` (5 casos) |
@@ -647,7 +648,7 @@ cd frontend && npm run prototipo
 ```
 
 O `globalSetup` do Jest derruba e recria o schema a cada rodada, roda as
-341 migrações em ordem e aplica os seeds (`seed.ts`, `seed-fase2.ts`, `seed-fase4.ts`).
+342 migrações em ordem e aplica os seeds (`seed.ts`, `seed-fase2.ts`, `seed-fase4.ts`).
 
 ### Os ensaios — e por que cada um existe
 
@@ -714,7 +715,7 @@ rede-acolher/
 │   │   │   ├── documentos/     o contrato da folha e o gerador de .docx
 │   │   │   └── common/         CPF, criptografia, segredo, fuso da instituição
 │   │   └── modules/       19 partições, cada uma dona das próprias migrações
-│   ├── test/              222 suítes (e2e contra PostgreSQL real + estáticas)
+│   ├── test/              223 suítes (e2e contra PostgreSQL real + estáticas)
 │   ├── scripts/           ensaio-carga.ts, migrador compilado
 │   └── assets/timbre.png  a marca da Fundação, usada no documento em Word
 ├── frontend/
@@ -3187,7 +3188,7 @@ crescimento. Vídeo não entra no álbum: um minuto de vídeo de celular pesa co
 npm run ensaio:producao
 ```
 
-Constrói, cria um banco virgem, aplica as 341 migrações **pelo binário
+Constrói, cria um banco virgem, aplica as 342 migrações **pelo binário
 compilado**, sobe o serviço e confere `/health`. Não publica nada e não toca no
 banco de trabalho.
 

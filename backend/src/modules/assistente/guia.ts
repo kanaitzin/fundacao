@@ -294,6 +294,7 @@ export const FORA_DO_CATALOGO: Record<string, string> = {
   '/health': 'responde se o servidor está de pé, sem dado de ninguém',
   '/avisos-no-celular/chave': 'é a chave pública do aviso no celular',
   '/users/me': 'quem conversa já vai no contexto',
+  '/users/me/favoritos': 'as telas da barra da própria pessoa, que ela já vê na tela',
   '/alignments/encontros/vocabulario': 'são só as quatro periodicidades do encontro de alinhamento',
   '/alignments/encontros/comigo': 'o encontro de alinhamento é entre a pessoa e a coordenação; a assistente não lê',
   '/alignments/encontros/equipe': 'o encontro de alinhamento é entre a pessoa e a coordenação; a assistente não lê',

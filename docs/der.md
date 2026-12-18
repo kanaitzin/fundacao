@@ -1062,11 +1062,11 @@ ensinou, quem decide e a TI; **a palavra aprovada**, todos, porque é ela que a 
 de todos entende. Nada se apaga nem se reescreve: aprovar e recusar só o que espera,
 retirar só o aprovado (gatilho `app_ordem_da_decisao_da_palavra`).
 
-## Inventário — 175 tabelas por partição
+## Inventário — 176 tabelas por partição
 
 | Partição | Tabelas |
 |---|---|
-| identity (21) | institution, house, app_user, user_house_assignment, work_schedule, shift_assignment, user_session, login_attempt, audit_event, institutional_device, staff_role_grant, house_capacity_change, user_invite, house_shift_hours, app_user_role_period, shift_draft, shift_draft_item, auth_segredo, reset_request, house_night_sheet, evento_a_sair |
+| identity (22) | institution, house, app_user, user_house_assignment, work_schedule, shift_assignment, user_session, login_attempt, audit_event, institutional_device, staff_role_grant, house_capacity_change, user_invite, house_shift_hours, app_user_role_period, shift_draft, shift_draft_item, auth_segredo, reset_request, house_night_sheet, evento_a_sair, user_favorite_screens |
 | people (44) | person, care_episode, house_stay, profile_detail, health_condition, food_restriction, document, document_version, benefit_record, memory_record, memory_photo, transfer_request, transfer_message, admission_record, judicial_record, person_credential, person_correction, profile_detail_change, person_contact, family_stay, family_stay_note, outing_permission, kitchen_request, house_field_permission, birthday_ack, contact_visit_change, visit, visit_correction, kitchen_request_change, pia_aviso, document_due_notice, child_outing, memory_photo_person, person_contact_change, technical_session, technical_session_attachment, document_text, reavaliacao_aviso, photo_change, cadastro_nao_se_aplica, encontro_ou_visita, house_visit_limit, visit_wait, contact_bar |
 | shifts (16) | shift, handover, handover_receipt, handover_note, ata, ata_note, ata_note_attachment, ata_addendum, ata_episode, ata_episode_ack, general_night_ata, general_night_house_entry, general_night_house_amendment, ata_read_request, ata_write_request, shift_fim_aviso |
 | incidents (9) | incident, incident_person, incident_protected, incident_restraint, incident_synthesis, external_communication, incident_attachment, incident_notice_pending, incident_notice_sent |
@@ -1251,6 +1251,22 @@ contagens, nunca os números nem os textos. A gravação diz a versão que a pes
 pessoa gravou depois; um gatilho (`trg_folha_da_noite_nao_muda`) recusa UPDATE e DELETE de qualquer
 papel. As versões antigas são só de guarda: nenhuma tela as lê, e a pergunta de quanto tempo guardar
 o celular pessoal de sobreaviso está com o DPO (PARA-A-REUNIAO C14).
+
+### `user_favorite_screens` — os favoritos de cada pessoa
+As até cinco telas que a pessoa escolheu para a barra de baixo do celular e o alto da coluna
+do computador (fase 390, identity/1802). Ficam com a pessoa, e valem em qualquer aparelho em
+que ela entrar. Cada escolha é uma linha nova, vale a mais nova, e nada se apaga.
+
+| Coluna | Tipo | Observação |
+|---|---|---|
+| `id` | uuid | |
+| `user_id` | uuid | a pessoa |
+| `telas` | text[] | as chaves das telas, na ordem da barra, de 1 a 5; nulo é voltar ao padrão do cargo |
+| `saved_at` | timestamptz | quando escolheu |
+
+A aplicação não lê nem escreve a tabela: lê pela `app_meus_favoritos` e grava pela
+`app_gravar_favoritos`, as duas só para a própria conta ativa. O servidor confere antes, pela
+`favoritos.regra.ts` (a mesma do protótipo), que cada tela é do cargo de quem escolhe.
 
 ### `kitchen_request_change` — e o que a fase 162 mudou na cozinha
 O HISTÓRICO DE CADA PEDIDO EDITADO (people/1610): `request_id`, `house_id`,

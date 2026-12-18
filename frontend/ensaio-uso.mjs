@@ -6931,21 +6931,58 @@ console.log('\n🧭 A coluna curta, os atalhos e a barreira de erro (fase 315)')
   }
   cobrar('toda família abre cada irmã pela faixa do alto, nos sete cargos', semIrma.length === 0 && soma > 40, semIrma.join(' | ') || `${soma} irmãs`);
 
-  /* O atalho: fixar a escala na coluna, e ele é da pessoa. */
+  /* OS FAVORITOS (fase 390, no lugar dos atalhos da 315): pôr a escala nos favoritos
+     pela faixa das irmãs, e eles são da pessoa, guardados no servidor. */
   await pgM.locator('select.troca-cargo-sel').selectOption('coordenador'); await esp(1100);
   cargoAtual = 'coordenador';
+  const noAlto = () => pgM.locator('nav.tabbar button .rotulo').allInnerTexts();
+  const antesDosFavoritos = await noAlto();
   await pgM.locator('.portas-lateral button.familia', { hasText: 'Plantão' }).click(); await esp(500);
   await pgM.locator('.irmas-lista button', { hasText: 'A escala de plantão' }).click(); await esp(500);
-  await pgM.locator('.irmas-fixar').click(); await esp(400);
-  cobrar('fixar põe a tela nos atalhos, no alto da coluna',
-    (await pgM.locator('.portas-lateral .atalhos button .rotulo').allInnerTexts()).join('|') === 'A escala de plantão');
+  await pgM.locator('.irmas-fixar').click(); await esp(700);
+  const comAEscala = await noAlto();
+  cobrar('pôr nos favoritos leva a tela ao alto da coluna, sem o artigo, e mantém as de antes (fase 390)',
+    comAEscala.join('|') === [...antesDosFavoritos, 'Escala de plantão'].join('|'), comAEscala.join(' · '));
   await pgM.locator('nav.tabbar button', { hasText: 'Chamada' }).click(); await esp(500);
-  await pgM.locator('.portas-lateral .atalhos button').first().click(); await esp(600);
-  cobrar('e o atalho leva à tela com um toque', (await pgM.locator('main.conteudo').getAttribute('data-tela')) === 'escala');
+  await pgM.locator('nav.tabbar button', { hasText: 'Escala de plantão' }).click(); await esp(600);
+  cobrar('e o favorito leva à tela com um toque', (await pgM.locator('main.conteudo').getAttribute('data-tela')) === 'escala');
   await pgM.locator('select.troca-cargo-sel').selectOption('equipe_tecnica'); await esp(1100);
-  cobrar('a colega que entra no mesmo aparelho não herda o atalho', (await pgM.locator('.portas-lateral .atalhos').count()) === 0);
+  cobrar('a colega que entra no mesmo aparelho não herda os favoritos',
+    !(await noAlto()).includes('Escala de plantão'));
   await pgM.locator('select.troca-cargo-sel').selectOption('coordenador'); await esp(1100);
-  cobrar('e quem fixou continua com ele', (await pgM.locator('.portas-lateral .atalhos button').count()) === 1);
+  cobrar('e quem escolheu continua com eles', (await noAlto()).includes('Escala de plantão'));
+  /* A folha da escolha: volta ao padrão do cargo. */
+  await pgM.getByRole('button', { name: 'Escolher os favoritos' }).click(); await esp(400);
+  cobrar('a folha dos favoritos diz quantas estão escolhidas, de cinco',
+    /de 5 escolhidas/.test(await pgM.locator('.favoritos-conta').innerText()));
+  await pgM.getByRole('button', { name: 'Voltar ao padrão do cargo' }).click(); await esp(700);
+  cobrar('voltar ao padrão devolve a coluna de antes', (await noAlto()).join('|') === antesDosFavoritos.join('|'));
+
+  /* NO CELULAR: segurar o dedo na barra abre a escolha, e a barra muda. */
+  {
+    await pgM.setViewportSize({ width: 390, height: 820 }); await esp(600);
+    const visiveis = () => pgM.locator('nav.tabbar button:visible .rotulo').allInnerTexts();
+    const antes = await visiveis();
+    const caixa = await pgM.locator('nav.tabbar button:visible').nth(1).boundingBox();
+    await pgM.mouse.move(caixa.x + 10, caixa.y + 10); await pgM.mouse.down(); await esp(800); await pgM.mouse.up(); await esp(400);
+    const abriu = await pgM.locator('.favoritos-folha').isVisible();
+    cobrar('segurar o dedo na barra de baixo abre a escolha dos favoritos, sem abrir a tela tocada', abriu
+      && (await pgM.locator('main.conteudo').getAttribute('data-tela')) !== 'chamada');
+    if (abriu) {
+      await pgM.locator('.favoritos-folha button.favorito-opcao', { hasText: /^\s*Passagem\s*$/ }).click().catch(() => {});
+      await pgM.locator('.favoritos-folha button.favorito-opcao', { hasText: 'Ocorrências' }).first().click();
+      await pgM.getByRole('button', { name: 'Gravar os favoritos' }).click(); await esp(800);
+      const depois = await visiveis();
+      cobrar('a barra de baixo passa a ter os escolhidos, e o Mais traz o que saiu',
+        depois.includes('Ocorrências') && !depois.includes('Passagem') && depois.includes('Mais'), `${antes.join('·')} → ${depois.join('·')}`);
+      await pgM.locator('nav.tabbar button:visible', { hasText: 'Mais' }).click(); await esp(400);
+      cobrar('e a Passagem continua no Mais', (await pgM.locator('.mais-grade b.ff', { hasText: /^Passagem$/ }).count()) === 1);
+      await pgM.getByRole('button', { name: 'Escolher a barra de baixo' }).click(); await esp(400);
+      await pgM.getByRole('button', { name: 'Voltar ao padrão do cargo' }).click(); await esp(700);
+      cobrar('e o padrão volta pela folha', (await visiveis()).join('|') === antes.join('|'));
+    }
+    await pgM.setViewportSize({ width: 1366, height: 900 }); await esp(600);
+  }
 
   /* A lista inteira continua a um toque, e o aparelho lembra. */
   const curtas = (await naColuna()).length;

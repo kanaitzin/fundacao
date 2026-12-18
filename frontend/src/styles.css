@@ -3131,7 +3131,7 @@ label{ letter-spacing:-.005em }
 @media (min-width:1080px){
   .irmas-fixar{ display:inline-flex }
   .portas-lateral .grupo-titulo{ padding:0 10px; margin:0 0 6px; display:flex; align-items:center; gap:8px }
-  .portas-lateral .grupo.atalhos{ margin-bottom:16px }
+  .portas-lateral .grupo.do-turno{ margin-bottom:16px }
   .portas-lateral button.familia .familia-conta{
     margin-left:auto; flex:none; min-width:22px; padding:1px 6px; border-radius:999px;
     font-size:11px; font-weight:800; line-height:1.5; text-align:center;
@@ -3139,12 +3139,12 @@ label{ letter-spacing:-.005em }
   }
   .portas-lateral button.familia.on .familia-conta{ background:transparent; color:inherit; border-color:currentColor; opacity:.85 }
   .menu-modo{ display:block; margin:14px 0 4px; padding:10px 6px 0; border-top:1px solid var(--line) }
-  .menu-modo-botao{
+  .menu-modo-botao, .favoritos-botao{
     appearance:none; display:flex; align-items:center; gap:8px; width:100%;
     border:0; background:transparent; color:var(--muted); cursor:pointer;
     font:inherit; font-size:13px; font-weight:700; text-align:left; min-height:36px; padding:6px 8px; border-radius:10px;
   }
-  .menu-modo-botao:hover{ background:var(--raised); color:var(--ink) }
+  .menu-modo-botao:hover, .favoritos-botao:hover{ background:var(--raised); color:var(--ink) }
 }
 @media (max-width:520px){
   .irmas{ padding:6px 8px }
@@ -3819,3 +3819,18 @@ main.conteudo > .dia-colunas{ animation:none }
 .mais-acoes > summary::after{ content:"\00a0▾"; }
 .mais-acoes[open] > summary::after{ content:"\00a0▴"; }
 .mais-acoes > .membro-acoes{ flex-basis:100%; border-top:0; padding-top:0 }
+
+/* OS FAVORITOS (fase 390): a folha que escolhe as telas da barra de baixo e do alto
+   da coluna. A tela escolhida leva o número da ordem dela na barra. */
+.favoritos-conta{ font-weight:600; margin:6px 0 10px }
+.favoritos-grade{ display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap:8px }
+.favorito-opcao{
+  display:flex; align-items:center; gap:8px; min-height:44px; padding:8px 12px; text-align:left;
+  border:1px solid var(--campo); border-radius:var(--r-sm); background:var(--surface); color:var(--ink); cursor:pointer;
+}
+.favorito-opcao.on{ border-color:var(--brand-solid); border-width:2px; padding:7px 11px }
+.favorito-opcao:disabled{ opacity:.55; cursor:not-allowed }
+.favorito-ordem{
+  flex:none; width:24px; height:24px; border-radius:50%; display:grid; place-items:center;
+  background:var(--brand-solid); color:var(--on-solid); font-size:12px; font-weight:700;
+}

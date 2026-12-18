@@ -296,7 +296,7 @@ tinham fechado sem o relógio adiantado).
 pauta arrumada para o Marcelo; e a setinha de trocar de casa e o 1.0, com o `implantacao`.
 **Se o dono preferir outra ordem, vale a dele**, e este bloco se reescreve.
 
-### Onde estamos — 18/12/2026, fase 389
+### Onde estamos — 18/12/2026, fase 390
 
 **Não falta código para o piloto.** O Grupo 1 do §9 está vazio desde a fase 139.
 A frente do visual (150 e 151) está FEITA. **A lista de rotas sem teste do §9
@@ -549,8 +549,9 @@ as quatro últimas fases acharam defeito em código que compilava e passava.
 | 387 | **o Dia em duas colunas no computador largo** (escolhido pelo dono em 16/12): a partir de 1280 px, a linha do dia na coluna principal e o que mudou, os pedidos, o Foi à aula e a folha da noite do lado; a linha do dia sobe de 880 para 450 px do topo, e abaixo disso nada mudou de lugar (`dia-lado`, `dia-principal`) |
 | 388 | **um botão à vista e o resto em Mais ações, na Equipe** (escolhido pelo dono em 18/12): o cartão de cada pessoa tinha até cinco botões; fica o que a conta pede agora (Convidar, Confirmar o e-mail ou Reativar) e o resto abre no cartão (`details.mais-acoes`) |
 | 389 | **o motivo numa folha, e não na caixa do navegador** (anotado na 388): o Desativar da Equipe, o Reabrir das Ocorrências e o Baixar dos Acompanhamentos ainda usavam o `prompt`; hoje abrem a `FolhaDoMotivo` (`folha-do-motivo.tsx`), e a ocorrência reaberta é relida |
+| 390 | **os favoritos de cada pessoa** (pedido de 18/12): até cinco telas, no servidor, iguais no celular e no computador; no celular a barra de baixo, escolhida segurando o dedo nela; no computador o alto da coluna, no lugar dos atalhos da 315 (identity/1802, `favoritos.tsx`) |
 
-**Medido no fim da 389:** 341 migrações, 175 tabelas, 222 suítes, 1871 testes; nas 237 e 238, a suíte inteira
+**Medido no fim da 390:** 342 migrações, 176 tabelas, 223 suítes, 1875 testes; nas 237 e 238, a suíte inteira
 verde (1363 de 1363, depois de consertar as três conferências que o relatório das vivências deixou soltas) e o
 `ensaio:uso` (739 cobranças, sem reprovação, com o relatório das vivências aberto e o Word baixado); **não rodou**
 nas 237 e 238 o relógio adiantado, o do celular, o de acessibilidade, o `ensaio:acolhe` nem a simulação contra o servidor;

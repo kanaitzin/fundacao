@@ -11,7 +11,12 @@ import { isoNaInstituicao } from '../../../backend/src/kernel/common/tempo';
 import { folhaDaNoiteLimpa, oQueFaltaNaFolhaDaNoite, podeEscreverAFolhaDaNoite } from '../../../backend/src/modules/houses/folha-da-noite.regra';
 import { horaNaInstituicao as horaDaTurnoNaInstituicao, INICIO_DO_DIURNO, INICIO_DO_NOTURNO, periodoDaHora } from '../turno';
 import type { Casa } from '../mock-casa';
+import { ALCANCE_POR_CARGO } from '../../../backend/src/modules/identity/alcance';
+import { recusaDosFavoritos } from '../../../backend/src/modules/identity/favoritos.regra';
 import { SEGUE } from './segue';
+
+/* OS FAVORITOS DE CADA PESSOA (fase 390): na casa-modelo, por pessoa, como no servidor. */
+const FAVORITOS = new Map<string, string[] | null>();
 
 export function rotasEntradaECasa(aCasa: Casa, rota: string, seg: string[], q: URLSearchParams,
                    b: any, metodo: string): unknown {
@@ -138,6 +143,15 @@ export function rotasEntradaECasa(aCasa: Casa, rota: string, seg: string[], q: U
     // Vale enquanto a página estiver aberta: a partir daqui a conta pede senha.
     aCasa.eu.senha = String(b.novaSenha ?? '');
     return { ok: true, aviso: 'Senha criada. No protótipo ela vale só nesta janela.' };
+  }
+  if (rota === '/users/me/favoritos') {
+    if (metodo === 'GET') return { telas: FAVORITOS.get(aCasa.eu.id) ?? null };
+    const areas = new Set(ALCANCE_POR_CARGO.find((a) => a.cargo === aCasa.eu.role)?.areas.map((x) => x.area) ?? []);
+    const recusa = b.telas === undefined ? 'Mande a lista das telas escolhidas.'
+      : recusaDosFavoritos(b.telas, (tela) => areas.has(tela));
+    if (recusa) return new aCasa.Recusa(400, recusa);
+    FAVORITOS.set(aCasa.eu.id, b.telas);
+    return { telas: b.telas };
   }
   if (rota === '/users/me') {
     return {

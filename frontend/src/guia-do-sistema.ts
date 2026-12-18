@@ -157,6 +157,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 390, dia: '18/12/2026',
+    texto: 'Cada pessoa escolhe as suas telas favoritas, até cinco. No celular elas viram a barra de baixo, e no computador ficam no alto da coluna, iguais em qualquer aparelho em que você entrar. Para escolher, segure o dedo na barra de baixo, ou toque em Mais e em Escolher a barra de baixo; no computador, Escolher os favoritos, no pé da coluna, ou Pôr nos favoritos na faixa do alto da tela. O que não está nos favoritos continua no Mais e na coluna, e Voltar ao padrão do cargo devolve a barra de sempre. Os Meus atalhos do computador viraram os favoritos.' },
   { fase: 389, dia: '18/12/2026', aba: 'equipe',
     texto: 'Desativar alguém na Equipe, reabrir uma ocorrência e baixar um relatório dos Acompanhamentos agora abrem uma folha com o campo do motivo ou da finalidade à vista, que diz o que falta antes do botão. Antes vinha uma caixinha do navegador, que sumia com um toque fora. E a ocorrência reaberta já aparece reaberta, sem precisar fechar e abrir de novo.' },
   { fase: 388, dia: '18/12/2026', aba: 'equipe',

@@ -15,6 +15,8 @@ import { DitadoNosCampos } from './ditado';
 import { CuidadoComAsPalavras } from './cuidado-com-as-palavras';
 import { TravaPorTempoParado } from './tempo-parado';
 import { MarcaDagua } from './marca-dagua';
+import { FolhaDosFavoritos, useFavoritos, useToqueLongo, type TelaEscolhivel } from './favoritos';
+import { MAXIMO_DE_FAVORITOS } from '../../backend/src/modules/identity/favoritos.regra';
 import { AcolheAI } from './acolhe';
 import { Sugestoes } from './screens/Sugestoes';
 import { api, setToken, ligarFilaAoServidor, quandoASessaoTerminar, casaAbertaNaTela } from './api';
@@ -605,26 +607,11 @@ export function App() {
     setMenuCompleto(completo);
     try { localStorage.setItem('rede-acolher.menu', completo ? 'completo' : 'curto'); } catch { /* vale até fechar */ }
   };
-  /* Os atalhos são DA PESSOA, e não do aparelho: o tablet é da casa, e o que uma
-     educadora fixou não aparece para a colega que entra depois. */
-  const chaveDosAtalhos = me ? `rede-acolher.atalhos.${me.id}` : null;
-  const [atalhos, setAtalhos] = useState<string[]>([]);
-  useEffect(() => {
-    if (!chaveDosAtalhos) { setAtalhos([]); return; }
-    try {
-      const lido: unknown = JSON.parse(localStorage.getItem(chaveDosAtalhos) ?? '[]');
-      setAtalhos(Array.isArray(lido) ? lido.filter((x): x is string => typeof x === 'string') : []);
-    } catch { setAtalhos([]); }
-  }, [chaveDosAtalhos]);
-  const fixarAtalho = (destino: string, fixar: boolean) => {
-    setAtalhos((antes) => {
-      const depois = fixar ? (antes.includes(destino) ? antes : [...antes, destino]) : antes.filter((x) => x !== destino);
-      if (chaveDosAtalhos) {
-        try { localStorage.setItem(chaveDosAtalhos, JSON.stringify(depois)); } catch { /* vale até fechar */ }
-      }
-      return depois;
-    });
-  };
+  /* OS FAVORITOS (fase 390): da pessoa, no servidor, iguais em todo aparelho. No lugar
+     dos atalhos da fase 315, que moravam só neste aparelho. */
+  const { favoritos, gravarFavoritos } = useFavoritos(me?.id ?? null);
+  const [escolhendoFavoritos, setEscolhendoFavoritos] = useState(false);
+  const toqueLongo = useToqueLongo(() => setEscolhendoFavoritos(true));
   /* A irmã em que a pessoa esteve por último em cada família, nesta sessão: tocar na
      família de novo volta para ela, e não para a primeira da lista. */
   const [ultimaDaFamilia, setUltimaDaFamilia] = useState<Record<string, string>>({});
@@ -859,7 +846,33 @@ export function App() {
   const portasNaBarra = abasDoTurno.length === 0 && doMais.length <= 4
     ? PORTAS.filter((porta) => ve(porta.aba))
         .sort((a, b) => Number(a.aba === 'encontros') - Number(b.aba === 'encontros')) : [];
-  const temMais = doMais.length > 0 && !portasNaBarra.length;
+  /*
+   * OS FAVORITOS NA BARRA (fase 390). Sem escolha, a barra é a de sempre (o padrão do
+   * cargo). Com escolha, a barra mostra as telas escolhidas, na ordem em que a pessoa
+   * as escolheu; as abas do turno que ficaram de fora vão para o Mais e para o alto da
+   * coluna, porque nada some.
+   */
+  const telasEscolhiveis: TelaEscolhivel[] = [
+    ...abasDoTurno,
+    ...PORTAS.filter((porta) => ve(porta.aba) && !abasDoTurno.some((t) => t.aba === porta.aba))
+      .map((porta) => ({ aba: porta.aba, icone: porta.icone, label: porta.titulo,
+        /* Na barra do celular vai sem o artigo do começo: "Escala de plantão", e não "A escala de plantão". */
+        curto: /^(A|O|As|Os) /.test(porta.titulo) ? porta.titulo.replace(/^(A|O|As|Os) (.)/, (_, _a, c: string) => c.toUpperCase()) : undefined })),
+  ];
+  const padraoDaBarra = (abasDoTurno.length ? abasDoTurno.map((t) => t.aba) : portasNaBarra.map((porta) => porta.aba))
+    .slice(0, MAXIMO_DE_FAVORITOS);
+  const favoritosQueValem = (favoritos ?? []).filter((a) => telasEscolhiveis.some((t) => t.aba === a));
+  const comFavoritos = favoritosQueValem.length > 0;
+  const naBarra: TelaEscolhivel[] = comFavoritos
+    ? favoritosQueValem.map((a) => telasEscolhiveis.find((t) => t.aba === a)!) : abasDoTurno;
+  const turnoDeFora = comFavoritos ? abasDoTurno.filter((t) => !favoritosQueValem.includes(t.aba)) : [];
+  const meusFavoritos = comFavoritos ? favoritosQueValem : padraoDaBarra;
+  const porNosFavoritos = (destino: string, por: boolean) => {
+    const depois = por ? [...meusFavoritos.filter((a) => a !== destino), destino] : meusFavoritos.filter((a) => a !== destino);
+    if (por && depois.length > MAXIMO_DE_FAVORITOS) { setEscolhendoFavoritos(true); return; }
+    gravarFavoritos(depois.length ? depois : null).catch(() => setEscolhendoFavoritos(true));
+  };
+  const temMais = comFavoritos ? telasEscolhiveis.length > naBarra.length : doMais.length > 0 && !portasNaBarra.length;
 
   /*
    * A aba EFETIVA, e não a guardada.
@@ -1187,22 +1200,22 @@ export function App() {
             ))}
           </nav>
         )}
-        <nav className="tabbar" aria-label="Seções">
-          {abasDoTurno.map((t) => (
+        <nav className={`tabbar${comFavoritos ? ' com-favoritos' : ''}`} aria-label="Seções" {...toqueLongo}>
+          {naBarra.map((t) => (
             <button key={t.aba} className={abaEfetiva === t.aba ? 'on' : ''}
                     aria-label={'curto' in t && t.curto ? t.label : undefined}
                     onClick={() => tocarAba(t.aba)}>
               <Icone nome={t.icone} /> <span className="rotulo">{'curto' in t && t.curto ? t.curto : t.label}</span>
             </button>
           ))}
-          {portasNaBarra.map((porta) => (
+          {!comFavoritos && portasNaBarra.map((porta) => (
             <button key={porta.aba} className={`so-no-celular ${abaEfetiva === porta.aba ? 'on' : ''}`}
                     onClick={() => tocarAba(porta.aba)}>
               <Icone nome={porta.icone} /> <span className="rotulo">{porta.titulo}</span>
             </button>
           ))}
           {temMais && (
-            <button className={`so-no-celular ${(OUTRAS.has(abaEfetiva) || PORTAS.some((p) => p.aba === abaEfetiva)) && !abasDoTurno.some((t) => t.aba === abaEfetiva) ? 'on' : ''}`}
+            <button className={`so-no-celular ${(comFavoritos || OUTRAS.has(abaEfetiva) || PORTAS.some((p) => p.aba === abaEfetiva)) && !naBarra.some((t) => t.aba === abaEfetiva) ? 'on' : ''}`}
                     onClick={() => setMais(true)}>
               <Icone nome="mais" /> <span className="rotulo">Mais</span>
             </button>
@@ -1214,16 +1227,14 @@ export function App() {
           * lê a MESMA tabela. Uma lista, duas formas.
           */}
         <nav className={`portas-lateral${menuCompleto ? '' : ' coluna-curta'}`} aria-label="Todas as telas">
-          {/* OS ATALHOS DA PESSOA (fase 315): só na coluna curta, onde a irmã fixada
-              deixa de pedir dois toques. */}
-          {!menuCompleto && atalhos.some((a) => ve(a) && PORTAS.some((porta) => porta.aba === a)) && (
-            <div className="grupo atalhos">
-              <h2 className="grupo-titulo">Meus atalhos</h2>
-              {porOrdemAlfabetica(PORTAS.filter((porta) => atalhos.includes(porta.aba) && ve(porta.aba)), (porta) => porta.titulo).map((porta) => (
-                <button key={porta.aba} className={`atalho${aba === porta.aba ? ' on' : ''}`}
-                        title={porta.descricao}
-                        onClick={() => tocarAba(porta.aba)}>
-                  <Icone nome={porta.icone} /> <span className="rotulo">{porta.titulo}</span>
+          {/* As abas do turno que ficaram fora dos favoritos (fase 390): no alto da
+              coluna, para nada sumir do computador. */}
+          {turnoDeFora.length > 0 && (
+            <div className="grupo do-turno">
+              <h2 className="grupo-titulo">Do turno</h2>
+              {turnoDeFora.map((t) => (
+                <button key={t.aba} className={abaEfetiva === t.aba ? 'on' : ''} onClick={() => tocarAba(t.aba)}>
+                  <Icone nome={t.icone} /> <span className="rotulo">{t.label}</span>
                 </button>
               ))}
             </div>
@@ -1249,7 +1260,7 @@ export function App() {
                   </button>
                 ) : (
                   <button key={entrada.familia.cod}
-                          className={`familia${entrada.irmas.some((irma) => irma.aba === aba && !atalhos.includes(irma.aba)) ? ' on' : ''}`}
+                          className={`familia${entrada.irmas.some((irma) => irma.aba === aba) ? ' on' : ''}`}
                           title={entrada.irmas.map((irma) => irma.titulo).join(' · ')}
                           aria-label={`${entrada.familia.titulo}: ${entrada.irmas.length} telas`}
                           onClick={() => {
@@ -1287,6 +1298,11 @@ export function App() {
         </nav>
         {/* Fora da `nav` das portas, de propósito: os ensaios apertam cada botão da
             coluna, e este troca a forma dela. */}
+        <div className="menu-modo favoritos-modo">
+          <button className="favoritos-botao" onClick={() => setEscolhendoFavoritos(true)}>
+            <Icone nome="mais" tamanho={16} /> <span>Escolher os favoritos</span>
+          </button>
+        </div>
         {PORTAS.filter((porta) => ve(porta.aba)).length > colunaCurta(ve).length && (
           <div className="menu-modo">
             <button className="menu-modo-botao" aria-pressed={menuCompleto}
@@ -1327,7 +1343,7 @@ export function App() {
         {(() => {
           const daFamilia = irmasDe(String(abaEfetiva), ve);
           if (!daFamilia) return null;
-          const fixada = atalhos.includes(String(abaEfetiva));
+          const fixada = meusFavoritos.includes(String(abaEfetiva));
           return (
             <nav className="irmas" aria-label={`Telas de ${daFamilia.familia.titulo}`}>
               <span className="irmas-titulo">
@@ -1349,13 +1365,11 @@ export function App() {
                   </button>
                 ))}
               </span>
-              {!menuCompleto && (
-                <button className="irmas-fixar" aria-pressed={fixada}
-                        title={fixada ? 'Tirar esta tela dos seus atalhos da coluna' : 'Pôr esta tela nos seus atalhos, no alto da coluna'}
-                        onClick={() => fixarAtalho(String(abaEfetiva), !fixada)}>
-                  <Icone nome={fixada ? 'conferido' : 'mais'} tamanho={14} /> {fixada ? 'Nos meus atalhos' : 'Fixar nos atalhos'}
-                </button>
-              )}
+              <button className="irmas-fixar" aria-pressed={fixada}
+                      title={fixada ? 'Tirar esta tela dos seus favoritos' : 'Pôr esta tela nos seus favoritos, na barra de baixo e no alto da coluna'}
+                      onClick={() => porNosFavoritos(String(abaEfetiva), !fixada)}>
+                <Icone nome={fixada ? 'conferido' : 'mais'} tamanho={14} /> {fixada ? 'Nos favoritos' : 'Pôr nos favoritos'}
+              </button>
             </nav>
           );
         })()}
@@ -1650,6 +1664,15 @@ export function App() {
                    onChange={(e) => setBuscaMais(e.target.value)} />
             {!portasDoMais.length && <p className="mutetxt" role="status">Nenhuma tela com esse nome.</p>}
             <div className={`mais-grade${buscaMais.trim() ? ' com-busca' : ''}`} style={{ marginTop: 12 }}>
+              {turnoDeFora.filter((t) => !buscaMais.trim() || semAcento(t.label).includes(semAcento(buscaMais.trim())))
+                .map((t) => (
+                <button key={t.aba} className="card row" onClick={() => { tocarAba(t.aba); setMais(false); }}>
+                  <span className="porta-icone"><Icone nome={t.icone} /></span>
+                  <div className="grow" style={{ textAlign: 'left' }}>
+                    <b className="ff">{t.label}</b>
+                  </div>
+                </button>
+              ))}
               {portasDoMais.map((porta) => (
                 <button key={porta.aba} className="card row" title={porta.descricao}
                         onClick={() => { setAba(porta.aba as typeof aba); setMais(false); }}>
@@ -1661,11 +1684,21 @@ export function App() {
                 </button>
               ))}
             </div>
-            <button className="btn sec block" style={{ marginTop: 16 }} onClick={() => setMais(false)}>
+            <button className="btn sec block" style={{ marginTop: 16 }}
+                    onClick={() => { setMais(false); setEscolhendoFavoritos(true); }}>
+              Escolher a barra de baixo
+            </button>
+            <p className="mutetxt" style={{ marginTop: 6 }}>Ou segure o dedo na barra de baixo.</p>
+            <button className="btn sec block" style={{ marginTop: 10 }} onClick={() => setMais(false)}>
               Fechar
             </button>
           </div>
         </div>
+      )}
+
+      {escolhendoFavoritos && (
+        <FolhaDosFavoritos telas={telasEscolhiveis} escolhidas={meusFavoritos} comPadrao={comFavoritos}
+                           onFechar={() => setEscolhendoFavoritos(false)} onGravar={gravarFavoritos} />
       )}
 
       {(sugerirSenha || trocarSenha) && (
