@@ -4149,10 +4149,10 @@ if (!(await aba('Equipe'))) await doMais('Equipe');
 const equipe176 = await conteudo();
 cobrar('a Equipe do gestor mostra a Subgerência, com as oito casas',
   /Graça Vieira/.test(equipe176) && /Subgerente/.test(equipe176));
-/* Desde a 388 o botão mora no Mais ações de cada cartão: abre-se o de quem é da coordenação. */
-const cartaoCoord = pg.locator('li.membro').filter({ has: pg.locator('summary') })
-  .filter({ hasText: /Coordenação da casa/ }).first();
-if (await cartaoCoord.count()) { await cartaoCoord.locator('summary').click(); await pg.waitForTimeout(300); }
+/* Desde a 388 o botão mora no Mais ações de cada cartão: abrem-se todos, e procura-se o botão. */
+for (const sm of await pg.locator('li.membro details.mais-acoes > summary').all()) {
+  await sm.click(); await pg.waitForTimeout(60);
+}
 cobrar('e oferece tornar Subgerência quem é da coordenação de uma casa',
   (await pg.getByRole('button', { name: /^Tornar Subgerente$/ }).count()) > 0);
 cobrar('no cartão da Equipe, um botão à vista e o resto no Mais ações (fase 388)',
