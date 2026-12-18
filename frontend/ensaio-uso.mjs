@@ -6935,7 +6935,7 @@ console.log('\n🧭 A coluna curta, os atalhos e a barreira de erro (fase 315)')
      pela faixa das irmãs, e eles são da pessoa, guardados no servidor. */
   await pgM.locator('select.troca-cargo-sel').selectOption('coordenador'); await esp(1100);
   cargoAtual = 'coordenador';
-  const noAlto = () => pgM.locator('nav.tabbar button .rotulo').allInnerTexts();
+  const noAlto = async () => (await pgM.locator('nav.tabbar button .rotulo').allInnerTexts()).map((t) => t.trim()).filter((t) => t && t !== 'Mais');
   const antesDosFavoritos = await noAlto();
   await pgM.locator('.portas-lateral button.familia', { hasText: 'Plantão' }).click(); await esp(500);
   await pgM.locator('.irmas-lista button', { hasText: 'A escala de plantão' }).click(); await esp(500);
@@ -6969,7 +6969,7 @@ console.log('\n🧭 A coluna curta, os atalhos e a barreira de erro (fase 315)')
     cobrar('segurar o dedo na barra de baixo abre a escolha dos favoritos, sem abrir a tela tocada', abriu
       && (await pgM.locator('main.conteudo').getAttribute('data-tela')) !== 'chamada');
     if (abriu) {
-      await pgM.locator('.favoritos-folha button.favorito-opcao', { hasText: /^\s*Passagem\s*$/ }).click().catch(() => {});
+      await pgM.locator('.favoritos-folha button.favorito-opcao').filter({ has: pgM.locator('span.grow', { hasText: /^Passagem$/ }) }).click();
       await pgM.locator('.favoritos-folha button.favorito-opcao', { hasText: 'Ocorrências' }).first().click();
       await pgM.getByRole('button', { name: 'Gravar os favoritos' }).click(); await esp(800);
       const depois = await visiveis();

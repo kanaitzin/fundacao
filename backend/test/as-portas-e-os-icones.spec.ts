@@ -259,9 +259,10 @@ describe('As portas do sistema e os desenhos delas', () => {
     });
 
     it('a coluna, os atalhos, a faixa das irmãs e a folha Mais passam pela ordem', () => {
-      /* Quatro listas na coluna (os atalhos, a curta e a completa) e na faixa, e a da
-         folha Mais: toda vez que o App percorre portas para desenhar menu. */
-      expect((appTsx.match(/porOrdemAlfabetica\(/g) ?? []).length).toBeGreaterThanOrEqual(5);
+      /* As listas da coluna (a curta e a completa), a da faixa e a da folha Mais: toda vez
+         que o App percorre portas para desenhar menu. Os atalhos saíram na fase 390: os
+         favoritos vão na ordem que a pessoa escolheu, que é a ordem da barra. */
+      expect((appTsx.match(/porOrdemAlfabetica\(/g) ?? []).length).toBeGreaterThanOrEqual(4);
       expect(appTsx).toMatch(/porOrdemAlfabetica\(daFamilia\.irmas/);
       expect(appTsx).toMatch(/porOrdemAlfabetica\(colunaCurta\(ve\)/);
       /* O Guia continua na frente na folha Mais: é o Comece aqui. */
