@@ -3808,3 +3808,14 @@ main.conteudo > .dia-colunas{ animation:none }
   :root[data-letra="maior"] .dia-principal{ display:block; grid-column:1; grid-row:1; min-width:0 }
   :root[data-letra="maior"] .dia-principal > :first-child{ margin-top:0 !important }
 }
+
+/* ── MAIS AÇÕES NO CARTÃO DA EQUIPE (fase 388) ──
+   Um botão à vista e o resto num `details`. O resumo tem a cara do botão fantasma,
+   sem o triângulo do navegador (a palavra diz o que faz), e aberto ocupa a linha
+   inteira, abaixo do botão principal, com as ações dentro do cartão. */
+.mais-acoes{ display:contents }
+.mais-acoes > summary{ list-style:none; cursor:pointer }
+.mais-acoes > summary::-webkit-details-marker{ display:none }
+.mais-acoes > summary::after{ content:"\00a0▾"; }
+.mais-acoes[open] > summary::after{ content:"\00a0▴"; }
+.mais-acoes > .membro-acoes{ flex-basis:100%; border-top:0; padding-top:0 }

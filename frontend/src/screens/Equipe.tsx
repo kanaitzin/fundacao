@@ -272,8 +272,37 @@ export function Equipe({ papel, irPara, todasAsCasas }: { papel: string; irPara?
                     </button>
                   </div>
                 )}
+                {/*
+                  * UM BOTÃO À VISTA E O RESTO EM MAIS AÇÕES (fase 388, item 60(b) da pauta,
+                  * escolhido pelo dono em 18/12). Eram até cinco botões por cartão, dezoito
+                  * cartões, e o que se faz quase sempre ficava no meio do que quase nunca se
+                  * faz. À vista fica o que a conta pede agora: convidar, confirmar o e-mail
+                  * ou, desativada, reativar. Editar, a Subgerência, a senha inicial e
+                  * desativar abrem no próprio cartão, por um `details`, que o teclado e o
+                  * leitor de tela já sabem abrir e fechar.
+                  */}
                 {m.editavel && !m.proprio && (
                   <div className="membro-acoes">
+                    {!m.ativo ? (
+                      <button className="btn sm" onClick={() => acao(() =>
+                        api(`/staff/${m.id}/reactivate`, { method: 'POST', body: '{}' }))}>
+                        Reativar
+                      </button>
+                    ) : m.emailAConfirmar ? (
+                      <button className="btn sm" onClick={() => setConfirmando(m)}>
+                        Confirmar o e-mail
+                      </button>
+                    ) : (
+                      <button className="btn sm" onClick={() => acao(() =>
+                        api(`/staff/${m.id}/convite`, { method: 'POST', body: '{}' }))}>
+                        Convidar
+                      </button>
+                    )}
+                    <details className="mais-acoes">
+                      <summary className="btn sm ghost" aria-label={`Mais ações para ${m.nome}`}>
+                        Mais ações
+                      </summary>
+                      <div className="membro-acoes">
                     <button className="btn sm ghost" onClick={() => { setEditando(m); setForm(true); }}>
                       Editar
                     </button>
@@ -288,15 +317,11 @@ export function Equipe({ papel, irPara, todasAsCasas }: { papel: string; irPara?
                     {/* O e-mail que veio da casa, na promoção para todas as casas (fase 292):
                         quem confirma é quem pode editar esta conta, o Gestor Geral ou a
                         Subgerência. Até lá, o convite espera. */}
-                    {m.emailAConfirmar && m.ativo ? (
-                      <button className="btn sm" onClick={() => setConfirmando(m)}>
-                        Confirmar o e-mail
+                    {!m.ativo && (
+                      <button className="btn sm ghost" onClick={() => acao(() =>
+                        api(`/staff/${m.id}/convite`, { method: 'POST', body: '{}' }))}>
+                        Convidar
                       </button>
-                    ) : (
-                    <button className="btn sm" onClick={() => acao(() =>
-                      api(`/staff/${m.id}/convite`, { method: 'POST', body: '{}' }))}>
-                      Convidar
-                    </button>
                     )}
                     {/* A Subgerência (fase 176): só o Gestor Geral põe ou
                         tira, e só em quem é da coordenação. */}
@@ -324,7 +349,7 @@ export function Equipe({ papel, irPara, todasAsCasas }: { papel: string; irPara?
                     }}>
                       Nova senha
                     </button>
-                    {m.ativo ? (
+                    {m.ativo && (
                       <button className="btn sm ghost" onClick={() => {
                         const motivo = prompt('Motivo da desativação (fica registrado):') ?? '';
                         if (motivo.trim().length >= 5) {
@@ -332,12 +357,9 @@ export function Equipe({ papel, irPara, todasAsCasas }: { papel: string; irPara?
                             method: 'POST', body: JSON.stringify({ motivo }) }));
                         }
                       }}>Desativar</button>
-                    ) : (
-                      <button className="btn sm ghost" onClick={() => acao(() =>
-                        api(`/staff/${m.id}/reactivate`, { method: 'POST', body: '{}' }))}>
-                        Reativar
-                      </button>
                     )}
+                      </div>
+                    </details>
                   </div>
                 )}
             </li>

@@ -4149,8 +4149,17 @@ if (!(await aba('Equipe'))) await doMais('Equipe');
 const equipe176 = await conteudo();
 cobrar('a Equipe do gestor mostra a Subgerência, com as oito casas',
   /Graça Vieira/.test(equipe176) && /Subgerente/.test(equipe176));
+/* Desde a 388 o botão mora no Mais ações de cada cartão: abre-se o de quem é da coordenação. */
+const cartaoCoord = pg.locator('li.membro').filter({ has: pg.locator('summary') })
+  .filter({ hasText: /Coordenação da casa/ }).first();
+if (await cartaoCoord.count()) { await cartaoCoord.locator('summary').click(); await pg.waitForTimeout(300); }
 cobrar('e oferece tornar Subgerência quem é da coordenação de uma casa',
   (await pg.getByRole('button', { name: /^Tornar Subgerente$/ }).count()) > 0);
+cobrar('no cartão da Equipe, um botão à vista e o resto no Mais ações (fase 388)',
+  await pg.locator('li.membro').evaluateAll((ls) => ls.every((l) => {
+    const fora = [...l.querySelectorAll(':scope > .membro-acoes > button.btn')];
+    return fora.length <= 1;
+  })));
 /* A própria Subgerência entra pela conta dela. Recarregar zera o
    servidor de mentira, e por isso este é o último passo. */
 erros.length = 0;

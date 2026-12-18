@@ -157,6 +157,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 388, dia: '18/12/2026', aba: 'equipe',
+    texto: 'Na Equipe, cada cartão mostra um botão só: Convidar, Confirmar o e-mail ou, para quem foi desativado, Reativar. Editar, Nova senha, Desativar e, para o Gestor Geral, Tornar Subgerente ficam em Mais ações, que abre ali mesmo no cartão. Nenhuma função saiu.' },
   { fase: 387, dia: '16/12/2026', aba: 'dia',
     texto: 'No computador de tela larga, O Dia da Casa fica em duas colunas: a linha do dia na principal, logo depois do roteiro do turno, e o que mudou, os pedidos de substituição, o Foi à aula e a folha da noite na coluna do lado. Antes a linha do dia começava lá embaixo, depois desses cartões. No celular e no tablet nada mudou de lugar.' },
   { fase: 386, dia: '16/12/2026', aba: 'guia',

@@ -296,7 +296,7 @@ tinham fechado sem o relógio adiantado).
 pauta arrumada para o Marcelo; e a setinha de trocar de casa e o 1.0, com o `implantacao`.
 **Se o dono preferir outra ordem, vale a dele**, e este bloco se reescreve.
 
-### Onde estamos — 16/12/2026, fase 387
+### Onde estamos — 18/12/2026, fase 388
 
 **Não falta código para o piloto.** O Grupo 1 do §9 está vazio desde a fase 139.
 A frente do visual (150 e 151) está FEITA. **A lista de rotas sem teste do §9
@@ -547,8 +547,9 @@ as quatro últimas fases acharam defeito em código que compilava e passava.
 | 385 | **esperando por você, nos Avisos** (escolhido pelo dono em 15/12): a coordenação e a técnica encontram os pedidos da equipe e o que está para aprovar que esperam a decisão delas, cada uma só o que a regra dela deixa decidir, sem o conteúdo e com o Abrir da tela onde se decide (`GET /reports/esperando-por-voce`) |
 | 386 | **o computador numa escala só** (a auditoria de consistência de 16/12, escolhida pelo dono): no monitor, os **botões de largura inteira** (até 1046 px) ficam do tamanho do que dizem e lado a lado, o título da tela em um tamanho e o de seção em outro, os **cartões encostados** ganham espaço, as abas da Saúde e a faixa da Equipe cabem numa linha; a letra e o canto do `styles.css` numa escala, com o `o-visual-numa-escala` cobrando |
 | 387 | **o Dia em duas colunas no computador largo** (escolhido pelo dono em 16/12): a partir de 1280 px, a linha do dia na coluna principal e o que mudou, os pedidos, o Foi à aula e a folha da noite do lado; a linha do dia sobe de 880 para 450 px do topo, e abaixo disso nada mudou de lugar (`dia-lado`, `dia-principal`) |
+| 388 | **um botão à vista e o resto em Mais ações, na Equipe** (escolhido pelo dono em 18/12): o cartão de cada pessoa tinha até cinco botões; fica o que a conta pede agora (Convidar, Confirmar o e-mail ou Reativar) e o resto abre no cartão (`details.mais-acoes`) |
 
-**Medido no fim da 387:** 341 migrações, 175 tabelas, 221 suítes, 1869 testes; nas 237 e 238, a suíte inteira
+**Medido no fim da 388:** 341 migrações, 175 tabelas, 221 suítes, 1869 testes; nas 237 e 238, a suíte inteira
 verde (1363 de 1363, depois de consertar as três conferências que o relatório das vivências deixou soltas) e o
 `ensaio:uso` (739 cobranças, sem reprovação, com o relatório das vivências aberto e o Word baixado); **não rodou**
 nas 237 e 238 o relógio adiantado, o do celular, o de acessibilidade, o `ensaio:acolhe` nem a simulação contra o servidor;
