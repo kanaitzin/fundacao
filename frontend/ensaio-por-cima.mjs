@@ -150,6 +150,18 @@ for (const ap of APARELHOS) {
         if (!(await b.isVisible().catch(() => false))) continue;
         const t = (await b.innerText()).replace(/\s+/g, ' ').trim();
         await tocar(b); await pg.waitForTimeout(550);
+        /* Botão da coluna que abre uma folha (o Escolher os favoritos, fase 390): a barra do pé
+           é presa ao fim da folha e as opções correm por baixo dela quando se rola, como em
+           toda folha comprida. Mede-se a folha rolada até o fim, onde a barra fica no lugar
+           dela, e fecha-se antes do próximo botão, ou o resto da coluna seria medido por
+           baixo da folha aberta. */
+        const folha = pg.locator('.overlay .sheet');
+        if (await folha.count()) {
+          await folha.first().evaluate((s) => { s.scrollTop = s.scrollHeight; }); await pg.waitForTimeout(200);
+          await anotar(`${cargo} · ${t}`);
+          await tocar(pg.locator('.overlay .sheet button', { hasText: /^(Cancelar|Fechar)$/ }).first()); await pg.waitForTimeout(250);
+          continue;
+        }
         await anotar(`${cargo} · ${t}`); await abasDeDentro(`${cargo} · ${t}`);
       }
     } else {
