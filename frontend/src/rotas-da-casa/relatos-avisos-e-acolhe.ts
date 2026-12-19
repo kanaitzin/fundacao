@@ -283,7 +283,9 @@ export function rotasRelatosAvisosEAcolhe(aCasa: Casa, rota: string, seg: string
       }
     }
     if (tipos.includes('escrever_na_ata')) {
-      for (const p of aCasa.PEDIDOS_DE_ESCRITA.filter((x) => x.autorizado === null && x.quemId !== eu.id)) {
+      /* O líder só decide a ATA do turno dele, como no servidor (`app_decide_escrita_na_ata`). */
+      for (const p of aCasa.PEDIDOS_DE_ESCRITA.filter((x) => x.autorizado === null && x.quemId !== eu.id
+          && aCasa.decideEscritaNaAta(x.ataId, eu.role))) {
         itens.push({ tipo: 'escrever_na_ata', id: p.id, sobre: daAta(p.ataId), quem: p.quem, em: p.em, casa });
       }
     }

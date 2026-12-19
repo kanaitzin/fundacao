@@ -92,7 +92,8 @@ const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR',
 export function Avisos({ onMudou, irPara, alcanca = () => false, papel }: {
   onMudou?: () => void;
   /* O cargo de quem olha (fase 385): a coordenação e a técnica têm a aba
-     Esperando por você, com o que espera a decisão delas. */
+     Esperando por você, com o que espera a decisão delas, e desde a 391 também
+     o Líder Diurno e o Líder Noturno Geral (`esperando-por-voce.regra.ts`). */
   papel?: string;
   /* Abrir a tela do aviso. Sem o alcance do cargo, o botão não aparece: a tela
      diz onde continuar, mas não leva a uma porta fechada. */

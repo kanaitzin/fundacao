@@ -10,9 +10,11 @@
  * do servidor e do banco de cada coisa (o `PODE_AUTORIZAR_SUB`, o
  * `app_decide_escrita_na_ata`, o `app_decide_leitura_da_ata`, o
  * `app_approve_followup`, o `app_approve_report`, o `approveCommunication` e o
- * `app_decide_palavra`). O Líder Diurno e o Líder Noturno Geral também decidem
- * alguns destes, e a Enfermagem decide outras coisas: ficaram de fora, por
- * escolha do dono (*Coordenação e técnica*).
+ * `app_decide_palavra`). Desde a fase 391 (escolhido pelo dono em 19/12), o
+ * Líder Diurno e o Líder Noturno Geral também têm a aba, com o que a regra deles
+ * deixa decidir: a substituição, o pedido para escrever na ATA do turno deles e,
+ * o Líder Diurno, a leitura da linha restrita. A Enfermagem decide outras coisas
+ * e continua de fora.
  *
  * Não importa nada, como o `o-que-mudou.regra.ts`: o servidor, a tela e o
  * protótipo leem a MESMA lista.
@@ -33,6 +35,9 @@ export const O_QUE_ESPERA_CADA_CARGO: Readonly<Record<string, readonly TipoQueEs
     'acompanhamento', 'relatorio', 'comunicacao_externa', 'palavra',
   ],
   equipe_tecnica: ['substituicao', 'ler_a_linha_restrita', 'comunicacao_externa'],
+  /* A ATA do turno de cada um: a consulta pergunta o `app_decide_escrita_na_ata(período)`. */
+  lider_diurno: ['substituicao', 'escrever_na_ata', 'ler_a_linha_restrita'],
+  lider_noturno_geral: ['substituicao', 'escrever_na_ata'],
 };
 
 export const TEM_O_QUE_ESPERA = (cargo: string | null | undefined): boolean =>

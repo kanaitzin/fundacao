@@ -9,6 +9,9 @@
  * Cobra-se:
  *  - a coordenação encontra os sete tipos, e a técnica só os três que a regra
  *    dela deixa decidir (`O_QUE_ESPERA_CADA_CARGO`);
+ *  - desde a fase 391, o Líder Diurno e o Líder Noturno Geral encontram a
+ *    substituição e o pedido para escrever na ATA do turno DELES (o Líder Diurno
+ *    também a leitura da linha restrita), e nada do turno do outro;
  *  - o que a própria pessoa pediu ou escreveu não entra;
  *  - a linha não leva o conteúdo: nem o motivo do pedido, nem o texto da
  *    comunicação, nem o que a palavra quer dizer;
@@ -71,6 +74,8 @@ describe('Esperando por você', () => {
     t.coord = await login('coord.ai4@paodospobres.dev');
     t.educador = await login('educador.ai4@paodospobres.dev');
     t.coord3 = await login('coord.ai3@paodospobres.dev');
+    /* O Líder Noturno Geral da semente atende as oito casas, a Casa 04 inclusive. */
+    t.liderNoite = await login('lider.noturno@paodospobres.dev');
 
     const email = `tecnica.espera.${rodada}@paodospobres.dev`;
     const r = await request(http).post('/api/v1/staff').set(auth(t.coord))
@@ -79,6 +84,14 @@ describe('Esperando por você', () => {
     expect(r.status).toBe(201);
     pessoas.tecnica = r.body.id;
     t.tecnica = await entrarPelaPrimeiraVez(http, email, 'Senha-espera-1!');
+    /* A semente não tem Líder Diurno na Casa 04: a suíte cria um e o desativa no fim. */
+    const emailLider = `lider.espera.${rodada}@paodospobres.dev`;
+    const rl = await request(http).post('/api/v1/staff').set(auth(t.coord))
+      .send({ nome: 'Líder da Aba que Espera', email: emailLider, cargo: 'lider_diurno',
+        casaId: casas.AI4, senhaInicial: 'Senha-espera-1!' });
+    expect(rl.status).toBe(201);
+    pessoas.liderDia = rl.body.id;
+    t.liderDia = await entrarPelaPrimeiraVez(http, emailLider, 'Senha-espera-1!');
     const casa = casas.AI4;
     const crianca = (await admin.query(
       `SELECT s.person_id FROM house_stay s WHERE s.house_id = $1 AND s.ended_at IS NULL LIMIT 1`, [casa]))
@@ -101,6 +114,16 @@ describe('Esperando por você', () => {
     ids.escrita = await um1(
       `INSERT INTO ata_write_request (ata_id, house_id, requested_by, request_reason)
        VALUES ($1, $2, $3, $4) RETURNING id`, [ata, casa, pessoas.educador, MOTIVO]);
+    /* Uma ATA diurna também, para provar que cada líder só vê o turno dele. */
+    const turnoDia = await um1(
+      `INSERT INTO shift (house_id, period, on_date, opened_by, opened_at)
+       VALUES ($1, 'diurno', app_hoje() - 406, $2, now()) RETURNING id`, [casa, pessoas.coord]);
+    const ataDia = await um1(
+      `INSERT INTO ata (shift_id, house_id, on_date, period, status)
+       VALUES ($1, $2, app_hoje() - 406, 'diurno', 'rascunho') RETURNING id`, [turnoDia, casa]);
+    ids.escritaDia = await um1(
+      `INSERT INTO ata_write_request (ata_id, house_id, requested_by, request_reason)
+       VALUES ($1, $2, $3, $4) RETURNING id`, [ataDia, casa, pessoas.educador, MOTIVO]);
     ids.leitura = await um1(
       `INSERT INTO ata_read_request (ata_id, house_id, requested_by, request_reason)
        VALUES ($1, $2, $3, $4) RETURNING id`, [ata, casa, pessoas.educador, MOTIVO]);
@@ -133,7 +156,8 @@ describe('Esperando por você', () => {
     await admin.query(`UPDATE substitution_request SET status = 'recusada', authorized_by = $2,
                          decided_at = now(), decision_note = 'Decisão fictícia da suíte.' WHERE id = $1`,
       [ids.sub, p.coord]);
-    for (const [tabela, id] of [['ata_write_request', ids.escrita], ['ata_read_request', ids.leitura]]) {
+    for (const [tabela, id] of [['ata_write_request', ids.escrita], ['ata_write_request', ids.escritaDia],
+                                ['ata_read_request', ids.leitura]]) {
       await admin.query(`UPDATE ${tabela} SET granted = false, decided_by = $2, decided_at = now(),
                            decision_reason = 'Decisão fictícia da suíte.' WHERE id = $1 AND granted IS NULL`,
         [id, p.coord]);
@@ -154,12 +178,16 @@ describe('Esperando por você', () => {
       await request(http).post(`/api/v1/staff/${p.tecnica}/deactivate`).set(auth(t.coord))
         .send({ motivo: 'Conta fictícia da suíte da aba que espera.' });
     }
+    if (p?.liderDia) {
+      await request(http).post(`/api/v1/staff/${p.liderDia}/deactivate`).set(auth(t.coord))
+        .send({ motivo: 'Conta fictícia da suíte da aba que espera.' });
+    }
     await app.close(); await admin.end();
   });
 
   it('a coordenação encontra os sete tipos, menos a comunicação que ela mesma escreveu', async () => {
     const meus = daSuite(await espera(t.coord));
-    expect(meus.map((x) => x.tipo).sort()).toEqual([
+    expect([...new Set(meus.map((x) => x.tipo))].sort()).toEqual([
       'acompanhamento', 'comunicacao_externa', 'escrever_na_ata', 'ler_a_linha_restrita',
       'palavra', 'relatorio', 'substituicao',
     ]);
@@ -169,7 +197,8 @@ describe('Esperando por você', () => {
     expect(sub.sobre).toBe(`Atividade da aba que espera ${rodada}`);
     expect(sub.quem).toBeTruthy();
     expect(meus.find((x) => x.tipo === 'comunicacao_externa')!.sobre).toBe('Conselho Tutelar');
-    expect(meus.find((x) => x.tipo === 'escrever_na_ata')!.sobre).toMatch(/^ATA noturna de \d\d\/\d\d$/);
+    expect(meus.find((x) => x.id === ids.escrita)!.sobre).toMatch(/^ATA noturna de \d\d\/\d\d$/);
+    expect(meus.find((x) => x.id === ids.escritaDia)!.sobre).toMatch(/^ATA diurna de \d\d\/\d\d$/);
     expect(meus.find((x) => x.tipo === 'relatorio')!.sobre).toMatch(/^Judiciário de .+, de \d\d\/\d\d a \d\d\/\d\d$/);
     expect(meus.find((x) => x.tipo === 'acompanhamento')!.sobre).toMatch(/^Acompanhamento mensal de /);
   });
@@ -181,8 +210,23 @@ describe('Esperando por você', () => {
     expect(meus.find((x) => x.tipo === 'comunicacao_externa')!.id).toBe(ids.comCoord);
   });
 
+  it('o Líder Diurno encontra a substituição, a ATA diurna e a leitura restrita, e não a ATA da noite', async () => {
+    const meus = daSuite(await espera(t.liderDia));
+    expect([...new Set(meus.map((x) => x.tipo))].sort()).toEqual([...O_QUE_ESPERA_CADA_CARGO.lider_diurno].sort());
+    expect(meus.filter((x) => x.tipo === 'escrever_na_ata').map((x) => x.id)).toEqual([ids.escritaDia]);
+    expect(meus.find((x) => x.tipo === 'ler_a_linha_restrita')!.id).toBe(ids.leitura);
+  });
+
+  it('o Líder Noturno Geral encontra a substituição e a ATA da noite, e não a diurna nem a leitura restrita', async () => {
+    const meus = daSuite(await espera(t.liderNoite));
+    expect([...new Set(meus.map((x) => x.tipo))].sort()).toEqual([...O_QUE_ESPERA_CADA_CARGO.lider_noturno_geral].sort());
+    expect(meus.filter((x) => x.tipo === 'escrever_na_ata').map((x) => x.id)).toEqual([ids.escrita]);
+    expect(meus.find((x) => x.tipo === 'substituicao')!.id).toBe(ids.sub);
+  });
+
   it('a linha não leva o conteúdo: nem o motivo, nem o texto, nem o que a palavra quer dizer', async () => {
-    const tudo = JSON.stringify([...(await espera(t.coord)), ...(await espera(t.tecnica))]);
+    const tudo = JSON.stringify([...(await espera(t.coord)), ...(await espera(t.tecnica)),
+      ...(await espera(t.liderDia)), ...(await espera(t.liderNoite))]);
     expect(tudo).not.toContain(MOTIVO);
   });
 

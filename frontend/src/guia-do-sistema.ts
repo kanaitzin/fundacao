@@ -157,6 +157,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 391, dia: '19/12/2026', aba: 'avisos',
+    texto: 'O Líder Diurno e o Líder Noturno Geral também têm a aba Esperando por você, nos Avisos, com o que espera a decisão deles: os pedidos de substituição e os pedidos para escrever na ATA do turno de cada um, e, para o Líder Diurno, os pedidos para ler a linha restrita da ATA. Cada um diz quem pediu, quando e de qual casa, e o Abrir leva à tela onde se decide.' },
   { fase: 390, dia: '18/12/2026',
     texto: 'Cada pessoa escolhe as suas telas favoritas, até cinco. No celular elas viram a barra de baixo, e no computador ficam no alto da coluna, iguais em qualquer aparelho em que você entrar. Para escolher, segure o dedo na barra de baixo, ou toque em Mais e em Escolher a barra de baixo; no computador, Escolher os favoritos, no pé da coluna, ou Pôr nos favoritos na faixa do alto da tela. O que não está nos favoritos continua no Mais e na coluna, e Voltar ao padrão do cargo devolve a barra de sempre. Os Meus atalhos do computador viraram os favoritos.' },
   { fase: 389, dia: '18/12/2026', aba: 'equipe',

@@ -7110,7 +7110,8 @@ console.log('\n✍️ Registrar sem abrir o perfil');
 
 // ====================================================== Esperando por você (fase 385)
 /*
- * A coordenação e a técnica encontram nos Avisos o que espera a decisão delas,
+ * A coordenação, a técnica e (desde a 391) os dois líderes encontram nos Avisos
+ * o que espera a decisão delas,
  * cada uma só o que a regra dela deixa decidir, com quem pediu e a casa, e o
  * Abrir leva à tela onde se decide. O educador não tem a aba. Quando alguém
  * decide, o item sai.
@@ -7145,6 +7146,26 @@ console.log('\n⏳ Esperando por você');
   cobrar('a técnica tem a aba, sem o que só a coordenação aprova',
     daTecnica.some((t) => t.includes('Pedido de substituição'))
     && !daTecnica.some((t) => /Acompanhamento para aprovar|Relatório para aprovar/.test(t)), daTecnica.join(' || ').slice(0, 400));
+  /* Desde a fase 391, os dois líderes: cada um com o que a regra dele deixa decidir. */
+  await trocar('lider_diurno');
+  itens = await abrirEspera();
+  const doLiderDia = itens ? await itens.allInnerTexts() : [];
+  cobrar('o Líder Diurno tem a aba, com a substituição e a leitura da linha restrita',
+    doLiderDia.some((t) => t.includes('Pedido de substituição'))
+    && doLiderDia.some((t) => t.includes('Pedido para ler a linha restrita da ATA')), doLiderDia.join(' || ').slice(0, 400));
+  cobrar('e sem o que só a coordenação aprova',
+    !doLiderDia.some((t) => /Acompanhamento para aprovar|Relatório para aprovar|Comunicação externa/.test(t)));
+  await trocar('lider_noturno_geral');
+  itens = await abrirEspera();
+  const doLiderNoite = itens ? await itens.allInnerTexts() : [];
+  cobrar('o Líder Noturno Geral tem a aba, com a substituição e sem a leitura da linha restrita',
+    doLiderNoite.some((t) => t.includes('Pedido de substituição'))
+    && !doLiderNoite.some((t) => t.includes('Pedido para ler a linha restrita da ATA')), doLiderNoite.join(' || ').slice(0, 400));
+  if (itens) {
+    await itens.filter({ hasText: 'Pedido de substituição' }).first().getByRole('button', { name: 'Abrir' }).click();
+    await pg.waitForTimeout(800);
+    cobrar('o Abrir do Líder Noturno Geral leva ao Painel do plantão', /Painel do plantão|Pedidos de substituição/i.test(await conteudo()));
+  }
   await trocar('educador');
   await pg.getByRole('button', { name: /^Avisos/ }).first().click(); await pg.waitForTimeout(800);
   cobrar('o educador não tem a aba', (await pg.getByRole('tab', { name: /Esperando por você/ }).count()) === 0);
