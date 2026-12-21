@@ -85,6 +85,10 @@ describe('Regressão — escopo, autoria e primeiro acesso', () => {
 
     ({ rows: [{ id: AI3 }] } = await admin.query(`SELECT id FROM house WHERE code='AI3'`));
     ({ rows: [{ id: AI4 }] } = await admin.query(`SELECT id FROM house WHERE code='AI4'`));
+    /* O líder do turno de agora (fase 392): quem decide o pedido de substituição da
+       atividade criada agora; de noite, o Líder Noturno Geral. */
+    const { rows: [tn] } = await admin.query(`SELECT periodo FROM app_turno_de($1, now())`, [AI3]);
+    tokens.liderDoTurno = tn.periodo === 'noturno' ? await login('lider.noturno@paodospobres.dev') : tokens.lider;
 
     const res = await request(http).post('/api/v1/people').set(auth(tokens.tecnica))
       .send({ houseId: AI3, fullName: 'Rita Teste Autoria (fictícia)', socialName: 'RitaA',
@@ -572,17 +576,17 @@ describe('Regressão — escopo, autoria e primeiro acesso', () => {
 
     const semMotivo = await request(http)
       .post(`/api/v1/activities/substitutions/${pedido.body.id}/decline`)
-      .set(auth(tokens.lider)).send({ motivo: '' });
+      .set(auth(tokens.liderDoTurno)).send({ motivo: '' });
     expect(semMotivo.status).toBe(400);
 
     const ok = await request(http)
       .post(`/api/v1/activities/substitutions/${pedido.body.id}/decline`)
-      .set(auth(tokens.lider)).send({ motivo: 'Não há substituto neste turno.' });
+      .set(auth(tokens.liderDoTurno)).send({ motivo: 'Não há substituto neste turno.' });
     expect(ok.status).toBe(201);
 
     const denovo = await request(http)
       .post(`/api/v1/activities/substitutions/${pedido.body.id}/decline`)
-      .set(auth(tokens.lider)).send({ motivo: 'Outra vez.' });
+      .set(auth(tokens.liderDoTurno)).send({ motivo: 'Outra vez.' });
     expect(denovo.status).toBe(404);
   });
 

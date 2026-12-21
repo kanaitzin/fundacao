@@ -258,7 +258,7 @@ describe('Os números da documentação', () => {
       ['partições', /\d+ partições/],
       ['ensaios de navegador', /\d+ ensaios de navegador/],
       ['tarefas do roteiro', /\d+ tarefas do roteiro/],
-      ['tamanho do protótipo', /[~≈] ?\d{3,4} KB/],
+      ['tamanho do protótipo', /[~≈] ?\d{3,5} KB/],
     ];
     expect(exigidos.filter(([, r]) => !r.test(texto)).map(([nome]) => nome)).toEqual([]);
   });
@@ -273,7 +273,7 @@ describe('Os números da documentação', () => {
     const erros: string[] = [];
     for (const doc of DOCUMENTOS) {
       const texto = readFileSync(join(DOCS, doc), 'utf8');
-      for (const m of texto.matchAll(/[~≈] ?(\d{3,4}) KB/g)) {
+      for (const m of texto.matchAll(/[~≈] ?(\d{3,5}) KB/g)) {
         const dito = Number(m[1]);
         // 40 KB de folga: o número é redondo de propósito, e uma tela nova
         // não deve obrigar a reescrever dois documentos.

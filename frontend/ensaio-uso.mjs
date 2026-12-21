@@ -6941,16 +6941,17 @@ console.log('\n🧭 A coluna curta, os atalhos e a barreira de erro (fase 315)')
   await pgM.locator('.irmas-lista button', { hasText: 'A escala de plantão' }).click(); await esp(500);
   await pgM.locator('.irmas-fixar').click(); await esp(700);
   const comAEscala = await noAlto();
-  cobrar('pôr nos favoritos leva a tela ao alto da coluna, sem o artigo, e mantém as de antes (fase 390)',
-    comAEscala.join('|') === [...antesDosFavoritos, 'Escala de plantão'].join('|'), comAEscala.join(' · '));
+  /* No computador o alto da coluna leva o título inteiro (fase 392); o nome curto é da barra do celular. */
+  cobrar('pôr nos favoritos leva a tela ao alto da coluna, com o título inteiro, e mantém as de antes (fase 390)',
+    comAEscala.join('|') === [...antesDosFavoritos, 'A escala de plantão'].join('|'), comAEscala.join(' · '));
   await pgM.locator('nav.tabbar button', { hasText: 'Chamada' }).click(); await esp(500);
   await pgM.locator('nav.tabbar button', { hasText: 'Escala de plantão' }).click(); await esp(600);
   cobrar('e o favorito leva à tela com um toque', (await pgM.locator('main.conteudo').getAttribute('data-tela')) === 'escala');
   await pgM.locator('select.troca-cargo-sel').selectOption('equipe_tecnica'); await esp(1100);
   cobrar('a colega que entra no mesmo aparelho não herda os favoritos',
-    !(await noAlto()).includes('Escala de plantão'));
+    !(await noAlto()).includes('A escala de plantão'));
   await pgM.locator('select.troca-cargo-sel').selectOption('coordenador'); await esp(1100);
-  cobrar('e quem escolheu continua com eles', (await noAlto()).includes('Escala de plantão'));
+  cobrar('e quem escolheu continua com eles', (await noAlto()).includes('A escala de plantão'));
   /* A folha da escolha: volta ao padrão do cargo. */
   await pgM.getByRole('button', { name: 'Escolher os favoritos' }).click(); await esp(400);
   cobrar('a folha dos favoritos diz quantas estão escolhidas, de cinco',
@@ -6961,7 +6962,8 @@ console.log('\n🧭 A coluna curta, os atalhos e a barreira de erro (fase 315)')
   /* NO CELULAR: segurar o dedo na barra abre a escolha, e a barra muda. */
   {
     await pgM.setViewportSize({ width: 390, height: 820 }); await esp(600);
-    const visiveis = () => pgM.locator('nav.tabbar button:visible .rotulo').allInnerTexts();
+    /* Sem o hífen invisível do nome curto (fase 392), que diz onde a palavra pode partir. */
+    const visiveis = async () => (await pgM.locator('nav.tabbar button:visible .rotulo').allInnerTexts()).map((t) => t.replace(/\u00AD/g, ''));
     const antes = await visiveis();
     const caixa = await pgM.locator('nav.tabbar button:visible').nth(1).boundingBox();
     await pgM.mouse.move(caixa.x + 10, caixa.y + 10); await pgM.mouse.down(); await esp(800); await pgM.mouse.up(); await esp(400);

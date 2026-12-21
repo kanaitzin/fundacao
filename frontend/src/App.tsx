@@ -612,7 +612,8 @@ export function App() {
   const { favoritos, gravarFavoritos } = useFavoritos(me?.id ?? null);
   const [escolhendoFavoritos, setEscolhendoFavoritos] = useState(false);
   const toqueLongo = useToqueLongo(() => setEscolhendoFavoritos(true));
-  /* No computador os favoritos ficam no alto da coluna, com o título inteiro (fase 392). */
+  /* O nome curto é da barra de baixo do celular; no computador, o alto da coluna leva o
+     título inteiro, com favoritos ou sem (fase 392). */
   const noMonitor = useNoMonitor();
   /* A irmã em que a pessoa esteve por último em cada família, nesta sessão: tocar na
      família de novo volta para ela, e não para a primeira da lista. */
@@ -1209,7 +1210,7 @@ export function App() {
             <button key={t.aba} className={abaEfetiva === t.aba ? 'on' : ''}
                     aria-label={'curto' in t && t.curto ? t.label : undefined}
                     onClick={() => tocarAba(t.aba)}>
-              <Icone nome={t.icone} /> <span className="rotulo">{'curto' in t && t.curto && !(comFavoritos && noMonitor) ? t.curto : t.label}</span>
+              <Icone nome={t.icone} /> <span className="rotulo">{'curto' in t && t.curto && !noMonitor ? t.curto : t.label}</span>
             </button>
           ))}
           {!comFavoritos && portasNaBarra.map((porta) => (

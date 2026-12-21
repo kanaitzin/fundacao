@@ -21,20 +21,21 @@ CREATE OR REPLACE FUNCTION app_decide_substituicao(p_activity uuid) RETURNS bool
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp
 AS $$
 DECLARE
-  v_role    text := coalesce(app_current_role()::text, '');
+  v_role    text;
   v_house   uuid;
   v_em      timestamptz;
   v_periodo text;
 BEGIN
+  v_role := app_current_role()::text;
   IF NOT EXISTS (SELECT 1 FROM app_user u WHERE u.id = app_current_user() AND u.active) THEN
     RETURN false;
   END IF;
   SELECT a.house_id, a.scheduled_at INTO v_house, v_em FROM activity a WHERE a.id = p_activity;
   IF v_house IS NULL OR NOT coalesce(app_house_in_scope(v_house), false) THEN RETURN false; END IF;
-  IF v_role IN ('coordenador', 'equipe_tecnica') THEN RETURN true; END IF;
+  IF coalesce(v_role, '') IN ('coordenador', 'equipe_tecnica') THEN RETURN true; END IF;
   SELECT t.periodo INTO v_periodo FROM app_turno_de(v_house, v_em) t;
-  RETURN coalesce((v_role = 'lider_diurno' AND v_periodo = 'diurno')
-               OR (v_role = 'lider_noturno_geral' AND v_periodo = 'noturno'), false);
+  RETURN (coalesce(v_role, '') = 'lider_diurno' AND v_periodo = 'diurno')
+      OR (coalesce(v_role, '') = 'lider_noturno_geral' AND v_periodo = 'noturno');
 END $$;
 REVOKE ALL ON FUNCTION app_decide_substituicao(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app_decide_substituicao(uuid) TO rede_app;

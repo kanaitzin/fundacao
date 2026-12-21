@@ -71,6 +71,11 @@ describe('Substituição de atividade e atividade urgente', () => {
     })) tokens[k] = await login(email);
 
     ({ rows: [{ id: ids.AI3 }] } = await admin.query(`SELECT id FROM house WHERE code='AI3'`));
+    /* O LÍDER DO TURNO DE AGORA (fase 392): o pedido de substituição é decidido pelo
+       líder do turno da atividade, e as atividades desta suíte nascem na hora de agora.
+       De noite, quem decide é o Líder Noturno Geral. */
+    const { rows: [tn] } = await admin.query(`SELECT periodo FROM app_turno_de($1, now())`, [ids.AI3]);
+    if (tn.periodo === 'noturno') tokens.lider = await login('lider.noturno@paodospobres.dev');
     ({ rows: [{ id: ids.substituto }] } = await admin.query(
       `SELECT id FROM app_user WHERE email='educador2.ai3@paodospobres.dev'`));
   });
