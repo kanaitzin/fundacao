@@ -15,7 +15,7 @@ import { DitadoNosCampos } from './ditado';
 import { CuidadoComAsPalavras } from './cuidado-com-as-palavras';
 import { TravaPorTempoParado } from './tempo-parado';
 import { MarcaDagua } from './marca-dagua';
-import { FolhaDosFavoritos, useFavoritos, useToqueLongo, type TelaEscolhivel } from './favoritos';
+import { FolhaDosFavoritos, useFavoritos, useNoMonitor, useToqueLongo, type TelaEscolhivel } from './favoritos';
 import { MAXIMO_DE_FAVORITOS } from '../../backend/src/modules/identity/favoritos.regra';
 import { AcolheAI } from './acolhe';
 import { Sugestoes } from './screens/Sugestoes';
@@ -612,6 +612,8 @@ export function App() {
   const { favoritos, gravarFavoritos } = useFavoritos(me?.id ?? null);
   const [escolhendoFavoritos, setEscolhendoFavoritos] = useState(false);
   const toqueLongo = useToqueLongo(() => setEscolhendoFavoritos(true));
+  /* No computador os favoritos ficam no alto da coluna, com o título inteiro (fase 392). */
+  const noMonitor = useNoMonitor();
   /* A irmã em que a pessoa esteve por último em cada família, nesta sessão: tocar na
      família de novo volta para ela, e não para a primeira da lista. */
   const [ultimaDaFamilia, setUltimaDaFamilia] = useState<Record<string, string>>({});
@@ -856,8 +858,10 @@ export function App() {
     ...abasDoTurno,
     ...PORTAS.filter((porta) => ve(porta.aba) && !abasDoTurno.some((t) => t.aba === porta.aba))
       .map((porta) => ({ aba: porta.aba, icone: porta.icone, label: porta.titulo,
-        /* Na barra do celular vai sem o artigo do começo: "Escala de plantão", e não "A escala de plantão". */
-        curto: /^(A|O|As|Os) /.test(porta.titulo) ? porta.titulo.replace(/^(A|O|As|Os) (.)/, (_, _a, c: string) => c.toUpperCase()) : undefined })),
+        /* Na barra do celular vai o nome curto da porta (fase 392: o título inteiro saía
+           cortado com reticências), ou o título sem o artigo do começo. */
+        curto: porta.curto ?? (/^(A|O|As|Os) /.test(porta.titulo)
+          ? porta.titulo.replace(/^(A|O|As|Os) (.)/, (_, _a, c: string) => c.toUpperCase()) : undefined) })),
   ];
   const padraoDaBarra = (abasDoTurno.length ? abasDoTurno.map((t) => t.aba) : portasNaBarra.map((porta) => porta.aba))
     .slice(0, MAXIMO_DE_FAVORITOS);
@@ -1205,7 +1209,7 @@ export function App() {
             <button key={t.aba} className={abaEfetiva === t.aba ? 'on' : ''}
                     aria-label={'curto' in t && t.curto ? t.label : undefined}
                     onClick={() => tocarAba(t.aba)}>
-              <Icone nome={t.icone} /> <span className="rotulo">{'curto' in t && t.curto ? t.curto : t.label}</span>
+              <Icone nome={t.icone} /> <span className="rotulo">{'curto' in t && t.curto && !(comFavoritos && noMonitor) ? t.curto : t.label}</span>
             </button>
           ))}
           {!comFavoritos && portasNaBarra.map((porta) => (

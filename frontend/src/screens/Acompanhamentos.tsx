@@ -164,7 +164,8 @@ export function Acompanhamentos({ houseId, casaLabel, papel }: {
 
   function baixar(r: Relatorio) { setPedindoFinalidade(r); }
 
-  async function baixarCom(r: Relatorio, finalidade: string) {
+  /* Devolve se baixou: a folha da finalidade só fecha quando deu certo (fase 392). */
+  async function baixarCom(r: Relatorio, finalidade: string): Promise<boolean> {
     setBaixando(r.id);
     try {
       const res = await api<{ nomeArquivo: string; conteudoBase64: string; aviso: string }>(
@@ -182,8 +183,10 @@ export function Acompanhamentos({ houseId, casaLabel, papel }: {
       a.click();
       URL.revokeObjectURL(url);
       setAviso(res.aviso);
+      return true;
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível gerar o documento.');
+      return false;
     } finally {
       setBaixando('');
     }
@@ -520,10 +523,9 @@ export function Acompanhamentos({ houseId, casaLabel, papel }: {
           botao="Baixar" minimo={10} oQue="a finalidade"
           inicial={pedindoFinalidade.finalidade ?? ''}
           onFechar={() => setPedindoFinalidade(null)}
-          onEnviar={(finalidade) => {
+          onEnviar={async (finalidade) => {
             const r = pedindoFinalidade;
-            setPedindoFinalidade(null);
-            void baixarCom(r, finalidade);
+            if (await baixarCom(r, finalidade)) setPedindoFinalidade(null);
           }}
         />
       )}

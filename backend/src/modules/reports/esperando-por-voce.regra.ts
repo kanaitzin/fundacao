@@ -12,9 +12,10 @@
  * `app_approve_followup`, o `app_approve_report`, o `approveCommunication` e o
  * `app_decide_palavra`). Desde a fase 391 (escolhido pelo dono em 19/12), o
  * Líder Diurno e o Líder Noturno Geral também têm a aba, com o que a regra deles
- * deixa decidir: a substituição, o pedido para escrever na ATA do turno deles e,
- * o Líder Diurno, a leitura da linha restrita. A Enfermagem decide outras coisas
- * e continua de fora.
+ * deixa decidir: a substituição e o pedido para escrever na ATA do turno deles
+ * (desde a 392 a substituição também é só a do turno: `app_decide_substituicao`)
+ * e, o Líder Diurno, a leitura da linha restrita. A Enfermagem decide outras
+ * coisas e continua de fora.
  *
  * Não importa nada, como o `o-que-mudou.regra.ts`: o servidor, a tela e o
  * protótipo leem a MESMA lista.

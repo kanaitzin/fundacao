@@ -35,6 +35,21 @@ export function useFavoritos(pessoa: string | null) {
   return { favoritos, gravarFavoritos };
 }
 
+/** A partir de 1080 px a barra de baixo vira o alto da coluna (a mesma regra do `styles.css`). */
+export function useNoMonitor() {
+  const consulta = '(min-width:1080px)';
+  const [sim, setSim] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(consulta).matches);
+  useEffect(() => {
+    const m = window.matchMedia?.(consulta);
+    if (!m) return;
+    const mudou = () => setSim(m.matches);
+    mudou();
+    m.addEventListener?.('change', mudou);
+    return () => m.removeEventListener?.('change', mudou);
+  }, []);
+  return sim;
+}
+
 /** O toque longo na barra (600 ms) e o botão direito abrem a escolha. */
 export function useToqueLongo(abrir: () => void) {
   const timer = useRef<number | null>(null);

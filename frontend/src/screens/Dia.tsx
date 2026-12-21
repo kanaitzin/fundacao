@@ -160,6 +160,8 @@ interface Substituicao {
   status: string; pedidoPor: string; substituto: string | null;
   decidiuNota: string | null; solicitadoEm: string;
   semEfeito: boolean; aviso?: string;
+  /** Quem olha decide ESTE pedido (fase 392): o líder, só o da atividade do turno dele. */
+  podeDecidir?: boolean;
 }
 
 /**
@@ -308,28 +310,33 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
     && new Date(e.at).getTime() <= Date.now()), [dados]);
 
   /** Ação que não pertence a uma linha da agenda: pedido e atividade urgente. */
-  async function acaoSolta(fn: () => Promise<any>) {
+  async function acaoSolta(fn: () => Promise<any>): Promise<boolean> {
     setErro(''); setAviso('');
     try {
       const r = await fn();
       if (r?.aviso) setAviso(r.aviso);
       await carregar();
+      return true;
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível concluir.');
+      return false;
     }
   }
 
   const emAberto = substituicoes.filter((s) => s.status === 'solicitada');
   const decididos = substituicoes.filter((s) => s.status !== 'solicitada').slice(0, 5);
 
-  async function acao(ev: Evento, fn: () => Promise<any>) {
+  /* Devolve se deu certo: a folha do motivo só fecha quando gravou (fase 392). */
+  async function acao(ev: Evento, fn: () => Promise<any>): Promise<boolean> {
     setOcupado(ev.id); setErro(''); setAviso('');
     try {
       const r = await fn();
       if (r?.aviso) setAviso(r.aviso);
       await carregar();
+      return true;
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível registrar.');
+      return false;
     } finally {
       setOcupado(null);
     }
@@ -534,10 +541,13 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
                     {hhmm(s.horario)} · pedido por {s.pedidoPor}
                   </div>
                 </div>
-                {DECIDE_SUB.includes(papel) && (
+                {DECIDE_SUB.includes(papel) && s.podeDecidir !== false && (
                   <button className="btn sec sm" onClick={() => setDecidindo(s)}>
                     Decidir
                   </button>
+                )}
+                {DECIDE_SUB.includes(papel) && s.podeDecidir === false && (
+                  <span className="mutetxt">Decide o líder do outro turno</span>
                 )}
               </div>
               {s.motivo && <p style={{ margin: '6px 0 0' }}>{s.motivo}</p>}
@@ -1036,9 +1046,9 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
           onFechar={() => setPedindoSub(null)}
           onEnviar={async (motivo) => {
             const ev = pedindoSub;
-            setPedindoSub(null);
-            await acao(ev, () => api(`/activities/${idDe(ev)}/substitution`, {
+            const ok = await acao(ev, () => api(`/activities/${idDe(ev)}/substitution`, {
               method: 'POST', body: JSON.stringify({ motivo }) }));
+            if (ok) setPedindoSub(null);
           }} />
       )}
 
@@ -1047,14 +1057,16 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
           pedido={decidindo} houseId={houseId}
           onFechar={() => setDecidindo(null)}
           onAssumir={async (substitutoId, nota) => {
-            const p = decidindo; setDecidindo(null);
-            await acaoSolta(() => api(`/activities/substitutions/${p.id}/assign`, {
-              method: 'POST', body: JSON.stringify({ substitutoId, nota }) }));
+            const p = decidindo;
+            /* A folha só fecha quando gravou (fase 392): a recusa não apaga a nota. */
+            if (await acaoSolta(() => api(`/activities/substitutions/${p.id}/assign`, {
+              method: 'POST', body: JSON.stringify({ substitutoId, nota }) }))) setDecidindo(null);
           }}
           onRecusar={async (motivo) => {
-            const p = decidindo; setDecidindo(null);
-            await acaoSolta(() => api(`/activities/substitutions/${p.id}/decline`, {
-              method: 'POST', body: JSON.stringify({ motivo }) }));
+            const p = decidindo;
+            /* A folha só fecha quando gravou (fase 392): a recusa não apaga a nota. */
+            if (await acaoSolta(() => api(`/activities/substitutions/${p.id}/decline`, {
+              method: 'POST', body: JSON.stringify({ motivo }) }))) setDecidindo(null);
           }} />
       )}
 

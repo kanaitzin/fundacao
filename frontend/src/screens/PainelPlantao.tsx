@@ -28,6 +28,7 @@ import { DECIDE_SUB, FolhaDecidirSub } from './Dia';
 
 interface Pedido {
   id: string;
+  podeDecidir?: boolean;
   atividade: string;
   motivo: string | null;
   status: string;
@@ -90,7 +91,8 @@ export function PainelPlantao({ houseId, casaLabel, papel }: {
         // turno, e o turno continua valendo sem a lista de pedidos.
         try {
           const p = await api<Pedido[]>(`/activities/substitutions?houseId=${houseId}`);
-          setPedidos((p ?? []).filter((x) => x.status === 'solicitada'));
+          /* Só o que espera ESTA pessoa: o líder decide a atividade do turno dele (fase 392). */
+          setPedidos((p ?? []).filter((x) => x.status === 'solicitada' && x.podeDecidir !== false));
         } catch { setPedidos([]); }
       }
     } catch (e) {
@@ -164,11 +166,11 @@ export function PainelPlantao({ houseId, casaLabel, papel }: {
           onFechar={() => setDecidindo(null)}
           onAssumir={async (substitutoId, nota) => {
             const p = decidindo;
-            setDecidindo(null);
             try {
               await api(`/activities/substitutions/${p.id}/assign`, {
                 method: 'POST', body: JSON.stringify({ substitutoId, nota }),
               });
+              setDecidindo(null);
               await carregar();
             } catch (e) {
               setErro(e instanceof Error ? e.message : 'Não foi possível passar a atividade.');
@@ -176,11 +178,11 @@ export function PainelPlantao({ houseId, casaLabel, papel }: {
           }}
           onRecusar={async (motivo) => {
             const p = decidindo;
-            setDecidindo(null);
             try {
               await api(`/activities/substitutions/${p.id}/decline`, {
                 method: 'POST', body: JSON.stringify({ motivo }),
               });
+              setDecidindo(null);
               await carregar();
             } catch (e) {
               setErro(e instanceof Error ? e.message : 'Não foi possível recusar o pedido.');

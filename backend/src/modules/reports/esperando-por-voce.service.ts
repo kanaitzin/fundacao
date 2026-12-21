@@ -39,6 +39,7 @@ const CONSULTAS: Record<TipoQueEspera, { tabela: string; sql: string }> = {
             FROM substitution_request s
             JOIN activity a ON a.id = s.activity_id
            WHERE s.status = 'solicitada' AND s.requested_by <> app_current_user()
+             AND app_decide_substituicao(s.activity_id)
              AND s.house_id = ANY (ARRAY(SELECT app_casas_no_alcance()))`,
   },
   escrever_na_ata: {

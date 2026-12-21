@@ -11,6 +11,10 @@ import { OQueFalta } from './o-que-falta';
  *
  * `minimo` é o mesmo número que o servidor confere; `oQue` é como a frase do
  * que falta chama o campo ("o motivo", "a finalidade").
+ *
+ * QUEM ABRE A FOLHA SÓ A FECHA DEPOIS QUE O PEDIDO VOLTOU (fase 392): fechada
+ * antes, a recusa do servidor apagava o que a pessoa escreveu. O
+ * `o-motivo-na-folha.spec.ts` reprova o `onEnviar` que fecha antes do `await`.
  */
 export function FolhaDoMotivo({ titulo, explicacao, rotulo, exemplo, botao, minimo = 15,
   oQue = 'o motivo', inicial = '', onFechar, onEnviar }: {

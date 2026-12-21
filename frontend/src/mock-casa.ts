@@ -303,6 +303,7 @@ const aCasa = {
   get cpfParaTela() { return cpfParaTela; },
   get dataDoPlantao() { return dataDoPlantao; },
   get decideEscritaNaAta() { return decideEscritaNaAta; },
+  get decideSubstituicao() { return decideSubstituicao; },
   get detalheDe() { return detalheDe; },
   get diaDaCrianca() { return diaDaCrianca; },
   get diaDaInstituicao() { return diaDaInstituicao; },
@@ -2904,6 +2905,13 @@ function podeEscreverNaAta(ataId: string, papel: string, quemId: string): boolea
   const doTurno = ESCALA.filter((e) => e.data === t.data && e.turno === t.turno && !e.revogadaEm);
   if (!doTurno.length || doTurno.some((e) => e.userId === quemId)) return true;
   return PEDIDOS_DE_ESCRITA.some((x) => x.ataId === ataId && x.quemId === quemId && x.autorizado === true);
+}
+/* O LÍDER DECIDE A SUBSTITUIÇÃO DO TURNO DELE (fase 392), como o `app_decide_substituicao`
+   do servidor: a técnica e a coordenação, sempre; cada líder, a atividade do turno dele. */
+function decideSubstituicao(horario: string, papel: string): boolean {
+  if (['equipe_tecnica', 'coordenador'].includes(papel)) return true;
+  const turno = periodoDaHora(horaDaTurnoNaInstituicao(new Date(horario)));
+  return (turno === 'diurno' && papel === 'lider_diurno') || (turno === 'noturno' && papel === 'lider_noturno_geral');
 }
 function decideEscritaNaAta(ataId: string, papel: string): boolean {
   const t = turnoDaAta(ataId);

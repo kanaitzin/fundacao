@@ -98,13 +98,22 @@ describe('Esperando por você', () => {
       .rows[0].person_id as string;
 
     const um1 = async (sql: string, p: unknown[]) => (await admin.query(sql, p)).rows[0].id as string;
+    /* Uma atividade de cada turno, com a hora escrita (fase 392): o líder decide só a
+       substituição do turno dele, e a hora de agora não pode escolher o turno do teste. */
     const atividade = await um1(
       `INSERT INTO activity (house_id, kind, title, scheduled_at)
-       VALUES ($1, 'rotina', $2, now() + interval '400 days') RETURNING id`,
+       VALUES ($1, 'rotina', $2, ((app_hoje() + 400) + time '15:00') AT TIME ZONE app_fuso()) RETURNING id`,
       [casa, `Atividade da aba que espera ${rodada}`]);
     ids.sub = await um1(
       `INSERT INTO substitution_request (activity_id, house_id, requested_by, reason)
        VALUES ($1, $2, $3, $4) RETURNING id`, [atividade, casa, pessoas.educador, MOTIVO]);
+    const atividadeNoite = await um1(
+      `INSERT INTO activity (house_id, kind, title, scheduled_at)
+       VALUES ($1, 'rotina', $2, ((app_hoje() + 400) + time '22:00') AT TIME ZONE app_fuso()) RETURNING id`,
+      [casa, `Atividade da noite da aba que espera ${rodada}`]);
+    ids.subNoite = await um1(
+      `INSERT INTO substitution_request (activity_id, house_id, requested_by, reason)
+       VALUES ($1, $2, $3, $4) RETURNING id`, [atividadeNoite, casa, pessoas.educador, MOTIVO]);
     const turno = await um1(
       `INSERT INTO shift (house_id, period, on_date, opened_by, opened_at)
        VALUES ($1, 'noturno', app_hoje() - 405, $2, now()) RETURNING id`, [casa, pessoas.coord]);
@@ -154,8 +163,9 @@ describe('Esperando por você', () => {
     const p = pessoas;
     /* Nada se apaga: cada item sai decidido. */
     await admin.query(`UPDATE substitution_request SET status = 'recusada', authorized_by = $2,
-                         decided_at = now(), decision_note = 'Decisão fictícia da suíte.' WHERE id = $1`,
-      [ids.sub, p.coord]);
+                         decided_at = now(), decision_note = 'Decisão fictícia da suíte.'
+                        WHERE id = ANY($1::uuid[]) AND status = 'solicitada'`,
+      [[ids.sub, ids.subNoite], p.coord]);
     for (const [tabela, id] of [['ata_write_request', ids.escrita], ['ata_write_request', ids.escritaDia],
                                 ['ata_read_request', ids.leitura]]) {
       await admin.query(`UPDATE ${tabela} SET granted = false, decided_by = $2, decided_at = now(),
@@ -221,7 +231,44 @@ describe('Esperando por você', () => {
     const meus = daSuite(await espera(t.liderNoite));
     expect([...new Set(meus.map((x) => x.tipo))].sort()).toEqual([...O_QUE_ESPERA_CADA_CARGO.lider_noturno_geral].sort());
     expect(meus.filter((x) => x.tipo === 'escrever_na_ata').map((x) => x.id)).toEqual([ids.escrita]);
-    expect(meus.find((x) => x.tipo === 'substituicao')!.id).toBe(ids.sub);
+    expect(meus.filter((x) => x.tipo === 'substituicao').map((x) => x.id)).toEqual([ids.subNoite]);
+  });
+
+  it('cada líder decide só a substituição do turno dele, e a recusa diz quem decide (fase 392)', async () => {
+    const dia = daSuite(await espera(t.liderDia));
+    expect(dia.filter((x) => x.tipo === 'substituicao').map((x) => x.id)).toEqual([ids.sub]);
+    const coord = daSuite(await espera(t.coord)).filter((x) => x.tipo === 'substituicao').map((x) => x.id);
+    expect(coord.sort()).toEqual([ids.sub, ids.subNoite].sort());
+
+    /* O líder do outro turno não decide, nem pelo servidor nem por fora dele. */
+    for (const [quem, pedido] of [[t.liderDia, ids.subNoite], [t.liderNoite, ids.sub]] as const) {
+      const r = await request(http).post(`/api/v1/activities/substitutions/${pedido}/decline`)
+        .set(auth(quem)).send({ motivo: 'Recusa que não devia passar.' });
+      expect(r.status).toBe(403);
+      expect(r.body.message).toMatch(/outro turno/);
+    }
+    const ainda = await admin.query(`SELECT status FROM substitution_request WHERE id = ANY($1::uuid[])`,
+      [[ids.sub, ids.subNoite]]);
+    expect(ainda.rows.map((r) => r.status)).toEqual(['solicitada', 'solicitada']);
+
+    /* E por fora do servidor: como o papel da aplicação, o UPDATE do líder do outro turno
+       não acha a linha (a política pergunta o `app_decide_substituicao`). */
+    const quem = (await admin.query(`SELECT id FROM app_user WHERE email = 'lider.noturno@paodospobres.dev'`)).rows[0].id;
+    await admin.query('BEGIN');
+    try {
+      await admin.query('SET LOCAL ROLE rede_app');
+      await admin.query(`SELECT set_config('app.user_id', $1, true)`, [quem]);
+      const mudou = await admin.query(`UPDATE substitution_request SET status = 'recusada', decision_note = 'Por fora.'
+                                        WHERE id = $1`, [ids.sub]);
+      expect(mudou.rowCount).toBe(0);
+    } finally { await admin.query('ROLLBACK'); }
+
+    /* A lista do plantão diz a cada pessoa se ela decide aquele pedido. */
+    const lista = await request(http).get(`/api/v1/activities/substitutions?houseId=${casas.AI4}`).set(auth(t.liderDia));
+    const doPedido = (id: string) => lista.body.find((x: any) => x.id === id);
+    expect(doPedido(ids.sub).podeDecidir).toBe(true);
+    expect(doPedido(ids.subNoite).podeDecidir).toBe(false);
+    expect(doPedido(ids.subNoite).motivo).toBeNull();
   });
 
   it('a linha não leva o conteúdo: nem o motivo, nem o texto, nem o que a palavra quer dizer', async () => {
@@ -238,8 +285,9 @@ describe('Esperando por você', () => {
   it('o item sai quando alguém decide', async () => {
     const p = pessoas;
     await admin.query(`UPDATE substitution_request SET status = 'recusada', authorized_by = $2,
-                         decided_at = now(), decision_note = 'Decisão fictícia da suíte.' WHERE id = $1`,
-      [ids.sub, p.coord]);
+                         decided_at = now(), decision_note = 'Decisão fictícia da suíte.'
+                        WHERE id = ANY($1::uuid[]) AND status = 'solicitada'`,
+      [[ids.sub, ids.subNoite], p.coord]);
     await admin.query(`INSERT INTO assistant_word_decision (word_id, decided_by, decision)
                        VALUES ($1, $2, 'aprovada')`, [ids.palavra, p.coord]);
     const tipos = daSuite(await espera(t.coord)).map((x) => x.tipo);

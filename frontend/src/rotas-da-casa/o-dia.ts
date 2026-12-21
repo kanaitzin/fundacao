@@ -250,9 +250,10 @@ export function rotasODia(aCasa: Casa, rota: string, seg: string[], q: URLSearch
     // Os decididos vêm junto: quem pediu precisa poder ler a recusa e o motivo
     // dela sem perguntar a ninguém. O cargo de quem pediu vai junto (fase 172).
     /* O motivo é de quem decide e de quem pediu (fase 330), como o servidor. */
-    const leOMotivo = (p: Casa['PEDIDOS_SUB'][number]) =>
-      ['lider_diurno', 'lider_noturno_geral', 'equipe_tecnica', 'coordenador'].includes(aCasa.eu.role) || p.pedidoPor === aCasa.eu.fullName;
-    return aCasa.PEDIDOS_SUB.map((p) => ({ ...p, motivo: leOMotivo(p) ? p.motivo : null,
+    /* Quem decide ESTE pedido é o líder do turno da atividade, a técnica ou a coordenação (fase 392). */
+    const decide = (p: Casa['PEDIDOS_SUB'][number]) => aCasa.decideSubstituicao(p.horario, aCasa.eu.role);
+    const leOMotivo = (p: Casa['PEDIDOS_SUB'][number]) => decide(p) || p.pedidoPor === aCasa.eu.fullName;
+    return aCasa.PEDIDOS_SUB.map((p) => ({ ...p, podeDecidir: decide(p), motivo: leOMotivo(p) ? p.motivo : null,
       decidiuNota: leOMotivo(p) ? p.decidiuNota : null,
       pedidoPorCargo: aCasa.cargoPeloNome(p.pedidoPor) }));
   }
@@ -287,6 +288,10 @@ export function rotasODia(aCasa: Casa, rota: string, seg: string[], q: URLSearch
       return new aCasa.Recusa(403,
         'Somente o líder do turno, a equipe técnica ou a coordenação decidem substituição.');
     }
+    if (!aCasa.decideSubstituicao(p.horario, aCasa.eu.role)) {
+      return new aCasa.Recusa(403, 'Esta atividade é do outro turno: quem decide é o líder daquele turno, '
+        + 'a equipe técnica ou a coordenação.');
+    }
     if (p.semEfeito) {
       return new aCasa.Recusa(400,
         'A atividade já foi encerrada enquanto o pedido esperava. Como ela já aconteceu, '
@@ -311,6 +316,10 @@ export function rotasODia(aCasa: Casa, rota: string, seg: string[], q: URLSearch
     if (!aCasa.DECIDE_SUB_MOCK.includes(aCasa.eu.role)) {
       return new aCasa.Recusa(403,
         'Somente o líder do turno, a equipe técnica ou a coordenação decidem substituição.');
+    }
+    if (!aCasa.decideSubstituicao(p.horario, aCasa.eu.role)) {
+      return new aCasa.Recusa(403, 'Esta atividade é do outro turno: quem decide é o líder daquele turno, '
+        + 'a equipe técnica ou a coordenação.');
     }
     if (String(b.motivo ?? '').trim().length < 5) {
       return new aCasa.Recusa(400, 'Informe o motivo da recusa. Quem pediu vai ler.');

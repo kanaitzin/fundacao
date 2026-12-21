@@ -157,6 +157,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 392, dia: '21/12/2026', aba: 'dia',
+    texto: 'O pedido de substituição é decidido pelo líder do turno da atividade: o Líder Diurno decide o que é do dia, e o Líder Noturno Geral, o que é da noite. A equipe técnica e a coordenação continuam decidindo qualquer pedido da casa. No Dia da Casa, o pedido do outro turno diz quem decide, e nos Avisos cada líder vê só o do turno dele. Quando o pedido de desativar uma pessoa, de baixar um relatório, de substituição ou a decisão dela é recusado, a folha fica aberta com o que você escreveu. E os favoritos na barra de baixo do celular aparecem por inteiro, com um nome curto em até duas linhas, como Encontros, Internação e Sugestões.' },
   { fase: 391, dia: '19/12/2026', aba: 'avisos',
     texto: 'O Líder Diurno e o Líder Noturno Geral também têm a aba Esperando por você, nos Avisos, com o que espera a decisão deles: os pedidos de substituição e os pedidos para escrever na ATA do turno de cada um, e, para o Líder Diurno, os pedidos para ler a linha restrita da ATA. Cada um diz quem pediu, quando e de qual casa, e o Abrir leva à tela onde se decide.' },
   { fase: 390, dia: '18/12/2026',

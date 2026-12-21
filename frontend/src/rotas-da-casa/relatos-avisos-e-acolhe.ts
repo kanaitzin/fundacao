@@ -277,7 +277,9 @@ export function rotasRelatosAvisosEAcolhe(aCasa: Casa, rota: string, seg: string
     };
     const itens: ItemQueEspera[] = [];
     if (tipos.includes('substituicao')) {
-      for (const p of aCasa.PEDIDOS_SUB.filter((x) => x.status === 'solicitada' && x.pedidoPor !== eu.fullName)) {
+      /* Só o do turno de quem olha, como o servidor (`app_decide_substituicao`, fase 392). */
+      for (const p of aCasa.PEDIDOS_SUB.filter((x) => x.status === 'solicitada' && x.pedidoPor !== eu.fullName
+          && aCasa.decideSubstituicao(x.horario, eu.role))) {
         itens.push({ tipo: 'substituicao', id: p.id, sobre: p.atividade, quem: p.pedidoPor,
           em: p.solicitadoEm, casa });
       }

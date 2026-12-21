@@ -3834,3 +3834,19 @@ main.conteudo > .dia-colunas{ animation:none }
   flex:none; width:24px; height:24px; border-radius:50%; display:grid; place-items:center;
   background:var(--brand-solid); color:var(--on-solid); font-size:12px; font-weight:700;
 }
+
+/* ============================================================
+   OS FAVORITOS NA BARRA DE BAIXO (fase 392)
+   Com cinco favoritos e o Mais, cada botão tem uns 50 px a 360 px: o título
+   inteiro saía cortado com reticências. O nome curto da porta (`portas.ts`)
+   cabe em até duas linhas, partindo só no hífen invisível que ele traz, e a
+   altura do botão continua a da barra de sempre (a folga do conteúdo é a mesma).
+   ============================================================ */
+@media (max-width:1079px){
+  .tabbar.com-favoritos button{ white-space:normal; gap:2px; padding:3px 2px }
+  .tabbar.com-favoritos .rotulo{
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2;
+    white-space:normal; text-align:center; font-size:11px; line-height:1.1;
+    hyphens:manual; overflow-wrap:normal;
+  }
+}

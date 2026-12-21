@@ -26,6 +26,14 @@ const EXIGEM_JUSTIFICATIVA = new Set([
 
 const PODE_URGENTE = ['lider_diurno', 'lider_noturno_geral', 'equipe_tecnica', 'coordenador'];
 const PODE_AUTORIZAR_SUB = ['lider_diurno', 'lider_noturno_geral', 'equipe_tecnica', 'coordenador'];
+/*
+ * O LÍDER DECIDE A SUBSTITUIÇÃO DO TURNO DELE (fase 392, escolhido pelo dono em 21/12).
+ * O cargo abre a porta; quem decide CADA pedido é o `app_decide_substituicao`, que a
+ * política de UPDATE do pedido também pergunta: a técnica e a coordenação, sempre; o
+ * Líder Diurno, a atividade do turno diurno; o Líder Noturno Geral, a do noturno.
+ */
+const SUB_DE_OUTRO_TURNO = 'Esta atividade é do outro turno: quem decide é o líder daquele turno, '
+  + 'a equipe técnica ou a coordenação.';
 
 export const ESTADO_LABEL: Record<string, string> = {
   agendada: 'Agendada',
@@ -528,6 +536,9 @@ export class ActivitiesService {
         `SELECT id, activity_id, house_id, status FROM substitution_request
           WHERE id=$1 FOR UPDATE`, [substitutionId]);
       if (!ped || ped.status !== 'solicitada') return null;
+      const { rows: [dec] } = await c.query(
+        `SELECT app_decide_substituicao($1) AS ok`, [ped.activity_id]);
+      if (!dec?.ok) throw new ForbiddenException(SUB_DE_OUTRO_TURNO);
 
       const { rows: [at] } = await c.query(
         `SELECT state FROM activity WHERE id=$1 FOR UPDATE`, [ped.activity_id]);
@@ -596,7 +607,7 @@ export class ActivitiesService {
         // rls-join-ok: a policy de substitution_request já filtra por casa; o
         // JOIN com activity só traz o título e o estado do que ela alcança.
         `SELECT s.id, s.reason, s.status, s.requested_at, s.decision_note, s.requested_by,
-                a.title, a.scheduled_at, a.state,
+                a.title, a.scheduled_at, a.state, app_decide_substituicao(s.activity_id) AS decide,
                 app_user_display_name(s.requested_by) AS pedinte,
                 app_user_cargo(s.requested_by) AS pedinte_cargo,
                 app_user_display_name(s.substitute_id) AS substituto
@@ -620,10 +631,12 @@ export class ActivitiesService {
         const semEfeito = r.status === 'solicitada' && ESTADOS_FINAIS.has(r.state);
         /* O motivo do pedido é pessoal (*consulta*, *retido no transporte*): lê quem decide e
            quem pediu, e não o plantão inteiro (revisão de cuidado de 01/12, fase 330). */
-        const leOMotivo = PODE_AUTORIZAR_SUB.includes(user.role) || r.requested_by === user.id;
+        const leOMotivo = r.decide === true || r.requested_by === user.id;
         return {
           id: r.id, atividade: r.title, horario: r.scheduled_at, motivo: leOMotivo ? r.reason : null,
           status: r.status, pedidoPor: r.pedinte, pedidoPorCargo: r.pedinte_cargo ?? null,
+          /* Quem pergunta decide ESTE pedido (fase 392): o líder, só o do turno dele. */
+          podeDecidir: r.decide === true,
           substituto: r.substituto,
           /* A nota de quem decidiu costuma repetir o motivo (*a consulta pode ser remarcada*):
              lê quem lê o motivo (revisão de segurança de 01/12, fase 331). */
@@ -660,6 +673,10 @@ export class ActivitiesService {
     }
 
     const r = await this.db.asUser(user.id, async (c) => {
+      const { rows: [dec] } = await c.query(
+        `SELECT app_decide_substituicao(activity_id) AS ok FROM substitution_request
+          WHERE id=$1 AND status='solicitada'`, [substitutionId]);
+      if (dec && !dec.ok) throw new ForbiddenException(SUB_DE_OUTRO_TURNO);
       const { rows: [row] } = await c.query(
         `UPDATE substitution_request
             SET status='recusada', authorized_by=$2, decided_at=now(), decision_note=$3

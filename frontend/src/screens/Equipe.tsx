@@ -156,10 +156,12 @@ export function Equipe({ papel, irPara, todasAsCasas }: { papel: string; irPara?
     }
   }
 
-  async function acao(fn: () => Promise<any>) {
+  /* Devolve se deu certo: a folha do motivo só fecha quando gravou (fase 392), e a
+     recusa não apaga o que a pessoa escreveu. */
+  async function acao(fn: () => Promise<any>): Promise<boolean> {
     setErro('');
-    try { const r = await fn(); if (r?.aviso) setAviso({ texto: r.aviso, senha: r.senhaInicial }); await carregar(); }
-    catch (e) { setErro(e instanceof Error ? e.message : 'Não foi possível concluir.'); }
+    try { const r = await fn(); if (r?.aviso) setAviso({ texto: r.aviso, senha: r.senhaInicial }); await carregar(); return true; }
+    catch (e) { setErro(e instanceof Error ? e.message : 'Não foi possível concluir.'); return false; }
   }
 
   const porSetor = (code: string) => membros.filter((m) => m.cargo === code && m.ativo).length;
@@ -517,11 +519,11 @@ export function Equipe({ papel, irPara, todasAsCasas }: { papel: string; irPara?
           exemplo="Ex.: encerrou o contrato em 17/12."
           botao="Desativar" minimo={5}
           onFechar={() => setDesativando(null)}
-          onEnviar={(motivo) => {
+          onEnviar={async (motivo) => {
             const m = desativando;
-            setDesativando(null);
-            acao(() => api(`/staff/${m.id}/deactivate`, {
+            const ok = await acao(() => api(`/staff/${m.id}/deactivate`, {
               method: 'POST', body: JSON.stringify({ motivo }) }));
+            if (ok) setDesativando(null);
           }}
         />
       )}
