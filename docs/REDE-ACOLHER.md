@@ -90,14 +90,14 @@ discordavam entre si.
 | Quanto | De onde sai |
 |---|---|
 | **19 partições** isoladas | pastas em `backend/src/modules/` |
-| **344 migrações** | `.sql` dentro das partições |
+| **345 migrações** | `.sql` dentro das partições |
 | **176 tabelas** | `CREATE TABLE` nas migrações |
-| **223 suítes** | `backend/test/*.spec.ts` |
-| **1884 testes** | `it(` / `test(` nas suítes |
+| **224 suítes** | `backend/test/*.spec.ts` |
+| **1889 testes** | `it(` / `test(` nas suítes |
 | **43 telas React** | `frontend/src/screens/*.tsx` |
 | **10 rotas sem porta** de tela | lista de exceções do `rotas-sem-porta.spec.ts` |
-| **15 ensaios de navegador** | scripts `ensaio*` do `frontend/package.json` |
-| protótipo com **≈10005 KB** | `prototipo/rede-acolher-prototipo.html` |
+| **16 ensaios de navegador** | scripts `ensaio*` do `frontend/package.json` |
+| protótipo com **≈10021 KB** | `prototipo/rede-acolher-prototipo.html` |
 
 *A frase importa: o conferidor lê o NÚMERO colado ao substantivo. Escrever
 "Telas React … 31" numa coluna separada faz o teste passar sem conferir nada —
@@ -594,6 +594,8 @@ arqueologia.
 | 392 | **Os três achados da revisão das 387 a 391** (pedido do dono em 20/12; escolhido em 21/12: *fazer os três*). **A substituição é do líder do turno**: a recusa dizia *somente o líder do turno*, e o servidor conferia só o cargo, de modo que o Líder Noturno Geral decidia o pedido da atividade das 15h de qualquer casa; hoje o `app_decide_substituicao` (activities/1803) responde pelo turno da atividade na casa dela (`app_turno_de`), a política de UPDATE do pedido o pergunta, o servidor recusa com frase, a lista diz `podeDecidir` a cada pessoa (o líder do outro turno não lê o motivo) e o *Esperando por você* filtra pelo turno; a técnica e a coordenação decidem qualquer pedido da casa, como antes. **Os favoritos com nome curto**: com cinco favoritos e o Mais, cada botão da barra do celular tinha uns 50 px e todo título comprido saía com reticências; cada porta ganha o `curto` (`portas.ts`, com o hífen invisível onde a palavra parte), a barra com favoritos quebra em até duas linhas na mesma altura de sempre, e o computador mostra sempre o título inteiro no alto da coluna (`useNoMonitor`; o *Dia da Casa* da coluna passou a *O Dia da Casa*). **A folha do motivo só fecha quando gravou**: o Desativar da Equipe, o Baixar dos Acompanhamentos, o pedido de substituição do Dia e a decisão dela no Dia e no Painel do plantão fechavam antes de o pedido voltar, e a recusa apagava o que a pessoa escreveu; a `o-motivo-na-folha` passa a reprovar o `onEnviar` que fecha antes do `await`. E a conferência do tamanho do protótipo lia só quatro algarismos: com o arquivo acima de 10.000 KB, ela deixaria de conferir sem avisar, e hoje lê até cinco. |
 | 393 | **A avaliação geral** (pedido do dono em 21/12: *avalia tudo do sistema e o que fizemos, em todas as questões, funções, estruturas, bancos e telas, design, botões*), com só o que se provou. **O banco está saudável**: com vinte e quatro meses de casa, a rota mais lenta leva 132 ms (o painel da Enfermagem), nenhum índice repetido e nenhuma dependência com falha conhecida; e o `ensaio-carga.ts`, que mede isso, não rodava desde a 343 (a nota sem o tipo de gasto). **O servidor reiniciado no plantão não perde a gravação em curso**: o reinício cortava a conexão no meio e a pessoa ficava sem saber se gravou; hoje ele termina o que recebeu e só então fecha (`enableShutdownHooks`, o banco fechado depois das respostas, vinte segundos no serviço). **A versão nova chega ao aparelho**: o tablet que fica aberto por dias seguia na versão antiga; hoje aparece *Saiu uma versão nova*, com Atualizar e Depois, a tela nunca se recarrega sozinha com alguém dentro, e a entrada vazia se atualiza calada (`versao-nova.tsx`). **O Caddy comprime** a tela e as respostas (menos a conversa aos poucos). **Passar uma atividade adiante é do líder do turno dela**: a função conferia só o cargo, e o Líder Noturno passava a atividade das 15h; hoje usa o `app_decide_substituicao` (activities/1804), o servidor recusa com frase, e o Dia mostra *Passar para outra pessoa* só a quem pode, a equipe técnica incluída (o servidor já deixava, a tela não mostrava). **As folhas que fechavam antes de gravar**: a atividade urgente, a delegação, o registro pelo colega, a exceção, a dose, o Concluí as coletivas, a confirmação do e-mail, o vínculo encerrado e a finalidade do documento; a `o-motivo-na-folha` passa a olhar toda folha. **Caixa não encosta em caixa**: o `ensaio:por-cima` ganha a régua do espaço (caixa com caixa, texto com caixa e texto com a borda) e entra no perfil da criança, aba por aba, o que nunca fazia; só na coordenação ela achou sessenta e dois lugares, hoje nenhum. **O perfil no computador**: a alergia e a restrição lado a lado e as nove abas numa linha (o conteúdo da aba começa 106 px mais alto a 1366 px), e a faixa das telas da Equipe numa linha. E os favoritos com uma estrela, em vez do desenho do Mais, a *ATA diurna* e a *ATA noturna* por extenso, *Por abrir* na chamada que ainda não começou, os títulos repetidos fora e o título dos Encontros e do Financeiro fora do cartão |
 | 394 | **A conferência das 392 e 393** (pedido do dono em 22/12: ler o que a outra conta fez e ver o que falta), com dois defeitos provados e consertados. **A recusa atrás da folha**: desde a 392 a folha fica aberta quando a gravação é recusada, e a frase nasce na página de trás, coberta por ela; a régua que decide se a frase já está à vista (`recusaAVista`, fase 266) olhava só a posição e dizia que sim, e quem tocava em Desativar não via resposta nenhuma; hoje ela pergunta o que está por cima naquele ponto, e a frase aparece perto do botão, com o texto escrito no campo. **O pedido do outro turno**: ao designar o substituto, o `FOR UPDATE` passa pela política de UPDATE da 1803 e a linha sumia, de modo que o líder do outro turno lia *Pedido não encontrado ou já decidido* sobre um pedido que estava na tela dele; a pergunta de quem decide vem antes (`conferirQueDecide`), a mesma para designar e recusar. **E a data da Agenda** saía 3 px do quadrado do dia num celular de 360 px com a letra Maior, em sete cargos: a letra aumentada não tinha rodado nas duas fases de antes. **E a suíte da substituição reprovava de madrugada e no fim da tarde**, porque a atividade do teste caía no turno seguinte ao do líder escolhido; o sistema estava certo |
+| 395 | **A entrada desce primeiro, e as telas vêm atrás** (item 61(a) da pauta, no *continue* do dono em 22/12). **O código das trinta e oito telas descia de uma vez, com as letras dentro do estilo**: 554 KB comprimidos antes de a entrada aparecer, 12,4 segundos num celular com sinal fraco (400 kbps). Hoje a entrada desce com 127 KB e aparece em 3,8 segundos (de 3,5 para cerca de 1 segundo num 3G comum), e quem entra na mesma hora, com a senha guardada, vê o Dia da Casa em 9,6 segundos no total (eram 13,7). Cada tela é uma peça (`sobDemanda`, em `frontend/src/tela-sob-demanda.tsx`), e **todas descem sozinhas atrás**, o Dia na frente, e depois ficam guardadas no aparelho: a tela nunca aberta continua abrindo sem internet, que era a perda que a pauta apontava. A peça que não chega diz por quê, com Tentar de novo, e o menu fica de pé. As letras viraram arquivos à parte (no protótipo, que é um arquivo só, continuam embutidas). **Achado no caminho:** ao passar a guarda do aparelho para depois das telas, o plugin deixava calado de mandar a versão nova assumir a página, e o sistema não abriria sem internet nem o aviso de versão nova da 393 apareceria; as duas opções ficaram escritas no `vite.config.ts`. O `npm run ensaio:entrada` mede os tempos e prova o resto, e a `a-entrada-desce-primeiro` cobra que tela nova nasça como peça |
+| 396 | **O pedido de substituição nasce aberto e se decide uma vez** (activities/1805), o que a revisão do banco das 1803 e 1804 achou, feita junto da 395. **Pelo papel da aplicação, por fora das telas**, qualquer pessoa da casa designava alguém para uma atividade e em nome de outra, o pedido nascia já decidido com a coordenação como autora, e o pedido decidido se decidia de novo, trocando o motivo, quem pediu e quem decidiu; vinha da 0110, e nenhuma tela fazia isso. Hoje designar direto é só de quem decide aquela atividade e no próprio nome, o pedido só nasce aberto e na casa da atividade, só o pedido aberto se decide, no nome de quem decide, e a aplicação só escreve as colunas de cada passo. Provado como o papel da aplicação, antes e depois. **Para o dono** (PARA-A-REUNIAO item 61 (f) e (g)): quem decide pode decidir o próprio pedido, e passar a atividade adiante deixa o pedido aberto |
 | 391 | **Os líderes no Esperando por você** (escolhido pelo dono em 19/12, era a pauta item 60(e)): o Líder Diurno e o Líder Noturno Geral ganham a aba dos Avisos com o que a regra de cada tela já os deixa decidir, sem permissão nova: a substituição (`PODE_AUTORIZAR_SUB`), o pedido para escrever na ATA do turno de cada um (`app_decide_escrita_na_ata(período)`) e, o Líder Diurno, a leitura da linha restrita (`app_decide_leitura_da_ata`). A lista mora no `esperando-por-voce.regra.ts`, lida pelo servidor, pela tela e pelo protótipo, que passa a filtrar a ATA pelo turno do líder como o servidor. A `o-que-espera-por-voce` cobra cada líder com uma ATA de cada turno, e os dois casos novos reprovam sem a regra. |
 | 355 | **As revisões da 1760 e as decisões de 06/12 sobre a portaria** (pedido do dono em 06/12: *rode os ensaios que não rodaram e as revisões da 1760*). As revisões do `banco-de-dados` e do `auditor-seguranca-lgpd` acharam, e a people/1761 fecha: a espera vale no dia em que a pessoa chegou (`app_espera_de_hoje`; a de outro dia só se encerra como *foi embora*); *entrou* confere de novo a autorização, o combinado e se a criança ainda está na casa; os textos do portão têm tamanho (CHECK no banco, 60 no documento, 500 nas notas, 300 no motivo do limite); a portaria lê só a observação que a portaria escreveu (`app_visitas_do_dia_no_portao`, pelo cargo de quem escreveu na época), e da equipe da casa só que existe; a ordem das travas é a mesma em toda função (o contato, depois a espera); quem aguarda não entra por fora da espera (`espera_ja_aberta`); as leituras por intervalo de instantes e as casas do portão como conjunto (`app_casas_do_portao`, `ix_visit_wait_aberta_casa`); o limite pela hora do relógio de verdade (`clock_timestamp`) e em fila com as entradas; os dois ajudantes sem alcance fora da aplicação. **Decidido pelo dono em 06/12:** só a portaria registra se a pessoa entrou ou foi embora (`desfecho_da_portaria`, `REGISTRA_O_DESFECHO`); a saída e a volta das crianças pelo portão valem nas oito casas; o Líder Noturno Geral continua liberando, e passa a ser avisado (nível `lider_noturno`); o histórico das visitas fica legível em qualquer dia; e o limite por hora passa a ser também da coordenação (a sua casa) e do líder da portaria (`app_define_limite_de_visitas`), com a exceção que a casa abre não barrada pela hora cheia, e contando nela. Suíte `a-portaria-das-oito-casas` (13 casos) |
 | 353 | **O líder da portaria cadastra os porteiros das oito casas** (pedido do dono em 05/12: *acesso ao pessoal da portaria, vamos fazer um para o líder da portaria e ele depois cadastra os demais*; decidido no mesmo dia: de todas as casas). Não é cargo novo: é a conta da portaria com a marca `lider_da_portaria` (identity/1759), que só o Gestor Geral e a Subgerência dão e tiram, na Equipe, em *Porteiros das casas*; o CHECK só aceita a marca na portaria, e um gatilho a tira quando o cargo muda. O líder ganha a aba **Porteiros** na Portaria (`frontend/src/porteiros.tsx`): cadastra o porteiro de qualquer casa da instituição, com a senha inicial mostrada uma vez e trocada no primeiro acesso; desativa com o motivo (as sessões se encerram, e o que ele registrou continua com o nome dele) e reativa. Não mexe na própria conta nem na de outro líder. Como a portaria não alcança casa pelas políticas, a lista e as casas vêm de funções SECURITY DEFINER com `search_path` (`app_porteiros`, `app_casas_para_porteiro`, `app_porteiro_criar`, `app_porteiro_ativo`, `app_marcar_lider_da_portaria`); cada ação vai à auditoria. Rotas `GET` e `POST /staff/porteiros`, `POST /staff/porteiros/:id/ativo` e `POST /staff/:id/lider-da-portaria`; `/users/me` diz `liderDaPortaria`. Suíte `o-lider-da-portaria` (6 casos) |
@@ -652,7 +654,7 @@ cd frontend && npm run prototipo
 ```
 
 O `globalSetup` do Jest derruba e recria o schema a cada rodada, roda as
-344 migrações em ordem e aplica os seeds (`seed.ts`, `seed-fase2.ts`, `seed-fase4.ts`).
+345 migrações em ordem e aplica os seeds (`seed.ts`, `seed-fase2.ts`, `seed-fase4.ts`).
 
 ### Os ensaios — e por que cada um existe
 
@@ -719,7 +721,7 @@ rede-acolher/
 │   │   │   ├── documentos/     o contrato da folha e o gerador de .docx
 │   │   │   └── common/         CPF, criptografia, segredo, fuso da instituição
 │   │   └── modules/       19 partições, cada uma dona das próprias migrações
-│   ├── test/              223 suítes (e2e contra PostgreSQL real + estáticas)
+│   ├── test/              224 suítes (e2e contra PostgreSQL real + estáticas)
 │   ├── scripts/           ensaio-carga.ts, migrador compilado
 │   └── assets/timbre.png  a marca da Fundação, usada no documento em Word
 ├── frontend/
@@ -1011,7 +1013,9 @@ de entrar.**
 só os pesos que o CSS usa, 116 KB. Aberto sem internet, que é como o arquivo é
 entregue, a letra é a mesma; e nenhuma abertura manda o IP de quem abriu para
 um terceiro. Geradas por `scripts/gerar-fontes.mjs`, que roda no build; o
-`fontes.css` é gerado e não versionado.
+`fontes.css` e a pasta `fontes/` são gerados e não versionados. No sistema de
+verdade, desde a fase 395, a letra desce em arquivo à parte, para não segurar a
+primeira abertura, e fica guardada no aparelho.
 
 ### 4.10 Os testes que guardam a arquitetura
 
@@ -3192,7 +3196,7 @@ crescimento. Vídeo não entra no álbum: um minuto de vídeo de celular pesa co
 npm run ensaio:producao
 ```
 
-Constrói, cria um banco virgem, aplica as 344 migrações **pelo binário
+Constrói, cria um banco virgem, aplica as 345 migrações **pelo binário
 compilado**, sobe o serviço e confere `/health`. Não publica nada e não toca no
 banco de trabalho.
 
@@ -3225,6 +3229,8 @@ aceitar qualquer requisição.
 gravando, porque ele termina o que recebeu antes de fechar (até vinte segundos). A tela aberta nos
 aparelhos percebe a versão nova em até meia hora, ou ao voltar para ela, e pergunta: ninguém perde o que
 está escrevendo. O `npm run ensaio:cabecalhos` com `ENSAIO_SO_VERSAO=1` prova o aviso e a compressão.
+Desde a fase 395 a entrada desce primeiro e as telas vêm atrás; o `npm run ensaio:entrada -w frontend`
+mede a abertura com sinal fraco e prova que tudo abre sem internet depois de guardado no aparelho.
 
 ### 12.4 Backup
 

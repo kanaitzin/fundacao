@@ -1,4 +1,3 @@
-import { Registrar } from './registrar-de-fora';
 import { marcarChegada } from './chegou-aqui';
 import { useEffect, useState } from 'react';
 import {
@@ -14,12 +13,12 @@ import { CameraNesteAparelho } from './camera';
 import { DitadoNosCampos } from './ditado';
 import { CuidadoComAsPalavras } from './cuidado-com-as-palavras';
 import { TravaPorTempoParado } from './tempo-parado';
-import { AvisoDeVersaoNova } from './versao-nova';
+import { AvisoDeVersaoNova, guardarNoAparelho } from './versao-nova';
 import { MarcaDagua } from './marca-dagua';
 import { FolhaDosFavoritos, useFavoritos, useNoMonitor, useToqueLongo, type TelaEscolhivel } from './favoritos';
 import { MAXIMO_DE_FAVORITOS } from '../../backend/src/modules/identity/favoritos.regra';
-import { AcolheAI } from './acolhe';
-import { Sugestoes } from './screens/Sugestoes';
+import { sobDemanda, trazerAsTelas } from './tela-sob-demanda';
+import { Registrar } from './registrar';
 import { api, setToken, ligarFilaAoServidor, quandoASessaoTerminar, casaAbertaNaTela } from './api';
 import { definirAutor } from './fila-offline';
 import logo from './assets/logo.png';
@@ -27,43 +26,48 @@ import { definirQuemAssina } from './quem-assina';
 import { Login } from './screens/Login';
 import { PrimeiroAcesso } from './screens/PrimeiroAcesso';
 import { SenhaPessoal } from './screens/SenhaPessoal';
-import { Equipe } from './screens/Equipe';
-import { Trabalho } from './screens/Trabalho';
-import { Encontros } from './screens/Encontros';
-import { Periodo } from './screens/Periodo';
-import { Metricas } from './screens/Metricas';
-import { Ranking } from './screens/Ranking';
-import { Financeiro } from './screens/Financeiro';
-import { Dia } from './screens/Dia';
-import { PainelPlantao } from './screens/PainelPlantao';
-import { DiaDasUnidades } from './screens/DiaDasUnidades';
-import { Chamada } from './screens/Chamada';
-import { Passagem } from './screens/Passagem';
-import { Acolhidos } from './screens/Acolhidos';
-import { Agenda } from './screens/Agenda';
-import { Saude } from './screens/Saude';
-import { Ocorrencias } from './screens/Ocorrencias';
-import { Ata } from './screens/Ata';
-import { Cofre } from './screens/Cofre';
-import { Transferencias } from './screens/Transferencias';
-import { Acompanhamentos } from './screens/Acompanhamentos';
-import { Painel } from './screens/Painel';
-import { Sincronizacao } from './screens/Sincronizacao';
-import { Implantacao } from './screens/Implantacao';
-import { Alinhamentos } from './screens/Alinhamentos';
-import { Arquivo } from './screens/Arquivo';
-import { Rotina } from './screens/Rotina';
-import { Escala } from './screens/Escala';
-import { Setores } from './screens/Setores';
-import { Guia } from './screens/Guia';
-import { Cozinha } from './screens/Cozinha';
-import { Portaria } from './screens/Portaria';
-import { CamposDoPerfil } from './screens/CamposDoPerfil';
-import { Avisos } from './screens/Avisos';
 import { ALCANCE_POR_CARGO } from '../../backend/src/modules/identity/alcance';
 import { SeloDaFila } from './screens/SeloDaFila';
-import { Internacao } from './screens/Internacao';
-import { TrabalhoSocial } from './screens/TrabalhoSocial';
+
+/* AS TELAS, UMA PEÇA CADA (fase 395): a entrada desce primeiro e estas vêm atrás, nesta ordem.
+   A ordem é a da descida: as quatro abas do turno na frente. */
+const Dia = sobDemanda(() => import('./screens/Dia').then((m) => m.Dia));
+const AcolheAI = sobDemanda(() => import('./acolhe').then((m) => m.AcolheAI), { discreta: true });
+const Chamada = sobDemanda(() => import('./screens/Chamada').then((m) => m.Chamada));
+const Acolhidos = sobDemanda(() => import('./screens/Acolhidos').then((m) => m.Acolhidos));
+const Passagem = sobDemanda(() => import('./screens/Passagem').then((m) => m.Passagem));
+const Ata = sobDemanda(() => import('./screens/Ata').then((m) => m.Ata));
+const Avisos = sobDemanda(() => import('./screens/Avisos').then((m) => m.Avisos));
+const Saude = sobDemanda(() => import('./screens/Saude').then((m) => m.Saude));
+const Ocorrencias = sobDemanda(() => import('./screens/Ocorrencias').then((m) => m.Ocorrencias));
+const Acompanhamentos = sobDemanda(() => import('./screens/Acompanhamentos').then((m) => m.Acompanhamentos));
+const Agenda = sobDemanda(() => import('./screens/Agenda').then((m) => m.Agenda));
+const Alinhamentos = sobDemanda(() => import('./screens/Alinhamentos').then((m) => m.Alinhamentos));
+const Arquivo = sobDemanda(() => import('./screens/Arquivo').then((m) => m.Arquivo));
+const CamposDoPerfil = sobDemanda(() => import('./screens/CamposDoPerfil').then((m) => m.CamposDoPerfil));
+const Cofre = sobDemanda(() => import('./screens/Cofre').then((m) => m.Cofre));
+const Cozinha = sobDemanda(() => import('./screens/Cozinha').then((m) => m.Cozinha));
+const DiaDasUnidades = sobDemanda(() => import('./screens/DiaDasUnidades').then((m) => m.DiaDasUnidades));
+const Encontros = sobDemanda(() => import('./screens/Encontros').then((m) => m.Encontros));
+const Equipe = sobDemanda(() => import('./screens/Equipe').then((m) => m.Equipe));
+const Escala = sobDemanda(() => import('./screens/Escala').then((m) => m.Escala));
+const Financeiro = sobDemanda(() => import('./screens/Financeiro').then((m) => m.Financeiro));
+const Guia = sobDemanda(() => import('./screens/Guia').then((m) => m.Guia));
+const Implantacao = sobDemanda(() => import('./screens/Implantacao').then((m) => m.Implantacao));
+const Internacao = sobDemanda(() => import('./screens/Internacao').then((m) => m.Internacao));
+const Metricas = sobDemanda(() => import('./screens/Metricas').then((m) => m.Metricas));
+const Painel = sobDemanda(() => import('./screens/Painel').then((m) => m.Painel));
+const PainelPlantao = sobDemanda(() => import('./screens/PainelPlantao').then((m) => m.PainelPlantao));
+const Periodo = sobDemanda(() => import('./screens/Periodo').then((m) => m.Periodo));
+const Portaria = sobDemanda(() => import('./screens/Portaria').then((m) => m.Portaria));
+const Ranking = sobDemanda(() => import('./screens/Ranking').then((m) => m.Ranking));
+const Rotina = sobDemanda(() => import('./screens/Rotina').then((m) => m.Rotina));
+const Setores = sobDemanda(() => import('./screens/Setores').then((m) => m.Setores));
+const Sincronizacao = sobDemanda(() => import('./screens/Sincronizacao').then((m) => m.Sincronizacao));
+const Sugestoes = sobDemanda(() => import('./screens/Sugestoes').then((m) => m.Sugestoes));
+const Trabalho = sobDemanda(() => import('./screens/Trabalho').then((m) => m.Trabalho));
+const TrabalhoSocial = sobDemanda(() => import('./screens/TrabalhoSocial').then((m) => m.TrabalhoSocial));
+const Transferencias = sobDemanda(() => import('./screens/Transferencias').then((m) => m.Transferencias));
 
 interface Me {
   id: string; email: string; fullName: string; role: string;
@@ -501,6 +505,14 @@ export function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [houses, setHouses] = useState<House[]>([]);
   const [erro, setErro] = useState('');
+  /* A entrada já está na tela: agora as outras descem atrás, e de novo quando o sinal volta. */
+  useEffect(() => {
+    if (navigator.serviceWorker?.controller) guardarNoAparelho();
+    const trazer = () => { void trazerAsTelas().then(guardarNoAparelho); };
+    trazer();
+    window.addEventListener('online', trazer);
+    return () => window.removeEventListener('online', trazer);
+  }, []);
   const [ocupado, setOcupado] = useState(false);
   /* A criança escolhida na busca do topo (fase 183): a tela de Acolhidos abre
      com o perfil dela. */

@@ -157,6 +157,10 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 396, dia: '22/12/2026',
+    texto: 'O pedido de substituição, depois de decidido, não muda mais: o motivo, quem pediu e quem decidiu ficam como foram registrados, também por fora das telas. No dia a dia, pedir, passar para outra pessoa e recusar continuam iguais.' },
+  { fase: 395, dia: '22/12/2026',
+    texto: 'Com sinal fraco, a entrada aparece bem mais rápido: em cerca de quatro segundos, onde antes passava de doze. As telas descem atrás, enquanto você escreve a senha, e ficam guardadas no aparelho para abrir também sem internet. Se você abrir uma tela que ainda não desceu, ela diz Abrindo, e, se o sinal cair nessa hora, aparece o Tentar de novo.' },
   { fase: 394, dia: '22/12/2026',
     texto: 'Quando o sistema recusa o que você mandou de uma folha aberta, ou quando falta sinal, a frase aparece junto do botão que você tocou, e o que você escreveu continua ali. E o líder que tenta passar a outra pessoa um pedido de substituição do outro turno lê quem decide aquele pedido. Com a letra Maior, o dia da Agenda cabe inteiro no quadrado dele no celular.' },
   { fase: 393, dia: '22/12/2026',

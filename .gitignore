@@ -8,6 +8,7 @@ coverage/
 .pgdata/
 .DS_Store
 frontend/src/fontes.css
+frontend/src/fontes/
 
 # Ajuste de máquina/pessoa no Claude Code. O que é DA CASA — o hook de início de
 # sessão e o settings.json — é versionado de propósito: é ele que faz a sessão

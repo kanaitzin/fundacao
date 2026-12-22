@@ -288,6 +288,42 @@ describe('Esperando por você', () => {
     expect(daSuite(await espera(t.coord3))).toEqual([]);
   });
 
+  it('por fora do servidor, o pedido nasce aberto, se decide uma vez e no nome de quem decide (fase 396)', async () => {
+    const idDe = async (email: string) => (await admin.query(`SELECT id FROM app_user WHERE email = $1`, [email])).rows[0].id as string;
+    const noturno = await idDe('lider.noturno@paodospobres.dev');
+    const atividade = (await admin.query(`SELECT activity_id FROM substitution_request WHERE id = $1`, [ids.sub])).rows[0].activity_id;
+    /* Cada tentativa numa transação desfeita, como o papel da aplicação e com a identidade da pessoa. */
+    const tenta = async (quem: string, comandos: [string, unknown[]][]) => {
+      await admin.query('BEGIN');
+      try {
+        await admin.query('SET LOCAL ROLE rede_app');
+        await admin.query(`SELECT set_config('app.user_id', $1, true)`, [quem]);
+        let linhas = 0;
+        for (const [sql, p] of comandos) linhas = (await admin.query(sql, p)).rowCount ?? 0;
+        return linhas;
+      } catch (e: any) { return e.code as string; } finally { await admin.query('ROLLBACK'); }
+    };
+    const DESIGNA = 'INSERT INTO activity_assignment (activity_id, user_id, assigned_by) VALUES ($1, $2, $3)';
+    const { coord, educador } = pessoas;
+    expect(await tenta(educador, [[DESIGNA, [atividade, educador, educador]]])).toBe('42501');
+    expect(await tenta(noturno, [[DESIGNA, [atividade, educador, noturno]]])).toBe('42501');
+    expect(await tenta(coord, [[DESIGNA, [atividade, educador, educador]]])).toBe('42501');
+    expect(await tenta(coord, [[DESIGNA, [atividade, educador, coord]]])).toBe(1);
+
+    expect(await tenta(educador, [[`INSERT INTO substitution_request
+        (activity_id, house_id, requested_by, reason, status, authorized_by) VALUES ($1, $2, $3, 'Nasceu decidido.', 'atribuida', $4)`,
+      [atividade, casas.AI4, educador, coord]]])).toBe('42501');
+    expect(await tenta(educador, [[`INSERT INTO substitution_request (activity_id, house_id, requested_by, reason)
+        VALUES ($1, $2, $3, 'Pedido de sempre.')`, [atividade, casas.AI4, educador]]])).toBe(1);
+
+    const RECUSA: [string, unknown[]] = [`UPDATE substitution_request SET status = 'recusada', authorized_by = $2, decided_at = now()
+        WHERE id = $1`, [ids.sub, coord]];
+    expect(await tenta(coord, [RECUSA])).toBe(1);
+    expect(await tenta(coord, [RECUSA, RECUSA])).toBe(0);   // o decidido não se decide de novo
+    expect(await tenta(coord, [[RECUSA[0], [ids.sub, educador]]])).toBe('42501');   // nem em nome de outra pessoa
+    expect(await tenta(coord, [[`UPDATE substitution_request SET reason = 'Outro motivo.' WHERE id = $1`, [ids.sub]]])).toBe('42501');
+  });
+
   it('o item sai quando alguém decide', async () => {
     const p = pessoas;
     await admin.query(`UPDATE substitution_request SET status = 'recusada', authorized_by = $2,

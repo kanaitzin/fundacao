@@ -47,6 +47,16 @@ export function procurarVersaoNova() {
   });
 }
 
+/**
+ * GUARDA O SISTEMA NO APARELHO, para abrir sem internet (fase 395). O trabalhador baixa todos os
+ * arquivos de uma vez, e na primeira visita isso disputava o sinal com a entrada e as telas: só
+ * começa depois que elas desceram (`App.tsx`). Quem já o tem o recebe de volta na hora.
+ */
+export function guardarNoAparelho() {
+  if (!import.meta.env.PROD || import.meta.env.VITE_PROTOTIPO === '1' || !('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => { /* a tela segue sem ele */ });
+}
+
 const useHaNova = () => useSyncExternalStore(
   (f) => { quemOuve.add(f); return () => { quemOuve.delete(f); }; }, () => haNova);
 

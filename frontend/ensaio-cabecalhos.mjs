@@ -84,7 +84,7 @@ if (comCaddy) {
   }
 } else {
   const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
-    '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json',
+    '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json',
     '.json': 'application/json', '.wasm': 'application/wasm', '.gz': 'application/gzip', '.ico': 'image/x-icon' };
   const http_ = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://x');

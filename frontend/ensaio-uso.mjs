@@ -7016,9 +7016,10 @@ console.log('\n🧭 A coluna curta, os atalhos e a barreira de erro (fase 315)')
   const trocado = await pgM.evaluate(() => {
     const no = document.querySelector('main.conteudo > :not(nav):not(.notice)');
     const chave = no && Object.keys(no).find((k) => k.startsWith('__reactFiber$'));
-    let f = chave ? no[chave] : null; let daTela = null;
+    let f = chave ? no[chave] : null; let daTela = null; let deFora = null;
     while (f && !(f.stateNode && typeof f.stateNode.componentDidCatch === 'function')) {
-      if (typeof f.type === 'function') daTela = f;
+      /* O mais de fora é o invólucro que traz a peça (fase 395); a tela é o seguinte. */
+      if (typeof f.type === 'function') { daTela = deFora; deFora = f; }
       f = f.return;
     }
     if (!daTela || !f) return false;

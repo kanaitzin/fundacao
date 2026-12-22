@@ -24,7 +24,8 @@
     "fontes": "node ../scripts/gerar-fontes.mjs",
     "ensaio:acolhe": "node ensaio-acolhe.mjs",
     "ensaio:aparelhos": "node ensaio-aparelhos.mjs",
-    "ensaio:cabecalhos": "node ensaio-cabecalhos.mjs"
+    "ensaio:cabecalhos": "node ensaio-cabecalhos.mjs",
+    "ensaio:entrada": "node ensaio-entrada.mjs"
   },
   "dependencies": {
     "@tesseract.js-data/por": "1.0.0",

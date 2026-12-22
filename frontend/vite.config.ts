@@ -36,9 +36,15 @@ export default defineConfig(({ mode }) => ({
       : []),
     ...(mode === 'prototipo' ? [] : [VitePWA({
       registerType: 'autoUpdate',
+      // Quem o liga é a própria tela, depois que as peças dela desceram (fase 395).
+      injectRegister: false,
       // Offline-first (§17): a casca do app é servida do cache; dados de API
       // terão fila local criptografada (IndexedDB) nas próximas fases.
       workbox: {
+        // Escritas aqui porque o plugin só as liga quando é ele que registra o trabalhador: sem
+        // elas a página não passa a ser servida do aparelho, e o aviso de versão nova se cala.
+        skipWaiting: true,
+        clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         // A leitura do texto do papel (fase 234) desce só na primeira vez que alguém
         // toca em Ler o texto, e não em toda instalação: 4 MB que nem todo aparelho usa.

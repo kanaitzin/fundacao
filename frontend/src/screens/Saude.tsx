@@ -1,4 +1,4 @@
-import { Registrar } from '../registrar-de-fora';
+import { Registrar } from '../registrar';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { BotaoOlho, EscolherAnexo, Escolhido, QuadroDoPdf, base64De } from '../anexos';

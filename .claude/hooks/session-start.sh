@@ -72,9 +72,9 @@ eval "$VARIAVEIS"
 # ------------------------------------------------------------------- fontes.css
 #
 # É GERADO (`scripts/gerar-fontes.mjs`) e fica fora do versionamento de
-# propósito: são 117 KB de fontes embutidas. Sem ele o `vite` falha ao montar o
+# propósito: são 87 KB de letras (embutidas no protótipo). Sem ele o `vite` falha ao montar o
 # protótipo, com um erro que fala de import e não de fonte.
-if [ ! -s frontend/src/fontes.css ]; then
+if [ ! -s frontend/src/fontes.css ] || [ ! -d frontend/src/fontes ]; then
   diga "gerando o frontend/src/fontes.css…"
   node scripts/gerar-fontes.mjs >/dev/null 2>&1 && diga "✓ fontes.css" || diga "✗ fontes.css não gerou"
 fi

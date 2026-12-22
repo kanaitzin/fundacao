@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * AS FONTES, EMBUTIDAS NO PROTÓTIPO (fase 97, decisão §10.10).
+ * AS FONTES, NOSSAS E NÃO DE TERCEIROS (fase 97, decisão §10.10).
  *
  * O protótipo é entregue como UM arquivo, aberto por duas vias que não têm
  * internet garantida: o anexo baixado no celular e o arquivo no computador da
@@ -18,11 +18,15 @@
  * telas: o protótipo tem campos onde a pessoa digita, e um nome com Ñ ou Ü sai
  * na letra errada se o subconjunto for recortado pelo texto atual.
  *
- * Gera `frontend/src/fontes.css`, que o `styles.css` importa. O arquivo é
- * gerado no build e ignorado pelo git — 116 KB de base64 versionado não se lê,
- * não se revisa, e envelhece.
+ * Gera `frontend/src/fontes.css`, que o `styles.css` importa, e copia as letras para
+ * `frontend/src/fontes/`. Os dois são gerados no build e ignorados pelo git.
+ *
+ * DESDE A FASE 395 o CSS aponta para o ARQUIVO da letra, e quem decide é o Vite: no protótipo,
+ * que é um arquivo só, ele embute tudo (`assetsInlineLimit`); no sistema, a letra desce à parte.
+ * Dentro do estilo, ela segurava a primeira abertura: a página não se desenha antes de o estilo
+ * chegar inteiro, e dois terços dele eram letra.
  */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -41,6 +45,9 @@ const FONTES = [
   { familia: 'Plus Jakarta Sans', pacote: 'plus-jakarta-sans', peso: 800, estilo: 'normal' },
 ];
 
+const PASTA = join(RAIZ, 'frontend', 'src', 'fontes');
+mkdirSync(PASTA, { recursive: true });
+
 const blocos = [];
 let bytes = 0;
 for (const f of FONTES) {
@@ -52,12 +59,14 @@ for (const f of FONTES) {
   }
   const dados = readFileSync(arquivo);
   bytes += dados.length;
+  const nome = `${f.pacote}-${f.peso}${f.estilo === 'italic' ? '-italico' : ''}.woff2`;
+  writeFileSync(join(PASTA, nome), dados);
   blocos.push(`@font-face {
   font-family: "${f.familia}";
   font-style: ${f.estilo};
   font-weight: ${f.peso};
   font-display: swap;
-  src: url(data:font/woff2;base64,${dados.toString('base64')}) format("woff2");
+  src: url("./fontes/${nome}") format("woff2");
 }`);
 }
 
@@ -66,5 +75,4 @@ writeFileSync(saida, `/* GERADO por scripts/gerar-fontes.mjs — não edite à m
    Subconjunto latino, só os pesos que o styles.css usa. Ver §10.10. */
 ${blocos.join('\n\n')}
 `);
-console.log(`✓ ${FONTES.length} fontes embutidas · ${(bytes / 1024).toFixed(0)} KB de woff2 `
-  + `→ ${(readFileSync(saida).length / 1024).toFixed(0)} KB de CSS`);
+console.log(`✓ ${FONTES.length} fontes prontas · ${(bytes / 1024).toFixed(0)} KB de woff2`);

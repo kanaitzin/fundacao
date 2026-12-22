@@ -1,4 +1,4 @@
-import { Registrar } from '../registrar-de-fora';
+import { Registrar } from '../registrar';
 import { EscolhaDaHistoria, type EscolhaFeita } from '../historia-da-crianca';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
