@@ -21,10 +21,11 @@
  *
  *   node ensaio-cabecalhos.mjs
  *   ENSAIO_API=http://127.0.0.1:3000  ENSAIO_DIST=dist  ENSAIO_PORTA=4174
+ *   ENSAIO_SO_VERSAO=1  só os cabeçalhos e o aviso de versão nova (fase 393)
  *   ENSAIO_SO_PAPEL=1  só a câmera e a leitura do papel, sem percorrer as telas
  */
 import http from 'node:http';
-import { readFileSync, existsSync, statSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, readFileSync, existsSync, statSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, extname, dirname, resolve } from 'node:path';
@@ -33,7 +34,10 @@ import { chromium } from 'playwright-core';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const CADDYFILE = resolve(AQUI, '../scripts/servidor/Caddyfile');
-const DIST = resolve(AQUI, process.env.ENSAIO_DIST ?? 'dist');
+const CONSTRUIDA = resolve(AQUI, process.env.ENSAIO_DIST ?? 'dist');
+/* Serve uma cópia: o fim do ensaio publica uma versão nova por cima dela (fase 393). */
+const DIST = join(mkdtempSync(join(tmpdir(), 'tela-do-ensaio-')), 'dist');
+if (existsSync(CONSTRUIDA)) cpSync(CONSTRUIDA, DIST, { recursive: true });
 const API = new URL(process.env.ENSAIO_API ?? 'http://127.0.0.1:3000');
 const PORTA = Number(process.env.ENSAIO_PORTA ?? 4174);
 const EXECUTAVEL = process.env.ENSAIO_CHROMIUM || undefined;
@@ -127,6 +131,7 @@ if (comCaddy) {
   const asset = (/src="(\/assets\/[^"]+\.js)"/.exec(await r.text()) ?? [])[1];
   const ra = await fetch(`${BASE}${asset}`);
   cobrar('o arquivo da versão fica guardado um ano', /immutable/.test(ra.headers.get('Cache-Control') ?? ''), ra.headers.get('Cache-Control'));
+  cobrar('a tela desce comprimida (fase 393)', /gzip|zstd|br/.test(ra.headers.get('Content-Encoding') ?? ''), ra.headers.get('Content-Encoding'));
   cobrar('o arquivo de uma versão que sumiu é 404, e não a página', (await fetch(`${BASE}/assets/sumiu-123.js`)).status === 404);
   const grande = 'x'.repeat(200 * 1024);
   const rl = await fetch(`${BASE}/api/v1/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -200,7 +205,7 @@ async function entrar(pg, email) {
 
 /* 4. Cada cargo, cada aba, cada porta. */
 let telas = 0;
-for (const [quem, email] of process.env.ENSAIO_SO_PAPEL ? [] : CONTAS) {
+for (const [quem, email] of process.env.ENSAIO_SO_PAPEL || process.env.ENSAIO_SO_VERSAO ? [] : CONTAS) {
   const { ctx, pg, estado } = await abrir(quem);
   if (!(await entrar(pg, email))) { anota(quem, 'entrada', 'não chegou à tela inicial'); await ctx.close(); continue; }
   await recolher(pg, quem, estado);
@@ -219,11 +224,11 @@ for (const [quem, email] of process.env.ENSAIO_SO_PAPEL ? [] : CONTAS) {
   }
   await ctx.close();
 }
-if (!process.env.ENSAIO_SO_PAPEL) cobrar(`as telas de cada cargo abrem sem recusa da CSP (${telas} telas)`, telas > 40 && !achados.some((a) => !a.startsWith('REPROVOU')));
+if (!process.env.ENSAIO_SO_PAPEL && !process.env.ENSAIO_SO_VERSAO) cobrar(`as telas de cada cargo abrem sem recusa da CSP (${telas} telas)`, telas > 40 && !achados.some((a) => !a.startsWith('REPROVOU')));
 
 /* 5. A leitura do papel e a câmera, como técnica, no dossiê da primeira criança.
    (A linha da ATA só existe com a ATA do turno aberta; o dossiê está sempre.) */
-{
+if (!process.env.ENSAIO_SO_VERSAO) {
   const quem = 'Equipe técnica';
   const { ctx, pg, estado } = await abrir(quem);
   await entrar(pg, 'tecnica.ai3@paodospobres.dev');
@@ -300,6 +305,43 @@ if (!process.env.ENSAIO_SO_PAPEL) cobrar(`as telas de cada cargo abrem sem recus
   estado.onde = 'aviso no celular';
   const sw = await pg.evaluate(async () => !!(await navigator.serviceWorker?.getRegistration?.()));
   cobrar('o trabalhador da tela (o aviso e a casca) se registra', sw);
+  await recolher(pg, quem, estado);
+  await ctx.close();
+}
+
+/* 6. A VERSÃO NOVA (fase 393): publica outra versão por cima e confere que quem está
+   dentro é avisado e não é recarregado, e que a entrada vazia se atualiza sozinha. */
+{
+  const quem = 'Versão nova';
+  const { ctx, pg, estado } = await abrir(quem);
+  const publicar = (n) => {
+    writeFileSync(join(DIST, 'index.html'), readFileSync(join(DIST, 'index.html'), 'utf8').replace(/<title>[^<]*/, `<title>Rede Acolher ${n}`));
+    /* O navegador compara o arquivo do trabalhador byte por byte. */
+    const sw = readFileSync(join(DIST, 'sw.js'), 'utf8')
+      .replace(/(\{url:"index\.html",revision:")[^"]*/, `$1ensaio-${n}`);
+    writeFileSync(join(DIST, 'sw.js'), sw); appendFileSync(join(DIST, 'sw.js'), `\n// versão ${n}\n`);
+  };
+  const procurar = () => pg.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); });
+  const comando = () => pg.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 20000 });
+  cobrar('entra para medir a versão nova', await entrar(pg, 'educador.ai3@paodospobres.dev'));
+  await comando();
+  cobrar('a primeira visita não é versão nova', await pg.locator('.versao-nova').count() === 0);
+  await pg.evaluate(() => { window.__aMesmaPagina = true; });
+  publicar(2); await procurar();
+  const aviso = pg.locator('.versao-nova');
+  await aviso.waitFor({ timeout: 20000 }).catch(() => undefined);
+  cobrar('quem está dentro lê que saiu versão nova', /Saiu uma versão nova/.test(await aviso.innerText().catch(() => '')));
+  cobrar('e a tela não se recarrega sozinha', await pg.evaluate(() => window.__aMesmaPagina === true));
+  await aviso.getByRole('button', { name: 'Depois' }).click();
+  cobrar('Depois cala o aviso', await aviso.count() === 0);
+  /* Ao sair, a entrada está vazia: ela se atualiza. */
+  await pg.getByRole('button', { name: 'Sair', exact: true }).first().click();
+  await pg.waitForFunction(() => window.__aMesmaPagina === undefined && /Rede Acolher 2/.test(document.title), null, { timeout: 20000 }).catch(() => undefined);
+  cobrar('a entrada vazia abre a versão nova sozinha', await pg.title() === 'Rede Acolher 2', await pg.title());
+  await pg.waitForSelector('#email'); await comando();
+  await pg.fill('#email', 'alguem'); await pg.evaluate(() => { window.__aMesmaPagina = true; });
+  publicar(3); await procurar(); await pg.waitForTimeout(4000);
+  cobrar('com algo escrito na entrada, ela espera', await pg.evaluate(() => window.__aMesmaPagina === true));
   await recolher(pg, quem, estado);
   await ctx.close();
 }

@@ -142,7 +142,6 @@ export function Arquivo({ houseId, papel }: { houseId: string; papel: string }) 
       )}
 
       <div className="card raise stack">
-        <h3 style={{ fontSize: 17, margin: 0 }}>Arquivo documental</h3>
         {/* Um aviso só antes da ação (fase 382, a revisão de telas de 14/12): eram três
             caixas, azul, roxa e amarela, antes do botão. O que explica vira texto; fica em
             caixa só o estado da fila, que pede alguém. */}

@@ -26,7 +26,7 @@ describe('Os arquivos do servidor do Pão', () => {
 
   it('o proxy repassa a API ao serviço e serve a tela compilada', () => {
     const c = ler('scripts/servidor/Caddyfile');
-    expect(c).toMatch(/handle \/api\/\*\s*\{\s*reverse_proxy 127\.0\.0\.1:3000/);
+    expect(c).toMatch(/handle \/api\/\*\s*\{\s*encode zstd gzip\s*reverse_proxy 127\.0\.0\.1:3000/);
     expect(c).toMatch(/root \* \/opt\/rede-acolher\/frontend\/dist/);
     expect(c).toMatch(/try_files \{path\} \/index\.html/);
   });
@@ -34,6 +34,28 @@ describe('Os arquivos do servidor do Pão', () => {
   it('a resposta da Acolhe+AI em pedaços passa pelo proxy na hora (fase 240)', () => {
     expect(ler('scripts/servidor/Caddyfile'))
       .toMatch(/handle \/api\/v1\/assistente\/conversa\/aos-poucos\s*\{\s*reverse_proxy 127\.0\.0\.1:3000\s*\{\s*flush_interval -1/);
+  });
+
+  it('a tela e as respostas descem comprimidas, e a conversa aos poucos não (fase 393)', () => {
+    const c = ler('scripts/servidor/Caddyfile');
+    expect((c.match(/^\t\tencode zstd gzip$/gm) ?? []).length).toBe(3);
+    const aosPoucos = /handle \/api\/v1\/assistente\/conversa\/aos-poucos\s*\{([\s\S]*?)\n\t\}/.exec(c)?.[1] ?? '';
+    expect(aosPoucos).toMatch(/flush_interval -1/);
+    expect(aosPoucos).not.toMatch(/encode/);
+  });
+
+  it('a atualização do servidor termina o que começou antes de desligar (fase 393)', () => {
+    expect(ler('backend/src/main.ts')).toMatch(/app\.enableShutdownHooks\(\)/);
+    expect(ler('scripts/servidor/rede-acolher.service')).toMatch(/^TimeoutStopSec=20$/m);
+  });
+
+  it('a tela procura a versão nova, e só se recarrega sozinha na entrada vazia (fase 393)', () => {
+    expect(ler('frontend/src/main.tsx')).toMatch(/^procurarVersaoNova\(\);$/m);
+    const v = ler('frontend/src/versao-nova.tsx');
+    /* Dois recarregar: o do botão, e o da entrada com os campos vazios. */
+    expect((v.match(/location\.reload\(\)/g) ?? []).length).toBe(2);
+    expect(v).toMatch(/if \(nova && vazia\) window\.location\.reload\(\)/);
+    expect(ler('frontend/src/screens/Login.tsx')).toMatch(/useAtualizarNaEntrada\(!email && !senha && !esqueci\)/);
   });
 
   it('a tela sai com os cabeçalhos de segurança dela, e só a tela (fase 295)', () => {

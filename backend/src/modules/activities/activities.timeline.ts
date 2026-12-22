@@ -86,6 +86,8 @@ function acoes(a: ReturnType<ActivitiesService['listDay']> extends Promise<(infe
   if (!a.final) {
     out.push({ command: 'activity.record', label: 'Registrar resultado' });
     out.push({ command: 'activity.substitution', label: 'Pedir substituição' });
+    /* Só para quem decide esta atividade (fase 393): o líder do turno dela, a técnica e a coordenação. */
+    if (a.passaAdiante) out.push({ command: 'activity.delegate', label: 'Passar para outra pessoa' });
   }
   return out;
 }

@@ -86,7 +86,7 @@ describe('Quem acompanha a criança', () => {
        VALUES ($1, 'coletiva', 'Passeio da conferência de quem acompanha', now() + interval '2 days')
        RETURNING id`, [ids.casa]);
     for (const quem of ['cozinha', 'portaria']) {
-      const r = await request(http).post(`/api/v1/activities/${a.id}/delegate`).set(auth('lider'))
+      const r = await request(http).post(`/api/v1/activities/${a.id}/delegate`).set(auth('tecnica'))
         .send({ paraId: ids[quem], motivo: 'Conferência de quem acompanha a criança' });
       expect(r.status).toBe(400);
       expect(r.body.message).toBe(FRASE_NAO_ACOMPANHA);

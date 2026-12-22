@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationShutdown } from '@nestjs/common';
 import { Pool, PoolClient, types } from 'pg';
 
 /**
@@ -42,7 +42,7 @@ const TIPOS = {
  * no serviço também não — o banco é a última linha.
  */
 @Injectable()
-export class DatabaseService implements OnModuleDestroy {
+export class DatabaseService implements OnApplicationShutdown {
   /*
    * OS LIMITES DE TEMPO DA CONEXÃO (fase 219).
    *
@@ -117,7 +117,9 @@ export class DatabaseService implements OnModuleDestroy {
     }
   }
 
-  async onModuleDestroy() {
+  /* O banco fecha POR ÚLTIMO (fase 393): o `onModuleDestroy` roda antes de o servidor parar de
+     atender, e o pedido que ainda estava no meio ficava sem conexão para o passo seguinte. */
+  async onApplicationShutdown() {
     await this.pool.end();
   }
 }

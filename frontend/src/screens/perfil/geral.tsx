@@ -421,7 +421,7 @@ export function NumerosDaSaude({ numeros, nome }: { numeros: NumerosDaCrianca; n
         ...(s.internacoes ? [{ n: s.internacoes.total, rotulo: 'internações registradas' }] : []),
       ]} />
       {(s.ultimoAtendimento || s.proximoRetorno || s.internacoes?.agora) && (
-        <p className="mutetxt" style={{ marginTop: -6 }}>
+        <p className="mutetxt" style={{ marginTop: 6 }}>
           {s.internacoes?.agora ? `${nome} está internada agora. ` : ''}
           {s.ultimoAtendimento
             ? `Último atendimento: ${TIPO_DE_ATENDIMENTO_DE_SAUDE[s.ultimoAtendimento.tipo] ?? s.ultimoAtendimento.tipo} em ${dia(s.ultimoAtendimento.dia)}. ` : ''}

@@ -126,7 +126,7 @@ export class ActivitiesController {
     return this.activities.record(user, id, body);
   }
 
-  /** Delegar atividade em aberto — líder do turno e coordenação. */
+  /** Passar adiante a atividade em aberto: o líder do turno dela, a técnica e a coordenação. */
   @Post(':id/delegate')
   @OGestorSoLe()
   delegate(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string,

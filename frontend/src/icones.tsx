@@ -128,6 +128,8 @@ const DESENHOS: Record<string, string[]> = {
              'M6.5 10h11a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z',
              'M12 14v2.5'],
   conquista:['M12 3l2.3 5 5.2.6-3.9 3.6 1.1 5.3L12 15l-4.7 2.5 1.1-5.3L4.5 8.6 9.7 8z'],
+  /* A estrela dos favoritos (fase 393): o botão usava os três pontos do Mais. */
+  favorito: ['M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z'],
   conferido:['M4.5 12.5l5 5 10-11'],
   escrever: ['M4 20h4l11-11a2.8 2.8 0 0 0-4-4L4 16z', 'M13.5 6.5l4 4'],
   anexo:    ['M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.5 3.5 0 0 1 5 5L10 17.5a2 2 0 0 1-3-3l8-8'],

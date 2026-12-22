@@ -27,6 +27,9 @@
 # O HSTS vale para este nome e os que estão abaixo dele, nunca para o domínio da
 # Fundação: se o endereço virar o domínio inteiro, tire o `includeSubDomains`, ou
 # todo subdomínio só em HTTP (webmail antigo, impressora) some por um ano. Nunca `preload`.
+# A tela e as respostas descem comprimidas (`encode`, fase 393): sem isso o celular baixava
+# 1,6 MB de tela no lugar de 430 KB. A conversa que aparece aos poucos fica de fora, para
+# cada pedaço chegar na hora em que é escrito.
 # O limite de pedidos não está aqui: o Caddy instalado pelo pacote não o tem, e
 # a trava contra adivinhar a senha mora no banco (fases 291 e 293).
 # ============================================================
@@ -69,6 +72,7 @@ rede.paodospobres.com.br {
 		}
 	}
 	handle /api/* {
+		encode zstd gzip
 		reverse_proxy 127.0.0.1:3000
 	}
 	# Os arquivos da tela com o nome que muda a cada versão: guardados por um ano,
@@ -76,6 +80,7 @@ rede.paodospobres.com.br {
 	# deixaria a tela em branco depois de uma atualização).
 	handle /assets/* {
 		import cabecalhos_da_tela
+		encode zstd gzip
 		header Cache-Control "public, max-age=31536000, immutable"
 		root * /opt/rede-acolher/frontend/dist
 		file_server
@@ -84,6 +89,7 @@ rede.paodospobres.com.br {
 	# abertura: a versão nova chega no mesmo dia.
 	handle {
 		import cabecalhos_da_tela
+		encode zstd gzip
 		header Cache-Control "no-cache"
 		root * /opt/rede-acolher/frontend/dist
 		try_files {path} /index.html

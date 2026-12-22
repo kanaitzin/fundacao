@@ -330,6 +330,9 @@ interface PedidoDeLeitura {
 }
 interface Leituras { podeDecidir: boolean; pedidos: PedidoDeLeitura[] }
 
+/** A ATA é feminina: *ATA diurna*, e não o código do turno (fase 393). */
+const ataDoTurno = (turno: string) => (turno === 'diurno' ? 'diurna' : turno === 'noturno' ? 'noturna' : turno);
+
 export function Ata({ houseId, papel, casaLabel = 'Casa 03 (piloto)' }: {
   houseId: string; papel: string; casaLabel?: string;
 }) {
@@ -596,7 +599,7 @@ export function Ata({ houseId, papel, casaLabel = 'Casa 03 (piloto)' }: {
       ([['diurno', d.diurno], ['noturno', d.noturno]] as const)
         .filter(([cod, a]) => a && (turnoDoArquivo === 'ambos' || turnoDoArquivo === cod))
         .map(([cod, a]) => ({ plantaoId: a.plantaoId as string,
-                              rotulo: `ATA ${cod === 'diurno' ? 'diurna' : 'noturna'} de ${diaDaSemana(d.data)}, ${dia(d.data)}` })));
+                              rotulo: `ATA ${ataDoTurno(cod)} de ${diaDaSemana(d.data)}, ${dia(d.data)}` })));
   const faltam = ata?.assinaturasFaltantes ?? plantao?.assinaturasPendentes.length ?? 0;
   const casasAguardando = geral ? geral.casas.filter((c) => !c.ataNoturnaConfirmada).length : 0;
   /*
@@ -655,7 +658,7 @@ export function Ata({ houseId, papel, casaLabel = 'Casa 03 (piloto)' }: {
                     <b className="ff grow">{x.quem}</b>
                     <EtiquetaDoCargo cargo={x.cargo} />
                   </div>
-                  <div className="mutetxt">ATA de {dia(x.data)} · {x.turno}</div>
+                  <div className="mutetxt">ATA {ataDoTurno(x.turno)} de {dia(x.data)}</div>
                   <div>{x.motivo}</div>
                   <div className="acoes">
                     <button className="btn sm" onClick={() => setDecidindo({ p: x, liberar: true })}>
@@ -686,7 +689,7 @@ export function Ata({ houseId, papel, casaLabel = 'Casa 03 (piloto)' }: {
               {leituras.pedidos.filter((x) => x.situacao === 'liberado').map((x) => (
                 <div key={x.id} className="row">
                   <span className="grow">
-                    <b>{x.quem}</b> — ATA de {dia(x.data)} · {x.turno}
+                    <b>{x.quem}</b>, ATA {ataDoTurno(x.turno)} de {dia(x.data)}
                     <span className="mutetxt">{' '}· liberado por {x.decididoPor}</span>
                   </span>
                   <button className="btn sm ghost" onClick={() => setRetirando(x)}>Retirar</button>
@@ -715,7 +718,7 @@ export function Ata({ houseId, papel, casaLabel = 'Casa 03 (piloto)' }: {
               {abertas.filter((a) => a.podeFechar).map((a) => (
                 <div key={a.ataId} className="row">
                   <span className="grow">
-                    ATA {a.turno} · <b>{diaDaSemana(a.data)}, {dia(a.data)}</b>
+                    ATA {ataDoTurno(a.turno)} · <b>{diaDaSemana(a.data)}, {dia(a.data)}</b>
                   </span>
                   <button className="btn sm ghost" onClick={async () => {
                     setEscolhido(a.plantaoId); setLendoAnterior(false); setSemAnterior('');
@@ -726,7 +729,7 @@ export function Ata({ houseId, papel, casaLabel = 'Casa 03 (piloto)' }: {
                       ? await api<Adendo[]>(`/shifts/ata/${novo.ata.id}/addenda`).catch(() => [])
                       : []);
                   }}>
-                    Abrir a ATA {a.turno} de {dia(a.data)}
+                    Abrir a ATA {ataDoTurno(a.turno)} de {dia(a.data)}
                   </button>
                 </div>
               ))}
@@ -798,7 +801,7 @@ export function Ata({ houseId, papel, casaLabel = 'Casa 03 (piloto)' }: {
               <div className="card raise stack">
                 <div className="row">
                   <h3 className="grow" style={{ fontSize: 17, margin: 0 }}>
-                    ATA {plantao.turno} · {dia(plantao.data)}
+                    ATA {ataDoTurno(plantao.turno)} · {dia(plantao.data)}
                   </h3>
                   <span className={`pill ${fechada
                     ? (ata?.pendencias ? 'c-warn' : 'c-ok') : 'c-info'}`}>

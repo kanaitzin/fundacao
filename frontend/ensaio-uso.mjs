@@ -4068,9 +4068,9 @@ await trocar('lider_diurno');
 if (!(await aba('ATA'))) await doMais('ATA');
 cobrar('o Líder Diurno vê as ATAs de dias anteriores ainda abertas',
   (await pg.getByRole('region', { name: /ATAs de dias anteriores ainda abertas/ }).count()) > 0);
-await pg.getByRole('button', { name: /Abrir a ATA diurno de/ }).first().click();
+await pg.getByRole('button', { name: /Abrir a ATA diurna de/ }).first().click();
 await pg.waitForTimeout(900);
-cobrar('e abre a de sábado, com o botão de fechar', /ATA diurno/.test(await conteudo())
+cobrar('e abre a de sábado, com o botão de fechar', /ATA diurna/.test(await conteudo())
   && (await pg.getByRole('button', { name: /Fechar a ATA da casa/ }).count()) > 0);
 await trocar('educador');
 if (!(await aba('ATA'))) await doMais('ATA');

@@ -1,3 +1,4 @@
+import { useAtualizarNaEntrada } from '../versao-nova';
 import { useState } from 'react';
 import { api } from '../api';
 import marca from '../assets/logo-marca.png';
@@ -54,6 +55,8 @@ export function Login({ onSubmit, erro, ocupado }: {
   const [senha, setSenha] = useState('');
   /* "Esqueci minha senha": o pedido do link, na mesma tela. */
   const [esqueci, setEsqueci] = useState(false);
+  /* Com nada escrito, a entrada se atualiza sozinha quando sai versão nova (fase 393). */
+  useAtualizarNaEntrada(!email && !senha && !esqueci);
   const [aviso, setAviso] = useState('');
   const [linkDoPrototipo, setLinkDoPrototipo] = useState('');
   const [pedindo, setPedindo] = useState(false);

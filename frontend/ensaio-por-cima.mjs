@@ -103,6 +103,40 @@ const medir = (pg) => pg.evaluate(() => {
     }
   }
   for (const f of folhas) { if (f.c.right > vw + 1) r.push(`texto passa da borda da tela: "${f.t}"`); }
+  /* 4) encostado (fase 393): duas caixas com borda ou fundo, uma logo abaixo da outra, sem
+     espaço entre elas; e o texto colado na borda da própria caixa. Ficam de fora os
+     conjuntos que são uma peça só (abas, calendário, tabela, linha do tempo). */
+  const temPele = (e) => { const s = getComputedStyle(e); return parseFloat(s.borderRadius) >= 6 && (parseFloat(s.borderTopWidth) >= 1 || !/rgba\(0, 0, 0, 0\)|transparent/.test(s.backgroundColor)); };
+  const caixas = [...raiz.querySelectorAll('div, section, article, li, button, a, p, form, details, input, select, textarea')]
+    .filter((e) => (overlay || !fixo(e)) && visivel(e) && dentroDaRolagem(e) && e.offsetHeight >= 24 && e.offsetWidth >= 60 && temPele(e)
+      && !e.closest('.troca-cargo, [role=tablist], .filtros, table, .top, nav, .tabbar, .cal-turno, .faixa-das-casas'));
+  for (let i = 0; i < caixas.length; i++) for (let j = 0; j < caixas.length; j++) {
+    const a = caixas[i], b = caixas[j];
+    if (i === j || a.contains(b) || b.contains(a)) continue;
+    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    const sx = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left), vao = rb.top - ra.bottom;
+    if (sx > 30 && vao > -2 && vao < 4) r.push(`encostado: ${nome(a)} e, logo abaixo, ${nome(b)}`);
+    const sy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top), lado = rb.left - ra.right;
+    if (sy > 12 && lado > -2 && lado < 4) r.push(`encostado: ${nome(a)} e, logo ao lado, ${nome(b)}`);
+  }
+  /* O texto solto grudado na caixa de cima ou de baixo (o que está dentro de outra caixa que
+     não contém a primeira já foi medido acima, caixa com caixa). */
+  for (const f of folhas) {
+    const dela = caixas.filter((k) => k.contains(f.pai)).pop();
+    for (const k of caixas) {
+      if (k.contains(f.pai) || (dela && !dela.contains(k))) continue;
+      const c = k.getBoundingClientRect();
+      const sx = Math.min(f.c.right, c.right) - Math.max(f.c.left, c.left);
+      if (sx < 30) continue;
+      /* O retângulo da linha já traz a folga da entrelinha: 2 px é grudado mesmo. */
+      const acima = c.top - f.c.bottom, abaixo = f.c.top - c.bottom;
+      if ((acima > -2 && acima < 2.5) || (abaixo > -2 && abaixo < 2.5)) r.push(`texto grudado na caixa: "${f.t}" e ${nome(k)}`);
+    }
+  }
+  for (const f of folhas) {
+    const q = f.pai.closest('.card, .sheet, .aviso, .notice, .cartao-linha'); if (!q || !temPele(q)) continue;
+    const c = q.getBoundingClientRect(); if (f.c.left - c.left < 5 || c.right - f.c.right < 2) r.push(`texto colado na borda do cartão: "${f.t}"`);
+  }
   return [...new Set(r)];
 });
 for (const ap of APARELHOS) {
@@ -128,6 +162,19 @@ for (const ap of APARELHOS) {
   await sel.waitFor({ state: 'attached', timeout: 30000 });
   const cargos = (await sel.locator('option').evaluateAll((os) => os.map((o) => o.value))).filter((c) => !CARGOS || CARGOS.includes(c));
   const tocar = async (loc) => { await loc.click({ timeout: 4000 }).catch(() => loc.evaluate((e) => e.click()).catch(() => {})); };
+  /* O PERFIL DA CRIANÇA (fase 393): a tela mais usada, e a régua nunca entrava nela. */
+  const perfil = async (base) => {
+    const crianca = pg.locator('main.conteudo .pessoa-cartao').first();
+    if (!(await crianca.count())) return;
+    await tocar(crianca); await pg.waitForTimeout(900);
+    const abas = pg.locator('main.conteudo .abas-do-perfil [role=tab], main.conteudo [role=tab]');
+    const n = Math.min(await abas.count(), 10);
+    for (let k = 0; k < n; k++) {
+      const t = (await abas.nth(k).innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+      await tocar(abas.nth(k)); await pg.waitForTimeout(420);
+      await anotar(`${base} · perfil · ${t}`);
+    }
+  };
   const abasDeDentro = async (base) => {
     const q = 'main.conteudo [role=tab], main.conteudo > .filtros button, main.conteudo .dia-principal > .filtros button';
     const n = Math.min(await pg.locator(q).count(), 7);
@@ -162,7 +209,7 @@ for (const ap of APARELHOS) {
           await tocar(pg.locator('.overlay .sheet button', { hasText: /^(Cancelar|Fechar)$/ }).first()); await pg.waitForTimeout(250);
           continue;
         }
-        await anotar(`${cargo} · ${t}`); await abasDeDentro(`${cargo} · ${t}`);
+        await anotar(`${cargo} · ${t}`); await abasDeDentro(`${cargo} · ${t}`); if (/^Acolhidos/.test(t)) await perfil(cargo);
       }
     } else {
       const nb = await pg.locator('nav.tabbar button').count();
@@ -172,7 +219,7 @@ for (const ap of APARELHOS) {
         const t = (await b.innerText()).replace(/\s+/g, ' ').trim();
         if (/Mais$/i.test(t)) continue;
         await tocar(b); await pg.waitForTimeout(550);
-        await anotar(`${cargo} · ${t}`); await abasDeDentro(`${cargo} · ${t}`);
+        await anotar(`${cargo} · ${t}`); await abasDeDentro(`${cargo} · ${t}`); if (/^Acolhidos/.test(t)) await perfil(cargo);
       }
       const mais = pg.locator('nav.tabbar button', { hasText: 'Mais' }).filter({ visible: true });
       if (await mais.count()) {
@@ -185,7 +232,7 @@ for (const ap of APARELHOS) {
           const p = pg.locator('.overlay .sheet button.card.row').nth(i);
           const t = (await p.locator('b.ff').innerText().catch(() => '?')).trim();
           await tocar(p); await pg.waitForTimeout(600);
-          await anotar(`${cargo} · ${t}`); await abasDeDentro(`${cargo} · ${t}`);
+          await anotar(`${cargo} · ${t}`); await abasDeDentro(`${cargo} · ${t}`); if (/^Acolhidos/.test(t)) await perfil(cargo);
         }
       }
       // a folha da conta, no celular

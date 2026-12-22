@@ -30,7 +30,8 @@ export default defineConfig(({ mode }) => ({
                // pode depender de OS dark mode ficar desligado na máquina de quem abre.
                .replace(/<html/, '<html data-theme="light"')
                .replace(/<link rel="icon"[^>]*>/,
-               `<link rel="icon" href="data:image/png;base64,${ICONE}" />`) },
+               `<link rel="icon" href="data:image/png;base64,${ICONE}" />`)
+               .replace(/\s*<link rel="apple-touch-icon"[^>]*>/, '') },
          viteSingleFile()]
       : []),
     ...(mode === 'prototipo' ? [] : [VitePWA({

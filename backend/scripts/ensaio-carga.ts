@@ -312,9 +312,10 @@ async function main() {
   `, [autor, dias]);
   for (const casa of casas) {
     await c.query(`
-      INSERT INTO medication_purchase (house_id, bought_on, supplier, items, total_cents,
+      INSERT INTO medication_purchase (kind_id, house_id, bought_on, supplier, items, total_cents,
                                        invoice_ref, bought_by)
-      SELECT $1, app_hoje() - d, 'Farmácia fictícia', 'Cinco itens fictícios', 12000,
+      SELECT (SELECT id FROM house_expense_kind WHERE house_id IS NULL AND code = 'medicamentos'),
+             $1, app_hoje() - d, 'Farmácia fictícia', 'Cinco itens fictícios', 12000,
              'NF-' || d, $2
         FROM generate_series(1, $3, 7) AS d
     `, [casa.id, autor, dias]);

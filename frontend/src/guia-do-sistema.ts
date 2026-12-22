@@ -157,6 +157,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 393, dia: '22/12/2026',
+    texto: 'Quando sai uma versão nova, o aparelho avisa no alto da tela, com Atualizar e Depois: nada se recarrega sozinho enquanto você trabalha. Quando o servidor reinicia, o que estava sendo gravado termina de gravar. No Dia da Casa, Passar para outra pessoa aparece para o líder do turno daquela atividade, para a equipe técnica e para a coordenação. As folhas de atividade urgente, de dose, de exceção e outras só fecham quando gravou, e a recusa deixa o que você escreveu. No computador, o perfil da criança mostra a alergia e a restrição lado a lado e todas as abas numa linha. Os cartões, os avisos e os botões ganharam espaço entre eles em todas as telas, e os favoritos passaram a ter uma estrela.' },
   { fase: 392, dia: '21/12/2026', aba: 'dia',
     texto: 'O pedido de substituição é decidido pelo líder do turno da atividade: o Líder Diurno decide o que é do dia, e o Líder Noturno Geral, o que é da noite. A equipe técnica e a coordenação continuam decidindo qualquer pedido da casa. No Dia da Casa, o pedido do outro turno diz quem decide, e nos Avisos cada líder vê só o do turno dele. Quando o pedido de desativar uma pessoa, de baixar um relatório, de substituição ou a decisão dela é recusado, a folha fica aberta com o que você escreveu. E os favoritos na barra de baixo do celular aparecem por inteiro, com um nome curto em até duas linhas, como Encontros, Internação e Sugestões.' },
   { fase: 391, dia: '19/12/2026', aba: 'avisos',

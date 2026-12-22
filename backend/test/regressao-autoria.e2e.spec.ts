@@ -526,7 +526,7 @@ describe('Regressão — escopo, autoria e primeiro acesso', () => {
       `SELECT id FROM app_user WHERE email='educador2.ai3@paodospobres.dev'`);
 
     const r = await request(http).post(`/api/v1/activities/${id}/delegate`)
-      .set(auth(tokens.lider)).send({ paraId: edu2.id, motivo: 'Educador faltou hoje.' });
+      .set(auth(tokens.liderDoTurno)).send({ paraId: edu2.id, motivo: 'Educador faltou hoje.' });
     expect(r.status).toBe(201);
 
     const { rows: [a] } = await admin.query(`SELECT state FROM activity WHERE id=$1`, [id]);
@@ -534,12 +534,51 @@ describe('Regressão — escopo, autoria e primeiro acesso', () => {
     expect(a.state).toBe('aguardando_ciencia');
 
     const semMotivo = await request(http).post(`/api/v1/activities/${id}/delegate`)
-      .set(auth(tokens.lider)).send({ paraId: edu2.id, motivo: '' });
+      .set(auth(tokens.liderDoTurno)).send({ paraId: edu2.id, motivo: '' });
     expect(semMotivo.status).toBe(400);
 
     const porEducador = await request(http).post(`/api/v1/activities/${id}/delegate`)
       .set(auth(tokens.educador)).send({ paraId: edu2.id, motivo: 'quero passar adiante' });
     expect(porEducador.status).toBe(403);
+  });
+
+  /* A frase da recusa dizia "o líder do turno" desde sempre, e a função conferia só o
+     cargo (fase 393): o Líder Noturno passava adiante a atividade das 15h. */
+  it('passar adiante é do líder do turno DAQUELA atividade, e o Dia só mostra o botão a ele', async () => {
+    const dia = await login('lider.ai3@paodospobres.dev');
+    const noite = await login('lider.noturno@paodospobres.dev');
+    const { rows: [para] } = await admin.query(
+      `SELECT id FROM app_user WHERE email = 'educador2.ai3@paodospobres.dev'`);
+    const { rows: [d] } = await admin.query(`SELECT to_char(app_hoje() + 3, 'YYYY-MM-DD') AS dia`);
+    const criar = async (hora: string) => (await admin.query(
+      `INSERT INTO activity (house_id, kind, title, scheduled_at)
+       VALUES ($1, 'coletiva', 'Atividade do turno (fictícia)', ($2 || ' ' || $3)::timestamp AT TIME ZONE app_fuso())
+       RETURNING id`, [AI3, d.dia, hora])).rows[0].id as string;
+    const daTarde = await criar('15:00');
+    const daNoite = await criar('22:00');
+
+    const botao = async (quem: string, id: string) => {
+      const r = await request(http).get(`/api/v1/timeline?houseId=${AI3}&date=${d.dia}`).set(auth(quem));
+      expect(r.status).toBe(200);
+      const lista = (Array.isArray(r.body) ? r.body : r.body.eventos ?? r.body.events) as any[];
+      const linha = lista.find((e) => JSON.stringify(e).includes(id));
+      expect(linha).toBeTruthy();
+      return JSON.stringify(linha.actions ?? linha.acoes ?? []).includes('activity.delegate');
+    };
+    expect(await botao(dia, daTarde)).toBe(true);
+    expect(await botao(noite, daTarde)).toBe(false);
+    expect(await botao(dia, daNoite)).toBe(false);
+    expect(await botao(noite, daNoite)).toBe(true);
+    expect(await botao(tokens.tecnica, daNoite)).toBe(true);
+
+    const passar = (quem: string, id: string) => request(http).post(`/api/v1/activities/${id}/delegate`)
+      .set(auth(quem)).send({ paraId: para.id, motivo: 'Troca combinada no turno.' });
+    const doOutro = await passar(noite, daTarde);
+    expect(doOutro.status).toBe(403);
+    expect(doOutro.body.message).toMatch(/líder do turno dela/);
+    expect((await passar(dia, daNoite)).status).toBe(403);
+    expect((await passar(noite, daNoite)).status).toBe(201);
+    expect((await passar(tokens.tecnica, daTarde)).status).toBe(201);
   });
 
   it('o painel do plantão mostra o turno e não alcança outra casa', async () => {

@@ -696,7 +696,11 @@ export function LerTextoDoPapel({ paginas, guardado, onGuardar, onUsar, rotuloUs
     try {
       const imagens = await paginas();
       if (!imagens.length) throw new Error('Este arquivo não tem página para ler.');
-      const { lerOTexto } = await import('./ocr');
+      /* A peça da leitura desce na primeira vez: sem sinal, ou com a tela de uma versão que o
+         servidor já trocou, o navegador recusa em inglês (fase 393). */
+      const { lerOTexto } = await import('./ocr').catch(() => {
+        throw new Error('A leitura do papel não abriu neste aparelho. Confira o sinal e tente de novo; se continuar, saia e entre outra vez. Dá para digitar o texto.');
+      });
       const t = await lerOTexto(imagens, (a) => setAndamento(
         `Lendo ${a.total > 1 ? `a página ${a.pagina} de ${a.total}` : 'o papel'}… ${Math.round(a.fracao * 100)}%`));
       setTexto(t); setLido(true); setEstado('pronto');

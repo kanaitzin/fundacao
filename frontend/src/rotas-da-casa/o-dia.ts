@@ -178,8 +178,11 @@ export function rotasODia(aCasa: Casa, rota: string, seg: string[], q: URLSearch
    * pede nada — o pedido de substituição nasce de quem vai sair.
    */
   if (seg[0] === 'activities' && seg[2] === 'delegate' && metodo === 'POST') {
-    if (!['lider_diurno', 'lider_noturno_geral', 'coordenador', 'gestor_geral'].includes(aCasa.eu.role)) {
-      return new aCasa.Recusa(403, 'Somente o líder do turno e a coordenação delegam atividade.');
+    const alvo = aCasa.LINHA.find((e) => (e.id.split(':')[1] ?? e.id) === seg[1]);
+    if (!alvo) return new aCasa.Recusa(404, 'Atividade não encontrada.');
+    if (!aCasa.decideSubstituicao(alvo.at, aCasa.eu.role)) {
+      return new aCasa.Recusa(403, 'Quem passa esta atividade para outra pessoa é o líder do turno dela, '
+        + 'a equipe técnica ou a coordenação.');
     }
     if (String(b.motivo ?? '').trim().length < 5) {
       return new aCasa.Recusa(400, 'Informe o motivo da delegação.');
@@ -232,13 +235,6 @@ export function rotasODia(aCasa: Casa, rota: string, seg: string[], q: URLSearch
       ? { ok: true, aviso: 'Registrado em nome do colega. A atividade mostra os dois nomes, '
                          + 'quem realizou e quem registrou, com o motivo.' }
       : { ok: true, aviso: 'Registrado com o seu nome e o horário de agora.' };
-  }
-  if (seg[0] === 'activities' && seg[2] === 'delegate') {
-    const ev = aCasa.LINHA.find((e) => e.id.endsWith(seg[1]));
-    const para = aCasa.EQUIPE_CASA.find((m) => m.id === b.paraId)?.nome ?? 'Colega';
-    if (ev) { ev.state = 'Aguardando ciência'; ev.responsible = para; }
-    return { ok: true, aviso: `Atividade delegada a ${para}. Ela volta a aguardar ciência: `
-                            + 'designado não é o mesmo que avisado.' };
   }
   /*
    * Substituição no protótipo. Um dos dois pedidos é justamente o caso que

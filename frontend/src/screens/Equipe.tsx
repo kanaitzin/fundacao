@@ -454,8 +454,8 @@ export function Equipe({ papel, irPara, todasAsCasas }: { papel: string; irPara?
 
       {confirmando && (
         <FolhaConfirmarEmail membro={confirmando} onFechar={() => setConfirmando(null)}
-          onConfirmar={(email) => { const m = confirmando; setConfirmando(null);
-            acao(() => api(`/staff/${m.id}/confirm-email`, { method: 'POST', body: JSON.stringify({ email }) })); }} />
+          onConfirmar={async (email) => { const m = confirmando;
+            if (await acao(() => api(`/staff/${m.id}/confirm-email`, { method: 'POST', body: JSON.stringify({ email }) }))) setConfirmando(null); }} />
       )}
       {revogando && (
         <FolhaRevogar
@@ -463,9 +463,8 @@ export function Equipe({ papel, irPara, todasAsCasas }: { papel: string; irPara?
           onFechar={() => setRevogando(null)}
           onRevogar={async (motivo) => {
             const alvo = revogando;
-            setRevogando(null);
-            await acao(() => api(`/devices/${alvo.id}/revoke`, {
-              method: 'POST', body: JSON.stringify({ motivo }) }));
+            if (await acao(() => api(`/devices/${alvo.id}/revoke`, {
+              method: 'POST', body: JSON.stringify({ motivo }) }))) setRevogando(null);
           }} />
       )}
 

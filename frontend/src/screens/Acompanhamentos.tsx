@@ -331,8 +331,8 @@ export function Acompanhamentos({ houseId, casaLabel, papel }: {
           <div className="card raise stack">
             <div className="row">
               <div className="grow">
-                <h3 style={{ fontSize: 17, margin: 0 }}>Acompanhamentos</h3>
-                <div className="mutetxt">Semanal e mensal · eixos obrigatórios</div>
+                <h3 style={{ fontSize: 17, margin: 0 }}>Semanal e mensal</h3>
+                <div className="mutetxt">Com os eixos obrigatórios</div>
               </div>
               <button className="btn sm" onClick={() => acao(() =>
                 api('/followups/generate', { method: 'POST', body: JSON.stringify({ houseId }) }))}>
@@ -361,8 +361,7 @@ export function Acompanhamentos({ houseId, casaLabel, papel }: {
       {aba === 'relat' && (
         <>
           <div className="card raise stack">
-            <h3 style={{ fontSize: 17, margin: 0 }}>Relatórios</h3>
-            <div className="mutetxt">Toda geração pede finalidade.</div>
+            <h3 style={{ fontSize: 17, margin: 0 }}>Toda geração pede finalidade</h3>
             <div className="notice c-med">
               O sistema <b>gera e não envia</b>. A entrega ao Judiciário, ao Conselho
               Tutelar ou ao Ministério Público é feita por uma pessoa e registrada aqui,

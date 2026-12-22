@@ -35,7 +35,7 @@ describe('O resto da revisão de telas', () => {
 
   it('o Arquivo abre com um aviso só, e a Equipe diz só a exceção', () => {
     const arquivo = ler('screens/Arquivo.tsx');
-    const antesDoBotao = arquivo.slice(arquivo.indexOf('<h3 style={{ fontSize: 17, margin: 0 }}>Arquivo documental</h3>'),
+    const antesDoBotao = arquivo.slice(arquivo.indexOf('<div className="card raise stack">'),
       arquivo.indexOf('Processar a fila agora'));
     expect(antesDoBotao.match(/className="notice c-(info|med)"/g) ?? []).toHaveLength(0);
     const equipe = ler('screens/Equipe.tsx');

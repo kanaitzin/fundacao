@@ -78,7 +78,7 @@ export function Encontros({ meuId, ve, irPara, casaId = null }: {
   const semCiencia = meus.filter((m) => !m.ciencia);
   return (
     <div>
-      <div className="card">
+      <div className="topo-da-tela">
         <h2>Encontros de alinhamento</h2>
         <Explica resumo={<>O registro de cada encontro com a coordenação, com os pontos positivos, o que podemos melhorar e os combinados.</>}>
           O registro de cada encontro com a coordenação, com os pontos positivos, o que podemos

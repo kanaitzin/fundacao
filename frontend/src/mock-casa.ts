@@ -1462,7 +1462,11 @@ function linhaComChamadas(): Ev[] {
       actions: pendente ? [{ command: 'check.open', label: 'Abrir chamada' }] : [],
     } as Ev;
   });
-  return [...LINHA.filter((e) => !e.id.startsWith('check:')), ...chamadas]
+  /* Passar para outra pessoa: só para quem decide aquela atividade (fase 393), como o servidor. */
+  const passaAdiante = (e: Ev): Ev => (e.id.startsWith('activity:') && e.actions?.some((a) => a.command === 'activity.record')
+    && decideSubstituicao(e.at, eu.role)
+    ? { ...e, actions: [...e.actions, { command: 'activity.delegate', label: 'Passar para outra pessoa' }] } : e);
+  return [...LINHA.filter((e) => !e.id.startsWith('check:')).map(passaAdiante), ...chamadas]
     .sort((a, b) => a.at.localeCompare(b.at));
 }
 

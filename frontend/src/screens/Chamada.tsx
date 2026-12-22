@@ -333,7 +333,7 @@ export function Chamada({ houseId }: { houseId: string }) {
                             {feita.status === 'confirmada' && <Icone nome="conferido" tamanho={14} />}
                             {feita.status === 'confirmada' ? 'Confirmada' : 'Aberta'}
                           </span>
-                        : <span className="pill c-mute">Abrir</span>}
+                        : <span className="pill c-mute">Por abrir</span>}
                     </button>
                     {modelos.podeEditar && (
                       <button className="btn sm sec" onClick={() => setEditando(m)}

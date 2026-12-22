@@ -99,6 +99,8 @@ export class ActivitiesService {
                 (SELECT app_user_cargo(g.user_id) FROM activity_assignment g
                   WHERE g.activity_id = a.id AND g.user_id IS NOT NULL
                   ORDER BY g.assigned_at DESC LIMIT 1) AS responsavel_cargo,
+                -- Passar adiante é de quem decide esta atividade (fase 393).
+                app_decide_substituicao(a.id) AS passa_adiante,
                 -- Autoria dupla (§8.2): quando o registro foi feito por outra
                 -- pessoa, os DOIS nomes saem daqui, com o motivo. A tela não
                 -- tem escolha de esconder um deles.
@@ -377,7 +379,8 @@ export class ActivitiesService {
       const m = String(e?.message ?? '');
       if (m.includes('atividade_inexistente')) throw new NotFoundException('Atividade não encontrada.');
       if (m.includes('sem_permissao_delegar')) {
-        throw new ForbiddenException('Somente o líder do turno e a coordenação delegam atividade.');
+        throw new ForbiddenException('Quem passa esta atividade para outra pessoa é o líder do turno dela, '
+          + 'a equipe técnica ou a coordenação.');
       }
       if (m.includes('atividade_encerrada')) {
         throw new BadRequestException('Esta atividade já foi encerrada. O que já aconteceu não troca de dono.');
@@ -765,6 +768,8 @@ export function mapActivity(r: any) {
     cientePorMim: r.ciente_por_mim,
     ciencias: r.ciencias,
     minha: r.minha,
+    /* Quem lê pode passar ESTA atividade para outra pessoa (fase 393). */
+    passaAdiante: r.passa_adiante === true,
     responsavel: r.responsavel,
     responsavelCargo: r.responsavel_cargo ?? null,
     urgente: r.urgent,

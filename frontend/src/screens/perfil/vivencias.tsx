@@ -67,13 +67,13 @@ export function VidaNaCasa({ perfil, numeros }: { perfil: PerfilDaCrianca; numer
         ]} />
       )}
       <Secao titulo="Vida na casa">
-        {linhas.map((l) => <p key={l} className="bloco" style={{ marginTop: 0 }}>{l}</p>)}
+        {linhas.map((l) => <p key={l} className="bloco">{l}</p>)}
         {v?.ultimaConquista && (
-          <p className="bloco" style={{ marginTop: 0 }}>
+          <p className="bloco">
             A conquista mais recente foi em {dia(v.ultimaConquista.dia)}.
           </p>
         )}
-        <p className="mutetxt" style={{ margin: 0 }}>
+        <p className="mutetxt" style={{ marginBottom: 0 }}>
           O álbum inteiro de {perfil.nome} fica no dossiê, na aba Documentos.
         </p>
       </Secao>

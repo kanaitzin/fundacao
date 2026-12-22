@@ -2280,6 +2280,8 @@ button.cal-turno:focus-visible{ outline:3px solid var(--brand); outline-offset:1
 }
 .atendimentos{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px }
 .atendimentos li{ display:flex; align-items:flex-start; gap:10px }
+/* O título guarda um mínimo, e a pílula desce (fase 393): a 320 px o nome saía por cima dela. */
+.atendimentos li > .grow{ min-width:min(130px, 100%) }
 .atendimentos .hora{ font-weight:800; min-width:44px; color:var(--ink-2) }
 .atend-tipo{ display:inline-flex; color:var(--muted); padding-top:2px }
 @media (max-width: 719px){ .atendimentos li{ flex-wrap:wrap } }
@@ -3850,3 +3852,72 @@ main.conteudo > .dia-colunas{ animation:none }
     hyphens:manual; overflow-wrap:normal;
   }
 }
+
+/* ============================================================
+   CAIXA NÃO ENCOSTA EM CAIXA (fase 393, a avaliação geral)
+   A régua nova do `ensaio:por-cima` mede o vão entre duas caixas e o texto colado na
+   borda. Achou os Combinados e *O que o plantão vê* com o texto encostado na borda do
+   cartão (a regra `.lista li` zerava a margem de dentro do `.card`), e o aviso, o botão,
+   a busca e o cartão grudados um no outro em dez telas.
+   ============================================================ */
+.lista > li.card, .lista > li.card:first-child{ padding:16px 18px; border:1px solid var(--line) }
+
+/* O `:where` não pesa nada: quem já diz a própria margem continua com ela. Na pilha
+   (`.stack`) o espaço vem do `gap`, e por isso ela fica fora. */
+:where(main.conteudo, main.conteudo :is(div, section):not([class]), .dia-lado, .dia-principal, main.conteudo .card:not(.stack), main.conteudo .grow:not(.stack))
+  > :where(.notice, .card, .field, .acoes, .bloco, .btn, .legenda, .aviso-que-abre, .filtros, .row, .explica, ul, ol)
+  + :where(.notice, .card, .acoes, .legenda, .aviso-que-abre, .filtros, ul.lista, ul.stack, ol.pessoas, ol.lista){ margin-top:12px }
+
+/* Depois de um aviso, de um cartão ou de um bloco, também a fileira, a pilha e a lista descem. */
+:where(main.conteudo, main.conteudo :is(div, section):not([class]), .dia-lado, .dia-principal, main.conteudo .card:not(.stack), main.conteudo .grow:not(.stack))
+  > :where(.notice, .card, .bloco) + :where(.row, .stack, .btn, ol, ul, div:not([class])):where(:not(:empty)){ margin-top:12px }
+main.conteudo .field + .pessoas, main.conteudo .card + .aviso-que-abre, main.conteudo .bloco + .btn,
+main.conteudo .notice + .ranking-lista, main.conteudo > .notice + .stack{ margin-top:12px }
+
+/* O texto, o botão e a caixa no mesmo fluxo (fora de fileira e de pilha, onde o `gap` já
+   separa): o botão desce do texto, o texto desce da caixa, e dois botões lado a lado têm vão. */
+:where(main.conteudo, main.conteudo :is(div:not([class]), section:not([class]), li:not(.stack, .row), .card:not(.stack, .row), .grow:not(.stack, .row)))
+  > :where(div:not([class*="btn"]), p, ul, ol, dl, h3, h4) + :where(.btn, .notice, .bloco){ margin-top:8px }
+:where(main.conteudo, main.conteudo :is(div:not([class]), section:not([class]), li:not(.stack, .row), .card:not(.stack, .row), .grow:not(.stack, .row)))
+  > :where(.bloco, .notice, .numeros, .btn) + :where(.mutetxt, p, div.mutetxt){ margin-top:8px }
+main.conteudo :is(div:not([class]), section:not([class]), li:not(.stack, .row), .card:not(.stack, .row), .grow:not(.stack, .row)) > .btn.sm:has(+ .btn){ margin-right:8px }
+main.conteudo > .btn:has(+ .btn){ margin-right:8px }
+main.conteudo .bloco ~ .btn.sm{ margin-top:12px }
+
+/* O botão pequeno dizia `margin-top:0` desde sempre, e encostava na frase de cima. */
+main.conteudo :is(div:not([class]), section:not([class]), li:not([class]), .card:not(.stack, .row), .grow:not(.stack, .row), .minhas-coisas) > :is(div, p, ul, ol, dl) + :is(.btn.sm, .row:has(> .btn.sm:first-child), .acoes){ margin-top:8px }
+.visitante-dados .ver-cpf{ margin-top:4px }
+
+main.conteudo :not(.stack, .row) > .acoes + ul.lista,
+main.conteudo :not(.stack, .row) > .notice + .stack, main.conteudo :is(p, [data-explica]) + .stack:has(> .card){ margin-top:10px }
+main.conteudo select + *, main.conteudo :is(p, .mutetxt, [data-explica]) + .card{ margin-top:10px }
+
+/* O título ou o botão que abre um cartão começa na margem do cartão, e não 20 px abaixo dela. */
+main.conteudo .card > :is(.eyebrow, .btn):first-child, main.conteudo .card > div:not([class]):first-child > .eyebrow:first-child{ margin-top:0 }
+
+/* O alto da tela que tem título próprio: o título, a frase e o que vem depois. */
+.topo-da-tela{ margin-bottom:14px }
+
+/* ── O PERFIL NO COMPUTADOR (fase 393) ── a alergia e a restrição lado a lado, e as nove
+   abas numa linha a partir de 1366 px: a de Documentos caía sozinha na segunda. */
+.perfil-protege{ display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap:10px; margin-bottom:12px }
+.acoes-do-perfil{ margin-top:12px }
+.vinculos-agora + .vinculos{ margin-top:12px }
+@media (max-width:560px){
+  .perfil-protege{ gap:6px; margin-bottom:6px }
+  .acoes-do-perfil{ margin-top:6px; margin-bottom:8px }
+}
+@media (min-width:1080px){
+  .abas-perfil{ gap:4px }
+  .aba-perfil{ padding:6px 7px; gap:4px }
+  /* A família de seis telas (Equipe) cabe numa linha: o botão dos favoritos fica só com a
+     estrela, e a palavra continua no nome dele. */
+  .irmas:has(.irmas-lista > :nth-child(6)) .irmas-fixar{ min-width:36px; justify-content:center; padding:6px }
+  .irmas:has(.irmas-lista > :nth-child(6)) .irmas-fixar > span{
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+  .irmas:has(.irmas-lista > :nth-child(6)) .irmas-lista button{ padding:8px 6px; font-size:13px }
+}
+
+/* ── SAIU UMA VERSÃO NOVA (fase 393) ── */
+.versao-nova{ margin-bottom:14px }
+.versao-nova p{ margin:0 0 10px }

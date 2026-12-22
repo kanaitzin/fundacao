@@ -136,7 +136,7 @@ const TOM_SEVERIDADE: Record<string, string> = {
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR',
   { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
 
-/** Cargos que podem registrar pelo colega e delegar (§8.2, §8.3). */
+/** Cargos que podem registrar pelo colega (§8.2). Quem passa adiante vem na ação de cada linha (fase 393). */
 const LIDERA = ['lider_diurno', 'lider_noturno_geral', 'coordenador', 'gestor_geral'];
 
 /* alcance:urgente — quem cria atividade urgente. Conferido contra `alcance.ts`. */
@@ -343,6 +343,7 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
   }
 
   const idDe = (ev: Evento) => ev.id.split(':')[1] ?? ev.id;
+  const passaAdiante = (ev: Evento) => !!ev.actions?.some((a) => a.command === 'activity.delegate');
 
   /**
    * Abre a folha da dose a partir do evento da linha do tempo.
@@ -383,19 +384,21 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
    */
   async function acaoComFila(
     ev: Evento, path: string, init: RequestInit, offline: AoEnfileirar,
-  ) {
+  ): Promise<boolean> {
     setOcupado(ev.id); setErro(''); setAviso('');
     try {
       const r = await apiOuFila<{ aviso?: string }>(path, init, offline);
-      if (r.recusa) { setErro(r.recusa); return; }
+      if (r.recusa) { setErro(r.recusa); return false; }
       if (r.enfileirada) {
         setAviso('Sem internet. O registro ficou guardado neste aparelho, com a hora de agora, e sobe quando a conexão voltar.');
-        return;
+        return true;
       }
       if (r.resposta?.aviso) setAviso(r.resposta.aviso);
       await carregar();
+      return true;
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível registrar.');
+      return false;
     } finally {
       setOcupado(null);
     }
@@ -613,9 +616,8 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
           <div className="row">
             <button className="btn sm sec" onClick={() => setConcluindo(false)}>Cancelar</button>
             <button className="btn sm" onClick={async () => {
-              setConcluindo(false);
-              await acaoSolta(() => api('/activities/complete-collective', {
-                method: 'POST', body: JSON.stringify({ houseId }) }));
+              if (await acaoSolta(() => api('/activities/complete-collective', {
+                method: 'POST', body: JSON.stringify({ houseId }) }))) setConcluindo(false);
             }}>Concluir estas</button>
           </div>
         </div>
@@ -821,24 +823,28 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
                           Não vou conseguir
                         </button>
                       )}
-                      {!lidera && maisAcoes !== ev.id && (
+                      {!lidera && !passaAdiante(ev) && maisAcoes !== ev.id && (
                         <button className="btn sm ghost acoesmais" aria-expanded={false}
                                 aria-label="Mais ações para esta atividade"
                                 onClick={() => setMaisAcoes(ev.id)}>
                           ⋯
                         </button>
                       )}
-                      {lidera && (
+                      {(lidera || passaAdiante(ev)) && (
                         maisAcoes === ev.id ? (
                           <>
-                            <button className="btn sm ghost" disabled={ocupado === ev.id}
-                                    onClick={() => setPorOutro(ev)}>
-                              Registrar pelo colega
-                            </button>
-                            <button className="btn sm ghost" disabled={ocupado === ev.id}
-                                    onClick={() => setDelegando(ev)}>
-                              Passar para outra pessoa
-                            </button>
+                            {lidera && (
+                              <button className="btn sm ghost" disabled={ocupado === ev.id}
+                                      onClick={() => setPorOutro(ev)}>
+                                Registrar pelo colega
+                              </button>
+                            )}
+                            {passaAdiante(ev) && (
+                              <button className="btn sm ghost" disabled={ocupado === ev.id}
+                                      onClick={() => setDelegando(ev)}>
+                                Passar para outra pessoa
+                              </button>
+                            )}
                           </>
                         ) : (
                           <button className="btn sm ghost acoesmais" aria-expanded={false}
@@ -1022,14 +1028,14 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
           onFechar={() => setPorOutro(null)}
           onRegistrar={async (realizadoPor, motivo) => {
             const ev = porOutro;
-            setPorOutro(null);
-            await acao(ev, () => api(`/activities/${idDe(ev)}/record`, {
+            const ok = await acao(ev, () => api(`/activities/${idDe(ev)}/record`, {
               method: 'POST',
               body: JSON.stringify({
                 estado: 'concluida_no_horario',
                 realizadoPor, motivoRegistroPorOutro: motivo,
               }),
             }));
+            if (ok) setPorOutro(null);
           }}
         />
       )}
@@ -1075,9 +1081,9 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
           houseId={houseId}
           onFechar={() => setUrgente(false)}
           onCriar={async (dados) => {
-            setUrgente(false);
-            await acaoSolta(() => api('/activities/urgent', {
-              method: 'POST', body: JSON.stringify({ houseId, ...dados }) }));
+            /* A folha só fecha quando gravou (fase 393): a recusa não apaga o que foi escrito. */
+            if (await acaoSolta(() => api('/activities/urgent', {
+              method: 'POST', body: JSON.stringify({ houseId, ...dados }) }))) setUrgente(false);
           }} />
       )}
 
@@ -1088,10 +1094,10 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
           onFechar={() => setDelegando(null)}
           onDelegar={async (paraId, motivo) => {
             const ev = delegando;
-            setDelegando(null);
-            await acao(ev, () => api(`/activities/${idDe(ev)}/delegate`, {
+            const ok = await acao(ev, () => api(`/activities/${idDe(ev)}/delegate`, {
               method: 'POST', body: JSON.stringify({ paraId, motivo }),
             }));
+            if (ok) setDelegando(null);
           }} />
       )}
 
@@ -1101,11 +1107,11 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
           onFechar={() => setExcecao(null)}
           onRegistrar={async (estado, nota) => {
             const ev = excecao;
-            setExcecao(null);
-            await acaoComFila(ev,
+            const ok = await acaoComFila(ev,
               `/activities/${idDe(ev)}/record`,
               { method: 'POST', body: JSON.stringify({ estado, nota }) },
               { kind: 'activity.record', houseId, payload: { activityId: idDe(ev), estado, nota } });
+            if (ok) setExcecao(null);
           }}
         />
       )}
@@ -1124,13 +1130,14 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
           onFechar={() => setDosando(null)}
           onConfirmar={async (estado, nota) => {
             const id = dosando.id;
-            setDosando(null);
             setErroDose('');
             setOcupado(`dose:${id}`);
             try {
               const r = await api<{ aviso?: string }>(`/medications/doses/${id}/confirm`, {
                 method: 'POST', body: JSON.stringify({ estado, nota }),
               });
+              /* A folha só fecha quando gravou (fase 393): a recusa não apaga a observação. */
+              setDosando(null);
               if (r?.aviso) setAviso(r.aviso);
               await carregar();
             } catch (e) {

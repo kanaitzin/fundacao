@@ -56,7 +56,6 @@ export function Setores({ papel }: { papel: string }) {
       {erro && <div className="notice c-crit" role="alert">{erro}</div>}
 
       <div className="card raise stack">
-        <h3 style={{ fontSize: 17, margin: 0 }}>O que cada setor enxerga</h3>
         <Explica style={{ margin: 0 }}>
           Para responder “o educador vê isso?” sem entrar com a conta de ninguém.
           Assim ninguém precisa emprestar a própria conta para conferir uma tela.

@@ -4,9 +4,12 @@ import { App } from './App';
 import './styles.css';
 import { ligarBotaoQueGrava } from './botao-que-grava';
 import { BarreiraDeErro } from './barreira-de-erro';
+import { procurarVersaoNova } from './versao-nova';
 
 /* O botão que grava (fase 265): uma vez, antes de qualquer tela. */
 ligarBotaoQueGrava();
+/* O tablet da casa fica aberto por dias: a tela procura a versão nova (fase 393). */
+procurarVersaoNova();
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

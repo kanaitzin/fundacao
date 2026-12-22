@@ -140,9 +140,12 @@ export function Financeiro({ houseId, casaLabel, papel }: { houseId: string; cas
 
   return (
     <div className="stack financeiro">
-      <div className="card raise stack">
+      <div>
         <h2 style={{ margin: 0 }}>Financeiro</h2>
         <div className="mutetxt">{casaLabel}. O que a casa gastou no período, por tipo, com as notas e os comprovantes.</div>
+      </div>
+      {/* O período sem a moldura do título (fase 393): o título fica no alto, como nas outras telas. */}
+      <div className="card stack">
         {periodo && (
           <div className="row periodo-do-financeiro" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <button type="button" className="btn sm ghost" aria-label="Período anterior"

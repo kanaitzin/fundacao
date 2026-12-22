@@ -186,6 +186,10 @@ export function Perfil({ personId, houseId, papel, onVoltar }: {
         * na revisão do perfil, fase 202). Alergia, restrição, cuidados e o
         * remédio de hoje vêm logo depois do nome, e o resto vem depois.
         */}
+      {/* No computador, lado a lado (fase 393): empilhados, o conteúdo de toda aba começava
+          abaixo da metade da tela. Nada saiu, e no celular continuam um sobre o outro. */}
+      {(p.alertasEssenciais.length > 0 || p.restricoesAlimentares.length > 0) && (
+      <div className="perfil-protege">
       {p.alertasEssenciais.map((a, i) => (
         <div key={i} className="notice c-crit" role="alert">
           <b><Icone nome="alerta" /> {a.descricao}</b>
@@ -199,6 +203,8 @@ export function Perfil({ personId, houseId, papel, onVoltar }: {
           {r.guidance && <div className="mutetxt">{r.guidance}</div>}
         </div>
       ))}
+      </div>
+      )}
 
       {/*
         A pendência de cadastro aparece para quem pode fechá-la.

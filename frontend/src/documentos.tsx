@@ -171,11 +171,13 @@ export function FolhaDocumento({ doc, onFechar, onBaixar, exportar, exportarPlan
           onFechar={() => setPedindo(false)}
           onConfirmar={async (finalidade) => {
             const qual = pedindo;
-            setPedindo(false); setOcupado(true); setErro(''); setAviso('');
+            setOcupado(true); setErro(''); setAviso('');
             try {
               const r = await (qual === 'planilha' ? exportarPlanilha! : exportar!)(finalidade);
               if (qual === 'planilha') baixarArquivo(r.nomeArquivo, 'text/csv', r.conteudoBase64);
               else entregarArquivo(r.nomeArquivo, r.conteudoBase64);
+              /* Só fecha quando saiu (fase 393): a recusa não apaga a finalidade escrita. */
+              setPedindo(false);
               setAviso(r.aviso);
             } catch (e) {
               setErro(e instanceof Error ? e.message : 'Não foi possível gerar o documento.');

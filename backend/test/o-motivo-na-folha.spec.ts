@@ -55,4 +55,34 @@ describe('O motivo na folha', () => {
     }
     expect(fechaAntes).toEqual([]);
   });
+
+  it('nenhuma folha fecha antes de o pedido voltar (fase 393)', () => {
+    /* Toda `<Folha…>`: em cada `on…={…}` que manda um pedido, fechar vem DEPOIS dele. Até a
+       393 a dose, a atividade urgente, o registro pelo colega e outras quatro fechavam
+       antes, e a recusa do servidor apagava o que a pessoa tinha escrito. */
+    const fim = (t: string, i: number) => {
+      let d = 0; let j = i;
+      do { d += (t[j] === '{' ? 1 : 0) - (t[j] === '}' ? 1 : 0); j += 1; } while (d > 0 && j < t.length);
+      return j;
+    };
+    const fechaAntes: string[] = []; let vistas = 0;
+    for (const f of arquivos()) {
+      const texto = semComentarios(readFileSync(f, 'utf8'));
+      for (const m of texto.matchAll(/<Folha\w*/g)) {
+        let j = m.index + m[0].length;
+        while (j < texto.length && !(texto[j] === '>' && texto[j - 1] !== '=')) j = texto[j] === '{' ? fim(texto, j) : j + 1;
+        const props = texto.slice(m.index, j);
+        for (const p of props.matchAll(/on[A-Z]\w*=(?=\{(?:async )?\([^)]*\) =>)/g)) {
+          const corpo = props.slice(p.index + p[0].length, fim(props, p.index + p[0].length));
+          const pede = corpo.search(/\b(api|apiOuFila|acao\w*)(<[^(]*>)?\(/);
+          if (pede < 0) continue;
+          vistas += 1;
+          const fecha = corpo.search(/\bset(?!Erro|Aviso|Recado|Ocupado)\w+\((null|false)\)/);
+          if (fecha >= 0 && fecha < pede) fechaAntes.push(`${f.slice(SRC.length + 1)}: ${m[0]} ${p[0]}`);
+        }
+      }
+    }
+    expect(vistas).toBeGreaterThan(15);
+    expect(fechaAntes).toEqual([]);
+  });
 });

@@ -14,6 +14,7 @@ import { CameraNesteAparelho } from './camera';
 import { DitadoNosCampos } from './ditado';
 import { CuidadoComAsPalavras } from './cuidado-com-as-palavras';
 import { TravaPorTempoParado } from './tempo-parado';
+import { AvisoDeVersaoNova } from './versao-nova';
 import { MarcaDagua } from './marca-dagua';
 import { FolhaDosFavoritos, useFavoritos, useNoMonitor, useToqueLongo, type TelaEscolhivel } from './favoritos';
 import { MAXIMO_DE_FAVORITOS } from '../../backend/src/modules/identity/favoritos.regra';
@@ -1305,7 +1306,7 @@ export function App() {
             coluna, e este troca a forma dela. */}
         <div className="menu-modo favoritos-modo">
           <button className="favoritos-botao" onClick={() => setEscolhendoFavoritos(true)}>
-            <Icone nome="mais" tamanho={16} /> <span>Escolher os favoritos</span>
+            <Icone nome="favorito" tamanho={16} /> <span>Escolher os favoritos</span>
           </button>
         </div>
         {PORTAS.filter((porta) => ve(porta.aba)).length > colunaCurta(ve).length && (
@@ -1373,7 +1374,7 @@ export function App() {
               <button className="irmas-fixar" aria-pressed={fixada}
                       title={fixada ? 'Tirar esta tela dos seus favoritos' : 'Pôr esta tela nos seus favoritos, na barra de baixo e no alto da coluna'}
                       onClick={() => porNosFavoritos(String(abaEfetiva), !fixada)}>
-                <Icone nome={fixada ? 'conferido' : 'mais'} tamanho={14} /> {fixada ? 'Nos favoritos' : 'Pôr nos favoritos'}
+                <Icone nome={fixada ? 'conferido' : 'favorito'} tamanho={16} /> <span>{fixada ? 'Nos favoritos' : 'Pôr nos favoritos'}</span>
               </button>
             </nav>
           );
@@ -1381,6 +1382,7 @@ export function App() {
         {/* O TÍTULO EM TODA TELA (fase 316, decisão de 12/11). Treze telas abriam sem dizer o
             nome: quem chegava pelo Mais no celular via só "Mais" aceso embaixo. As que já
             têm título próprio ficam como estão; estas ganham o nome da porta, igual em todas. */}
+        <AvisoDeVersaoNova />
         {TELAS_SEM_TITULO_PROPRIO.has(String(abaEfetiva)) && (
           <h2 className="titulo-da-tela">
             {PORTAS.find((porta) => porta.aba === abaEfetiva)?.titulo}

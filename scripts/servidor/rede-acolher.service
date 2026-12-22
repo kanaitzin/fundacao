@@ -24,6 +24,9 @@ EnvironmentFile=/opt/rede-acolher/.env
 ExecStart=/usr/bin/node dist/main.js
 Restart=always
 RestartSec=5
+# Parar com calma (fase 393): o servidor termina o que começou; passou disso, é cortado.
+KillSignal=SIGTERM
+TimeoutStopSec=20
 # O que o serviço pode tocar no disco: os dois acervos e o log. O resto é só leitura.
 NoNewPrivileges=true
 ProtectSystem=full
