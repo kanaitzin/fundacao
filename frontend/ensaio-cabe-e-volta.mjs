@@ -37,6 +37,7 @@ import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cargosDoEnsaio } from './cargos-do-ensaio.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const ARQUIVO = process.env.ENSAIO_ARQUIVO
@@ -197,13 +198,8 @@ for (const largura of LARGURAS) {
   /* Espera o seletor existir: sem isso, com a máquina ocupada, a lista voltava vazia e o ensaio
      passava sem medir nada (achado em 11/11 no do celular). */
   await seletor.waitFor({ state: 'attached', timeout: 30000 }).catch(() => {});
-  const cargos = (await seletor.locator('option').evaluateAll((os) =>
-    os.map((o) => ({ valor: o.value, rotulo: o.textContent.trim() }))))
-    .filter((c) => !SO_CARGOS.length || SO_CARGOS.includes(c.valor));
-  if (cargos.length === 0 && !SO_CARGOS.length) {
-    console.error('✗ Nenhum cargo no seletor: o ensaio não mediu nada.');
-    process.exit(1);
-  }
+  const cargos = cargosDoEnsaio(await seletor.locator('option').evaluateAll((os) =>
+    os.map((o) => ({ valor: o.value, rotulo: o.textContent.trim() }))), SO_CARGOS);
   console.log(`\n${celular ? '📱' : '🖥️ '} ${largura} px, letra ${LETRA} — ${cargos.length} cargos`);
 
   /** Entra de novo do zero, no mesmo cargo: para quando uma folha não deixa sair. */

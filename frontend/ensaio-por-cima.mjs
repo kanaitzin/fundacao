@@ -28,6 +28,7 @@ import { chromium } from 'playwright-core';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cargosDoEnsaio } from './cargos-do-ensaio.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const ARQ = process.env.ENSAIO_ARQUIVO ?? resolve(AQUI, '..', 'prototipo', 'rede-acolher-prototipo.html');
@@ -160,7 +161,7 @@ for (const ap of APARELHOS) {
   const sel = pg.locator('select.troca-cargo-sel');
   if (process.env.ENSAIO_PROVA) await pg.addStyleTag({ content: '.conteudo .btn{ margin-top:-34px !important } .conteudo .pill{ margin-left:-40px !important }' });
   await sel.waitFor({ state: 'attached', timeout: 30000 });
-  const cargos = (await sel.locator('option').evaluateAll((os) => os.map((o) => o.value))).filter((c) => !CARGOS || CARGOS.includes(c));
+  const cargos = cargosDoEnsaio(await sel.locator('option').evaluateAll((os) => os.map((o) => o.value)), CARGOS, (c) => c);
   const tocar = async (loc) => { await loc.click({ timeout: 4000 }).catch(() => loc.evaluate((e) => e.click()).catch(() => {})); };
   /* O PERFIL DA CRIANÇA (fase 393): a tela mais usada, e a régua nunca entrava nela. */
   const perfil = async (base) => {

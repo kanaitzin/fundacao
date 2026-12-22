@@ -27,6 +27,7 @@ import { chromium } from 'playwright-core';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cargosDoEnsaio } from './cargos-do-ensaio.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const ARQUIVO = process.env.ENSAIO_ARQUIVO
@@ -141,13 +142,8 @@ const seletor = pg.locator('select.troca-cargo-sel');
 /* Espera o seletor existir: sem isso, com a máquina ocupada, a lista voltava vazia e o ensaio
    passava sem medir nada (achado em 11/11 no do celular). */
 await seletor.waitFor({ state: 'attached', timeout: 30000 }).catch(() => {});
-const cargos = (await seletor.locator('option').evaluateAll((os) =>
-  os.map((o) => ({ valor: o.value, rotulo: o.textContent.trim() }))))
-  .filter((c) => !SO || SO.includes(c.valor));
-if (cargos.length === 0 && !SO) {
-  console.error('✗ Nenhum cargo no seletor: o ensaio não mediu nada.');
-  process.exit(1);
-}
+const cargos = cargosDoEnsaio(await seletor.locator('option').evaluateAll((os) =>
+  os.map((o) => ({ valor: o.value, rotulo: o.textContent.trim() }))), SO);
 console.log(`\n⏳ O vazio que mente: ${cargos.length} cargos, pausa de ${PAUSA} ms`);
 
 for (const cargo of cargos) {
