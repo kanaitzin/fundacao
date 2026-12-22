@@ -297,7 +297,7 @@ tinham fechado sem o relógio adiantado).
 pauta arrumada para o Marcelo; e a setinha de trocar de casa e o 1.0, com o `implantacao`.
 **Se o dono preferir outra ordem, vale a dele**, e este bloco se reescreve.
 
-### Onde estamos — 22/12/2026, fase 397
+### Onde estamos — 22/12/2026, fase 398
 
 **Não falta código para o piloto.** O Grupo 1 do §9 está vazio desde a fase 139.
 A frente do visual (150 e 151) está FEITA. **A lista de rotas sem teste do §9
@@ -558,8 +558,9 @@ as quatro últimas fases acharam defeito em código que compilava e passava.
 | 395 | **a entrada desce primeiro** (item 61(a), 22/12): o código das telas descia todo antes da entrada, 554 KB e 12,4 s com sinal fraco; hoje 127 KB e 3,8 s, cada tela uma peça que desce atrás e fica guardada no aparelho para abrir sem internet (`tela-sob-demanda.tsx`), e as letras em arquivo à parte |
 | 396 | **o pedido de substituição nasce aberto e se decide uma vez** (activities/1805): por fora das telas, pelo papel da aplicação, qualquer pessoa da casa designava em nome de outra, o pedido nascia decidido e o decidido se reescrevia; achado pela revisão do banco das 1803 e 1804 |
 | 397 | **quem pede a substituição não decide, e o combinado uma vez só** (respostas do dono em 22/12): decide sempre outra pessoa, no servidor, no banco (activities/1806) e na tela; o cartão *O último combinado* repetia a lista e saiu; e as três fotos soltas na raiz foram apagadas |
+| 398 | **os compromissos vão com a criança na transferência** (escolhido pelo dono em 22/12, item 57(a)): no aceite, os compromissos daqui para a frente passam para a agenda da casa nova e o que já aconteceu fica com a de antes; o corte é a hora; o responsável que não atende a casa nova dá lugar ao plantão do horário (`commitment_house_change`, activities/1807) |
 
-**Medido no fim da 397:** 346 migrações, 176 tabelas, 224 suítes, 1890 testes; nas 237 e 238, a suíte inteira
+**Medido no fim da 398:** 347 migrações, 177 tabelas, 225 suítes, 1895 testes; nas 237 e 238, a suíte inteira
 verde (1363 de 1363, depois de consertar as três conferências que o relatório das vivências deixou soltas) e o
 `ensaio:uso` (739 cobranças, sem reprovação, com o relatório das vivências aberto e o Word baixado); **não rodou**
 nas 237 e 238 o relógio adiantado, o do celular, o de acessibilidade, o `ensaio:acolhe` nem a simulação contra o servidor;
@@ -683,6 +684,8 @@ o item respondido sai do §0.
    ele cadastrar as coordenações das outras casas. **A Acolhe+AI do 1.0 começa em modo guia** (custo zero); o modelo (o
    Claude com chave, ou o computador do Pão) é o 2.0. O protótipo continua no GitHub Pages para mostrar, e o 1.0 fica um mês
    com eles. **Publicar o 1.0 é deploy: fazer só quando ela pedir, e com o que ela mandar (e-mail do Marcelo, senha de app).**
+
+**FEITO — fase 398** (§2, der.md, PARA-A-REUNIAO itens 57(a) e 62): os compromissos vão com a criança na transferência, escolhido pelo dono em 22/12 (não pergunte de novo). **De qual casa é uma data da agenda se pergunta ao `app_commitment_agenda`**, e não ao `commitment.house_id`: o compromisso muda de casa, e a `commitment_house_change` (activities/1807) diz que a data anterior à mudança é da casa de antes. O gatilho da `house_stay` (`app_transferencia_leva_os_compromissos`) só age na transferência do mesmo acolhimento; o corte é o instante, pela hora de sair de casa quando há. **A última designação é a que vale, e a sem nome devolve a atividade ao plantão** (`listDay` e `app_shift_board` leem igual). **Atividade ou compromisso novo de criança que nasça em outra tabela** entra no gatilho, ou fica na casa de origem. O protótipo é uma cópia por casa e não transfere criança: isto só se mede no servidor. **Achado ao lado, para o dono** (item 62): na saída do acolhimento, os compromissos da criança continuam na agenda da casa. MEDIDO_398 **Próxima:** a escolher pelo dono, pelo item 62.
 
 **FEITO — fase 397** (§2, PARA-A-REUNIAO item 61): as respostas do dono ao item 61 em 22/12 (não pergunte de novo). **Decide a substituição sempre outra pessoa** (a política `sub_update` da activities/1806, o `conferirQueDecide` com `SUB_DO_PROPRIO`, o `pedidoPorMim` da lista e o protótipo): caminho novo que decida um pedido confere que não é de quem pediu, no banco e no servidor. **O pedido que fica aberto depois de a atividade ser passada adiante continua aberto**, e alguém o decide. **O protótipo continua guardado no repositório.** Nos Combinados da equipe, o mais novo vem uma vez, em cima (`Alinhamentos.tsx`); o servidor ainda devolve o `ultimo`, que a `alinhamentos` cobra. **Medido na 397:** a suíte inteira nas DUAS condições de relógio (1901 de 1901 nas duas, contando os casos do `it.each`); a `o-que-espera-por-voce` com a recusa pelo servidor e pelo papel da aplicação; e o `ensaio:uso` sobre o protótipo final (1138 cobranças, sem reprovação, com o bloco novo, que reprova no protótipo de antes, a 420 e a 360 px). **Próxima:** a escolher pelo dono; do item 61 sobra o (e), se a equipe técnica fica com *Passar para outra pessoa*.
 

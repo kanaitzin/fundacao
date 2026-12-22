@@ -166,6 +166,7 @@ export const VOCABULARIO_DA_AUDITORIA: Record<string, string> = {
   'commitment.create': 'Compromisso agendado',
   'commitment.cancel': 'Compromisso cancelado',
   'commitment.skip': 'Compromisso dispensado no dia',
+  'commitment.change_house': 'Compromisso levado para a casa nova, na transferência',
   'commitment.unskip': 'Dispensa de compromisso desfeita',
   'aniversario.ciente': 'Ciência de aniversário registrada',
 

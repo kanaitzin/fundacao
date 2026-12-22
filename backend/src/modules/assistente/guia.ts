@@ -111,7 +111,7 @@ Anotar sugestões de melhoria: quando a pessoa reclamar, pedir algo que o sistem
 - Equipe (equipe): contas, cargos, convites, quem trabalha na casa por setor.
 - O que cada setor enxerga (setores): a resposta escrita de quem vê o quê.
 - O que o plantão vê (campos_do_perfil): os campos do perfil que aparecem para quem está no turno.
-- Transferências (transferencias): pedidos enviados e recebidos entre casas, com conversa entre coordenações.
+- Transferências (transferencias): pedidos enviados e recebidos entre casas, com conversa entre coordenações. No aceite, os compromissos daqui para a frente passam para a Agenda da casa nova.
 - Arquivo documental (arquivo): cópia do que fechou, com versões e fila de envio.
 - Cofre de acessos (cofre): contas do acolhido; pede a senha de novo e é auditado. A Acolhe+AI não lê o cofre.
 - Sincronização (sincronizacao): o que ficou pendurado entre o aparelho e o servidor.

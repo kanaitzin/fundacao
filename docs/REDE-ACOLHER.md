@@ -20,7 +20,7 @@ começava escolhendo em qual acreditar.*
 
 | Arquivo | Por que sobreviveu |
 |---|---|
-| `der.md` | as 176 tabelas com o que cada coluna guarda. É referência de dado, não narrativa, e o `documentacao.spec.ts` cobra que toda tabela apareça lá |
+| `der.md` | as 177 tabelas com o que cada coluna guarda. É referência de dado, não narrativa, e o `documentacao.spec.ts` cobra que toda tabela apareça lá |
 | `roteiro-marcelo.md` (+ `.docx`) | é entregue à Casa 03, escrito para quem não conhece o sistema. O `.docx` é GERADO do `.md` por `scripts/roteiro-em-word.mjs` — não editar o Word à mão |
 
 ---
@@ -90,10 +90,10 @@ discordavam entre si.
 | Quanto | De onde sai |
 |---|---|
 | **19 partições** isoladas | pastas em `backend/src/modules/` |
-| **346 migrações** | `.sql` dentro das partições |
-| **176 tabelas** | `CREATE TABLE` nas migrações |
-| **224 suítes** | `backend/test/*.spec.ts` |
-| **1890 testes** | `it(` / `test(` nas suítes |
+| **347 migrações** | `.sql` dentro das partições |
+| **177 tabelas** | `CREATE TABLE` nas migrações |
+| **225 suítes** | `backend/test/*.spec.ts` |
+| **1895 testes** | `it(` / `test(` nas suítes |
 | **43 telas React** | `frontend/src/screens/*.tsx` |
 | **10 rotas sem porta** de tela | lista de exceções do `rotas-sem-porta.spec.ts` |
 | **16 ensaios de navegador** | scripts `ensaio*` do `frontend/package.json` |
@@ -596,6 +596,7 @@ arqueologia.
 | 394 | **A conferência das 392 e 393** (pedido do dono em 22/12: ler o que a outra conta fez e ver o que falta), com dois defeitos provados e consertados. **A recusa atrás da folha**: desde a 392 a folha fica aberta quando a gravação é recusada, e a frase nasce na página de trás, coberta por ela; a régua que decide se a frase já está à vista (`recusaAVista`, fase 266) olhava só a posição e dizia que sim, e quem tocava em Desativar não via resposta nenhuma; hoje ela pergunta o que está por cima naquele ponto, e a frase aparece perto do botão, com o texto escrito no campo. **O pedido do outro turno**: ao designar o substituto, o `FOR UPDATE` passa pela política de UPDATE da 1803 e a linha sumia, de modo que o líder do outro turno lia *Pedido não encontrado ou já decidido* sobre um pedido que estava na tela dele; a pergunta de quem decide vem antes (`conferirQueDecide`), a mesma para designar e recusar. **E a data da Agenda** saía 3 px do quadrado do dia num celular de 360 px com a letra Maior, em sete cargos: a letra aumentada não tinha rodado nas duas fases de antes. **E a suíte da substituição reprovava de madrugada e no fim da tarde**, porque a atividade do teste caía no turno seguinte ao do líder escolhido; o sistema estava certo |
 | 395 | **A entrada desce primeiro, e as telas vêm atrás** (item 61(a) da pauta, no *continue* do dono em 22/12). **O código das trinta e oito telas descia de uma vez, com as letras dentro do estilo**: 554 KB comprimidos antes de a entrada aparecer, 12,4 segundos num celular com sinal fraco (400 kbps). Hoje a entrada desce com 127 KB e aparece em 3,8 segundos (de 3,5 para cerca de 1 segundo num 3G comum), e quem entra na mesma hora, com a senha guardada, vê o Dia da Casa em 9,6 segundos no total (eram 13,7). Cada tela é uma peça (`sobDemanda`, em `frontend/src/tela-sob-demanda.tsx`), e **todas descem sozinhas atrás**, o Dia na frente, e depois ficam guardadas no aparelho: a tela nunca aberta continua abrindo sem internet, que era a perda que a pauta apontava. A peça que não chega diz por quê, com Tentar de novo, e o menu fica de pé. As letras viraram arquivos à parte (no protótipo, que é um arquivo só, continuam embutidas). **Achado no caminho:** ao passar a guarda do aparelho para depois das telas, o plugin deixava calado de mandar a versão nova assumir a página, e o sistema não abriria sem internet nem o aviso de versão nova da 393 apareceria; as duas opções ficaram escritas no `vite.config.ts`. O `npm run ensaio:entrada` mede os tempos e prova o resto, e a `a-entrada-desce-primeiro` cobra que tela nova nasça como peça |
 | 396 | **O pedido de substituição nasce aberto e se decide uma vez** (activities/1805), o que a revisão do banco das 1803 e 1804 achou, feita junto da 395. **Pelo papel da aplicação, por fora das telas**, qualquer pessoa da casa designava alguém para uma atividade e em nome de outra, o pedido nascia já decidido com a coordenação como autora, e o pedido decidido se decidia de novo, trocando o motivo, quem pediu e quem decidiu; vinha da 0110, e nenhuma tela fazia isso. Hoje designar direto é só de quem decide aquela atividade e no próprio nome, o pedido só nasce aberto e na casa da atividade, só o pedido aberto se decide, no nome de quem decide, e a aplicação só escreve as colunas de cada passo. Provado como o papel da aplicação, antes e depois. **Para o dono** (PARA-A-REUNIAO item 61 (f) e (g)): quem decide pode decidir o próprio pedido, e passar a atividade adiante deixa o pedido aberto |
+| 398 | **Os compromissos vão com a criança na transferência** (escolhido pelo dono em 22/12, item 57(a) da pauta). A consulta marcada para uma criança transferida continuava na agenda da casa de origem: o plantão de lá era cobrado por quem não mora mais ali, e o da casa nova não sabia da consulta. Hoje, no aceite, os compromissos daqui para a frente passam para a agenda da casa nova, com o local, as orientações e as datas desmarcadas, e a data que já passou continua na agenda da casa de antes. O corte é a hora da mudança, e não o dia: a consulta das 15h é da casa nova quando a criança mudou às 11h, e quem já tinha saído para a consulta volta com quem a levou. O responsável com nome só continua se atende a casa nova; senão, o compromisso fica com o plantão do horário, e quem respondia por ele fica escrito em `commitment_house_change` (activities/1807), por onde a agenda sabe de qual casa é cada data. A linha de hoje que ainda não aconteceu muda de lista no Dia, e o pedido de substituição aberto sobre ela se encerra. A rotina da casa e o compromisso da casa toda ficam. A folha de aceite e o aviso à casa de origem dizem isso. Cobrado pela `os-compromissos-vao-com-a-crianca`, com uma transferência pedida e aceita de verdade; sem o gatilho, reprova |
 | 397 | **Quem pede a substituição não decide, e o combinado aparece uma vez só** (respostas do dono em 22/12 ao item 61 da pauta). O líder, a técnica e a coordenação pediam para ser substituídos e aprovavam o próprio pedido pelo Dia da Casa, enquanto a aba *Esperando por você* já não o mostrava a quem pediu; hoje decide sempre outra pessoa: o servidor recusa com frase (*Este pedido é seu: quem decide é outra pessoa*), a política do banco não alcança o próprio pedido (activities/1806), o Dia diz *Você pediu, outra pessoa decide* no lugar do Decidir, e o protótipo repete a regra. **Nos Combinados da equipe**, o cartão *O último combinado* repetia o primeiro da lista logo abaixo: saiu, e o mais novo vem uma vez, em cima, marcado como *O mais recente*. As três fotos da entrada antiga saíram da raiz do repositório. O caso novo da `o-que-espera-por-voce` prova a recusa pelo servidor e pelo papel da aplicação |
 | 391 | **Os líderes no Esperando por você** (escolhido pelo dono em 19/12, era a pauta item 60(e)): o Líder Diurno e o Líder Noturno Geral ganham a aba dos Avisos com o que a regra de cada tela já os deixa decidir, sem permissão nova: a substituição (`PODE_AUTORIZAR_SUB`), o pedido para escrever na ATA do turno de cada um (`app_decide_escrita_na_ata(período)`) e, o Líder Diurno, a leitura da linha restrita (`app_decide_leitura_da_ata`). A lista mora no `esperando-por-voce.regra.ts`, lida pelo servidor, pela tela e pelo protótipo, que passa a filtrar a ATA pelo turno do líder como o servidor. A `o-que-espera-por-voce` cobra cada líder com uma ATA de cada turno, e os dois casos novos reprovam sem a regra. |
 | 355 | **As revisões da 1760 e as decisões de 06/12 sobre a portaria** (pedido do dono em 06/12: *rode os ensaios que não rodaram e as revisões da 1760*). As revisões do `banco-de-dados` e do `auditor-seguranca-lgpd` acharam, e a people/1761 fecha: a espera vale no dia em que a pessoa chegou (`app_espera_de_hoje`; a de outro dia só se encerra como *foi embora*); *entrou* confere de novo a autorização, o combinado e se a criança ainda está na casa; os textos do portão têm tamanho (CHECK no banco, 60 no documento, 500 nas notas, 300 no motivo do limite); a portaria lê só a observação que a portaria escreveu (`app_visitas_do_dia_no_portao`, pelo cargo de quem escreveu na época), e da equipe da casa só que existe; a ordem das travas é a mesma em toda função (o contato, depois a espera); quem aguarda não entra por fora da espera (`espera_ja_aberta`); as leituras por intervalo de instantes e as casas do portão como conjunto (`app_casas_do_portao`, `ix_visit_wait_aberta_casa`); o limite pela hora do relógio de verdade (`clock_timestamp`) e em fila com as entradas; os dois ajudantes sem alcance fora da aplicação. **Decidido pelo dono em 06/12:** só a portaria registra se a pessoa entrou ou foi embora (`desfecho_da_portaria`, `REGISTRA_O_DESFECHO`); a saída e a volta das crianças pelo portão valem nas oito casas; o Líder Noturno Geral continua liberando, e passa a ser avisado (nível `lider_noturno`); o histórico das visitas fica legível em qualquer dia; e o limite por hora passa a ser também da coordenação (a sua casa) e do líder da portaria (`app_define_limite_de_visitas`), com a exceção que a casa abre não barrada pela hora cheia, e contando nela. Suíte `a-portaria-das-oito-casas` (13 casos) |
@@ -655,7 +656,7 @@ cd frontend && npm run prototipo
 ```
 
 O `globalSetup` do Jest derruba e recria o schema a cada rodada, roda as
-346 migrações em ordem e aplica os seeds (`seed.ts`, `seed-fase2.ts`, `seed-fase4.ts`).
+347 migrações em ordem e aplica os seeds (`seed.ts`, `seed-fase2.ts`, `seed-fase4.ts`).
 
 ### Os ensaios — e por que cada um existe
 
@@ -722,7 +723,7 @@ rede-acolher/
 │   │   │   ├── documentos/     o contrato da folha e o gerador de .docx
 │   │   │   └── common/         CPF, criptografia, segredo, fuso da instituição
 │   │   └── modules/       19 partições, cada uma dona das próprias migrações
-│   ├── test/              224 suítes (e2e contra PostgreSQL real + estáticas)
+│   ├── test/              225 suítes (e2e contra PostgreSQL real + estáticas)
 │   ├── scripts/           ensaio-carga.ts, migrador compilado
 │   └── assets/timbre.png  a marca da Fundação, usada no documento em Word
 ├── frontend/
@@ -3197,7 +3198,7 @@ crescimento. Vídeo não entra no álbum: um minuto de vídeo de celular pesa co
 npm run ensaio:producao
 ```
 
-Constrói, cria um banco virgem, aplica as 346 migrações **pelo binário
+Constrói, cria um banco virgem, aplica as 347 migrações **pelo binário
 compilado**, sobe o serviço e confere `/health`. Não publica nada e não toca no
 banco de trabalho.
 

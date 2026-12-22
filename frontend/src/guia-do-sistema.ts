@@ -157,6 +157,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 398, dia: '22/12/2026', aba: 'agenda',
+    texto: 'Quando uma criança é transferida, os compromissos dela daqui para a frente passam para a Agenda da casa nova: a consulta, a terapia, o curso, com o local, as orientações e as datas desmarcadas. O que já aconteceu continua com a casa de antes. Se o compromisso tinha o nome de alguém que não trabalha na casa nova, ele fica com o plantão do horário.' },
   { fase: 397, dia: '22/12/2026',
     texto: 'Quem pede para ser substituído numa atividade não decide mais o próprio pedido: decide outra pessoa, o líder do turno, a equipe técnica ou a coordenação. O seu pedido continua aparecendo no Dia da Casa, com a frase Você pediu, outra pessoa decide. E nos Combinados da equipe o mais recente não se repete mais: vem uma vez, em cima da lista, marcado como O mais recente.' },
   { fase: 396, dia: '22/12/2026',

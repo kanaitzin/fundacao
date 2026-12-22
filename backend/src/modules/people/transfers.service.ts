@@ -267,7 +267,7 @@ export class TransfersService {
     await this.avisar(user, t.from_house, {
       entity: 'transfer_decision', entityId: transferId, reason: 'transferencia_aceita',
       title: 'Transferência aceita pela unidade de destino',
-      body: 'O acolhido passou à responsabilidade da outra unidade. O histórico acompanhou o perfil.',
+      body: 'O acolhido passou à responsabilidade da outra unidade. O histórico e os compromissos daqui para a frente foram junto.',
       priority: 'alta',
     });
 
@@ -276,6 +276,7 @@ export class TransfersService {
       efeitos: [
         'Casa atual alterada; o perfil deixa de aparecer na origem.',
         'Histórico, documentos, medicamentos, alergias, restrições e pendências acompanham o acolhido.',
+        'Os compromissos daqui para a frente passaram para a Agenda desta casa; o que tinha responsável da outra casa fica com o plantão do horário.',
         'ATAs fechadas da origem permanecem imutáveis.',
         'Acesso a benefícios e dados bancários passou à coordenação do destino.',
       ],

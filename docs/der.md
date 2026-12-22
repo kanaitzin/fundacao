@@ -1062,7 +1062,7 @@ ensinou, quem decide e a TI; **a palavra aprovada**, todos, porque é ela que a 
 de todos entende. Nada se apaga nem se reescreve: aprovar e recusar só o que espera,
 retirar só o aprovado (gatilho `app_ordem_da_decisao_da_palavra`).
 
-## Inventário — 176 tabelas por partição
+## Inventário — 177 tabelas por partição
 
 | Partição | Tabelas |
 |---|---|
@@ -1071,7 +1071,7 @@ retirar só o aprovado (gatilho `app_ordem_da_decisao_da_palavra`).
 | shifts (16) | shift, handover, handover_receipt, handover_note, ata, ata_note, ata_note_attachment, ata_addendum, ata_episode, ata_episode_ack, general_night_ata, general_night_house_entry, general_night_house_amendment, ata_read_request, ata_write_request, shift_fim_aviso |
 | incidents (9) | incident, incident_person, incident_protected, incident_restraint, incident_synthesis, external_communication, incident_attachment, incident_notice_pending, incident_notice_sent |
 | medications (18) | prescription, medication_schedule, medication_administration, medication_stock, medication_stock_movement, medication_protocol, medication_authorization, medication_protocol_change, prescription_restriction_change, medication_purchase, medication_purchase_item, medication_purchase_change, medication_purchase_document, house_expense_kind, house_closing_day, house_closing, prescription_document, family_stay_medication |
-| activities (8) | activity, activity_assignment, activity_acknowledgement, activity_execution, substitution_request, commitment, commitment_exception, activity_bulk |
+| activities (9) | activity, activity_assignment, activity_acknowledgement, activity_execution, substitution_request, commitment, commitment_exception, commitment_house_change, activity_bulk |
 | nursing (19) | health_encounter, health_evolution, health_confidential_change, nursing_triage, health_summary_issue, education_support, education_evolution, education_concept, education_link, education_link_change, education_grade, education_link_notice, education_attendance, hospitalization, hospitalization_note, hospitalization_note_attachment, hospitalization_medication, hospitalization_companion, hospitalization_diary_reader |
 | reports (7) | followup, followup_source, report_document, report_delivery, export_log, life_milestone, followup_return |
 | checks (6) | collective_check, check_result, check_result_amendment, check_bulk, house_check_model, check_result_addendum |
@@ -1537,6 +1537,20 @@ motivo e autor. Não apaga nada: a agenda continua mostrando o dia, marcado.
 
 Índice único parcial por `(commitment_id, on_date) WHERE undone_at IS NULL`:
 uma exceção vigente por data, e o histórico das anteriores fica.
+
+### `commitment_house_change`
+A mudança de casa de um compromisso, quando a criança é transferida (fase 398, 1807). O
+compromisso passa para a casa nova (`commitment.house_id`), e a data anterior à mudança
+continua sendo da casa de antes na agenda. Só o banco escreve, pelo gatilho da `house_stay`
+(`app_transferencia_leva_os_compromissos`); as duas casas leem.
+
+| Coluna | Tipo | Observação |
+|---|---|---|
+| `id` | uuid | |
+| `commitment_id` | uuid | o compromisso que mudou de casa |
+| `from_house_id` / `to_house_id` | uuid | a casa de antes e a casa nova |
+| `former_responsible_id` | uuid | quem respondia pelo compromisso e não trabalha na casa nova |
+| `changed_at` / `changed_by` | | o instante da mudança, que é o corte da agenda, e quem aceitou |
 
 
 ### `family_stay_note`

@@ -361,6 +361,8 @@ function FolhaDecisao({ nome, modo, onFechar, onConfirmar }: {
             <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
               <li>a casa atual passa a ser a sua e o perfil abre por completo;</li>
               <li>histórico, documentos, medicamentos, alergias e pendências vêm junto;</li>
+              <li>os compromissos daqui para a frente passam para a Agenda da sua casa; o que tinha
+                responsável da outra casa fica com o plantão do horário;</li>
               <li>as ATAs fechadas da origem continuam imutáveis;</li>
               <li>os dados bancários deixam a coordenação de origem e passam à sua.</li>
             </ul>

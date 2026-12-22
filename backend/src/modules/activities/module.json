@@ -22,6 +22,7 @@
     "substitution_request",
     "commitment",
     "commitment_exception",
+    "commitment_house_change",
     "activity_bulk"
   ],
   "removivel": true,

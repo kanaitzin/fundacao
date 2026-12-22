@@ -95,13 +95,15 @@ export class ActivitiesService {
                 EXISTS (SELECT 1 FROM activity_assignment g
                          WHERE g.activity_id = a.id AND (g.user_id = $3 OR g.user_id IS NULL)) AS minha,
                 -- Autoria visível (§9) sem abrir o cadastro de funcionários.
+                -- Vale a ÚLTIMA designação; a que não tem nome devolve ao plantão (a
+                -- transferência da criança, 1807), como no app_shift_board.
                 (SELECT app_user_display_name(g.user_id) FROM activity_assignment g
-                  WHERE g.activity_id = a.id AND g.user_id IS NOT NULL
+                  WHERE g.activity_id = a.id
                   ORDER BY g.assigned_at DESC LIMIT 1) AS responsavel,
                 -- E o cargo dele, para o círculo da linha do dia (fase 172). Por
                 -- função, nunca por JOIN em app_user (lição da fase 152).
                 (SELECT app_user_cargo(g.user_id) FROM activity_assignment g
-                  WHERE g.activity_id = a.id AND g.user_id IS NOT NULL
+                  WHERE g.activity_id = a.id
                   ORDER BY g.assigned_at DESC LIMIT 1) AS responsavel_cargo,
                 -- Passar adiante é de quem decide esta atividade (fase 393).
                 app_decide_substituicao(a.id) AS passa_adiante,
