@@ -2352,7 +2352,7 @@ button.cal-turno:focus-visible{ outline:3px solid var(--brand); outline-offset:1
 .so-atencao input[type="checkbox"] { width: 24px; height: 24px; flex: none; margin: 0; }
 
 /* A casa aberta, para quem não tem casa de trabalho (fase 213). */
-.casa-aberta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.casa-aberta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 
 /* O PERFIL REORGANIZADO (fase 221): a Geral abre com a ficha dela, e cada aba
    traz os seus números nas contas em blocos da fase 200. */
@@ -3883,13 +3883,15 @@ main.conteudo .notice + .ranking-lista, main.conteudo > .notice + .stack{ margin
 main.conteudo :is(div:not([class]), section:not([class]), li:not(.stack, .row), .card:not(.stack, .row), .grow:not(.stack, .row)) > .btn.sm:has(+ .btn){ margin-right:8px }
 main.conteudo > .btn:has(+ .btn){ margin-right:8px }
 main.conteudo .bloco ~ .btn.sm{ margin-top:12px }
+/* E o botão que desce de linha não encosta no de cima. */
+main.conteudo :is(div:not([class]), li:not([class]), .card:not(.stack, .row), .grow:not(.stack, .row)) > .btn.sm + .btn.sm{ margin-top:8px }
 
 /* O botão pequeno dizia `margin-top:0` desde sempre, e encostava na frase de cima. */
 main.conteudo :is(div:not([class]), section:not([class]), li:not([class]), .card:not(.stack, .row), .grow:not(.stack, .row), .minhas-coisas) > :is(div, p, ul, ol, dl) + :is(.btn.sm, .row:has(> .btn.sm:first-child), .acoes){ margin-top:8px }
 .visitante-dados .ver-cpf{ margin-top:4px }
 
 main.conteudo :not(.stack, .row) > .acoes + ul.lista,
-main.conteudo :not(.stack, .row) > .notice + .stack, main.conteudo :is(p, [data-explica]) + .stack:has(> .card){ margin-top:10px }
+main.conteudo :not(.stack, .row) > .notice + .stack, main.conteudo :is(p, .mutetxt, [data-explica]) + .stack:has(> .card){ margin-top:10px }
 main.conteudo select + *, main.conteudo :is(p, .mutetxt, [data-explica]) + .card{ margin-top:10px }
 
 /* O título ou o botão que abre um cartão começa na margem do cartão, e não 20 px abaixo dela. */

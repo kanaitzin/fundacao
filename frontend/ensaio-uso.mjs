@@ -5026,7 +5026,7 @@ console.log('\n🔗 De um setor ao outro');
   cargoAtual = 'educador';
   await ver('educador'); await ir('ATA');
   const ata = (await txt()).replace(/\s+/g, ' ');
-  cobrar(`às ${agora}, a ATA aberta é a do turno ${turno}`, new RegExp(`ATA ${turno} · [\\d/]+ Aberta`).test(ata), ata.slice(0, 160));
+  cobrar(`às ${agora}, a ATA aberta é a do turno ${turno}`, new RegExp(`ATA ${turno === "diurno" ? "diurna" : "noturna"} · [\\d/]+ Aberta`).test(ata), ata.slice(0, 160));
   const abertoAs = ata.match(/Plantão aberto às (\d\d:\d\d)/)?.[1];
   cobrar('e abriu na hora da regra de 25/09', abertoAs === (turno === 'diurno' ? '08:00' : '20:01'), String(abertoAs));
   const assinaturas = [...ata.matchAll(/Assinada às (\d\d:\d\d)/g)].map((m) => m[1]);
