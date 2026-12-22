@@ -186,7 +186,14 @@ function recusaAVista(frase: string): boolean {
     /* Só o elemento mais de dentro: a raiz da página também "contém" a frase. */
     if (Array.from(el.children).some(tem)) continue;
     const r = el.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < alto) return true;
+    if (r.width <= 0 || r.height <= 0 || r.bottom <= 0 || r.top >= alto) continue;
+    /* Na tela não basta: desde a 393 a folha fica aberta quando a gravação é recusada, e a
+       frase escrita na página de trás fica coberta por ela (fase 394). Pergunta quem está
+       por cima, no meio do pedaço da frase que cabe na janela. */
+    const x = Math.min(Math.max(r.left + r.width / 2, 1), window.innerWidth - 1);
+    const y = (Math.max(r.top, 0) + Math.min(r.bottom, alto)) / 2;
+    const porCima = document.elementFromPoint(x, y);
+    if (porCima && (el.contains(porCima) || porCima.contains(el))) return true;
   }
   return false;
 }

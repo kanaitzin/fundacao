@@ -3923,3 +3923,10 @@ main.conteudo .card > :is(.eyebrow, .btn):first-child, main.conteudo .card > div
 /* ── SAIU UMA VERSÃO NOVA (fase 393) ── */
 .versao-nova{ margin-bottom:14px }
 .versao-nova p{ margin:0 0 10px }
+
+/* A LETRA MAIOR NA AGENDA (fase 394): a 360 px, o "22/12" do primeiro dia da grade
+   passava 3 px do quadradinho, em todos os cargos. */
+@media (max-width:480px){
+  :root[data-letra] .agenda-dia{ padding-inline:0 }
+  :root[data-letra] .agenda-dia .cal-num{ letter-spacing:-.4px }
+}

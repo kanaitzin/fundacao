@@ -157,6 +157,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 394, dia: '22/12/2026',
+    texto: 'Quando o sistema recusa o que você mandou de uma folha aberta, ou quando falta sinal, a frase aparece junto do botão que você tocou, e o que você escreveu continua ali. E o líder que tenta passar a outra pessoa um pedido de substituição do outro turno lê quem decide aquele pedido. Com a letra Maior, o dia da Agenda cabe inteiro no quadrado dele no celular.' },
   { fase: 393, dia: '22/12/2026',
     texto: 'Quando sai uma versão nova, o aparelho avisa no alto da tela, com Atualizar e Depois: nada se recarrega sozinho enquanto você trabalha. Quando o servidor reinicia, o que estava sendo gravado termina de gravar. No Dia da Casa, Passar para outra pessoa aparece para o líder do turno daquela atividade, para a equipe técnica e para a coordenação. As folhas de atividade urgente, de dose, de exceção e outras só fecham quando gravou, e a recusa deixa o que você escreveu. No computador, o perfil da criança mostra a alergia e a restrição lado a lado e todas as abas numa linha. Os cartões, os avisos e os botões ganharam espaço entre eles em todas as telas, e os favoritos passaram a ter uma estrela.' },
   { fase: 392, dia: '21/12/2026', aba: 'dia',

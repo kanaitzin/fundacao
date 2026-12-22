@@ -246,6 +246,12 @@ describe('Esperando por você', () => {
         .set(auth(quem)).send({ motivo: 'Recusa que não devia passar.' });
       expect(r.status).toBe(403);
       expect(r.body.message).toMatch(/outro turno/);
+      /* E ao designar também (fase 394): o `FOR UPDATE` passa pela política de UPDATE, a linha
+         sumia, e o líder lia *Pedido não encontrado* sobre um pedido que estava na tela dele. */
+      const d = await request(http).post(`/api/v1/activities/substitutions/${pedido}/assign`)
+        .set(auth(quem)).send({ substitutoId: pessoas.educador });
+      expect(d.body.message).toMatch(/outro turno/);
+      expect(d.status).toBe(403);
     }
     const ainda = await admin.query(`SELECT status FROM substitution_request WHERE id = ANY($1::uuid[])`,
       [[ids.sub, ids.subNoite]]);

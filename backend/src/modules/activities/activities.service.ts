@@ -1,3 +1,4 @@
+import type { PoolClient } from 'pg';
 import {
   BadRequestException, ConflictException, ForbiddenException,
   Inject, Injectable, NotFoundException,
@@ -510,6 +511,18 @@ export class ActivitiesService {
     if (!ok) throw new BadRequestException(FRASE_NAO_ACOMPANHA);
   }
 
+  /**
+   * O pedido é do turno de quem decide? Pergunta ANTES do `FOR UPDATE` (fase 394): ele passa
+   * pela política de UPDATE, a linha do outro turno some, e a pessoa lia *Pedido não
+   * encontrado* sobre um pedido que estava na tela dela.
+   */
+  private async conferirQueDecide(c: PoolClient, substitutionId: string) {
+    const { rows: [dec] } = await c.query(
+      `SELECT app_decide_substituicao(activity_id) AS ok FROM substitution_request
+        WHERE id=$1 AND status='solicitada'`, [substitutionId]);
+    if (dec && !dec.ok) throw new ForbiddenException(SUB_DE_OUTRO_TURNO);
+  }
+
   async assignSubstitute(user: AuthenticatedUser, substitutionId: string, substituteId: string, note?: string) {
     /*
      * Encontrado no ensaio de uso, e é o defeito que mais dói no plantão.
@@ -535,13 +548,11 @@ export class ActivitiesService {
       // pedido. Entre o pedido e a autorização, alguém pode ter concluído a
       // atividade — designar substituto agora devolveria a atividade para
       // 'aguardando_ciencia' e apagaria a conclusão (defeito 8).
+      await this.conferirQueDecide(c, substitutionId);
       const { rows: [ped] } = await c.query(
         `SELECT id, activity_id, house_id, status FROM substitution_request
           WHERE id=$1 FOR UPDATE`, [substitutionId]);
       if (!ped || ped.status !== 'solicitada') return null;
-      const { rows: [dec] } = await c.query(
-        `SELECT app_decide_substituicao($1) AS ok`, [ped.activity_id]);
-      if (!dec?.ok) throw new ForbiddenException(SUB_DE_OUTRO_TURNO);
 
       const { rows: [at] } = await c.query(
         `SELECT state FROM activity WHERE id=$1 FOR UPDATE`, [ped.activity_id]);
@@ -676,10 +687,7 @@ export class ActivitiesService {
     }
 
     const r = await this.db.asUser(user.id, async (c) => {
-      const { rows: [dec] } = await c.query(
-        `SELECT app_decide_substituicao(activity_id) AS ok FROM substitution_request
-          WHERE id=$1 AND status='solicitada'`, [substitutionId]);
-      if (dec && !dec.ok) throw new ForbiddenException(SUB_DE_OUTRO_TURNO);
+      await this.conferirQueDecide(c, substitutionId);
       const { rows: [row] } = await c.query(
         `UPDATE substitution_request
             SET status='recusada', authorized_by=$2, decided_at=now(), decision_note=$3

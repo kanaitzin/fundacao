@@ -4172,7 +4172,24 @@ cobrar('no cartão da Equipe, um botão à vista e o resto no Mais ações (fase
   const falta = abriu ? await folha.locator('.o-que-falta').innerText().catch(() => '') : '';
   cobrar('o Desativar pede o motivo numa folha, com o que falta dito (fase 389)',
     abriu && !caixa && /motivo/.test(falta), falta || 'a folha não abriu');
-  if (abriu) await folha.getByRole('button', { name: /^Cancelar$/ }).click();
+  /* A recusa com a folha aberta (fase 394): a frase nasce na página de trás, coberta pela
+     folha, e tem de aparecer perto do botão, com o que a pessoa escreveu ainda no campo. */
+  if (abriu) {
+    const sinal = pg.getByRole('button', { name: /simular sem sinal/i }).first();
+    await folha.getByRole('button', { name: /^Cancelar$/ }).click();
+    await sinal.click();
+    await pg.getByRole('button', { name: /^Desativar$/ }).first().click();
+    await folha.locator('#motivo-txt').fill('Encerrou o contrato (fictício).');
+    await folha.getByRole('button', { name: /^Desativar$/ }).click();
+    const perto = pg.locator('#recusa-perto-do-botao');
+    const viuARecusa = await perto.waitFor({ timeout: 3000 }).then(() => true, () => false);
+    cobrar('recusada com a folha aberta, a frase aparece perto do botão e o motivo continua escrito (fase 394)',
+      viuARecusa && /NÃO foi salvo/.test(await perto.innerText())
+        && (await folha.locator('#motivo-txt').inputValue()).startsWith('Encerrou'));
+    if (viuARecusa) await perto.getByRole('button', { name: 'Entendi' }).click();
+    await folha.getByRole('button', { name: /^Cancelar$/ }).click();
+    await pg.getByRole('button', { name: /voltar|sem sinal/i }).and(pg.locator('.troca-cargo-sinal')).first().click();
+  }
   pg.off('dialog', viu);
 }
 /* A própria Subgerência entra pela conta dela. Recarregar zera o
