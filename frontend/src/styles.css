@@ -3512,7 +3512,7 @@ main.conteudo:focus { outline: none; }
   background:color-mix(in srgb, var(--brand-solid) 16%, var(--surface)) }
 .medidor span{ display:block; height:100%; border-radius:999px; background:var(--brand-solid) }
 .quadro-grafico{ padding:16px 18px; margin:0 0 12px }
-.barras{ list-style:none; margin:4px 0 0; padding:0; display:grid; gap:2px }
+.barras{ list-style:none; margin:4px 0 0; padding:0; display:grid; gap:4px }
 .barra-linha{ all:unset; box-sizing:border-box; width:100%; cursor:pointer; display:grid; align-items:center;
   grid-template-columns:3.6em minmax(0, 1fr) auto; gap:10px; padding:7px 8px; border-radius:10px; min-height:36px }
 .barra-linha:hover, .barra-linha.aberta{ background:var(--raised) }
