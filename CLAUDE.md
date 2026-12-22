@@ -297,7 +297,7 @@ tinham fechado sem o relógio adiantado).
 pauta arrumada para o Marcelo; e a setinha de trocar de casa e o 1.0, com o `implantacao`.
 **Se o dono preferir outra ordem, vale a dele**, e este bloco se reescreve.
 
-### Onde estamos — 22/12/2026, fase 396
+### Onde estamos — 22/12/2026, fase 397
 
 **Não falta código para o piloto.** O Grupo 1 do §9 está vazio desde a fase 139.
 A frente do visual (150 e 151) está FEITA. **A lista de rotas sem teste do §9
@@ -557,8 +557,9 @@ as quatro últimas fases acharam defeito em código que compilava e passava.
 | 394 | **a conferência das 392 e 393** (pedido de 22/12): a recusa que nascia atrás da folha aberta aparece perto do botão (`recusaAVista` pergunta o que está por cima), e o líder do outro turno que designa o substituto lê quem decide, e não *Pedido não encontrado*; e a data da Agenda cabe no dia com a letra Maior a 360 px |
 | 395 | **a entrada desce primeiro** (item 61(a), 22/12): o código das telas descia todo antes da entrada, 554 KB e 12,4 s com sinal fraco; hoje 127 KB e 3,8 s, cada tela uma peça que desce atrás e fica guardada no aparelho para abrir sem internet (`tela-sob-demanda.tsx`), e as letras em arquivo à parte |
 | 396 | **o pedido de substituição nasce aberto e se decide uma vez** (activities/1805): por fora das telas, pelo papel da aplicação, qualquer pessoa da casa designava em nome de outra, o pedido nascia decidido e o decidido se reescrevia; achado pela revisão do banco das 1803 e 1804 |
+| 397 | **quem pede a substituição não decide, e o combinado uma vez só** (respostas do dono em 22/12): decide sempre outra pessoa, no servidor, no banco (activities/1806) e na tela; o cartão *O último combinado* repetia a lista e saiu; e as três fotos soltas na raiz foram apagadas |
 
-**Medido no fim da 396:** 345 migrações, 176 tabelas, 224 suítes, 1889 testes; nas 237 e 238, a suíte inteira
+**Medido no fim da 397:** 346 migrações, 176 tabelas, 224 suítes, 1890 testes; nas 237 e 238, a suíte inteira
 verde (1363 de 1363, depois de consertar as três conferências que o relatório das vivências deixou soltas) e o
 `ensaio:uso` (739 cobranças, sem reprovação, com o relatório das vivências aberto e o Word baixado); **não rodou**
 nas 237 e 238 o relógio adiantado, o do celular, o de acessibilidade, o `ensaio:acolhe` nem a simulação contra o servidor;
@@ -682,6 +683,8 @@ o item respondido sai do §0.
    ele cadastrar as coordenações das outras casas. **A Acolhe+AI do 1.0 começa em modo guia** (custo zero); o modelo (o
    Claude com chave, ou o computador do Pão) é o 2.0. O protótipo continua no GitHub Pages para mostrar, e o 1.0 fica um mês
    com eles. **Publicar o 1.0 é deploy: fazer só quando ela pedir, e com o que ela mandar (e-mail do Marcelo, senha de app).**
+
+**FEITO — fase 397** (§2, PARA-A-REUNIAO item 61): as respostas do dono ao item 61 em 22/12 (não pergunte de novo). **Decide a substituição sempre outra pessoa** (a política `sub_update` da activities/1806, o `conferirQueDecide` com `SUB_DO_PROPRIO`, o `pedidoPorMim` da lista e o protótipo): caminho novo que decida um pedido confere que não é de quem pediu, no banco e no servidor. **O pedido que fica aberto depois de a atividade ser passada adiante continua aberto**, e alguém o decide. **O protótipo continua guardado no repositório.** Nos Combinados da equipe, o mais novo vem uma vez, em cima (`Alinhamentos.tsx`); o servidor ainda devolve o `ultimo`, que a `alinhamentos` cobra. **Medido na 397:** a suíte inteira nas DUAS condições de relógio (1901 de 1901 nas duas, contando os casos do `it.each`); a `o-que-espera-por-voce` com a recusa pelo servidor e pelo papel da aplicação; e o `ensaio:uso` sobre o protótipo final (1138 cobranças, sem reprovação, com o bloco novo, que reprova no protótipo de antes, a 420 e a 360 px). **Próxima:** a escolher pelo dono; do item 61 sobra o (e), se a equipe técnica fica com *Passar para outra pessoa*.
 
 **FEITO — fase 396** (§2, PARA-A-REUNIAO item 61 (f) e (g)): o que a revisão do `banco-de-dados` achou nas 1803 e 1804, fechado junto da 395 (activities/1805). **Tabela de pedido e decisão** tem a permissão por coluna de cada passo (quem pede não escreve a decisão, quem decide não escreve o pedido), a política de INSERT exige o pedido aberto e o próprio nome, e a de UPDATE só alcança o aberto (`USING`) e só o deixa decidido no nome de quem decide (`WITH CHECK`): pedido novo que espere decisão nasce assim. **Ficou para o dono:** decidir o próprio pedido e o pedido que continua aberto depois de a atividade ser passada adiante. **Anotado, da revisão de segurança:** o motivo do pedido é escondido só pelo servidor, e a política de leitura o abre a quem alcança a casa. **Medido junto da 395**, abaixo. **Próxima:** a escolher pelo dono, pelo item 61.
 

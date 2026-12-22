@@ -152,31 +152,6 @@ export function Alinhamentos({ houseId, casaLabel }: { houseId: string; casaLabe
         </div>
       )}
 
-      {/*
-        * O ÚLTIMO COMBINADO, no alto e sem rolagem.
-        *
-        * É o que a pessoa veio ver: o que mudou desde a última vez que ela
-        * entrou. Enterrá-lo numa lista em ordem de data faria com que quem tem
-        * quinze minutos antes do turno não o lesse.
-        */}
-      {dados.ultimo ? (
-        <div className="card raise stack">
-          <div className="eyebrow" style={{ margin: 0 }}>O último combinado</div>
-          <p className="ff" style={{ fontSize: 16, margin: 0 }}>{dados.ultimo.texto}</p>
-          <div className="mutetxt">
-            {dados.ultimo.responsavel ? `Responsável: ${dados.ultimo.responsavel}. ` : ''}
-            {dados.ultimo.prazo ? `Até ${dia(dados.ultimo.prazo)}. ` : ''}
-            Registrado por {dados.ultimo.por} em {dia(dados.ultimo.criadoEm)}.
-          </div>
-        </div>
-      ) : (
-        <div className="card">
-          <p className="mutetxt" style={{ margin: 0 }}>
-            Nenhum combinado registrado nesta casa ainda.
-          </p>
-        </div>
-      )}
-
       <div className="row" style={{ marginTop: 12 }}>
         <span className="pill c-ok">{quantos(vigentes.length, 'vigente', 'vigentes')}</span>
         {encerrados.length > 0 && (
@@ -197,8 +172,13 @@ export function Alinhamentos({ houseId, casaLabel }: { houseId: string; casaLabe
 
       <div className="eyebrow">Combinados em vigor</div>
       <div className="stack">
-        {vigentes.map((c) => (
-          <div className="card stack" key={c.id}>
+        {/* O mais novo vem em cima, e é o que a pessoa veio ver: o que mudou desde a última vez.
+            Até a fase 397 ele se repetia num cartão próprio, logo acima da lista. */}
+        {vigentes.map((c, i) => (
+          <div className={i === 0 ? 'card raise stack' : 'card stack'} key={c.id}>
+            {i === 0 && vigentes.length > 1 && (
+              <div className="eyebrow" style={{ margin: 0 }}>O mais recente</div>
+            )}
             <p className="ff" style={{ margin: 0 }}>{c.texto}</p>
             <div className="mutetxt">
               {c.responsavel ? `Responsável: ${c.responsavel}. ` : ''}
@@ -216,7 +196,9 @@ export function Alinhamentos({ houseId, casaLabel }: { houseId: string; casaLabe
         ))}
         {vigentes.length === 0 && (
           <div className="card">
-            <p className="mutetxt" style={{ margin: 0 }}>Nada em vigor no momento.</p>
+            <p className="mutetxt" style={{ margin: 0 }}>
+              {encerrados.length ? 'Nada em vigor no momento.' : 'Nenhum combinado registrado nesta casa ainda.'}
+            </p>
           </div>
         )}
       </div>

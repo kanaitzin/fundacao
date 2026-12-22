@@ -7192,6 +7192,50 @@ console.log('\n⏳ Esperando por você');
   cobrar('nenhuma exceção no Esperando por você', erros.length === 0, erros[0]);
 }
 
+// ====================================================== Quem pede não decide, e o combinado uma vez só (fase 397)
+/*
+ * Decidido pelo dono em 22/12: o pedido de substituição é decidido sempre por outra
+ * pessoa. A coordenação pede, lê que outra pessoa decide e não encontra o Decidir; a
+ * técnica encontra. E nos Combinados o mais recente aparece uma vez só, em cima.
+ */
+console.log('\n🤝 Quem pede a substituição não decide');
+{
+  await trocar('coordenador');
+  erros.length = 0;
+  await aba('Dia da Casa');
+  const peco = pg.getByRole('button', { name: 'Não vou conseguir' });
+  if (!(await peco.count())) {
+    const mais = pg.getByRole('button', { name: /^Mais ações (do líder )?para esta atividade$/ });
+    if (await mais.count()) { await mais.first().click(); await pg.waitForTimeout(300); }
+  }
+  cobrar('a coordenação encontra uma atividade para pedir substituição', (await peco.count()) > 0);
+  if (await peco.count()) {
+    await peco.first().click(); await pg.waitForTimeout(400);
+    await pg.locator('.overlay textarea').first().fill('Preciso sair mais cedo hoje (ensaio 397).');
+    await pg.locator('.overlay button', { hasText: /^Pedir substituição$/ }).click(); await pg.waitForTimeout(900);
+    const pedidos = async () => {
+      const cabeca = pg.locator('button.aviso-cabeca', { hasText: 'Pedidos de substituição' });
+      if ((await cabeca.getAttribute('aria-expanded')) === 'false') { await cabeca.click(); await pg.waitForTimeout(300); }
+      return pg.locator('main.conteudo div:has(> .row)', { hasText: 'ensaio 397' }).last();
+    };
+    let meu = await pedidos();
+    cobrar('o próprio pedido diz que outra pessoa decide', /Você pediu, outra pessoa decide/.test(await meu.innerText()));
+    cobrar('e não tem o Decidir', (await meu.getByRole('button', { name: 'Decidir' }).count()) === 0);
+    await trocar('equipe_tecnica'); await aba('Dia da Casa');
+    meu = await pedidos();
+    cobrar('a técnica encontra o Decidir no pedido da coordenação', (await meu.getByRole('button', { name: 'Decidir' }).count()) === 1);
+  }
+  if (!(await aba('Combinados da equipe'))) await doMais('Combinados da equipe');
+  const comb = await conteudo();
+  cobrar('nos Combinados, o mais recente vem uma vez, marcado', (comb.match(/O mais recente/gi) ?? []).length === 1
+    && !/O último combinado/i.test(comb), comb.slice(0, 300));
+  const textos = await pg.locator('main.conteudo .card.stack p').allInnerTexts();
+  const longos = textos.map((x) => x.trim()).filter((x) => x.length > 40);
+  cobrar('e nenhum combinado se repete na tela', new Set(longos).size === longos.length,
+    longos.find((x, i) => longos.indexOf(x) !== i));
+  cobrar('nenhuma exceção nas duas telas', erros.length === 0, erros[0]);
+}
+
 await colherPrincipal();
 const semFrase = gravaram.filter((g) => g.fora === 'outro-verbo');
 console.log(`\n${gravaram.length} escritas por botão no percurso; `

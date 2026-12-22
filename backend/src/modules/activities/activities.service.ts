@@ -35,6 +35,9 @@ const PODE_AUTORIZAR_SUB = ['lider_diurno', 'lider_noturno_geral', 'equipe_tecni
  */
 const SUB_DE_OUTRO_TURNO = 'Esta atividade é do outro turno: quem decide é o líder daquele turno, '
   + 'a equipe técnica ou a coordenação.';
+/** Quem pede não decide o próprio pedido (decidido pelo dono em 22/12, fase 397; 1806). */
+const SUB_DO_PROPRIO = 'Este pedido é seu: quem decide é outra pessoa, o líder do turno, a equipe técnica '
+  + 'ou a coordenação.';
 
 export const ESTADO_LABEL: Record<string, string> = {
   agendada: 'Agendada',
@@ -518,8 +521,9 @@ export class ActivitiesService {
    */
   private async conferirQueDecide(c: PoolClient, substitutionId: string) {
     const { rows: [dec] } = await c.query(
-      `SELECT app_decide_substituicao(activity_id) AS ok FROM substitution_request
-        WHERE id=$1 AND status='solicitada'`, [substitutionId]);
+      `SELECT app_decide_substituicao(activity_id) AS ok, requested_by = app_current_user() AS proprio
+         FROM substitution_request WHERE id=$1 AND status='solicitada'`, [substitutionId]);
+    if (dec?.proprio) throw new ForbiddenException(SUB_DO_PROPRIO);
     if (dec && !dec.ok) throw new ForbiddenException(SUB_DE_OUTRO_TURNO);
   }
 
@@ -649,8 +653,10 @@ export class ActivitiesService {
         return {
           id: r.id, atividade: r.title, horario: r.scheduled_at, motivo: leOMotivo ? r.reason : null,
           status: r.status, pedidoPor: r.pedinte, pedidoPorCargo: r.pedinte_cargo ?? null,
-          /* Quem pergunta decide ESTE pedido (fase 392): o líder, só o do turno dele. */
-          podeDecidir: r.decide === true,
+          /* Quem pergunta decide ESTE pedido (fase 392): o líder, só o do turno dele, e nunca
+             quem pediu (fase 397). */
+          podeDecidir: r.decide === true && r.requested_by !== user.id,
+          pedidoPorMim: r.requested_by === user.id,
           substituto: r.substituto,
           /* A nota de quem decidiu costuma repetir o motivo (*a consulta pode ser remarcada*):
              lê quem lê o motivo (revisão de segurança de 01/12, fase 331). */

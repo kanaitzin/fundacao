@@ -162,6 +162,8 @@ interface Substituicao {
   semEfeito: boolean; aviso?: string;
   /** Quem olha decide ESTE pedido (fase 392): o líder, só o da atividade do turno dele. */
   podeDecidir?: boolean;
+  /** O pedido é de quem olha: outra pessoa decide (fase 397). */
+  pedidoPorMim?: boolean;
 }
 
 /**
@@ -550,7 +552,9 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
                   </button>
                 )}
                 {DECIDE_SUB.includes(papel) && s.podeDecidir === false && (
-                  <span className="mutetxt">Decide o líder do outro turno</span>
+                  <span className="mutetxt">
+                    {s.pedidoPorMim ? 'Você pediu, outra pessoa decide' : 'Decide o líder do outro turno'}
+                  </span>
                 )}
               </div>
               {s.motivo && <p style={{ margin: '6px 0 0' }}>{s.motivo}</p>}

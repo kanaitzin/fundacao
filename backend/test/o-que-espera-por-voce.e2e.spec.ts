@@ -324,6 +324,39 @@ describe('Esperando por você', () => {
     expect(await tenta(coord, [[`UPDATE substitution_request SET reason = 'Outro motivo.' WHERE id = $1`, [ids.sub]]])).toBe('42501');
   });
 
+  it('quem pede a substituição não decide o próprio pedido: decide outra pessoa (fase 397)', async () => {
+    const atividade = (await admin.query(`SELECT activity_id FROM substitution_request WHERE id = $1`, [ids.sub])).rows[0].activity_id;
+    const meu = (await admin.query(`INSERT INTO substitution_request (activity_id, house_id, requested_by, reason)
+      VALUES ($1, $2, $3, $4) RETURNING id`, [atividade, casas.AI4, pessoas.coord, MOTIVO])).rows[0].id as string;
+    const naLista = async (quem: string) => (await request(http)
+      .get(`/api/v1/activities/substitutions?houseId=${casas.AI4}`).set(auth(quem))).body.find((x: any) => x.id === meu);
+    expect(await naLista(t.coord)).toMatchObject({ podeDecidir: false, pedidoPorMim: true, motivo: MOTIVO });
+    expect(await naLista(t.tecnica)).toMatchObject({ podeDecidir: true, pedidoPorMim: false });
+
+    for (const [acao, corpo] of [['decline', { motivo: 'Recusa do próprio pedido.' }],
+      ['assign', { substitutoId: pessoas.educador }]] as const) {
+      const r = await request(http).post(`/api/v1/activities/substitutions/${meu}/${acao}`).set(auth(t.coord)).send(corpo);
+      expect(r.body.message).toMatch(/quem decide é outra pessoa/);
+      expect(r.status).toBe(403);
+    }
+    /* Por fora do servidor, a política não acha a linha de quem pediu, e acha para outra pessoa. */
+    const porFora = async (quem: string) => {
+      await admin.query('BEGIN');
+      try {
+        await admin.query('SET LOCAL ROLE rede_app');
+        await admin.query(`SELECT set_config('app.user_id', $1, true)`, [quem]);
+        return (await admin.query(`UPDATE substitution_request SET status = 'recusada', authorized_by = $2,
+          decided_at = now() WHERE id = $1`, [meu, quem])).rowCount;
+      } finally { await admin.query('ROLLBACK'); }
+    };
+    expect(await porFora(pessoas.coord)).toBe(0);
+    expect(await porFora(pessoas.tecnica)).toBe(1);
+
+    const outra = await request(http).post(`/api/v1/activities/substitutions/${meu}/decline`)
+      .set(auth(t.tecnica)).send({ motivo: 'Decisão fictícia de outra pessoa.' });
+    expect(outra.status).toBeLessThan(300);
+  });
+
   it('o item sai quando alguém decide', async () => {
     const p = pessoas;
     await admin.query(`UPDATE substitution_request SET status = 'recusada', authorized_by = $2,

@@ -157,6 +157,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 397, dia: '22/12/2026',
+    texto: 'Quem pede para ser substituído numa atividade não decide mais o próprio pedido: decide outra pessoa, o líder do turno, a equipe técnica ou a coordenação. O seu pedido continua aparecendo no Dia da Casa, com a frase Você pediu, outra pessoa decide. E nos Combinados da equipe o mais recente não se repete mais: vem uma vez, em cima da lista, marcado como O mais recente.' },
   { fase: 396, dia: '22/12/2026',
     texto: 'O pedido de substituição, depois de decidido, não muda mais: o motivo, quem pediu e quem decidiu ficam como foram registrados, também por fora das telas. No dia a dia, pedir, passar para outra pessoa e recusar continuam iguais.' },
   { fase: 395, dia: '22/12/2026',
