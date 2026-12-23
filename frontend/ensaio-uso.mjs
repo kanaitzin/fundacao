@@ -7257,7 +7257,7 @@ console.log('\n🚪 A saída e a rotina da casa de antes');
     && /Quem decide é a equipe técnica ou a coordenação/.test(await conteudo()));
   await trocar('equipe_tecnica');
   if (!(await aba('A rotina da casa'))) await doMais('A rotina da casa');
-  await pg.getByRole('button', { name: 'Pôr na rotina', exact: true }).last().click(); await pg.waitForTimeout(400);
+  await pg.getByRole('button', { name: 'Trazer para a rotina', exact: true }).last().click(); await pg.waitForTimeout(400);
   const doItem = pg.locator('.overlay .sheet');
   cobrar('a folha abre já preenchida', (await doItem.locator('#it-titulo').inputValue()) === 'Leitura antes de dormir'
     && (await doItem.locator('#it-inicio').inputValue()) === '20:30');

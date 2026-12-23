@@ -365,6 +365,11 @@ describe('o modo guia atende como colega de plantão', () => {
     expect(r('fechar a ata de hoje').ir).toBeUndefined();
     expect(r('tem pedido de substituição?').texto).toMatch(/Painel do plantão/);
     expect(r('quero mudar o horario do turno').ir).toBe('escala');
+    // O botão da casa nova (fase 402): o pedido só tem as palavras do nome da tela, e sem o verbo
+    // ela ia à tela e não abria a folha quando outra aba estava aberta.
+    for (const f of ['quero trazer para a rotina em A rotina da casa', 'quero pôr na rotina o banho do Felipe']) {
+      expect(r(f, [...TELAS, { chave: 'rotina', titulo: 'A rotina da casa' }])).toMatchObject({ ir: 'rotina', abrirFormulario: true });
+    }
     expect(r('cadastrar educador novo').ir).toBe('equipe');
     expect(r('mudar o limite de vagas').ir).toBe('painel');
     expect(r('esqueci de fazer a chamada').ir).toBe('chamada');

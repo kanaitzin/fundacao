@@ -353,7 +353,7 @@ function DaCasaDeAntes({ itens, pode, temVersao, rotulo, dias, setTrazendo, onDi
                 {pode && (
                   <div className="acoes" style={{ marginTop: 8 }}>
                     <button data-acolhe-abre="" className="btn sm" disabled={!temVersao}
-                            onClick={() => setTrazendo(i)}>Pôr na rotina</button>
+                            onClick={() => setTrazendo(i)}>Trazer para a rotina</button>
                     <button className="btn sec sm" onClick={() => onDispensar(i)}>Não precisa aqui</button>
                   </div>
                 )}
@@ -382,7 +382,7 @@ function DaCasaDeAntes({ itens, pode, temVersao, rotulo, dias, setTrazendo, onDi
               </div>
               {pode && temVersao && i.decisao === 'dispensado' && (
                 <div className="acoes" style={{ marginTop: 8 }}>
-                  <button className="btn sec sm" onClick={() => setTrazendo(i)}>Pôr na rotina agora</button>
+                  <button className="btn sec sm" onClick={() => setTrazendo(i)}>Trazer para a rotina agora</button>
                 </div>
               )}
             </div>
@@ -475,7 +475,7 @@ function FolhaItem({ tipos, dias, acolhidos, deAntes, onFechar, onEnviar }: {
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="t-item"
          onClick={(e) => { if (e.target === e.currentTarget) onFechar(); }}>
       <div className="sheet modal">
-        <h3 id="t-item">{deAntes ? `Pôr na rotina de ${deAntes.acolhido.nome}` : 'Acrescentar item à rotina'}</h3>
+        <h3 id="t-item">{deAntes ? `Trazer para a rotina o que é de ${deAntes.acolhido.nome}` : 'Acrescentar item à rotina'}</h3>
         {deAntes && (
           <p className="mutetxt" style={{ marginTop: 0 }}>
             Veio como era na casa de antes. Ajuste o horário e os dias ao que esta casa faz.
