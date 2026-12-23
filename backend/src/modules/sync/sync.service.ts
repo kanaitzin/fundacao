@@ -4,6 +4,9 @@ import { AuditService } from '../../kernel/audit/audit.service';
 import { EventBus } from '../../kernel/events/event-bus.service';
 import { AuthenticatedUser } from '../../kernel/contracts';
 import { DevicesService } from '../identity';
+import { falhaDoItem } from '../../kernel/common/falhas-em-portugues';
+import { mensagemParaOLog } from '../../kernel/common/sem-conteudo-no-log';
+import { SO_LE_O_GESTOR } from '../../kernel/common/o-gestor-so-le.guard';
 import { tipoOffline } from './tipos-offline';
 
 export interface OfflineOp {
@@ -36,6 +39,21 @@ export interface OfflineOp {
  * A execução de cada tipo de operação é registrada por quem sabe executá-la
  * (`registerHandler`), então este módulo não importa `activities` nem `checks`.
  */
+interface Destino { clientOpId: string; status: string; motivo?: string }
+
+const UUID = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+/** O que não tem a forma de um registro da fila. O que veio errado não chega ao banco. */
+function malFormado(op: any): boolean {
+  if (!op || typeof op !== 'object' || Array.isArray(op)) return true;
+  const texto = (v: unknown, max: number) => typeof v === 'string' && v.length > 0 && v.length <= max;
+  const data = (v: unknown) => typeof v === 'string' && v.length <= 40 && !Number.isNaN(Date.parse(v));
+  return !texto(op.clientOpId, 200) || !texto(op.kind, 60) || !data(op.happenedAt)
+    || (op.queuedAt != null && !data(op.queuedAt))
+    || (op.houseId != null && !(typeof op.houseId === 'string' && UUID.test(op.houseId)))
+    || (op.payload != null && (typeof op.payload !== 'object' || Array.isArray(op.payload)));
+}
+
 type Handler = (user: AuthenticatedUser, op: OfflineOp) => Promise<{ duplicada?: boolean }>;
 
 @Injectable()
@@ -67,122 +85,8 @@ export class SyncService {
     if (!Array.isArray(ops) || !ops.length) throw new BadRequestException('Nada a sincronizar.');
     if (ops.length > 500) throw new BadRequestException('Lote grande demais. Envie em partes.');
 
-    const resultados: Array<{ clientOpId: string; status: string; motivo?: string }> = [];
-
-    for (const op of ops) {
-      if (!op.clientOpId || !op.kind || !op.happenedAt) {
-        resultados.push({ clientOpId: op.clientOpId ?? '?', status: 'rejeitada', motivo: 'operação incompleta' });
-        continue;
-      }
-
-      /*
-       * 0) QUEM ESCREVEU É QUEM ENVIA (fase 168).
-       *
-       * A fila mora no aparelho, e não na sessão. No computador da casa, a
-       * educadora escrevia sem sinal e saía; o colega entrava, o sinal
-       * voltava, e o registro dela era aplicado com a identidade DELE. O
-       * aparelho já não manda a operação de outra pessoa; isto é a segunda
-       * trava. A resposta não é recusa nem conflito: a operação fica no
-       * aparelho, esperando quem a escreveu entrar.
-       */
-      if (op.autorId && op.autorId !== user.id) {
-        resultados.push({
-          clientOpId: op.clientOpId, status: 'aguardando_autor',
-          motivo: 'Registrado por outra pessoa neste aparelho. Entra quando ela entrar.',
-        });
-        continue;
-      }
-
-      // 1) Idempotência: a mesma operação reenviada não é aplicada duas vezes.
-      const jaVista = await this.db.asUser(user.id, async (c) => {
-        const { rows: [r] } = await c.query(
-          `SELECT status FROM offline_operation WHERE client_op_id = $1`, [op.clientOpId]);
-        return r?.status as string | undefined;
-      });
-      // Só o que FOI APLICADO é duplicata. Uma operação que falhou (conflito)
-      // ou foi recusada continua pendente, e o reenvio é uma NOVA tentativa.
-      //
-      // Antes, qualquer estado gravado respondia "duplicada" e o clientOpId
-      // voltava em `podeLimpar` — o aparelho apagava o registro local de uma
-      // operação que nunca chegou a existir no servidor. Uma confirmação de
-      // dose podia deixar de existir em qualquer lugar. É o oposto do §17.2,
-      // que só autoriza apagar depois de sincronização VERIFICADA.
-      if (jaVista === 'aplicada' || jaVista === 'duplicada') {
-        resultados.push({ clientOpId: op.clientOpId, status: 'duplicada', motivo: `já ${jaVista}` });
-        continue;
-      }
-      const retentativa = jaVista != null;   // conflito/rejeitada anteriores
-
-      // 2) Dose não se confirma sem sinal — em aparelho nenhum (0930).
-      //
-      // Até 08/09/2026 valia o §11.7: só o aparelho institucional registrado
-      // da casa, conferido pelo SERVIDOR contra o cadastro (a fase 43 tirou
-      // essa afirmação do cliente). A Fundação decidiu que o sistema roda no
-      // celular de cada pessoa, com o e-mail institucional: não há mais "o
-      // aparelho da casa" para ser a trava contra a mesma dose confirmada em
-      // dois lugares, e aceitar de qualquer celular devolveria a duplicidade
-      // que a regra evitava.
-      //
-      // O cadastro de aparelhos CONTINUA sendo conferido — a casa quer saber
-      // de qual aparelho veio cada operação —, mas ele não abre mais a porta
-      // da dose.
-      const aparelhoId = await this.devices.verificar(user, op.houseId, op.deviceToken);
-      op.institutionalDevice = aparelhoId != null;
-
-      if (tipoOffline(op.kind)?.foraDaFilaOffline) {
-        await this.registrar(user, op, 'rejeitada', 'dose sem sinal');
-        resultados.push({
-          clientOpId: op.clientOpId, status: 'rejeitada',
-          motivo: 'Sem internet não dá para confirmar remédio: a mesma dose poderia ser '
-            + 'confirmada em dois aparelhos. Confirme assim que o sinal voltar.',
-        });
-        continue;
-      }
-
-      const handler = this.handlers.get(op.kind);
-      if (!handler) {
-        await this.registrar(user, op, 'rejeitada', 'tipo não suportado');
-        resultados.push({ clientOpId: op.clientOpId, status: 'rejeitada', motivo: 'tipo de operação desconhecido' });
-        continue;
-      }
-
-      try {
-        const r = await handler(user, op);
-        await this.registrar(user, op, r.duplicada ? 'duplicada' : 'aplicada');
-        resultados.push({
-          clientOpId: op.clientOpId,
-          status: r.duplicada ? 'duplicada' : 'aplicada',
-          motivo: retentativa ? 'aplicada em nova tentativa' : undefined,
-        });
-      } catch (e: any) {
-        /* A OUTRA ABA chegou primeiro (fase 168). Se, depois da falha, a
-           operação consta aplicada, a falha foi a corrida — a execução já
-           existe —, e a resposta certa é "duplicada": o aparelho pode limpar,
-           e nenhum conflito falso vai para a coordenação resolver. */
-        const agora = await this.db.asUser(user.id, async (c) => {
-          const { rows: [r] } = await c.query(
-            `SELECT status FROM offline_operation WHERE client_op_id = $1`, [op.clientOpId]);
-          return r?.status as string | undefined;
-        });
-        if (agora === 'aplicada') {
-          resultados.push({ clientOpId: op.clientOpId, status: 'duplicada', motivo: 'já aplicada' });
-          continue;
-        }
-        // Falha de aplicação vira conflito para revisão humana, não descarte.
-        await this.registrar(user, op, 'conflito', e?.message ?? 'erro ao aplicar');
-        if (op.houseId) {
-          await this.abrirConflito(user, {
-            houseId: op.houseId, entity: op.kind, kind: 'estado_divergente',
-            description: `Operação offline não pôde ser aplicada: ${e?.message ?? 'erro'}`,
-            /* A versão A é a do aparelho: a política dos conflitos (1694) lê o
-               sigilo nela. A tela diz qual é qual pela `origem` (fase 358). */
-            versionA: { origem: 'aparelho', ...semOProtegido(op) },
-            versionB: { origem: 'servidor', observacao: 'estado atual no servidor difere do esperado' },
-          });
-        }
-        resultados.push({ clientOpId: op.clientOpId, status: 'conflito', motivo: e?.message });
-      }
-    }
+    const resultados: Destino[] = [];
+    for (const op of ops) resultados.push(await this.umRegistro(user, op));
 
     const aplicadas = resultados.filter((r) => r.status === 'aplicada').length;
     await this.audit.log({
@@ -202,6 +106,147 @@ export class SyncService {
       podeLimpar: resultados.filter((r) => ['aplicada', 'duplicada'].includes(r.status)).map((r) => r.clientOpId),
       sincronizadoEm: new Date().toISOString(),
     };
+  }
+
+  /**
+   * UM REGISTRO NÃO SEGURA OS OUTROS (fase 404). Quem grava sem sinal numa casa e muda de casa
+   * antes de o sinal voltar manda um registro que o banco recusa, e recusa também o conflito
+   * dele, que é da casa de antes: o lote inteiro respondia 403, nada mudava no aparelho, e ele
+   * mandava tudo de novo a cada trinta segundos, com a ocorrência seguinte presa atrás. Aqui
+   * cada um tem a sua resposta, sempre: o que não entra volta `rejeitada`, com a frase, e fica
+   * à vista no aparelho; o que falhou pelo momento continua pendente.
+   */
+  private async umRegistro(user: AuthenticatedUser, op: OfflineOp): Promise<Destino> {
+    const clientOpId = typeof op?.clientOpId === 'string' ? op.clientOpId.slice(0, 200) : '?';
+    if (malFormado(op)) return { clientOpId, status: 'rejeitada', motivo: 'O registro chegou incompleto e não pôde ser lido.' };
+    try {
+      return await this.aplicar(user, op);
+    } catch (e) {
+      const falha = falhaDoItem(e);
+      if (falha.passageira) return { clientOpId, status: 'pendente', motivo: falha.frase };
+      /* Sem a casa, que é o que o banco costuma recusar: fica escrito que chegou e não entrou. */
+      await this.registrar(user, { ...op, houseId: undefined }, 'rejeitada', mensagemParaOLog(e)).catch(() => undefined);
+      return {
+        clientOpId, status: 'rejeitada',
+        motivo: `${falha.frase} O registro continua neste aparelho: mostre à coordenação antes de descartar.`,
+      };
+    }
+  }
+
+  /** Aplica um registro da fila e diz o destino dele. */
+  private async aplicar(user: AuthenticatedUser, op: OfflineOp): Promise<Destino> {
+    /*
+     * 0) QUEM ESCREVEU É QUEM ENVIA (fase 168).
+     *
+     * A fila mora no aparelho, e não na sessão. No computador da casa, a
+     * educadora escrevia sem sinal e saía; o colega entrava, o sinal
+     * voltava, e o registro dela era aplicado com a identidade DELE. O
+     * aparelho já não manda a operação de outra pessoa; isto é a segunda
+     * trava. A resposta não é recusa nem conflito: a operação fica no
+     * aparelho, esperando quem a escreveu entrar.
+     */
+    if (op.autorId && op.autorId !== user.id) {
+      return {
+        clientOpId: op.clientOpId, status: 'aguardando_autor',
+        motivo: 'Registrado por outra pessoa neste aparelho. Entra quando ela entrar.',
+      };
+    }
+
+    // 1) Idempotência: a mesma operação reenviada não é aplicada duas vezes.
+    const jaVista = await this.db.asUser(user.id, async (c) => {
+      const { rows: [r] } = await c.query(
+        `SELECT status FROM offline_operation WHERE client_op_id = $1`, [op.clientOpId]);
+      return r?.status as string | undefined;
+    });
+    // Só o que FOI APLICADO é duplicata. Uma operação que falhou (conflito)
+    // ou foi recusada continua pendente, e o reenvio é uma NOVA tentativa.
+    //
+    // Antes, qualquer estado gravado respondia "duplicada" e o clientOpId
+    // voltava em `podeLimpar` — o aparelho apagava o registro local de uma
+    // operação que nunca chegou a existir no servidor. Uma confirmação de
+    // dose podia deixar de existir em qualquer lugar. É o oposto do §17.2,
+    // que só autoriza apagar depois de sincronização VERIFICADA.
+    if (jaVista === 'aplicada' || jaVista === 'duplicada') {
+      return { clientOpId: op.clientOpId, status: 'duplicada', motivo: `já ${jaVista}` };
+    }
+    const retentativa = jaVista != null;   // conflito/rejeitada anteriores
+
+    // 2) Dose não se confirma sem sinal — em aparelho nenhum (0930).
+    //
+    // Até 08/09/2026 valia o §11.7: só o aparelho institucional registrado
+    // da casa, conferido pelo SERVIDOR contra o cadastro (a fase 43 tirou
+    // essa afirmação do cliente). A Fundação decidiu que o sistema roda no
+    // celular de cada pessoa, com o e-mail institucional: não há mais "o
+    // aparelho da casa" para ser a trava contra a mesma dose confirmada em
+    // dois lugares, e aceitar de qualquer celular devolveria a duplicidade
+    // que a regra evitava.
+    //
+    // O cadastro de aparelhos CONTINUA sendo conferido — a casa quer saber
+    // de qual aparelho veio cada operação —, mas ele não abre mais a porta
+    // da dose.
+    const aparelhoId = await this.devices.verificar(user, op.houseId, op.deviceToken);
+    op.institutionalDevice = aparelhoId != null;
+
+    if (tipoOffline(op.kind)?.foraDaFilaOffline) {
+      await this.registrar(user, op, 'rejeitada', 'dose sem sinal');
+      return {
+        clientOpId: op.clientOpId, status: 'rejeitada',
+        motivo: 'Sem internet não dá para confirmar remédio: a mesma dose poderia ser '
+          + 'confirmada em dois aparelhos. Confirme assim que o sinal voltar.',
+      };
+    }
+
+    const handler = this.handlers.get(op.kind);
+    if (!handler) {
+      await this.registrar(user, op, 'rejeitada', 'tipo não suportado');
+      return { clientOpId: op.clientOpId, status: 'rejeitada', motivo: 'tipo de operação desconhecido' };
+    }
+
+    /* O GESTOR GERAL LÊ A CASA também por aqui (fase 404): a guarda mora na porta de cada rota,
+       e a fila é outra porta para os mesmos registros. */
+    if (user.role === 'gestor_geral' && tipoOffline(op.kind)?.oGestorSoLe) {
+      await this.registrar(user, op, 'rejeitada', 'o gestor só lê');
+      return { clientOpId: op.clientOpId, status: 'rejeitada', motivo: SO_LE_O_GESTOR };
+    }
+
+    try {
+      const r = await handler(user, op);
+      await this.registrar(user, op, r.duplicada ? 'duplicada' : 'aplicada');
+      return {
+        clientOpId: op.clientOpId,
+        status: r.duplicada ? 'duplicada' : 'aplicada',
+        motivo: retentativa ? 'aplicada em nova tentativa' : undefined,
+      };
+    } catch (e: any) {
+      /* A OUTRA ABA chegou primeiro (fase 168). Se, depois da falha, a
+         operação consta aplicada, a falha foi a corrida — a execução já
+         existe —, e a resposta certa é "duplicada": o aparelho pode limpar,
+         e nenhum conflito falso vai para a coordenação resolver. */
+      const agora = await this.db.asUser(user.id, async (c) => {
+        const { rows: [r] } = await c.query(
+          `SELECT status FROM offline_operation WHERE client_op_id = $1`, [op.clientOpId]);
+        return r?.status as string | undefined;
+      });
+      if (agora === 'aplicada') {
+        return { clientOpId: op.clientOpId, status: 'duplicada', motivo: 'já aplicada' };
+      }
+      const falha = falhaDoItem(e);
+      /* O banco ocupado não é conflito (fase 404): o registro continua na fila do aparelho. */
+      if (falha.passageira) return { clientOpId: op.clientOpId, status: 'pendente', motivo: falha.frase };
+      // Falha de aplicação vira conflito para revisão humana, não descarte.
+      await this.registrar(user, op, 'conflito', mensagemParaOLog(e));
+      if (op.houseId) {
+        await this.abrirConflito(user, {
+          houseId: op.houseId, entity: op.kind, kind: 'estado_divergente',
+          description: `Operação offline não pôde ser aplicada: ${falha.frase}`,
+          /* A versão A é a do aparelho: a política dos conflitos (1694) lê o
+             sigilo nela. A tela diz qual é qual pela `origem` (fase 358). */
+          versionA: { origem: 'aparelho', ...semOProtegido(op) },
+          versionB: { origem: 'servidor', observacao: 'estado atual no servidor difere do esperado' },
+        });
+      }
+      return { clientOpId: op.clientOpId, status: 'conflito', motivo: falha.frase };
+    }
   }
 
   private async registrar(user: AuthenticatedUser, op: OfflineOp, status: string, error?: string) {

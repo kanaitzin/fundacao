@@ -2,8 +2,13 @@
 #
 #   sudo cp scripts/servidor/rede-acolher-vigia.cron /etc/cron.d/rede-acolher-vigia
 #
+# O root roda uma cópia que é dele, e não o arquivo da pasta do sistema: quem um dia invadisse o
+# serviço não pode trocar o que o root executa.
+#
+#   sudo install -o root -g root -m 755 scripts/vigia.sh /usr/local/sbin/rede-acolher-vigia
+#
 # Calado quando está tudo bem; quando reinicia o serviço ou o banco não responde, o cron manda
 # o recado a este endereço (a máquina precisa conseguir mandar e-mail).
 MAILTO=ti@paodospobres.com.br
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-* * * * * root /opt/rede-acolher/scripts/vigia.sh
+* * * * * root /usr/local/sbin/rede-acolher-vigia

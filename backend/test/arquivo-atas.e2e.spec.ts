@@ -147,7 +147,7 @@ describe('Arquivo das ATAS', () => {
     if (tokens.cozinha) {
       const r = await arquivo(tokens.cozinha, ids.AI3);
       expect(r.status).toBe(403);
-      expect(r.body.message).toMatch(/quem trabalha nesta casa/i);
+      expect(r.body.message).toMatch(/conta da cozinha abre a Cozinha/i);
     }
   });
 

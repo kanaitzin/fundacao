@@ -2,6 +2,7 @@
 # ============================================================
 # O VIGIA (fase 404): o serviço travado volta sozinho.
 #
+#   sudo install -o root -g root -m 755 scripts/vigia.sh /usr/local/sbin/rede-acolher-vigia
 #   sudo cp scripts/servidor/rede-acolher-vigia.cron /etc/cron.d/rede-acolher-vigia
 #
 # O systemd religa o serviço que CAI; o que fica de pé sem responder, ele não vê. De minuto em

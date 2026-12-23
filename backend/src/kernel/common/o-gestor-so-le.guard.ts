@@ -19,13 +19,14 @@ import {
  * O `o-gestor-so-le.spec.ts` lê os controladores e cobra a marca em toda rota de
  * escrita dessas partes, negando por padrão.
  */
+export const SO_LE_O_GESTOR = 'O Gestor Geral acompanha esta parte e não registra nela. Quem registra é a equipe da casa.';
+
 @Injectable()
 export class GestorSoLe implements CanActivate {
   canActivate(ctx: ExecutionContext): boolean {
     const req = ctx.switchToHttp().getRequest();
     if (req.user?.role === 'gestor_geral') {
-      throw new ForbiddenException(
-        'O Gestor Geral acompanha esta parte e não registra nela. Quem registra é a equipe da casa.');
+      throw new ForbiddenException(SO_LE_O_GESTOR);
     }
     return true;
   }

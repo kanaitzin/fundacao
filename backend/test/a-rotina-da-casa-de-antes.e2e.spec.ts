@@ -31,6 +31,7 @@ describe('A rotina que era só dela, avisada à casa nova', () => {
   const t: Record<string, string> = {};
   const contas: string[] = [];
   let DE = '', PARA = '', crianca = '', casaDela = '', versaoNova = '';
+  let antiga = '';
 
   const post = (tok: string, url: string, body: any = {}) =>
     request(http).post(`/api/v1${url}`).set({ Authorization: `Bearer ${tok}` }).send(body);
@@ -177,6 +178,30 @@ describe('A rotina que era só dela, avisada à casa nova', () => {
       houseId: PARA, kind: 'banho', title: banho.titulo, startTime: '17:00', collective: false,
       personId: crianca, daTransferencia: banho.id })).status).toBe(201);
     expect((await rotina(t.coordPara)).chegaram.map((x: any) => x.decisao)).toEqual(['entrou', 'entrou']);
+    /* Quem tinha dispensado continua escrito (fase 404). */
+    const { rows: [f] } = await admin.query(
+      `SELECT dismissed_by, decided_by, dismissed_at IS NOT NULL AS ha FROM routine_from_transfer WHERE id = $1`, [banho.id]);
+    expect(f.ha).toBe(true);
+    expect(f.dismissed_by).toBeTruthy();
+    antiga = banho.id;
+  });
+
+  it('quem foi, voltou e veio de novo traz só a lista desta chegada (fase 404)', async () => {
+    const muda = async (sai: string, chega: string, para: string) => {
+      const ped = await post(sai, '/transfers', { personId: crianca, toHouseId: para, reason: 'Volta (fictício).' });
+      expect(ped.status).toBe(201);
+      expect((await post(chega, `/transfers/${ped.body.id}/accept`)).status).toBe(201);
+      casaDela = para;
+    };
+    await muda(t.coordPara, t.coordDe, DE);
+    /* A casa que ela deixou não decide mais nada do que tinha chegado. */
+    expect((await post(t.coordPara, `/routine/da-casa-de-antes/${antiga}/dispensar`)).status).toBe(404);
+    await muda(t.coordDe, t.coordPara, PARA);
+    const { chegaram } = await rotina(t.coordPara);
+    expect(chegaram.map((x: any) => [x.titulo, x.inicio, x.decisao])).toEqual([
+      ['Banho mais cedo (fictício)', '16:40', null], ['Leitura antes de dormir (fictício)', '20:30', null]]);
+    expect((await esperando(t.coordPara))[0].sobre).toMatch(/2 itens para decidir/);
+    expect((await post(t.coordPara, `/routine/da-casa-de-antes/${antiga}/dispensar`)).status).toBe(404);
   });
 
   it('a aplicação não escreve a tabela direto', async () => {

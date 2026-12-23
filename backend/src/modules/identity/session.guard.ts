@@ -1,6 +1,7 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Inject, Injectable, SetMetadata, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthService } from './auth.service';
+import { aCozinhaAbre, SO_A_COZINHA } from './o-que-a-cozinha-abre.regra';
 
 /**
  * A SENHA INICIAL SÓ ABRE A TROCA (fase 291; decisão do dono do projeto em 08/11).
@@ -37,6 +38,10 @@ export class SessionGuard implements CanActivate {
         && !this.reflector.getAllAndOverride<boolean>(ANTES_DE_TROCAR_A_SENHA, [ctx.getHandler(), ctx.getClass()])) {
       throw new ForbiddenException(
         'Antes de continuar, crie a sua senha. A senha que você recebeu serve só para a primeira entrada.');
+    }
+    /* A conta da cozinha abre só a parte dela (fase 404); o `req.originalUrl` traz o prefixo. */
+    if (req.user.role === 'cozinha' && !aCozinhaAbre(String(req.originalUrl ?? req.url ?? ''))) {
+      throw new ForbiddenException(SO_A_COZINHA);
     }
     return true;
   }

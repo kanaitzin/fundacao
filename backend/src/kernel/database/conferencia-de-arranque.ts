@@ -53,6 +53,20 @@ export class ConferenciaDeArranque implements OnApplicationBootstrap {
      */
     if (process.env.NODE_ENV === 'test') return;
 
+    /* AS DUAS CHAVES (fase 404). Sem elas o servidor subia com as de desenvolvimento, que estão
+       no repositório público: o cofre de senhas dos acolhidos abriria para quem o leu. */
+    if (process.env.NODE_ENV === 'production') {
+      const erradas = ['SESSION_PEPPER', 'CREDENTIAL_KEY'].filter((nome) => {
+        const valor = process.env[nome]?.trim() ?? '';
+        return valor.length < 16 || valor.startsWith('troque-este-valor');
+      });
+      if (erradas.length) {
+        this.log.error(`RECUSANDO SUBIR. ${erradas.join(' e ')}: sem valor, curto ou o do exemplo. `
+          + 'Gere um valor novo (openssl rand -hex 32) e guarde fora do backup (§12.1).');
+        throw new Error(`arranque_recusado: ${erradas.join(', ')} sem um valor próprio`);
+      }
+    }
+
     const { rows: [quem] } = await this.db.query(
       `SELECT current_user AS papel,
               (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AS superusuario,

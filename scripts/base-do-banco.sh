@@ -20,6 +20,8 @@
 # Quem conecta precisa do atributo REPLICATION (ver §12.4.1).
 
 set -euo pipefail
+# O que se copia é dado de criança: só o dono da cópia lê (fase 404).
+umask 077
 
 URL="${BASE_DATABASE_URL:-${DATABASE_URL:?defina DATABASE_URL ou BASE_DATABASE_URL}}"
 DESTINO="${BASE_DIR:-/var/lib/rede-acolher/bases}"

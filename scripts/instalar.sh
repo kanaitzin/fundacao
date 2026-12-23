@@ -65,6 +65,10 @@ if [[ ! -f "$ENV_ARQ" ]]; then
   falta "não há $ENV_ARQ" "copie o .env.example para .env e preencha"
 else
   ok "o arquivo existe"
+  # Ele tem a senha do dono do banco e a chave do cofre (fase 404).
+  modo=$(stat -c %a "$ENV_ARQ" 2>/dev/null || echo 777)
+  [[ "${modo: -1}" == 0 ]] && ok "o .env fechado para os outros usuários da máquina ($modo)" \
+    || falta "o .env pode ser lido por qualquer usuário da máquina ($modo)" "sudo chown root:rede-acolher .env && sudo chmod 640 .env"
   # O systemd lê o .env como está: o comentário depois do valor entra no valor, e
   # SESSION_TTL_HOURS=14 seguido de comentário vira um número que não é número.
   comentados=$(grep -E '^[A-Z_]+=[^#]*[^[:space:]#][[:space:]]+#' "$ENV_ARQ" | cut -d= -f1 | tr '\n' ' ')
@@ -208,7 +212,9 @@ done
 secao "5. O serviço"
 [[ -f /etc/systemd/system/rede-acolher.service ]] && ok "rede-acolher.service instalado" \
   || falta "o serviço não está no systemd" "scripts/servidor/rede-acolher.service"
-[[ -f /etc/cron.d/rede-acolher-vigia ]] && ok "o vigia no cron (religa o serviço travado)" \
+[[ "$(stat -c %U "$RAIZ/backend" 2>/dev/null)" != rede-acolher ]] && ok "a pasta do sistema não é do usuário do serviço" \
+  || falta "a pasta do sistema é do próprio usuário do serviço" "sudo chown -R root:rede-acolher /opt/rede-acolher: quem invadisse o serviço trocaria o programa"
+[[ -f /etc/cron.d/rede-acolher-vigia && -x /usr/local/sbin/rede-acolher-vigia ]] && ok "o vigia no cron (religa o serviço travado)" \
   || falta "o vigia não está no cron" "scripts/servidor/rede-acolher-vigia.cron e §12.13"
 [[ -f /etc/logrotate.d/rede-acolher ]] && ok "os logs giram toda semana" \
   || falta "os logs crescem sem fim" "scripts/servidor/rede-acolher.logrotate"
@@ -238,6 +244,7 @@ Pronto. Os passos que mudam a máquina, para quem cuida do servidor:
   sudo systemctl daemon-reload && sudo systemctl enable --now rede-acolher
   sudo cp scripts/servidor/Caddyfile /etc/caddy/Caddyfile && sudo systemctl reload caddy
   sudo crontab -u rede-acolher scripts/relogio.crontab   (e as linhas do §12.4.1)
+  sudo install -o root -g root -m 755 scripts/vigia.sh /usr/local/sbin/rede-acolher-vigia
   sudo cp scripts/servidor/rede-acolher-vigia.cron /etc/cron.d/rede-acolher-vigia
   sudo cp scripts/servidor/rede-acolher.logrotate /etc/logrotate.d/rede-acolher
   npm run ensaio:restauracao                               (a prova de que o backup volta, §12.5)

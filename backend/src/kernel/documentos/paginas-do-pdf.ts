@@ -17,7 +17,24 @@ export interface PaginasDoPdf {
 export const PAGINAS_POR_PDF = 20;
 const TEMPO_MAXIMO_MS = 30_000;
 
-export function paginasDoPdf(pdf: Buffer, maximo = PAGINAS_POR_PDF): Promise<PaginasDoPdf> {
+/** Cada desenho é um processo com a própria memória: dois ao mesmo tempo, e os outros esperam (fase 404). */
+const AO_MESMO_TEMPO = 2;
+let desenhando = 0;
+const esperando: (() => void)[] = [];
+
+export async function paginasDoPdf(pdf: Buffer, maximo = PAGINAS_POR_PDF): Promise<PaginasDoPdf> {
+  if (desenhando >= AO_MESMO_TEMPO) await new Promise<void>((vez) => { esperando.push(vez); });
+  else desenhando++;
+  try {
+    return await desenhar(pdf, maximo);
+  } finally {
+    /* A vez passa direto a quem espera; sem ninguém, ela volta. */
+    const proximo = esperando.shift();
+    if (proximo) proximo(); else desenhando--;
+  }
+}
+
+function desenhar(pdf: Buffer, maximo: number): Promise<PaginasDoPdf> {
   return new Promise((resolve) => {
     const filho = execFile(
       process.execPath,

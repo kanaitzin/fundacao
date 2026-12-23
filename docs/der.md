@@ -1555,7 +1555,7 @@ continua sendo da casa de antes na agenda. Só o banco escreve, pelo gatilho da 
 
 ### `routine_from_transfer`
 O que era só da criança na rotina da casa de antes, copiado na transferência para a casa nova
-decidir (fase 402, 1809). É cópia, e não ponta: a casa nova não lê a rotina de lá. Só o banco
+decidir (fase 402, 1809; quem dispensou e quando fica escrito mesmo que o item entre depois, `dismissed_by` e `dismissed_at`, 1811). É cópia, e não ponta: a casa nova não lê a rotina de lá. Só o banco
 escreve, pelo gatilho da `house_stay` (`app_transferencia_conta_a_rotina_dela`) e pela
 `app_decide_a_rotina_que_chegou`; lê a casa nova.
 

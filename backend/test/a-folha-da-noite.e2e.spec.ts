@@ -94,7 +94,7 @@ describe('A folha da noite', () => {
     });
     expect(r.status).toBe(201);
     expect(r.body.versoes).toBe(antes + 1);
-    for (const k of ['educador3', 'noturno', 'enfermagem', 'gestor', 'coord3', 'cozinha']) {
+    for (const k of ['educador3', 'noturno', 'enfermagem', 'gestor', 'coord3']) {
       const l = await get(k, `/houses/${ids.AI3}/folha-da-noite`);
       expect(l.status).toBe(200);
       expect(l.body.telefones).toEqual(FOLHA.telefones);

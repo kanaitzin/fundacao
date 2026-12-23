@@ -5,7 +5,9 @@
  *  - a folha da saída lista o que ainda está marcado para a criança: o compromisso da agenda e
  *    a atividade avulsa, com a próxima data; e não o que já passou nem o da casa toda;
  *  - sem uma decisão para CADA um, a saída inteira é recusada, e a criança continua na casa;
- *  - o encerrado sai da agenda com o motivo da saída; o mantido continua;
+ *  - o encerrado sai da agenda dizendo só que foi na saída, sem o motivo dela, que a casa toda
+ *    não lê (fase 404); o mantido continua;
+ *  - o que outra pessoa registra ou marca no mesmo instante não se perde nem escapa (fase 404);
  *  - a linha de hoje da rotina que era só dela se encerra junto, na saída e na transferência;
  *  - quem não registra saída e quem é de outra casa não leem a lista;
  *  - as funções de dentro não se chamam pela aplicação.
@@ -19,6 +21,7 @@ import request from 'supertest';
 import { Client } from 'pg';
 import { AppModule } from '../src/app.module';
 import { hojeNaInstituicao, isoNaInstituicao } from '../src/kernel/common/tempo';
+import { corrida } from './setup/corrida-no-banco';
 
 const SENHA = 'senha-dev-123';
 const adminUrl = process.env.DATABASE_URL
@@ -107,7 +110,8 @@ describe('A saída pergunta dos compromissos', () => {
     await admin.query(`UPDATE activity SET routine_item_id = NULL WHERE person_id = ANY($1::uuid[])`,
       [criancas.map((k) => k.id)]);
     await admin.query(`UPDATE commitment SET active = false, canceled_at = now(), canceled_by = created_by,
-                         cancel_reason = 'Fixture de teste encerrada.' WHERE id = ANY($1::uuid[]) AND active`, [meus]);
+                         cancel_reason = 'Fixture de teste encerrada.'
+                        WHERE (id = ANY($1::uuid[]) OR person_id = ANY($2::uuid[])) AND active`, [meus, criancas.map((k) => k.id)]);
     await admin.query(`UPDATE activity SET state = 'cancelada_externamente'
                         WHERE (person_id = ANY($1::uuid[]) OR commitment_id = ANY($2::uuid[]))
                           AND state IN ('agendada','aguardando_ciencia','ciente','sem_confirmacao')`,
@@ -157,7 +161,7 @@ describe('A saída pergunta dos compromissos', () => {
     expect(rows).toHaveLength(3);
   });
 
-  it('o encerrado sai com o motivo, o mantido fica, e a rotina dela de hoje se encerra', async () => {
+  it('o encerrado sai sem o motivo da saída, o mantido fica, e a rotina dela de hoje se encerra', async () => {
     const daRotina = await linhaDeHoje(crianca, 'Banho dela (fictício)', randomUUID());
     const r = await post(t.tecnica, `/people/${crianca}/discharge`, {
       motivo: 'Reintegração familiar (fictício)',
@@ -170,14 +174,27 @@ describe('A saída pergunta dos compromissos', () => {
       `SELECT id, active, cancel_reason FROM commitment WHERE id = ANY($1::uuid[])`,
       [[c.semanal, c.consulta, c.audiencia, c.daCasaToda]]);
     const um = (id: string) => rows.find((x) => x.id === id);
-    expect(um(c.semanal)).toMatchObject({ active: false, cancel_reason: 'Saída do acolhimento: Reintegração familiar (fictício)' });
+    expect(um(c.semanal)).toMatchObject({ active: false, cancel_reason: 'Encerrado na saída do acolhimento.' });
     expect(um(c.consulta).active).toBe(false);
     expect(um(c.audiencia).active).toBe(true);
     expect(um(c.daCasaToda).active).toBe(true);
     for (const id of [c.avulsa, daRotina]) {
       expect(await estado(id)).toMatchObject({ state: 'cancelada_externamente' });
-      expect((await estado(id)).exception_note).toMatch(/^Saída do acolhimento/);
+      expect((await estado(id)).exception_note).toBe('Encerrado na saída do acolhimento.');
     }
+    /* O motivo mora no episódio. No Dia, que a casa toda lê, e na auditoria, ele não aparece. */
+    const { rows: [ep] } = await admin.query(
+      `SELECT end_reason FROM care_episode WHERE person_id = $1 AND status = 'encerrado'`, [crianca]);
+    expect(ep.end_reason).toBe('Reintegração familiar (fictício)');
+    const doDia = await get(t.educador, `/activities?houseId=${AI3}&date=${HOJE}`);
+    expect(doDia.status).toBe(200);
+    expect(JSON.stringify(doDia.body)).toContain('Encerrado na saída do acolhimento.');
+    expect(JSON.stringify(doDia.body)).not.toContain('Reintegração familiar');
+    const { rows: rastro } = await admin.query(
+      `SELECT detail FROM audit_event WHERE action = 'person.discharge' AND entity_id = $1`, [crianca]);
+    expect(rastro).toHaveLength(1);
+    expect(JSON.stringify(rastro)).not.toContain('Reintegração');
+    expect(rastro[0].detail.mantidos).toEqual([c.audiencia]);
     /* A linha de hoje do compromisso semanal, que a agenda já tinha posto no Dia. */
     const { rows: hoje } = await admin.query(
       `SELECT state FROM activity WHERE commitment_id = $1 AND scheduled_at > now()`, [c.semanal]);
@@ -208,6 +225,73 @@ describe('A saída pergunta dos compromissos', () => {
     expect((await post(t.coord4, `/transfers/${ped.body.id}/accept`, {})).status).toBe(201);
     criancas.find((k) => k.id === vai)!.casa = AI4;
     expect(await estado(linha)).toEqual({ state: 'cancelada_externamente', exception_note: 'A criança mudou de casa.' });
+  });
+
+  const compromisso = (pessoa: string, casa: string) => ({
+    sql: `INSERT INTO commitment (house_id, person_id, kind, title, start_date, end_date, time_of_day, recurrence,
+                                  weekdays, created_by, updated_by)
+          VALUES ($1,$2,'saude','Marcado no mesmo instante (fictício)',$3::date,$3::date,'10:00','unica','{}',
+                  app_current_user(), app_current_user())`,
+    params: [casa, pessoa, dia(5)] as unknown[],
+  });
+  const saida = `WITH decidido AS (SELECT * FROM app_encerrar_na_saida($1, '{}', '{}', 'Fixture'))
+     UPDATE house_stay SET status = 'encerrada', ended_at = now(), end_reason = 'encerramento_episodio'
+      WHERE person_id = $1 AND status = 'ativa' AND (SELECT count(*) FROM decidido) = 1`;
+
+  it('o que se marca enquanto a saída se registra é recusado, e não fica cobrado da casa (fase 404)', async () => {
+    const vai = await chega('Criança da Corrida da Saída');
+    expect(await corrida(admin,
+      { email: 'tecnica.ai3@paodospobres.dev', sql: saida, params: [vai] },
+      { email: 'lider.ai3@paodospobres.dev', ...compromisso(vai, AI3) })).toMatch(/crianca_nao_esta_na_casa/);
+    const { rows } = await admin.query(`SELECT 1 FROM commitment WHERE person_id = $1`, [vai]);
+    expect(rows).toHaveLength(0);
+    /* Pelas rotas, a recusa chega com frase. */
+    const depois = await post(t.tecnica, '/activities/agenda', {
+      houseId: AI3, personId: vai, tipo: 'saude', titulo: 'Consulta (fictício)', hora: '10:00',
+      recorrencia: 'unica', inicio: dia(5) });
+    expect(depois.status).toBe(409);
+    expect(depois.body.message).toMatch(/não está mais nesta casa/);
+    const urgente = await post(t.tecnica, '/activities/urgent', {
+      houseId: AI3, personId: vai, title: 'Buscar (fictício)', scheduledAt: isoNaInstituicao(HOJE, '23:59'),
+      reason: 'Fixture de teste.' });
+    expect(urgente.status).toBe(409);
+  });
+
+  it('e o marcado um instante antes entra na pergunta (fase 404)', async () => {
+    const vai = await chega('Criança da Corrida ao Contrário');
+    expect(await corrida(admin,
+      { email: 'lider.ai3@paodospobres.dev', ...compromisso(vai, AI3) },
+      { email: 'tecnica.ai3@paodospobres.dev', sql: saida, params: [vai] })).toMatch(/compromissos_por_decidir/);
+    expect(await naCasa(vai)).toBe(true);
+  });
+
+  it('o que alguém concluiu no mesmo instante continua concluído (fase 404)', async () => {
+    const vai = await chega('Criança da Corrida do Registro');
+    const linha = await linhaDeHoje(vai, 'Banho dela (fictício)', randomUUID());
+    expect(await corrida(admin,
+      { email: 'educador2.ai3@paodospobres.dev',
+        sql: `UPDATE activity SET state = 'concluida_no_horario', version = version + 1 WHERE id = $1`, params: [linha] },
+      { email: 'tecnica.ai3@paodospobres.dev', sql: saida, params: [vai] })).toBe('aceito');
+    expect((await estado(linha)).state).toBe('concluida_no_horario');
+  });
+
+  it('a lista com um vazio dentro não dispensa a decisão (fase 404)', async () => {
+    const vai = await chega('Criança da Lista Vazia');
+    await admin.query(compromisso(vai, AI3).sql.replace(/app_current_user\(\)/g, '(SELECT id FROM app_user LIMIT 1)'),
+      compromisso(vai, AI3).params);
+    await admin.query('BEGIN');
+    await admin.query(`SELECT set_config('app.user_id', (SELECT id::text FROM app_user WHERE email = 'tecnica.ai3@paodospobres.dev'), true)`);
+    await expect(admin.query(`SELECT * FROM app_encerrar_na_saida($1, ARRAY[NULL]::uuid[], '{}', 'x')`, [vai]))
+      .rejects.toThrow(/compromissos_por_decidir/);
+    await admin.query('ROLLBACK');
+  });
+
+  it('nenhuma tabela força a política sobre a própria dona (fase 404)', async () => {
+    /* Quem grava nelas é função da dona do banco. Com um dono que não seja superusuário, o FORCE
+       recusaria a própria função: a transferência, a nota corrigida, o fechamento do mês. */
+    const { rows } = await admin.query(
+      `SELECT relname FROM pg_class WHERE relkind = 'r' AND relforcerowsecurity`);
+    expect(rows).toEqual([]);
   });
 
   it('a aplicação não chama as funções de dentro', async () => {

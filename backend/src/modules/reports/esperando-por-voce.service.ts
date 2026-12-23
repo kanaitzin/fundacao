@@ -115,7 +115,8 @@ const CONSULTAS: Record<TipoQueEspera, { tabela: string; sql: string }> = {
              AND app_current_role() IN ('coordenador','equipe_tecnica')
              AND f.to_house_id = ANY (ARRAY(SELECT app_casas_no_alcance()))
              AND EXISTS (SELECT 1 FROM house_stay s
-                          WHERE s.person_id = f.person_id AND s.house_id = f.to_house_id AND s.status = 'ativa')
+                          WHERE s.person_id = f.person_id AND s.house_id = f.to_house_id AND s.status = 'ativa'
+                            AND f.arrived_at >= s.started_at)
            GROUP BY f.person_id, f.to_house_id`,
   },
   palavra: {

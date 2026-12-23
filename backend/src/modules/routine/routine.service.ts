@@ -80,7 +80,8 @@ export class RoutineService {
   /**
    * O QUE ERA SÓ DELA NA CASA DE ANTES (fase 402, escolhido pelo dono em 23/12).
    *
-   * Só da criança que está na casa: quem saiu ou mudou de novo não pede decisão a ninguém.
+   * Só da criança que está na casa: quem saiu ou mudou de novo não pede decisão a ninguém. E só
+   * o que veio nesta chegada: quem foi, voltou e veio de novo não traz a lista de antes repetida.
    */
   private async queChegaram(c: PoolClient, houseId: string) {
     const { rows } = await c.query(
@@ -92,7 +93,8 @@ export class RoutineService {
          FROM routine_from_transfer f
         WHERE f.to_house_id = $1
           AND EXISTS (SELECT 1 FROM house_stay s
-                       WHERE s.person_id = f.person_id AND s.house_id = $1 AND s.status = 'ativa')
+                       WHERE s.person_id = f.person_id AND s.house_id = $1 AND s.status = 'ativa'
+                         AND f.arrived_at >= s.started_at)
         ORDER BY pessoa, f.start_time, f.title`, [houseId]);
     return rows.map((r) => ({
       id: r.id, acolhido: { id: r.person_id, nome: r.pessoa ?? 'Acolhido' },

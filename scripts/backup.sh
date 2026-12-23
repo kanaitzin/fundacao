@@ -21,6 +21,8 @@
 # disco. Rode `scripts/restaurar.sh --ensaio` de vez em quando.
 
 set -euo pipefail
+# O que se copia é dado de criança: só o dono da cópia lê (fase 404).
+umask 077
 
 DESTINO="${1:-${BACKUP_DIR:-/var/backups/rede-acolher}}"
 BANCO="${DATABASE_URL:?defina DATABASE_URL}"

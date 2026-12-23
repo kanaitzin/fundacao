@@ -1,3 +1,4 @@
+import { sessaoDoCorpoGrande } from '../../kernel/common/corpo-da-requisicao';
 import { BadRequestException, Inject, Injectable, UnauthorizedException, HttpException, HttpStatus } from '@nestjs/common';
 import { DatabaseService } from '../../kernel/database/database.service';
 import { AuditService } from '../../kernel/audit/audit.service';
@@ -33,7 +34,10 @@ export class AuthService {
   constructor(
     @Inject(DatabaseService) private readonly db: DatabaseService,
     @Inject(AuditService) private readonly audit: AuditService,
-  ) {}
+  ) {
+    /* Quem confere a sessão antes de o servidor ler um corpo grande (fase 404). */
+    sessaoDoCorpoGrande.conferir = (token) => this.validate(token);
+  }
 
   private get maxAttempts() { return inteiroPositivo(process.env.LOGIN_MAX_ATTEMPTS, 5); }
   private get lockMinutes() { return inteiroPositivo(process.env.LOGIN_LOCK_MINUTES, 15); }

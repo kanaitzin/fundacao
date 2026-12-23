@@ -1,6 +1,6 @@
-import { statfs } from 'node:fs/promises';
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { DatabaseService } from '../../kernel/database/database.service';
+import { ArquivosService } from '../../kernel/arquivos/arquivos.service';
 import { AuthenticatedUser } from '../../kernel/contracts';
 import { avaliar, avaliarArquivo, avaliarDisco, avaliarDrive, TITULOS, type Evento, type Sinal } from './implantacao.regra';
 
@@ -21,7 +21,10 @@ export { avaliar, avaliarArquivo, avaliarDisco, avaliarDrive } from './implantac
 
 @Injectable()
 export class ImplantacaoService {
-  constructor(@Inject(DatabaseService) private readonly db: DatabaseService) {}
+  constructor(
+    @Inject(DatabaseService) private readonly db: DatabaseService,
+    @Inject(ArquivosService) private readonly arquivos: ArquivosService,
+  ) {}
 
   async saude(user: AuthenticatedUser): Promise<{ agora: string; sinais: Sinal[] }> {
     /* alcance:implantacao — o banco confere de novo, na função. */
@@ -36,16 +39,8 @@ export class ImplantacaoService {
       { cod: 'arquivo_continuo', titulo: 'O arquivo contínuo do banco', ...avaliarArquivo(s.arquivo, agora) },
       ...TITULOS.map(([cod, titulo]) => ({ cod, titulo, ...avaliar(cod, s.eventos[cod], agora) })),
     ];
-    sinais.push({ cod: 'disco', titulo: 'O espaço em disco', ...avaliarDisco(await this.discos(), Date.now()) });
+    sinais.push({ cod: 'disco', titulo: 'O espaço em disco', ...avaliarDisco(await this.arquivos.discos(), Date.now()) });
     sinais.push({ cod: 'drive', titulo: 'A fila do Drive', ...avaliarDrive(s.drive, agora) });
     return { agora: s.agora, sinais };
-  }
-
-  /** O disco do sistema e os dos dois acervos; o que não se mede fica de fora. */
-  private async discos(): Promise<{ livre: number; total: number }[]> {
-    const pastas = ['/', process.env.ARQUIVOS_DIR, process.env.ARQUIVO_DRIVE_DIR].filter((p): p is string => !!p?.trim());
-    const medidas = await Promise.all(pastas.map((p) => statfs(p)
-      .then((d) => ({ livre: d.bavail * d.bsize, total: d.blocks * d.bsize })).catch(() => null)));
-    return medidas.filter((d) => d !== null);
   }
 }

@@ -21,6 +21,9 @@ User=rede-acolher
 Group=rede-acolher
 WorkingDirectory=/opt/rede-acolher/backend
 EnvironmentFile=/opt/rede-acolher/.env
+Environment=NODE_ENV=production
+# A conta DONA do banco passa por cima do RLS e só migra: o serviço não a recebe (fase 404).
+UnsetEnvironment=DATABASE_URL MIGRACAO_ACEITAR_EDITADAS
 ExecStart=/usr/bin/node dist/main.js
 Restart=always
 RestartSec=5
@@ -34,7 +37,7 @@ MemoryMax=60%
 OOMScoreAdjust=300
 # O que o serviço pode tocar no disco: os dois acervos e o log. O resto é só leitura.
 NoNewPrivileges=true
-ProtectSystem=full
+ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
 ReadWritePaths=/var/lib/rede-acolher /var/log/rede-acolher

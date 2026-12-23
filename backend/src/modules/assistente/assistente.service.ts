@@ -158,6 +158,10 @@ export class AssistenteService {
            que se guarda. A limpeza dá sempre o mesmo resultado para a mesma foto, então a
            conversa reenviada a cada pergunta continua igual para o modelo. */
         for (const b of msg.content as { type: string; source?: { type?: string; media_type?: string; data?: string } }[]) {
+          /* Só o arquivo que a pessoa anexou, nunca um endereço para o modelo buscar (fase 404). */
+          if ((b.type === 'image' || b.type === 'document') && !['base64', 'text'].includes(String(b.source?.type))) {
+            throw new BadRequestException('O anexo veio num formato que a Acolhe+AI não lê.');
+          }
           if (b.type === 'image' && b.source?.type === 'base64' && typeof b.source.data === 'string' && b.source.media_type) {
             b.source.data = semMetadados(Buffer.from(b.source.data, 'base64'), b.source.media_type).toString('base64');
           }

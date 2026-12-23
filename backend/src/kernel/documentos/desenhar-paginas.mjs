@@ -64,8 +64,13 @@ const doc = await pdfjs.getDocument({
 const paginas = [];
 for (let n = 1; n <= Math.min(doc.numPages, maximo); n++) {
   const pagina = await doc.getPage(n);
-  const vista = pagina.getViewport({ scale: escala });
-  const tela = createCanvas(Math.ceil(vista.width), Math.ceil(vista.height));
+  /* O TETO DA PÁGINA (fase 404): o PDF diz o tamanho que quiser, e 330 bytes que declaravam uma
+     página de cinco metros levavam quase 2 GB. A A4 tem pouco mais de um milhão de pontos aqui. */
+  const inteira = pagina.getViewport({ scale: 1 });
+  const cabe = Math.min(escala, 4000 / Math.max(inteira.width, inteira.height),
+    Math.sqrt(6_000_000 / Math.max(1, inteira.width * inteira.height)));
+  const vista = pagina.getViewport({ scale: cabe });
+  const tela = createCanvas(Math.max(1, Math.ceil(vista.width)), Math.max(1, Math.ceil(vista.height)));
   const ctx = tela.getContext('2d');
   /* Fundo branco: o PDF sem fundo sairia transparente, e no Word isso vira
      texto preto sobre o cinza da página. */

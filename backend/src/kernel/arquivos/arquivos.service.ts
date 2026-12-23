@@ -2,7 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { semMetadados } from './sem-metadados';
 import { imagemGrandeDemais } from '../documentos/folha';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, open, readFile, rename } from 'node:fs/promises';
+import { mkdir, open, readFile, rename, statfs } from 'node:fs/promises';
 import { join } from 'node:path';
 
 /**
@@ -120,6 +120,14 @@ export async function gravarNoDisco(dir: string, nome: string, bytes: Buffer): P
 @Injectable()
 export class ArquivosService {
   private readonly dir = process.env.ARQUIVOS_DIR ?? join(process.cwd(), '.arquivos');
+
+  /** O disco do sistema e os dos dois acervos; o que não se mede fica de fora. */
+  async discos(): Promise<{ livre: number; total: number }[]> {
+    const pastas = ['/', process.env.ARQUIVOS_DIR, process.env.ARQUIVO_DRIVE_DIR].filter((p): p is string => !!p?.trim());
+    const medidas = await Promise.all(pastas.map((p) => statfs(p)
+      .then((d) => ({ livre: d.bavail * d.bsize, total: d.blocks * d.bsize })).catch(() => null)));
+    return medidas.filter((d) => d !== null);
+  }
 
   /**
    * Guarda o que chegou em base64 e devolve o que a tabela precisa gravar.

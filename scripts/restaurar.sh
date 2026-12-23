@@ -30,6 +30,8 @@
 #     desastre é descobrir tarde.
 
 set -euo pipefail
+# O que se copia é dado de criança: só o dono da cópia lê (fase 404).
+umask 077
 
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PGBIN="$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1 || true)"

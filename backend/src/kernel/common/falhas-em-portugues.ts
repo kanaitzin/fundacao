@@ -34,6 +34,106 @@ const FORMATO = 'Um dos campos veio num formato que o sistema não reconhece: um
 const ESPERA = 'O sistema demorou para responder e o que você fez NÃO foi salvo. Espere um '
   + 'instante e tente de novo.';
 
+/**
+ * Os códigos do Postgres que a gente sabe traduzir.
+ *
+ * A tradução é por CLASSE de erro, e não por tabela: uma frase por tabela
+ * envelheceria com o esquema, e uma frase por código diz a coisa certa em
+ * qualquer lugar.
+ */
+const PORTUGUES: Record<string, { status: number; frase: string }> = {
+  // Chave estrangeira: apontaram para uma coisa que não existe.
+  '23503': {
+    status: HttpStatus.BAD_REQUEST,
+    frase: 'Um dos itens indicados não existe mais, ou foi digitado errado. Recarregue a '
+      + 'tela e tente de novo.',
+  },
+  // Unicidade: já existe.
+  '23505': {
+    status: HttpStatus.BAD_REQUEST,
+    frase: 'Isto já está registrado. Recarregue a tela: provavelmente alguém registrou '
+      + 'antes de você, ou o toque foi contado duas vezes.',
+  },
+  // Restrição de conferência: o dado não cabe na regra.
+  '23514': {
+    status: HttpStatus.BAD_REQUEST,
+    frase: 'Alguma informação não está no formato que o sistema aceita. Confira os '
+      + 'campos preenchidos.',
+  },
+  // Campo obrigatório vazio.
+  '23502': {
+    status: HttpStatus.BAD_REQUEST,
+    frase: 'Falta preencher um campo obrigatório.',
+  },
+  /*
+   * O FORMATO QUE O BANCO NÃO RECONHECE (fase 155): um identificador que não
+   * é identificador, uma data que não é data, uma hora, um número. Medido em
+   * 25/09 passando corpo vazio e corpo com lixo por TODA rota de escrita: 28
+   * das 174 respondiam 500 em 35 casos, e 29 deles eram esta classe. Era a
+   * frase "alguma coisa falhou aqui dentro" para quem só preencheu um campo
+   * errado — e isso é culpa do campo, não do sistema.
+   */
+  '22P02': { status: HttpStatus.BAD_REQUEST, frase: FORMATO },
+  '22007': { status: HttpStatus.BAD_REQUEST, frase: FORMATO },
+  '22008': { status: HttpStatus.BAD_REQUEST, frase: FORMATO },
+  '22003': { status: HttpStatus.BAD_REQUEST, frase: FORMATO },
+  /*
+   * `no_data_found` — as funções do banco o usam para "não existe": o
+   * compromisso, a dose, a saída, a escala. É a regra 8: fora do alcance
+   * responde igual a inexistente.
+   */
+  'P0002': {
+    status: HttpStatus.NOT_FOUND,
+    frase: 'Não encontrado, ou fora do seu alcance. Recarregue a tela e tente de novo.',
+  },
+  /*
+   * A ESPERA QUE ACABOU (fase 219): a consulta passou do limite, a linha
+   * estava travada por outra pessoa, duas gravações se cruzaram. Nada foi
+   * salvo, e tentar de novo costuma resolver.
+   */
+  '57014': { status: HttpStatus.SERVICE_UNAVAILABLE, frase: ESPERA },
+  '55P03': { status: HttpStatus.SERVICE_UNAVAILABLE, frase: ESPERA },
+  '40001': { status: HttpStatus.SERVICE_UNAVAILABLE, frase: ESPERA },
+  '40P01': { status: HttpStatus.SERVICE_UNAVAILABLE, frase: ESPERA },
+  '25P03': { status: HttpStatus.SERVICE_UNAVAILABLE, frase: ESPERA },
+  // RLS: fora do alcance. Nunca dizer QUAL tabela.
+  '42501': {
+    status: HttpStatus.FORBIDDEN,
+    frase: 'Isto está fora do seu alcance. Se você precisa deste acesso para o seu '
+      + 'trabalho, fale com a coordenação.',
+  },
+};
+
+/** A frase e o status de uma falha que o sistema conhece; nada, se ninguém a previu. */
+function conhecida(erro: unknown): { status: number; frase: string } | undefined {
+  const e = erro as { code?: string; message?: string };
+  /* Todas as conexões ocupadas: o `pg` não dá código, só a frase. */
+  if (/timeout exceeded when trying to connect/i.test(String(e?.message ?? ''))) {
+    return { status: HttpStatus.SERVICE_UNAVAILABLE, frase: ESPERA };
+  }
+  return PORTUGUES[String(e?.code ?? '')];
+}
+
+/**
+ * O QUE A FILA DIZ DE CADA REGISTRO (fase 404). Ela responde por item, e não por pedido, e por
+ * isso o filtro não a alcança: a mensagem crua do banco voltava ao aparelho. `passageira` é a
+ * falha do momento (o banco ocupado): o registro continua na fila e tenta de novo.
+ */
+export function falhaDoItem(erro: unknown): { frase: string; passageira: boolean } {
+  if (erro instanceof HttpException) {
+    const corpo = erro.getResponse();
+    const m = typeof corpo === 'string' ? corpo : (corpo as { message?: unknown })?.message;
+    const frase = Array.isArray(m) ? m.join(' ') : String(m ?? '');
+    return { frase: !frase || emIngles(m) ? fraseDoStatus(erro.getStatus()) : frase, passageira: erro.getStatus() === 503 };
+  }
+  const c = conhecida(erro);
+  if (c) return { frase: c.frase, passageira: c.status === HttpStatus.SERVICE_UNAVAILABLE };
+  const codigo = String((erro as { code?: string })?.code ?? '');
+  /* 08, 53 e 57: conexão perdida, banco cheio ou reiniciando. */
+  const passageira = /^(08|53|57)/.test(codigo) || /ECONN|EPIPE|Connection terminated/i.test(`${codigo} ${(erro as Error)?.message ?? ''}`);
+  return { frase: passageira ? ESPERA : 'O sistema não conseguiu gravar este registro.', passageira };
+}
+
 /*
  * REGISTRADO NO `AppModule`, e não só no `main.ts` (fase 155). Enquanto morava
  * no `main.ts`, as suítes — que montam o app pelo módulo — rodavam SEM ele: a
@@ -42,76 +142,6 @@ const ESPERA = 'O sistema demorou para responder e o que você fez NÃO foi salv
 @Catch()
 export class FalhasEmPortugues implements ExceptionFilter {
   private readonly log = new Logger('Falha');
-
-  /**
-   * Os códigos do Postgres que a gente sabe traduzir.
-   *
-   * A tradução é por CLASSE de erro, e não por tabela: uma frase por tabela
-   * envelheceria com o esquema, e uma frase por código diz a coisa certa em
-   * qualquer lugar.
-   */
-  private readonly PORTUGUES: Record<string, { status: number; frase: string }> = {
-    // Chave estrangeira: apontaram para uma coisa que não existe.
-    '23503': {
-      status: HttpStatus.BAD_REQUEST,
-      frase: 'Um dos itens indicados não existe mais, ou foi digitado errado. Recarregue a '
-        + 'tela e tente de novo.',
-    },
-    // Unicidade: já existe.
-    '23505': {
-      status: HttpStatus.BAD_REQUEST,
-      frase: 'Isto já está registrado. Recarregue a tela: provavelmente alguém registrou '
-        + 'antes de você, ou o toque foi contado duas vezes.',
-    },
-    // Restrição de conferência: o dado não cabe na regra.
-    '23514': {
-      status: HttpStatus.BAD_REQUEST,
-      frase: 'Alguma informação não está no formato que o sistema aceita. Confira os '
-        + 'campos preenchidos.',
-    },
-    // Campo obrigatório vazio.
-    '23502': {
-      status: HttpStatus.BAD_REQUEST,
-      frase: 'Falta preencher um campo obrigatório.',
-    },
-    /*
-     * O FORMATO QUE O BANCO NÃO RECONHECE (fase 155): um identificador que não
-     * é identificador, uma data que não é data, uma hora, um número. Medido em
-     * 25/09 passando corpo vazio e corpo com lixo por TODA rota de escrita: 28
-     * das 174 respondiam 500 em 35 casos, e 29 deles eram esta classe. Era a
-     * frase "alguma coisa falhou aqui dentro" para quem só preencheu um campo
-     * errado — e isso é culpa do campo, não do sistema.
-     */
-    '22P02': { status: HttpStatus.BAD_REQUEST, frase: FORMATO },
-    '22007': { status: HttpStatus.BAD_REQUEST, frase: FORMATO },
-    '22008': { status: HttpStatus.BAD_REQUEST, frase: FORMATO },
-    '22003': { status: HttpStatus.BAD_REQUEST, frase: FORMATO },
-    /*
-     * `no_data_found` — as funções do banco o usam para "não existe": o
-     * compromisso, a dose, a saída, a escala. É a regra 8: fora do alcance
-     * responde igual a inexistente.
-     */
-    'P0002': {
-      status: HttpStatus.NOT_FOUND,
-      frase: 'Não encontrado, ou fora do seu alcance. Recarregue a tela e tente de novo.',
-    },
-    /*
-     * A ESPERA QUE ACABOU (fase 219): a consulta passou do limite, a linha
-     * estava travada por outra pessoa, duas gravações se cruzaram. Nada foi
-     * salvo, e tentar de novo costuma resolver.
-     */
-    '57014': { status: HttpStatus.SERVICE_UNAVAILABLE, frase: ESPERA },
-    '55P03': { status: HttpStatus.SERVICE_UNAVAILABLE, frase: ESPERA },
-    '40001': { status: HttpStatus.SERVICE_UNAVAILABLE, frase: ESPERA },
-    '40P01': { status: HttpStatus.SERVICE_UNAVAILABLE, frase: ESPERA },
-    '25P03': { status: HttpStatus.SERVICE_UNAVAILABLE, frase: ESPERA },
-    // RLS: fora do alcance. Nunca dizer QUAL tabela.
-    '42501': {
-      status: HttpStatus.FORBIDDEN,
-      frase: 'Isto está fora do seu alcance. Se você precisa deste acesso para o seu '
-        + 'trabalho, fale com a coordenação.',
-    },
-  };
 
   catch(erro: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
@@ -164,11 +194,7 @@ export class FalhasEmPortugues implements ExceptionFilter {
 
     const bruto = erro as { code?: string; message?: string; constraint?: string };
     const codigo = String(bruto?.code ?? '');
-    /* Todas as conexões ocupadas: o `pg` não dá código, só a frase. */
-    const semConexao = /timeout exceeded when trying to connect/i.test(String(bruto?.message ?? ''));
-    const conhecido = semConexao
-      ? { status: HttpStatus.SERVICE_UNAVAILABLE, frase: ESPERA }
-      : this.PORTUGUES[codigo];
+    const conhecido = conhecida(erro);
 
     /*
      * O detalhe técnico vai para o LOG, com o caminho e quem estava. É o que

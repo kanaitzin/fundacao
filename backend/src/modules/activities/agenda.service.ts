@@ -1,5 +1,5 @@
 import {
-  BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException,
+  BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException,
 } from '@nestjs/common';
 import { DatabaseService } from '../../kernel/database/database.service';
 import { AuditService } from '../../kernel/audit/audit.service';
@@ -26,6 +26,9 @@ import { hojeNaInstituicao } from '../../kernel/common/tempo';
  * limpa e o passado intocado — mudar o horário da fono não reescreve as
  * terças que já aconteceram.
  */
+
+/** O que se marca para uma criança é da casa em que ela está (1810). */
+export const NAO_ESTA_NA_CASA = 'Não foi marcado: a criança não está mais nesta casa. Atualize a tela e confira onde ela está.';
 
 export const TIPOS_COMPROMISSO = [
   { cod: 'atividade', label: 'Atividade' },
@@ -213,6 +216,7 @@ export class AgendaService {
       if (m.includes('row-level security')) {
         throw new ForbiddenException('Sem permissão para marcar compromisso nesta unidade.');
       }
+      if (m.includes('crianca_nao_esta_na_casa')) throw new ConflictException(NAO_ESTA_NA_CASA);
       if (m.includes('ck_commitment_indeterminado')) {
         throw new BadRequestException('Sem data para terminar, o motivo é obrigatório.');
       }

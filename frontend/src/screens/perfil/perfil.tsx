@@ -1145,7 +1145,7 @@ function FolhaSaida({ nome, personId, onFechar, onConfirmar, onAbrirFolha }: {
               )}
             </div>
             <p className="mutetxt" style={{ margin: 0 }}>
-              O que você encerrar sai da agenda, com o motivo da saída escrito. O que você mantiver
+              O que você encerrar sai da agenda e do Dia da Casa. O que você mantiver
               continua na agenda da casa até alguém encerrar.
             </p>
             {marcados.map((m) => (

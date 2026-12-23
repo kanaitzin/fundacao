@@ -167,6 +167,9 @@ export class PeopleService {
     if (typeof reason !== 'string' || !reason.trim()) {
       throw new BadRequestException('Informe o motivo da saída.');
     }
+    if (reason.length > 2000) {
+      throw new BadRequestException('O motivo da saída passa do tamanho. Escreva em até 2000 letras.');
+    }
     const encerrar = listaDeIds(agenda.encerrar);
     const manter = listaDeIds(agenda.manter);
     return this.db.asUser(user.id, async (c) => {
@@ -222,8 +225,10 @@ export class PeopleService {
       await this.audit.log({
         action: 'person.discharge', actorId: user.id, institutionId: user.institutionId,
         houseId, entity: 'person', entityId: personId,
-        detail: { motivo: reason, compromissosEncerrados: agendaDaSaida.encerrados,
-                  compromissosMantidos: agendaDaSaida.mantidos },
+        /* Sem o motivo (fase 404): ele mora no episódio, que só quem pode lê. E quais ficaram
+           marcados, pelo identificador. */
+        detail: { compromissosEncerrados: agendaDaSaida.encerrados,
+                  compromissosMantidos: agendaDaSaida.mantidos, mantidos: manter },
       }, c);
       return { ok: true, acervo: true, compromissosEncerrados: agendaDaSaida.encerrados,
                compromissosMantidos: agendaDaSaida.mantidos };

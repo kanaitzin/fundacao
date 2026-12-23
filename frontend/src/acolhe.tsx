@@ -113,7 +113,9 @@ export function humanizar(t: string): string {
 function emPlanilha(t: Tabela): string {
   const celula = (v: string | number | null) => {
     if (v === null || v === undefined) return '';
-    const x = typeof v === 'number' ? String(v).replace('.', ',') : String(v);
+    let x = typeof v === 'number' ? String(v).replace('.', ',') : String(v);
+    /* Texto que o Excel leria como fórmula ganha um apóstrofo, como na planilha do servidor (fase 404). */
+    if (typeof v === 'string' && /^[=+\-@\t]/.test(x) && !/^[+-]?[\d.,]+$/.test(x)) x = `'${x}`;
     return /[;"\n\r]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x;
   };
   return '\ufeff' + [t.colunas, ...t.linhas].map((l) => l.map(celula).join(';')).join('\r\n');

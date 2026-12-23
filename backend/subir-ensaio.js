@@ -6,6 +6,6 @@ const { ValidationPipe } = require('@nestjs/common');
   const app = await NestFactory.create(AppModule, { logger: ['error'] });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
   app.setGlobalPrefix('api/v1');
-  await app.listen(3999);
+  await app.listen(3999, '127.0.0.1');
   console.log('API NO AR');
 })();

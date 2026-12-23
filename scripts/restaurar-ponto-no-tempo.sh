@@ -14,6 +14,8 @@
 # ou estar vazia. Depois, sobe-se o Postgres apontando para ela.
 
 set -euo pipefail
+# O que se copia é dado de criança: só o dono da cópia lê (fase 404).
+umask 077
 
 BASE="${1:?uso: restaurar-ponto-no-tempo.sh <pasta-da-base> <pasta-nova-do-banco> [quando]}"
 DESTINO="${2:?uso: restaurar-ponto-no-tempo.sh <pasta-da-base> <pasta-nova-do-banco> [quando]}"

@@ -13,6 +13,8 @@
 # Duas rodadas ao mesmo tempo esperam uma pela outra.
 
 set -euo pipefail
+# O que se copia é dado de criança: só o dono da cópia lê (fase 404).
+umask 077
 
 DESTINO="${ARQUIVOS_COPIA_DIR:-/var/lib/rede-acolher/arquivos-copia}"
 DOSSIE="${ARQUIVOS_DIR:-./.arquivos}"

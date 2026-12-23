@@ -22,6 +22,8 @@
 #   * o destino é OUTRO DISCO, nunca a mesma pasta do banco.
 
 set -euo pipefail
+# O que se copia é dado de criança: só o dono da cópia lê (fase 404).
+umask 077
 
 ORIGEM="${1:?uso: arquivar-wal.sh %p %f}"
 NOME="${2:?uso: arquivar-wal.sh %p %f}"

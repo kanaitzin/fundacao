@@ -90,10 +90,10 @@ discordavam entre si.
 | Quanto | De onde sai |
 |---|---|
 | **19 partições** isoladas | pastas em `backend/src/modules/` |
-| **349 migrações** | `.sql` dentro das partições |
+| **352 migrações** | `.sql` dentro das partições |
 | **178 tabelas** | `CREATE TABLE` nas migrações |
-| **228 suítes** | `backend/test/*.spec.ts` |
-| **1914 testes** | `it(` / `test(` nas suítes |
+| **229 suítes** | `backend/test/*.spec.ts` |
+| **1938 testes** | `it(` / `test(` nas suítes |
 | **43 telas React** | `frontend/src/screens/*.tsx` |
 | **10 rotas sem porta** de tela | lista de exceções do `rotas-sem-porta.spec.ts` |
 | **16 ensaios de navegador** | scripts `ensaio*` do `frontend/package.json` |
@@ -596,6 +596,7 @@ arqueologia.
 | 394 | **A conferência das 392 e 393** (pedido do dono em 22/12: ler o que a outra conta fez e ver o que falta), com dois defeitos provados e consertados. **A recusa atrás da folha**: desde a 392 a folha fica aberta quando a gravação é recusada, e a frase nasce na página de trás, coberta por ela; a régua que decide se a frase já está à vista (`recusaAVista`, fase 266) olhava só a posição e dizia que sim, e quem tocava em Desativar não via resposta nenhuma; hoje ela pergunta o que está por cima naquele ponto, e a frase aparece perto do botão, com o texto escrito no campo. **O pedido do outro turno**: ao designar o substituto, o `FOR UPDATE` passa pela política de UPDATE da 1803 e a linha sumia, de modo que o líder do outro turno lia *Pedido não encontrado ou já decidido* sobre um pedido que estava na tela dele; a pergunta de quem decide vem antes (`conferirQueDecide`), a mesma para designar e recusar. **E a data da Agenda** saía 3 px do quadrado do dia num celular de 360 px com a letra Maior, em sete cargos: a letra aumentada não tinha rodado nas duas fases de antes. **E a suíte da substituição reprovava de madrugada e no fim da tarde**, porque a atividade do teste caía no turno seguinte ao do líder escolhido; o sistema estava certo |
 | 395 | **A entrada desce primeiro, e as telas vêm atrás** (item 61(a) da pauta, no *continue* do dono em 22/12). **O código das trinta e oito telas descia de uma vez, com as letras dentro do estilo**: 554 KB comprimidos antes de a entrada aparecer, 12,4 segundos num celular com sinal fraco (400 kbps). Hoje a entrada desce com 127 KB e aparece em 3,8 segundos (de 3,5 para cerca de 1 segundo num 3G comum), e quem entra na mesma hora, com a senha guardada, vê o Dia da Casa em 9,6 segundos no total (eram 13,7). Cada tela é uma peça (`sobDemanda`, em `frontend/src/tela-sob-demanda.tsx`), e **todas descem sozinhas atrás**, o Dia na frente, e depois ficam guardadas no aparelho: a tela nunca aberta continua abrindo sem internet, que era a perda que a pauta apontava. A peça que não chega diz por quê, com Tentar de novo, e o menu fica de pé. As letras viraram arquivos à parte (no protótipo, que é um arquivo só, continuam embutidas). **Achado no caminho:** ao passar a guarda do aparelho para depois das telas, o plugin deixava calado de mandar a versão nova assumir a página, e o sistema não abriria sem internet nem o aviso de versão nova da 393 apareceria; as duas opções ficaram escritas no `vite.config.ts`. O `npm run ensaio:entrada` mede os tempos e prova o resto, e a `a-entrada-desce-primeiro` cobra que tela nova nasça como peça |
 | 396 | **O pedido de substituição nasce aberto e se decide uma vez** (activities/1805), o que a revisão do banco das 1803 e 1804 achou, feita junto da 395. **Pelo papel da aplicação, por fora das telas**, qualquer pessoa da casa designava alguém para uma atividade e em nome de outra, o pedido nascia já decidido com a coordenação como autora, e o pedido decidido se decidia de novo, trocando o motivo, quem pediu e quem decidiu; vinha da 0110, e nenhuma tela fazia isso. Hoje designar direto é só de quem decide aquela atividade e no próprio nome, o pedido só nasce aberto e na casa da atividade, só o pedido aberto se decide, no nome de quem decide, e a aplicação só escreve as colunas de cada passo. Provado como o papel da aplicação, antes e depois. **Para o dono** (PARA-A-REUNIAO item 61 (f) e (g)): quem decide pode decidir o próprio pedido, e passar a atividade adiante deixa o pedido aberto |
+| 404 | **A revisão geral de segurança e do que derruba o sistema, com a revisão do banco das 401 e 402** (pedidas pelo dono em 23/12). Feita com carga num servidor à parte, o `banco-de-dados` e o `auditor-seguranca-lgpd`, e cada achado provado antes do conserto. **O que derrubava:** treze lugares pediam uma segunda conexão com o banco segurando a primeira (são dez): com vinte pessoas gravando juntas, o sistema inteiro parava por quinze segundos e catorze gravações se perdiam; hoje oitenta terminam em 0,15 segundo, e a suíte reprova o próximo lugar (`test/setup/uma-conexao-so.ts`); 24 KB comprimidos, sem conta nenhuma, paravam o servidor por três segundos (hoje o comprimido é recusado sem abrir, e o corpo grande só é lido de quem tem sessão conferida no banco); um PDF de 330 bytes levava quase 2 GB (teto por página, dois desenhos por vez). **O que vazava ou se perdia:** o motivo da saída ia escrito nas atividades encerradas, que a casa inteira lê (activities/1810; sai também da auditoria); a conta da cozinha lia pela API o nome civil, o remédio e a ATA (hoje abre só o que está em `o-que-a-cozinha-abre.regra.ts`, e rota nova nasce fechada para ela); um registro que não entra segurava para sempre a fila sem internet do aparelho (hoje cada um responde por si, com frase, e a falha do momento fica pendente); o Gestor Geral gravava pela fila o que a porta direta recusa; o compromisso marcado no mesmo instante da saída passava sem decisão, e a atividade concluída no mesmo instante era cancelada por cima (1810); quem dispensou o item da rotina se perdia quando ele entrava depois, e a criança que foi e voltou trazia a lista repetida (routine/1811); e sete tabelas recusariam a própria função com um dono do banco que não fosse superusuário (medications/1812). **Para o servidor do Pão** (§12.13): o vigia que religa o serviço travado, o teto de memória, os logs que giram, o espaço em disco na Saúde da implantação, as duas chaves cobradas na partida, as cópias fechadas para os outros usuários da máquina, o serviço sem a senha do dono do banco. **E o site do protótipo** tenta de novo quando o GitHub se atrasa, e só publica o push deste repositório. | ✅ |
 | 403 | **As cores dos cargos** (escolhido pelo dono em 23/12, item 42 da pauta: *afinar com a cara nova*). Três cores de cargo eram, ao hex, a letra de uma pílula de estado: o educador a de concluída, o Líder Diurno a de atenção e a coordenação a de informação, contra a regra escrita no próprio `cargos.tsx`. Cada cargo fica na família que a equipe já conhece, em tom mais vivo, escolhido por conta e não a olho: letra branca com 5:1 ou mais, distância das quatro cores de estado, e distância entre dois cargos também para quem não distingue o vermelho do verde. O `as-cores-dos-cargos.spec.ts` refaz a conta, lendo o estado do `styles.css`. **E a foto grande abria com a barra do pé e as abas do perfil por cima**, desde a 399: o topo do perfil recorta o próprio desenho, e a folha aberta de dentro dele ficava presa ali; hoje o recorte sobe junto (`visual.css`, cobrado na `o-visual-numa-escala`) |
 | 402 | **A rotina que era só dela, avisada à casa nova** (escolhido pelo dono em 23/12, item 62(b)). Na transferência, o item individual da rotina da casa de antes é copiado para a casa nova decidir (`routine_from_transfer`, routine/1809): em A rotina da casa, *Trazer para a rotina* abre a folha de sempre já preenchida, e *Não precisa aqui* dispensa. Nada entra sozinho. Todos da casa leem, decide a equipe técnica e a coordenação, com o aviso no sino (sem o nome da criança nem o item) e uma linha por criança no *Esperando por você*. O que a casa de antes tinha recebido e não decidira segue com a criança |
 | 401 | **A saída pergunta dos compromissos** (escolhido pelo dono em 23/12, item 62(a): *perguntar na saída*). A folha da saída lista o que ainda está marcado para a criança, com a próxima data, e pede *Encerrar* ou *Manter na agenda* em cada um; sem uma resposta para cada, o banco recusa a saída inteira (`app_encerrar_na_saida`, activities/1808), de modo que o compromisso marcado entre abrir e confirmar não passa sem alguém ver. O encerrado sai da agenda e do Dia com o motivo da saída. A linha de hoje do item da rotina que era só dela se encerra junto, na saída e na transferência: ficava cobrada até o fim do dia. A folha continua aberta quando a gravação é recusada (antes fechava e perdia o motivo escrito) |
@@ -661,7 +662,7 @@ cd frontend && npm run prototipo
 ```
 
 O `globalSetup` do Jest derruba e recria o schema a cada rodada, roda as
-349 migrações em ordem e aplica os seeds (`seed.ts`, `seed-fase2.ts`, `seed-fase4.ts`).
+352 migrações em ordem e aplica os seeds (`seed.ts`, `seed-fase2.ts`, `seed-fase4.ts`).
 
 ### Os ensaios — e por que cada um existe
 
@@ -728,7 +729,7 @@ rede-acolher/
 │   │   │   ├── documentos/     o contrato da folha e o gerador de .docx
 │   │   │   └── common/         CPF, criptografia, segredo, fuso da instituição
 │   │   └── modules/       19 partições, cada uma dona das próprias migrações
-│   ├── test/              228 suítes (e2e contra PostgreSQL real + estáticas)
+│   ├── test/              229 suítes (e2e contra PostgreSQL real + estáticas)
 │   ├── scripts/           ensaio-carga.ts, migrador compilado
 │   └── assets/timbre.png  a marca da Fundação, usada no documento em Word
 ├── frontend/
@@ -3204,7 +3205,7 @@ crescimento. Vídeo não entra no álbum: um minuto de vídeo de celular pesa co
 npm run ensaio:producao
 ```
 
-Constrói, cria um banco virgem, aplica as 349 migrações **pelo binário
+Constrói, cria um banco virgem, aplica as 352 migrações **pelo binário
 compilado**, sobe o serviço e confere `/health`. Não publica nada e não toca no
 banco de trabalho.
 
@@ -3703,6 +3704,16 @@ responde.
 | A atualização no meio do plantão | o serviço termina o que recebeu (fase 393), e a tela avisa a versão nova | atualizar fora da troca de turno |
 | A internet da casa cai | a chamada, a passagem, a linha da ATA e a ocorrência ficam no aparelho e sobem depois | a folha de remédio de papel |
 | **A máquina, a energia ou a internet do Pão cai** | **nada dentro do sistema avisa: ele cai junto** | um aviso de fora: um serviço que abra `https://…/api/v1/health` de minuto em minuto e mande mensagem à TI; e o no-break |
+
+**O que protege por dentro, desde a revisão de 23/12:** o corpo grande só é lido de quem entrou,
+e o comprimido nunca; a página de PDF tem teto; em produção (`NODE_ENV=production`, no serviço)
+o servidor recusa subir sem `SESSION_PEPPER` e `CREDENTIAL_KEY` próprias; o serviço não recebe a
+senha do dono do banco; o `.env` fica `640`, do root e do grupo `rede-acolher`; a pasta
+`/opt/rede-acolher` é do root; e toda cópia nasce fechada (`umask 077`). O `instalar.sh` confere.
+
+**O que só alguém de fora dá:** o aviso externo de queda, o no-break, a cópia cifrada fora do
+prédio, o limite de pedidos por endereço no proxy, a aprovação de quem manda código pelo GitHub
+e um teste de invasão feito por terceiro antes de abrir para as oito casas (PARA-A-REUNIAO, A20).
 
 A regra que nasceu da medida: **quem segura uma conexão com o banco não pede outra**. São dez
 para o sistema inteiro, e treze lugares pediam a segunda para anotar a auditoria: com vinte

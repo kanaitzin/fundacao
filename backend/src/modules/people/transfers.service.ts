@@ -265,7 +265,9 @@ export class TransfersService {
       if (!ex?.ha) return 0;
       const { rows: [n] } = await c.query(
         `SELECT count(*)::int AS n FROM routine_from_transfer
-          WHERE person_id = $1 AND to_house_id = $2 AND decision IS NULL`, [t.person_id, t.to_house]);
+          WHERE person_id = $1 AND to_house_id = $2 AND decision IS NULL
+            AND EXISTS (SELECT 1 FROM house_stay s WHERE s.person_id = $1 AND s.house_id = $2
+                           AND s.status = 'ativa' AND arrived_at >= s.started_at)`, [t.person_id, t.to_house]);
       return n.n as number;
     });
     if (itensDaRotina > 0) {

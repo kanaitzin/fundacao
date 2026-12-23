@@ -103,6 +103,35 @@ describe('Os arquivos do servidor do Pão', () => {
     expect(Number(/^OOMScoreAdjust=(-?\d+)$/m.exec(servico)?.[1])).toBeGreaterThan(0);
   });
 
+  it('o serviço roda em produção, sem a conta dona do banco e sem escrever no próprio programa (fase 404)', () => {
+    const servico = ler('scripts/servidor/rede-acolher.service');
+    expect(servico).toMatch(/^Environment=NODE_ENV=production$/m);
+    expect(servico).toMatch(/^UnsetEnvironment=.*\bDATABASE_URL\b/m);
+    expect(servico).toMatch(/^ProtectSystem=strict$/m);
+    /* O root roda a cópia dele, fora da pasta do sistema. */
+    const cron = ler('scripts/servidor/rede-acolher-vigia.cron').split('\n').filter((l) => /^\*/.test(l));
+    expect(cron).toEqual(['* * * * * root /usr/local/sbin/rede-acolher-vigia']);
+  });
+
+  it('toda cópia de dado nasce fechada para os outros usuários da máquina (fase 404)', () => {
+    for (const f of ['backup', 'arquivar-wal', 'base-do-banco', 'copiar-arquivos', 'restaurar', 'restaurar-ponto-no-tempo']) {
+      const linhas = ler(`scripts/${f}.sh`).split('\n');
+      const i = linhas.indexOf('umask 077');
+      expect([f, i > 0]).toEqual([f, true]);
+      const antes = linhas.slice(0, i).filter((l) => l.trim() && !l.startsWith('#') && !l.startsWith('set '));
+      expect([f, antes]).toEqual([f, []]);
+    }
+  });
+
+  it('o site só publica o push deste repositório, com as ações presas à versão conferida (fase 404)', () => {
+    const publica = ler('.github/workflows/prototipo-no-ar.yml');
+    expect(publica).toContain("github.event.workflow_run.event == 'push'");
+    expect(publica).toContain('github.event.workflow_run.head_repository.full_name == github.repository');
+    for (const w of ['prototipo-no-ar.yml', 'suite.yml']) {
+      for (const [, versao] of ler(`.github/workflows/${w}`).matchAll(/uses: \S+@(\S+)/g)) expect(versao).toMatch(/^[0-9a-f]{40}$/);
+    }
+  });
+
   describe('o vigia (fase 404)', () => {
     /* `curl`, `pg_isready` e `systemctl` de mentira, no começo do PATH; o vigia é o de verdade. */
     const rodar = () => {

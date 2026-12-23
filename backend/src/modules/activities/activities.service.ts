@@ -7,6 +7,7 @@ import { DatabaseService } from '../../kernel/database/database.service';
 import { AuditService } from '../../kernel/audit/audit.service';
 import { EventBus } from '../../kernel/events/event-bus.service';
 import { AuthenticatedUser } from '../../kernel/contracts';
+import { NAO_ESTA_NA_CASA } from './agenda.service';
 import { quantos } from '../../kernel/common/quantos';
 import { FRASE_NAO_ACOMPANHA } from '../identity';
 
@@ -454,6 +455,9 @@ export class ActivitiesService {
         [input.houseId, input.personId ?? null, input.kind ?? 'outro', input.title,
          input.scheduledAt, input.reason, input.instructions ?? null, user.id]);
       return r.id;
+    }).catch((e: any) => {
+      if (String(e?.message ?? '').includes('crianca_nao_esta_na_casa')) throw new ConflictException(NAO_ESTA_NA_CASA);
+      throw e;
     });
     await this.audit.log({
       action: 'activity.create_urgent', actorId: user.id, houseId: input.houseId,
