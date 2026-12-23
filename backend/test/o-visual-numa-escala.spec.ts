@@ -15,7 +15,9 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
-const CSS = readFileSync(join(__dirname, '..', '..', 'frontend', 'src', 'styles.css'), 'utf8')
+/* As duas folhas da tela: a de sempre e a camada do visual (fase 399). */
+const CSS = ['styles.css', 'visual.css']
+  .map((f) => readFileSync(join(__dirname, '..', '..', 'frontend', 'src', f), 'utf8')).join('\n')
   .replace(/\/\*[\s\S]*?\*\//g, '');
 
 /** A escala da letra, em px. */
@@ -68,5 +70,23 @@ describe('O visual numa escala só', () => {
     expect(camada).toMatch(/width:auto/);
     expect(CSS).toMatch(/:where\(\.conteudo\) :where\(h2\)\s*\{\s*font-size:22px/);
     expect(CSS).toMatch(/:where\(\.conteudo\) :where\(h2\), \.titulo-da-tela, \.diahead h2\s*\{\s*font-size:26px/);
+  });
+
+  it('a letra pedida é uma letra que o navegador aceita (fase 399)', () => {
+    // `"Plus Jakarta Sans", inherit` é inválido: a declaração inteira é descartada, e o
+    // menu, a barra do pé e os botões do alto saíram em Arial até a fase 399.
+    const ruins = declaracoes(/^font-family$/).filter((d) => /,\s*inherit\b/.test(d));
+    expect(ruins).toEqual([]);
+    // O botão não herda a letra da página sozinho.
+    expect(CSS).toMatch(/button, input, select, textarea\s*\{\s*font-family:inherit/);
+  });
+
+  it('a camada do visual é só da tela, e a letra branca vai sobre o painel (fase 399)', () => {
+    const visual = readFileSync(join(__dirname, '..', '..', 'frontend', 'src', 'visual.css'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '');
+    const antes = visual.slice(0, visual.indexOf('@media screen'));
+    // Fora do @media screen só há as variáveis e a letra do botão: a capa e o painel não vão ao papel.
+    expect(antes).not.toMatch(/\.capa|\.navegacao|\.diahead/);
+    expect(visual).toMatch(/--painel:linear-gradient/);
   });
 });

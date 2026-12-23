@@ -95,7 +95,7 @@ export function TrabalhoSocial({ papel, houseId }: { papel: string; houseId: str
   return (
     <>
       <div className="eyebrow">Fundação · {p.total.casas} casas</div>
-      <h2>O trabalho social</h2>
+      <div className="capa"><h2>O trabalho social</h2></div>
       <p className="mutetxt">
         De {dia(p.periodo.de)} a {dia(p.periodo.ate)}. Aqui está o que o
         acolhimento produziu no período. O dia a dia fica nas telas da casa.

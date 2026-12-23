@@ -166,7 +166,7 @@ export function Portaria({ houseId: casaDeTrabalho, casaLabel: rotuloDeTrabalho,
        de oito casas, esmaeciam DEPOIS, com a letra clara no meio do caminho (o ensaio de
        acessibilidade mediu o AI1 a 1,28:1). Esmaece uma vez, ao abrir. */
     <div className="tela-da-portaria">
-      <h2 className="ff">Portaria</h2>
+      <div className="capa"><h2 className="ff">Portaria</h2></div>
       {casas && casas.casas.length > 1 && (
         <FaixaDasCasas casas={casas.casas} ativa={houseId} onEscolher={(id) => { setEscolhida(id); setBusca(''); }} />
       )}

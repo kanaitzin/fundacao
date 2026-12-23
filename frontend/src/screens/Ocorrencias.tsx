@@ -302,7 +302,7 @@ export function Ocorrencias({ houseId, papel }: { houseId: string; papel: string
         */}
       {cobrancas.length > 0 && (
         /* O AVISO QUE ABRE (fase 377): fechado numa linha com quantos relatos faltam. */
-        <AvisoQueAbre chave="falta-o-seu-relato" tom="c-warn" quantos={cobrancas.length}
+        <AvisoQueAbre chave="falta-o-seu-relato" desenho="escrever" tom="c-warn" quantos={cobrancas.length}
                       titulo="Falta o seu relato">
           {cobrancas.map((k) => (
             <div key={k.id} className="row">

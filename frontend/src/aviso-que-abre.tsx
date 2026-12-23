@@ -11,8 +11,12 @@
  * vista (a regra da fase 230). O que se recolhe é só a lista.
  */
 import { useState, type ReactNode } from 'react';
+import { Icone } from './icones';
 
-export function AvisoQueAbre({ titulo, quantos, tom, destaque, chave, aberto: inicial = false, children }: {
+/** O desenho de cada tom (fase 399), no lugar do triângulo: diz do que o aviso trata antes da palavra. */
+const DESENHO: Record<string, string> = { 'c-crit': 'alerta', 'c-warn': 'alerta', 'c-info': 'sino', 'c-brand': 'conquista' };
+
+export function AvisoQueAbre({ titulo, quantos, tom, destaque, chave, desenho, aberto: inicial = false, children }: {
   titulo: ReactNode;
   /** Quantos itens a lista tem: vai na pílula ao lado do título. */
   quantos: number;
@@ -22,6 +26,8 @@ export function AvisoQueAbre({ titulo, quantos, tom, destaque, chave, aberto: in
   destaque?: ReactNode;
   /** Nome curto e único na tela, para o aria-controls e para os ensaios. */
   chave: string;
+  /** O desenho do azulejo, quando o do tom não serve. */
+  desenho?: string;
   aberto?: boolean;
   children: ReactNode;
 }) {
@@ -30,7 +36,7 @@ export function AvisoQueAbre({ titulo, quantos, tom, destaque, chave, aberto: in
     <section className={`aviso-que-abre ${tom ? `notice ${tom}` : 'card'}`} data-aviso={chave}>
       <button type="button" className="aviso-cabeca" aria-expanded={aberto}
               aria-controls={`aviso-${chave}`} onClick={() => setAberto(!aberto)}>
-        <span className="vinculo-triangulo" aria-hidden="true">▸</span>
+        <span className="aviso-desenho" aria-hidden="true"><Icone nome={desenho ?? DESENHO[tom ?? ''] ?? 'acolhidos'} tamanho={19} /></span>
         <b className="aviso-titulo">{titulo}</b>
         <span className="pill aviso-quantos">{quantos}</span>
         <span className="aviso-acao">{aberto ? 'Fechar' : 'Abrir'}</span>

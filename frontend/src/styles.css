@@ -375,7 +375,7 @@ input {
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
   border:1px solid transparent; background:transparent; color:var(--muted);
   border-radius:var(--r-md); padding:8px 6px 9px; font-size:12px; font-weight:700;
-  line-height:1.15; cursor:pointer; font-family:"Plus Jakarta Sans",inherit;
+  line-height:1.15; cursor:pointer; font-family:"Plus Jakarta Sans","Atkinson Hyperlegible",system-ui,sans-serif;
   min-height:54px;
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
@@ -1117,7 +1117,7 @@ textarea{
     display:flex; align-items:center; gap:10px; width:100%;
     border:1px solid transparent; background:transparent; color:var(--ink-2);
     border-radius:var(--r-sm); padding:8px 11px; font-size:14px; font-weight:600;
-    line-height:1.2; cursor:pointer; font-family:"Plus Jakarta Sans",inherit;
+    line-height:1.2; cursor:pointer; font-family:"Plus Jakarta Sans","Atkinson Hyperlegible",system-ui,sans-serif;
     text-align:left;
   }
   .portas-lateral button .icone{ flex:none; color:var(--muted) }
@@ -3022,7 +3022,7 @@ label{ letter-spacing:-.005em }
 .demochips{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px }
 .chipbtn{
   border-radius:10px; padding:9px 8px; min-height:40px; text-align:center; line-height:1.2;
-  font-family:"Plus Jakarta Sans", inherit; font-weight:700; color:var(--brand-solid);
+  font-family:"Plus Jakarta Sans","Atkinson Hyperlegible",system-ui,sans-serif; font-weight:700; color:var(--brand-solid);
   transition:background-color var(--mov-curto) var(--curva-padrao), border-color var(--mov-curto) var(--curva-padrao);
 }
 .chipbtn:last-child:nth-child(odd){ grid-column:1 / -1 }

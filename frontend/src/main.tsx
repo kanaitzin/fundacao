@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles.css';
+import './visual.css';
 import { ligarBotaoQueGrava } from './botao-que-grava';
 import { BarreiraDeErro } from './barreira-de-erro';
 import { procurarVersaoNova } from './versao-nova';

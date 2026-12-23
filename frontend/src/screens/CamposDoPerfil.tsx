@@ -55,7 +55,7 @@ export function CamposDoPerfil({ houseId, casaLabel }: { houseId: string; casaLa
 
   return (
     <>
-      <h2 className="ff">O que o plantão vê no perfil</h2>
+      <div className="capa"><h2 className="ff">O que o plantão vê no perfil</h2></div>
       <Explica resumo={<>{casaLabel}. O educador em plantão vê estes campos do perfil das crianças desta casa.</>}>
         {casaLabel}. O educador em plantão vê estes campos do perfil das crianças desta casa.
         Desligar não apaga nada: a equipe técnica continua vendo, e quem estiver no plantão lê

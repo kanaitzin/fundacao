@@ -306,7 +306,7 @@ export function Acolhidos({ houseId, casaLabel, papel, abrir, paraALista }: {
       {observar.length > 0 && (
         /* O AVISO QUE ABRE (fase 377, pedido de 13/12): nasce fechado numa linha, com quantas
            saídas pedem atenção; um toque abre o nome, a situação, o motivo e quem decidiu. */
-        <AvisoQueAbre chave="saidas-de-hoje" quantos={observar.length}
+        <AvisoQueAbre chave="saidas-de-hoje" desenho="saida" quantos={observar.length}
           titulo={<>Saídas de hoje, {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' })}: atenção</>}>
           {observar.map((o) => (
             <div key={o.personId}>
@@ -346,7 +346,7 @@ export function Acolhidos({ houseId, casaLabel, papel, abrir, paraALista }: {
         /* O AVISO QUE ABRE (fase 377): fechado numa linha com quantos estão fora; o retorno
            ainda não registrado fica à vista mesmo fechado, com o nome. Um toque abre cada
            criança com a hora da volta, com quem está, o Relato, os Remédios e o Chegou. */
-        <AvisoQueAbre chave="com-a-familia" quantos={fora.length} titulo="Com a família"
+        <AvisoQueAbre chave="com-a-familia" desenho="casas" quantos={fora.length} titulo="Com a família"
           destaque={fora.some((c) => c.atrasado) ? (
             <span className="pill c-crit">
               {fora.filter((c) => c.atrasado).map((c) => c.quem.split(' ')[0]).join(', ')}: retorno ainda não registrado

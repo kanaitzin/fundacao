@@ -1,0 +1,371 @@
+/* ============================================================
+   O VISUAL DA CASA (fase 399, pedido de 22/12: "as telas e os botões
+   podem ser mais bonitos, vamos superar" o sistema dos atestados)
+   ------------------------------------------------------------
+   A última camada, por cima do `styles.css`, e só para a TELA: o papel
+   continua com as regras do bloco A TELA NO PAPEL.
+
+   A REGRA DO DESENHO: uma área de cor forte por tela. No computador ela é a
+   coluna, um painel na cor da Fundação com a marca em branco, e a capa da
+   tela é clara. No celular não há coluna, e a cor forte é a capa. O resto é
+   quase neutro: fundo no tom do tema, cartão branco, sombra larga e leve.
+
+   O QUE NÃO MUDA: as cores que querem dizer alguma coisa (estado, autor,
+   cargo e casa), os nomes dos botões, a ordem das telas, o alvo de toque e a
+   altura da barra do pé. O painel e a capa usam a cor da marca do tema.
+   ============================================================ */
+
+/* A LETRA DO BOTÃO. O navegador não passa a letra da página ao botão, e a coluna,
+   a barra do pé e os botões do alto saíam em Arial: a declaração escrita como
+   `"Plus Jakarta Sans", inherit` é inválida, e era descartada inteira. */
+button, input, select, textarea{ font-family:inherit }
+.tabbar button, .portas-lateral button, .iconbtn, .acolhe-botao, .chipbtn, .aba-perfil,
+.roteiro-passo b, .irmas-lista button, .menu-modo-botao, .favoritos-botao{
+  font-family:"Plus Jakarta Sans","Atkinson Hyperlegible",system-ui,sans-serif;
+}
+
+:root{
+  --coracao:url("./assets/coracao.svg");
+  /* O painel: do tom fundo da marca ao tom vivo. Sempre com letra branca. */
+  --painel:linear-gradient(172deg, var(--navy) 0%, var(--brand-solid) 100%);
+  --painel-passar:rgba(255,255,255,.12);
+  --painel-ativo:#FFFFFF; --painel-ativo-tinta:var(--navy);
+  /* O tom vivo de cada tema: a marca é escura para levar letra branca, e misturada ao branco
+     dava um azul acinzentado. Só tinge fundo; nunca é letra nem botão. */
+  --viva:#3BA3EE;
+  /* A capa clara e o fundo da página. */
+  --capa:linear-gradient(100deg, color-mix(in srgb, var(--viva) 30%, var(--surface)), color-mix(in srgb, var(--viva) 12%, var(--surface)));
+  --tela:linear-gradient(165deg, var(--ground), color-mix(in srgb, var(--viva) 11%, var(--ground)));
+  /* A sombra leva a tinta da marca. */
+  --sombra-cartao:0 1px 2px color-mix(in srgb, var(--navy) 6%, transparent), 0 16px 32px -24px color-mix(in srgb, var(--navy) 38%, transparent);
+  --sombra-botao:0 1px 2px color-mix(in srgb, var(--navy) 24%, transparent), 0 10px 18px -10px color-mix(in srgb, var(--brand-solid) 75%, transparent);
+  --sombra-leve:0 1px 2px color-mix(in srgb, var(--navy) 8%, transparent), 0 6px 14px -10px color-mix(in srgb, var(--navy) 30%, transparent);
+}
+:root:not([data-theme]), :root[data-theme="light"]{ --ground:#F0F6FC; --raised:#F6FAFE; --sunken:#E4EDF7; --line:#D8E3EF }
+:root[data-theme="rosa"]{ --viva:#EE5FA7 } :root[data-theme="azul"]{ --viva:#22A7E8 }
+:root[data-theme="verde"]{ --viva:#3DBE6B } :root[data-theme="colorido"]{ --viva:#A05CF0 } :root[data-theme="rs"]{ --viva:#35B45F }
+:root[data-theme="dark"]{
+  --viva:#2C6FA8;
+  --painel:linear-gradient(172deg, #0B1D30, #123456); --painel-ativo:#1F5E9E; --painel-ativo-tinta:#FFFFFF;
+  --sombra-cartao:0 1px 2px rgba(0,0,0,.4), 0 16px 32px -24px rgba(0,0,0,.8);
+  --sombra-botao:0 1px 2px rgba(0,0,0,.5), 0 10px 18px -10px rgba(0,0,0,.8); --sombra-leve:0 1px 2px rgba(0,0,0,.4);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme]){
+    --viva:#2C6FA8; --ground:#0C1219; --raised:#1C2833; --sunken:#0F1720; --line:#26333F;
+    --painel:linear-gradient(172deg, #0B1D30, #123456); --painel-ativo:#1F5E9E; --painel-ativo-tinta:#FFFFFF;
+    --sombra-cartao:0 1px 2px rgba(0,0,0,.4), 0 16px 32px -24px rgba(0,0,0,.8);
+    --sombra-botao:0 1px 2px rgba(0,0,0,.5), 0 10px 18px -10px rgba(0,0,0,.8); --sombra-leve:0 1px 2px rgba(0,0,0,.4);
+  }
+}
+
+@media screen{
+/* ---------- O fundo ---------- */
+body::before{ content:""; position:fixed; inset:0; z-index:-1; background:var(--tela); pointer-events:none }
+:root[data-theme="colorido"] body::before, :root[data-theme="rs"] body::before{ content:none }
+
+/* ---------- O alto ---------- */
+.appbar{ background:var(--surface) }
+:root[data-theme="rosa"] .appbar, :root[data-theme="azul"] .appbar, :root[data-theme="verde"] .appbar{ border-bottom:1px solid var(--line) }
+.iconbtn, .appbar .btn.ghost{
+  background:var(--surface); border:1px solid var(--line); color:var(--titulo); box-shadow:var(--sombra-leve);
+}
+.appbar .btn.ghost{ font-weight:700 }
+.iconbtn:hover, .appbar .btn.ghost:hover{ background:var(--brand-soft); border-color:var(--brand); color:var(--titulo) }
+/* O número do sino no meio do selo. */
+.badge{ display:grid; place-items:center; min-width:20px; height:20px; padding:0 4px; line-height:1; border-radius:999px; font-family:"Plus Jakarta Sans",sans-serif; font-weight:800 }
+/* A palavra do menu tinha a perna do "g" cortada: a caixa do rótulo é da altura da linha. */
+.tabbar .rotulo, .portas-lateral .rotulo{ padding-bottom:3px; margin-bottom:-3px }
+.troca-casa{ border-width:1px; box-shadow:var(--sombra-leve); background:var(--surface) }
+
+/* ---------- A capa de cada tela ----------
+   O título, a frase e os números da tela num bloco só, com o coração da marca
+   atrás. O coração é enfeite: não é lido nem recebe toque. */
+.capa, .diahead:not(.perfil-topo), .titulo-da-tela, .topo-da-tela{
+  position:relative; isolation:isolate; overflow:hidden; border-radius:20px;
+  background:var(--capa); color:var(--ink); padding:22px 26px; margin:0 0 16px;
+}
+.diahead:not(.perfil-topo){ align-items:center }
+.capa::after, .diahead:not(.perfil-topo)::after, .titulo-da-tela::after, .topo-da-tela::after{
+  content:""; position:absolute; z-index:-1; right:-14px; top:50%; width:190px; height:172px;
+  transform:translateY(-46%) rotate(8deg); pointer-events:none;
+  background:var(--brand); opacity:.13;
+  -webkit-mask:var(--coracao) center / contain no-repeat; mask:var(--coracao) center / contain no-repeat;
+}
+.capa h2, .diahead:not(.perfil-topo) h2, .titulo-da-tela, .topo-da-tela h2{
+  color:var(--titulo); font-size:28px; font-weight:800; letter-spacing:-.025em; line-height:1.15; margin:0;
+}
+.titulo-da-tela{ margin:0 0 16px }
+.capa .eyebrow, .diahead:not(.perfil-topo) .eyebrow{ margin:0 0 2px; font-size:13px; font-weight:700; color:var(--ink-2) }
+.capa .mutetxt, .diahead:not(.perfil-topo) .mutetxt, .topo-da-tela .mutetxt{ color:var(--ink-2) }
+
+/* ---------- O título de seção ----------
+   Era caixa-alta de 11 px com um fio até o fim da linha, em toda parte. */
+.eyebrow{
+  font-size:15px; font-weight:800; letter-spacing:-.01em; text-transform:none; color:var(--titulo); margin:24px 0 10px;
+}
+.eyebrow::after{ content:none }
+.conteudo h3, .sheet h3{ color:var(--titulo) }
+.sheet .eyebrow, .card .eyebrow{ font-size:14px; margin:18px 0 8px }
+label, label.f{ color:var(--titulo) }
+
+/* ---------- O cartão ---------- */
+.card, .sheet .card{ border-color:var(--line) }
+.card{ border-radius:20px; box-shadow:var(--sombra-cartao) }
+.card .card{ border-radius:16px; box-shadow:none }
+.card.raise{ box-shadow:var(--sombra-cartao) }
+.pessoas .pessoa-cartao, .contato-cartao, .visitante, .cartao-linha{ border-radius:16px }
+.visitante, .cartao-linha{ box-shadow:var(--sombra-cartao) }
+.quadro-numero, .quadro-ficha b, .numeros b, .refeicao-numeros dd{ font-family:"Plus Jakarta Sans","Atkinson Hyperlegible",sans-serif; font-variant-numeric:tabular-nums }
+.quadro-heroi{ background:var(--capa); border-color:transparent }
+.quadro-heroi, .quadro-ficha, .quadro-grafico{ border-radius:20px; box-shadow:var(--sombra-cartao) }
+
+/* ---------- O botão ----------
+   O principal tem volume: um fio de luz em cima e a sombra na cor dele. O
+   alternativo e o secundário são brancos, com sombra leve; o que os separa é a
+   tinta, da marca num e do título no outro. Todo botão sobe um pixel no
+   ponteiro e afunda no toque. */
+.btn{ font-weight:800; min-height:46px; border-radius:12px }
+.btn.sm{ min-height:38px; font-weight:700 }
+.btn:not(.sec):not(.ghost):not(:disabled), .btn.sec[aria-pressed="true"]:not(:disabled){
+  background:linear-gradient(180deg, color-mix(in srgb, var(--brand-solid) 94%, #fff), var(--brand-solid) 60%);
+  color:var(--on-solid); box-shadow:var(--sombra-botao), inset 0 1px 0 rgba(255,255,255,.18);
+}
+.btn.sec:not([aria-pressed="true"]):not(:disabled){
+  border:1px solid color-mix(in srgb, var(--brand) 38%, var(--line)); box-shadow:var(--sombra-leve);
+}
+.btn.ghost:not(:disabled){ background:var(--surface); border:1px solid var(--line); color:var(--titulo); font-weight:700; box-shadow:var(--sombra-leve) }
+@media (hover:hover){
+  .btn:not(.sec):not(.ghost):not(:disabled):hover{ background:color-mix(in srgb, var(--brand-solid) 84%, var(--navy)) }
+  .btn.sec:not(:disabled):not([aria-pressed="true"]):hover, .btn.ghost:not(:disabled):hover{ background:var(--brand-soft); border-color:var(--brand) }
+}
+@media (hover:hover) and (prefers-reduced-motion: no-preference){
+  .btn:not(:disabled):hover, .iconbtn:hover, .roteiro-passo:hover{ transform:translateY(-1px) }
+  .btn:not(:disabled):active, .iconbtn:active, .roteiro-passo:active{ transform:translateY(1px) }
+}
+
+/* ---------- O campo ---------- */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea{
+  background-color:var(--surface); border-width:1px;
+}
+
+/* ---------- As abas de dentro ---------- */
+.filtros{ background:var(--surface); border-color:var(--line); box-shadow:var(--sombra-leve); border-radius:16px; padding:5px }
+.filtros button{ border-radius:12px; color:var(--titulo) }
+.filtros button.on{ box-shadow:var(--sombra-botao); background:var(--brand-solid); color:var(--on-solid) }
+
+/* ---------- As telas irmãs ---------- */
+.irmas{ background:transparent; border:0; padding:0; margin:0 0 12px }
+.irmas-titulo{ font-size:14px; letter-spacing:0; text-transform:none; color:var(--titulo) }
+.irmas-lista button{ border-radius:999px; background:transparent; color:var(--ink-2) }
+.irmas-lista button:hover{ background:var(--surface); color:var(--titulo) }
+.irmas-lista button.on{ background:var(--surface); border-color:transparent; color:var(--titulo); font-weight:800; box-shadow:var(--sombra-leve) }
+.irmas-fixar{ border-radius:999px; background:transparent }
+
+/* ---------- O aviso e a pílula ----------
+   Sem o acento curvo na borda: o fundo tingido e o desenho já dizem o tom. */
+.notice{ box-shadow:none; padding:12px 16px; border-radius:16px; border-color:color-mix(in srgb, var(--c) 26%, transparent) }
+.pill{ border-color:color-mix(in srgb, var(--c) 22%, transparent) }
+.aviso-que-abre, .aviso-que-abre.card, .aviso-que-abre.notice{ border-radius:16px; padding:0 }
+.aviso-cabeca{ gap:12px; padding:9px 14px 9px 10px; min-height:52px }
+.aviso-desenho{
+  flex:none; width:34px; height:34px; border-radius:10px; display:grid; place-items:center;
+  background:color-mix(in srgb, var(--c, var(--brand)) 20%, var(--surface)); color:var(--ct, var(--brand));
+}
+.aviso-desenho .icone{ margin:0 }
+.aviso-titulo{ font-family:"Plus Jakarta Sans",sans-serif; font-size:15px; font-weight:800; letter-spacing:-.01em }
+.aviso-acao{ display:inline-flex; align-items:center; gap:8px; text-decoration:none; font-size:14px; font-weight:700 }
+.aviso-acao::after{
+  content:""; width:7px; height:7px; border-right:2px solid currentColor; border-bottom:2px solid currentColor;
+  transform:translateY(-2px) rotate(45deg); transition:transform var(--mov-curto) var(--curva-padrao);
+}
+.aviso-cabeca[aria-expanded="true"] .aviso-acao::after{ transform:translateY(2px) rotate(225deg) }
+.aviso-destaque, .aviso-itens{ padding-left:56px }
+
+/* ---------- O roteiro do turno ---------- */
+.roteiro-passo{ border-radius:16px; padding:10px 14px; min-height:64px; box-shadow:var(--sombra-cartao); transition:transform var(--mov-curto) var(--curva-padrao) }
+.roteiro-passo:not(.roteiro-espera):not(.roteiro-feito){ border-color:var(--line) }
+.roteiro-icone{ width:38px; height:38px; border-radius:12px; background:var(--brand-soft); color:var(--brand) }
+.roteiro-icone .icone{ margin:0 }
+.roteiro-texto b{ font-size:16px; font-weight:800; color:var(--titulo) }
+.roteiro-espera .roteiro-icone{ background:color-mix(in srgb, var(--c) 26%, var(--surface)) }
+.roteiro-feito .roteiro-icone{ background:color-mix(in srgb, var(--emerald) 24%, var(--surface)) }
+
+/* Três passos: no celular o terceiro ocupa a linha dele, e no computador são três colunas. */
+@media (max-width:719px){ .roteiro-do-turno:has(> :nth-child(3):last-child) > :last-child{ grid-column:1 / -1 } }
+@media (min-width:720px){ .roteiro-do-turno:has(> :nth-child(3):last-child){ grid-template-columns:repeat(3, minmax(0, 1fr)) } }
+
+/* ---------- A linha do dia ----------
+   A categoria mora no ponto do trilho e no azulejo do desenho; a borda larga
+   de um lado só, curva nos cantos, saiu. */
+.linha .ev .corpo, .linha .ev.feito-ok .corpo{ border-left:1px solid var(--line); border-radius:16px; box-shadow:var(--sombra-cartao) }
+.linha .ev.feito .corpo{ box-shadow:none }
+.linha .ev.feito-ok .corpo{ border-left-color:var(--feito-borda) }
+.linha .ev::before{ box-shadow:0 0 0 4px color-mix(in srgb, var(--cat, var(--line-2)) 20%, var(--ground)) }
+.linha .ic{ width:32px; height:32px; background:color-mix(in srgb, var(--cat, var(--line)) 22%, var(--surface)) }
+.linha .catrot{ text-transform:none; letter-spacing:0; font-size:13px; font-weight:600 }
+
+/* O bloco dentro do cartão e o guia: sem a borda curva de um lado só. */
+.bloco{ border-radius:12px }
+.bloco.destaque{ border-left:0 }
+.bloco.compl{ border:1px dashed var(--line-2) }
+.dia-item{ border-left:1px solid var(--line); border-radius:12px; padding:10px 14px }
+.dia-item .ic{ width:26px; height:26px; margin:-3px 0 0 -4px; padding:0; border-radius:10px; display:grid; place-items:center; color:var(--ink); background:color-mix(in srgb, var(--cat, var(--slate)) 24%, var(--surface)) }
+.guia-abas li{ border-left-width:1px }
+
+/* A chamada da casa: a cor da casa numa barra reta, por dentro do cartão. */
+.chamada-da-casa > .chamadacard{ border-left:1px solid var(--line); position:relative; padding-left:28px }
+.chamada-da-casa > .chamadacard::before{
+  content:""; position:absolute; left:12px; top:16px; bottom:16px; width:5px; border-radius:999px; background:var(--cor-da-casa);
+}
+.chamada-da-casa > .chamadacard.feito-ok{ border-left-color:var(--feito-borda) }
+
+/* As contas em blocos: a cor do estado fica no número; o cartão é igual aos outros. */
+.painel .tile{ border-left:1px solid var(--line); border-radius:16px; padding:14px 16px; box-shadow:var(--sombra-cartao) }
+.painel .tile b{ font-size:28px; line-height:1.1 }
+
+/* Os rótulos miúdos em caixa-alta viram palavra comum. */
+.membro-dados dt, .vinculo-tipo, .troca-casa-texto small, .acolhe-voz-fala small, .bloco small, .tabela td[data-rotulo]:not(:empty)::before{
+  text-transform:none; letter-spacing:0; font-size:12px; font-weight:700;
+}
+.membro{ box-shadow:none }
+.card .membro{ border-color:var(--line) }
+
+/* ---------- As tabelas ---------- */
+.tablewrap{ border-radius:20px; background:var(--surface); box-shadow:var(--sombra-cartao) }
+.tabela thead th{ background:var(--brand-soft); color:var(--titulo); font-size:13px; letter-spacing:0; text-transform:none; font-weight:800 }
+
+/* ---------- O perfil ---------- */
+.perfil-topo{ box-shadow:var(--sombra-cartao); isolation:isolate }
+.perfil-topo::before{ z-index:-2; background:var(--capa) }
+.perfil-topo::after{
+  content:""; position:absolute; z-index:-1; right:18px; top:-34px; width:150px; height:136px; pointer-events:none;
+  background:var(--brand); opacity:.13; clip-path:inset(34px 0 34px 0);
+  -webkit-mask:var(--coracao) center / contain no-repeat; mask:var(--coracao) center / contain no-repeat;
+}
+.perfil-topo h2{ color:var(--titulo); font-weight:800 }
+.ficha-geral li{ border-color:transparent; background:var(--raised); border-radius:12px }
+.acoes-do-perfil{ background:transparent; border:0; padding:0 }
+.aba-perfil{ border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--titulo); box-shadow:var(--sombra-leve) }
+.aba-perfil.on{ background:var(--aba); border-color:var(--aba); color:#fff }
+.aba-perfil.on .icone{ color:#fff }
+
+/* ---------- A folha Mais ---------- */
+.mais-grade > button.card.row{ border-radius:16px; box-shadow:var(--sombra-leve); gap:10px }
+.mais-grade .porta-icone{ width:34px; height:34px; display:grid; place-items:center; border-radius:10px; background:var(--brand-soft); color:var(--brand) }
+.mais-grade b.ff{ color:var(--titulo) }
+
+/* ---------- O que flutua ---------- */
+.sheet, .sheet.modal{ border-radius:20px }
+.sheet h3, .sheet.modal h3{ font-weight:800 }
+.acolhe-botao{ background:var(--painel); box-shadow:0 2px 6px color-mix(in srgb, var(--navy) 25%, transparent), 0 16px 28px -10px color-mix(in srgb, var(--navy) 60%, transparent) }
+.troca-cargo{ background:transparent; border-bottom:1px solid var(--line) }
+
+/* ---------- A entrada ----------
+   A faixa da Fundação no alto, com o coração, e o cartão por cima dela. */
+.loginwrap{ position:relative; isolation:isolate; overflow:hidden; background:var(--tela) }
+.loginwrap::before{
+  content:""; position:absolute; z-index:-2; left:0; right:0; top:0; height:min(56%, 460px);
+  background:var(--painel); border-radius:0 0 50% 50% / 0 0 8vw 8vw;
+}
+.loginwrap::after{
+  content:""; position:absolute; z-index:-1; right:max(-60px, calc(50% - 660px)); top:-50px; width:430px; height:388px; pointer-events:none;
+  background:#fff; opacity:.09;
+  -webkit-mask:var(--coracao) center / contain no-repeat; mask:var(--coracao) center / contain no-repeat;
+}
+.logincard{ border:1px solid var(--line) }
+.logincard h1, :root[data-theme="dark"] .logincard h1, :root:not([data-theme]) .logincard h1{ color:var(--titulo) }
+.chipbtn{ border-color:var(--line); color:var(--titulo); border-radius:12px; box-shadow:var(--sombra-leve) }
+
+/* ============================================================
+   NO COMPUTADOR: a coluna é o painel
+   ============================================================ */
+.logo-clara{ display:none }
+@media (min-width:1080px){
+  .app{ padding-left:276px }
+  .navegacao{
+    left:12px; top:12px; bottom:12px; width:252px; border:0; border-radius:20px; padding:18px 12px 16px;
+    background:url("./assets/coracao-claro.svg") right -84px bottom -40px / 300px no-repeat, var(--painel);
+    color:#fff; box-shadow:0 18px 40px -20px color-mix(in srgb, var(--navy) 70%, transparent);
+    scrollbar-color:rgba(255,255,255,.3) transparent;
+  }
+  .navegacao > *{ flex:none }
+  .marca-lateral{ border-bottom:1px solid rgba(255,255,255,.16); gap:14px; padding:2px 8px 16px; margin-bottom:12px }
+  .marca-lateral .logochip{ display:none }
+  .marca-lateral .logo-clara{ display:block; flex:none; width:82px; height:auto }
+  .marca-lateral b{ color:#fff; font-size:18px; line-height:1.1 }
+  .marca-lateral small{ color:rgba(255,255,255,.86); font-size:12px; margin-top:4px; white-space:normal; line-height:1.25 }
+
+  .tabbar button, .portas-lateral button{ color:#fff; font-weight:600; font-size:15px; min-height:40px; padding:2px 10px 2px 4px; border:0 }
+  .tabbar button .icone, .portas-lateral button .icone{ color:rgba(255,255,255,.9); background:transparent }
+  .tabbar button:hover, .portas-lateral button:hover{ background:var(--painel-passar); color:#fff }
+  .tabbar button:hover .icone, .portas-lateral button:hover .icone{ background:transparent; color:#fff }
+  .tabbar button.on, .portas-lateral button.on, .tabbar button.on:hover, .portas-lateral button.on:hover{
+    background:var(--painel-ativo); color:var(--painel-ativo-tinta); font-weight:800;
+    box-shadow:0 8px 18px -10px rgba(0,0,0,.55);
+  }
+  .tabbar button.on .icone, .portas-lateral button.on .icone,
+  .tabbar button.on:hover .icone, .portas-lateral button.on:hover .icone{ background:transparent; color:var(--painel-ativo-tinta) }
+  .navegacao :focus-visible{ outline-color:#fff }
+
+  .portas-lateral h2, .portas-lateral details.grupo > summary h2, .portas-lateral .grupo-titulo{
+    color:rgba(255,255,255,.86); font-size:13px; font-weight:600; letter-spacing:0; text-transform:none;
+  }
+  .portas-lateral h2::after{ content:none }
+  .portas-lateral details.grupo > summary::after{ border-color:rgba(255,255,255,.7) }
+  .portas-lateral details.grupo > summary:hover h2{ color:#fff }
+  .portas-lateral button.familia .familia-conta{ background:rgba(0,0,0,.2); color:#fff; border:0 }
+  .portas-lateral button.familia.on .familia-conta{ background:transparent; color:inherit; border:1px solid currentColor; opacity:1 }
+  /* No computador de tela baixa a coluna aperta, para caber sem rolar o que se usa no turno. */
+  @media (max-height:920px){ .tabbar button, .portas-lateral button{ min-height:36px } .portas-lateral .grupo + .grupo{ margin-top:12px } }
+  .menu-modo{ border-top-color:rgba(255,255,255,.16) }
+  .menu-modo-botao, .favoritos-botao{ color:rgba(255,255,255,.9) }
+  .menu-modo-botao:hover, .favoritos-botao:hover{ background:var(--painel-passar); color:#fff }
+
+  /* O alto some no fundo da página: ficam o nome e os controles. */
+  .appbar, :root[data-theme="rosa"] .appbar, :root[data-theme="azul"] .appbar, :root[data-theme="verde"] .appbar,
+  :root[data-theme="colorido"] .appbar, :root[data-theme="rs"] .appbar{ background:transparent; border-bottom:0; border-image:none }
+  .appbar{ padding-top:14px }
+  .iconbtn, .appbar .btn.ghost{ border-radius:999px }
+  .iconbtn:not(.com-rotulo){ width:40px; height:40px }
+  .iconbtn.com-rotulo{ height:40px; padding:0 14px }
+  .appbar .btn.sm{ min-height:40px; padding-inline:16px }
+  .troca-cargo{ border:1px dashed var(--line-2); border-radius:12px; margin:4px 28px 0; padding:6px 10px }
+  .conteudo{ padding-top:18px }
+
+  .capa h2, .diahead:not(.perfil-topo) h2, .titulo-da-tela, .topo-da-tela h2{ font-size:28px }
+  .capa, .diahead:not(.perfil-topo), .titulo-da-tela, .topo-da-tela{ min-height:92px; display:flex; align-items:center }
+  .topo-da-tela, .capa.em-coluna{ flex-direction:column; align-items:flex-start; justify-content:center }
+  .diahead:not(.perfil-topo) .resumo{ margin-right:160px }
+
+  /* As nove abas do perfil numa linha a 1366 px, como na fase 393. */
+  .abas-perfil{ gap:4px }
+  .aba-perfil{ font-size:13px; padding:6px 8px; gap:5px; letter-spacing:-.01em }
+
+  /* As faixas de cor dos temas de bandeira e de arco-íris ficam sob a marca. */
+  :root[data-theme="rs"] .marca-lateral, :root[data-theme="colorido"] .marca-lateral{ border-bottom:4px solid transparent }
+  :root[data-theme="rs"] .marca-lateral{ border-image:linear-gradient(90deg,#009739 0 34%,#DA291C 34% 67%,#FFCD00 67%) 1 }
+  :root[data-theme="colorido"] .marca-lateral{ border-image:linear-gradient(90deg,#F472B6,#FB923C,#FACC15,#4ADE80,#38BDF8,#C4B5FD) 1 }
+}
+
+/* ============================================================
+   NO CELULAR E NO TABLET EM PÉ: a capa é a cor forte
+   ============================================================ */
+@media (max-width:1079px){
+  .capa, .diahead:not(.perfil-topo), .titulo-da-tela, .topo-da-tela{
+    background:var(--painel); color:#fff; padding:14px 16px; border-radius:16px; margin-bottom:12px;
+    box-shadow:0 14px 26px -18px color-mix(in srgb, var(--navy) 80%, transparent);
+  }
+  .capa::after, .diahead:not(.perfil-topo)::after, .titulo-da-tela::after, .topo-da-tela::after{
+    background:#fff; opacity:.12; width:136px; height:123px; right:-16px;
+  }
+  .capa h2, .diahead:not(.perfil-topo) h2, .titulo-da-tela, .topo-da-tela h2{ color:#fff; font-size:22px }
+  .capa :is(.eyebrow, .mutetxt, p), .diahead:not(.perfil-topo) :is(.eyebrow, .mutetxt, p), .topo-da-tela :is(.mutetxt, [data-explica]):not(.notice *){ color:rgba(255,255,255,.9) }
+  .capa .explica-mais, .diahead:not(.perfil-topo) .explica-mais, .topo-da-tela .explica-mais{ color:#fff }
+  .capa .pill, .diahead:not(.perfil-topo) .pill{ border-color:transparent }
+  .perfil-topo::before{ background:var(--painel) }
+  .perfil-topo::after{ background:#fff; opacity:.12 }
+  .navegacao{ border-radius:20px 20px 0 0 }
+  .tabbar button.on{ background:var(--brand-solid); box-shadow:var(--sombra-botao) }
+}
+}

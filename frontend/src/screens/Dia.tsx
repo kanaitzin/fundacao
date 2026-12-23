@@ -432,6 +432,25 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
 
   return (
     <>
+      {/* A capa primeiro (fase 399), e o que passou da hora logo embaixo dela. */}
+      <div className="diahead">
+        <div>
+          <div className="eyebrow" style={{ margin: 0 }}>{casaLabel}</div>
+          <h2>O Dia da Casa</h2>
+        </div>
+        {dados && filtro !== 'os20' && (
+          <div className="resumo">
+            <span className="pill c-info">{dados.resumo.total} no dia</span>
+            {dados.resumo.criticos > 0 && (
+              <span className="pill c-crit">{quantos(dados.resumo.criticos, 'crítico', 'críticos')}</span>
+            )}
+            {dados.resumo.atencao > 0 && (
+              <span className="pill c-warn">{dados.resumo.atencao} em atenção</span>
+            )}
+          </div>
+        )}
+      </div>
+
       {passouDaHora.length > 0 && (
         /* O AVISO QUE ABRE (fase 377): à noite, fechado numa linha com quantos passaram da
            hora; um toque abre cada um, com a hora, o nome e o Ver na linha. */
@@ -478,24 +497,6 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
         </AvisoQueAbre>
       )}
 
-      <div className="diahead">
-        <div>
-          <div className="eyebrow" style={{ margin: 0 }}>{casaLabel}</div>
-          <h2>O Dia da Casa</h2>
-        </div>
-        {dados && filtro !== 'os20' && (
-          <div className="resumo">
-            <span className="pill c-info">{dados.resumo.total} no dia</span>
-            {dados.resumo.criticos > 0 && (
-              <span className="pill c-crit">{quantos(dados.resumo.criticos, 'crítico', 'críticos')}</span>
-            )}
-            {dados.resumo.atencao > 0 && (
-              <span className="pill c-warn">{dados.resumo.atencao} em atenção</span>
-            )}
-          </div>
-        )}
-      </div>
-
       {/* O ROTEIRO DO TURNO (fase 316, decisão de 12/11): os quatro passos de todo plantão,
           com a situação de cada um e um toque para ir. Sai da própria linha do dia. */}
       {!soLe && dados && filtro !== 'os20' && (
@@ -535,7 +536,7 @@ export function Dia({ houseId, casaLabel, papel, irPara, alcanca = () => true, p
         * um toque. A atividade continua marcada na linha.
         */}
       {emAberto.length > 0 && (!TRABALHO_DO_CARGO[papel] || DECIDE_SUB.includes(papel)) && (
-        <AvisoQueAbre chave="pedidos-de-substituicao" tom="c-warn" quantos={emAberto.length}
+        <AvisoQueAbre chave="pedidos-de-substituicao" desenho="equipe" tom="c-warn" quantos={emAberto.length}
                       titulo="Pedidos de substituição esperando decisão">
           {emAberto.map((s) => (
             <div key={s.id}>

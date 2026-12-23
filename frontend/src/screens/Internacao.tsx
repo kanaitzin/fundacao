@@ -132,8 +132,10 @@ export function Internacao({ houseId, casaLabel, papel }: {
 
   return (
     <>
-      <div className="eyebrow">{casaLabel} · internação hospitalar</div>
-      <h2>No hospital</h2>
+      <div className="capa em-coluna">
+        <div className="eyebrow" style={{ margin: 0 }}>{casaLabel} · internação hospitalar</div>
+        <h2>No hospital</h2>
+      </div>
       <Explica resumo={<>A criança internada <b>continua da casa</b>: continua na contagem e na vaga.</>}>
         A criança internada <b>continua da casa</b>: continua na contagem e na vaga. Ela sai da
         chamada e da grade de medicação enquanto estiver internada, e volta sozinha na alta.

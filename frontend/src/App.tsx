@@ -22,6 +22,7 @@ import { Registrar } from './registrar';
 import { api, setToken, ligarFilaAoServidor, quandoASessaoTerminar, casaAbertaNaTela } from './api';
 import { definirAutor } from './fila-offline';
 import logo from './assets/logo.png';
+import logoClara from './assets/logo-clara.svg';
 import { definirQuemAssina } from './quem-assina';
 import { Login } from './screens/Login';
 import { PrimeiroAcesso } from './screens/PrimeiroAcesso';
@@ -1200,6 +1201,8 @@ export function App() {
         <div className="navegacao">
         <div className="marca-lateral" aria-hidden="true">
           <span className="logochip"><img src={logo} alt="" /></span>
+          {/* A marca em branco, direto no painel da coluna (fase 399). */}
+          <img className="logo-clara" src={logoClara} alt="" />
           <div>
             <b>Rede Acolher</b>
             <small>{casa ? `${casa.code} · ${casa.name}` : 'Escopo institucional'}</small>
