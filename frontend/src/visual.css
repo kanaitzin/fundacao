@@ -83,7 +83,7 @@ body::before{ content:""; position:fixed; inset:0; z-index:-1; background:var(--
    atrás. O coração é enfeite: não é lido nem recebe toque. */
 .capa, .diahead:not(.perfil-topo), .titulo-da-tela, .topo-da-tela{
   position:relative; isolation:isolate; overflow:hidden; border-radius:20px;
-  background:var(--capa); color:var(--ink); padding:22px 26px; margin:0 0 16px;
+  background:var(--capa); color:var(--ink); padding:16px 26px; margin:0 0 14px;
 }
 .diahead:not(.perfil-topo){ align-items:center }
 .capa::after, .diahead:not(.perfil-topo)::after, .titulo-da-tela::after, .topo-da-tela::after{
@@ -95,7 +95,6 @@ body::before{ content:""; position:fixed; inset:0; z-index:-1; background:var(--
 .capa h2, .diahead:not(.perfil-topo) h2, .titulo-da-tela, .topo-da-tela h2{
   color:var(--titulo); font-size:28px; font-weight:800; letter-spacing:-.025em; line-height:1.15; margin:0;
 }
-.titulo-da-tela{ margin:0 0 16px }
 .capa .eyebrow, .diahead:not(.perfil-topo) .eyebrow{ margin:0 0 2px; font-size:13px; font-weight:700; color:var(--ink-2) }
 .capa .mutetxt, .diahead:not(.perfil-topo) .mutetxt, .topo-da-tela .mutetxt{ color:var(--ink-2) }
 
@@ -115,6 +114,8 @@ label, label.f{ color:var(--titulo) }
 .card .card{ border-radius:16px; box-shadow:none }
 .card.raise{ box-shadow:var(--sombra-cartao) }
 .pessoas .pessoa-cartao, .contato-cartao, .visitante, .cartao-linha{ border-radius:16px }
+/* Na grade, os cartões de uma fileira têm a mesma altura. */
+@media (min-width:900px){ .pessoas > * > .pessoa-cartao, .pessoas > .pessoa-cartao{ height:100% } }
 .visitante, .cartao-linha{ box-shadow:var(--sombra-cartao) }
 .quadro-numero, .quadro-ficha b, .numeros b, .refeicao-numeros dd{ font-family:"Plus Jakarta Sans","Atkinson Hyperlegible",sans-serif; font-variant-numeric:tabular-nums }
 .quadro-heroi{ background:var(--capa); border-color:transparent }
@@ -166,11 +167,12 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
    Sem o acento curvo na borda: o fundo tingido e o desenho já dizem o tom. */
 .notice{ box-shadow:none; padding:12px 16px; border-radius:16px; border-color:color-mix(in srgb, var(--c) 26%, transparent) }
 .pill{ border-color:color-mix(in srgb, var(--c) 22%, transparent) }
+.notice.c-brand{ --c:var(--viva) }
 .aviso-que-abre, .aviso-que-abre.card, .aviso-que-abre.notice{ border-radius:16px; padding:0 }
 .aviso-cabeca{ gap:12px; padding:9px 14px 9px 10px; min-height:52px }
 .aviso-desenho{
   flex:none; width:34px; height:34px; border-radius:10px; display:grid; place-items:center;
-  background:color-mix(in srgb, var(--c, var(--brand)) 20%, var(--surface)); color:var(--ct, var(--brand));
+  background:color-mix(in srgb, var(--c, var(--viva)) 22%, var(--surface)); color:var(--ct, var(--brand));
 }
 .aviso-desenho .icone{ margin:0 }
 .aviso-titulo{ font-family:"Plus Jakarta Sans",sans-serif; font-size:15px; font-weight:800; letter-spacing:-.01em }
@@ -247,7 +249,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
 .ficha-geral li{ border-color:transparent; background:var(--raised); border-radius:12px }
 .acoes-do-perfil{ background:transparent; border:0; padding:0 }
 .aba-perfil{ border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--titulo); box-shadow:var(--sombra-leve) }
-.aba-perfil.on{ background:var(--aba); border-color:var(--aba); color:#fff }
+.aba-perfil.on{ background:color-mix(in srgb, var(--aba) 88%, #000); border-color:transparent; color:#fff }
 .aba-perfil.on .icone{ color:#fff }
 
 /* ---------- A folha Mais ---------- */
@@ -330,11 +332,21 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
   .iconbtn:not(.com-rotulo){ width:40px; height:40px }
   .iconbtn.com-rotulo{ height:40px; padding:0 14px }
   .appbar .btn.sm{ min-height:40px; padding-inline:16px }
-  .troca-cargo{ border:1px dashed var(--line-2); border-radius:12px; margin:4px 28px 0; padding:6px 10px }
-  .conteudo{ padding-top:18px }
+  /* Os botões do alto juntos, para o topo de quem troca de casa caber numa linha. */
+  .appbar{ padding-inline:20px; column-gap:8px }
+  .appbar .topo-controles{ gap:6px }
+  .iconbtn:not(.com-rotulo){ width:36px }
+  .iconbtn.com-rotulo{ padding:0 9px; gap:4px }
+  .rotulo-topo{ letter-spacing:-.02em }
+  .appbar .btn.sm{ padding-inline:11px }
+  .relogio-topo{ font-size:12px }
+  .troca-casa{ padding:4px 7px 4px 9px; gap:6px }
+  .troca-casa-texto span{ max-width:13ch }
+  .troca-cargo{ border:1px dashed var(--line-2); border-radius:12px; margin:4px 20px 0; padding:6px 10px }
+  .conteudo{ padding:14px 20px 96px }
 
   .capa h2, .diahead:not(.perfil-topo) h2, .titulo-da-tela, .topo-da-tela h2{ font-size:28px }
-  .capa, .diahead:not(.perfil-topo), .titulo-da-tela, .topo-da-tela{ min-height:92px; display:flex; align-items:center }
+  .capa, .diahead:not(.perfil-topo), .titulo-da-tela, .topo-da-tela{ min-height:76px; display:flex; align-items:center }
   .topo-da-tela, .capa.em-coluna{ flex-direction:column; align-items:flex-start; justify-content:center }
   .diahead:not(.perfil-topo) .resumo{ margin-right:160px }
 
@@ -353,7 +365,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
    ============================================================ */
 @media (max-width:1079px){
   .capa, .diahead:not(.perfil-topo), .titulo-da-tela, .topo-da-tela{
-    background:var(--painel); color:#fff; padding:14px 16px; border-radius:16px; margin-bottom:12px;
+    background:var(--painel); color:#fff; padding:12px 16px; border-radius:16px; margin-bottom:10px;
     box-shadow:0 14px 26px -18px color-mix(in srgb, var(--navy) 80%, transparent);
   }
   .capa::after, .diahead:not(.perfil-topo)::after, .titulo-da-tela::after, .topo-da-tela::after{
@@ -365,6 +377,10 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
   .capa .pill, .diahead:not(.perfil-topo) .pill{ border-color:transparent }
   .perfil-topo::before{ background:var(--painel) }
   .perfil-topo::after{ background:#fff; opacity:.12 }
+  /* No celular cada ponto conta: a primeira tarefa do dia fica onde estava. */
+  .roteiro-passo{ min-height:56px; padding:8px 12px }
+  .roteiro-icone{ width:34px; height:34px }
+  .aviso-cabeca{ min-height:48px; padding-top:7px; padding-bottom:7px }
   .navegacao{ border-radius:20px 20px 0 0 }
   .tabbar button.on{ background:var(--brand-solid); box-shadow:var(--sombra-botao) }
 }

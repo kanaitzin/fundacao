@@ -157,6 +157,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 399, dia: '23/12/2026',
+    texto: 'O sistema ganhou uma cara nova. No computador, o menu é um painel na cor da Fundação, com a tela aberta em branco. Cada tela começa com uma capa, com o título e os números dela, e no celular a capa é colorida. Os botões, os cartões, as abas e os avisos foram redesenhados, e a letra do menu e da barra de baixo passou a ser a mesma do resto. Tudo continua no mesmo lugar e com o mesmo nome, as cores que avisam querem dizer o mesmo, e as sete cores da tela continuam na Cor da tela.' },
   { fase: 398, dia: '22/12/2026', aba: 'agenda',
     texto: 'Quando uma criança é transferida, os compromissos dela daqui para a frente passam para a Agenda da casa nova: a consulta, a terapia, o curso, com o local, as orientações e as datas desmarcadas. O que já aconteceu continua com a casa de antes. Se o compromisso tinha o nome de alguém que não trabalha na casa nova, ele fica com o plantão do horário.' },
   { fase: 397, dia: '22/12/2026',

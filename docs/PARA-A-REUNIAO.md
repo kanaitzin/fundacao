@@ -226,7 +226,7 @@ hoje. Os números 1 a 30 são os de 21/10; os que saíram estão no fim.
 24. Quartos e camas no sistema: é útil no plantão? (não existe; §4.29)
 25. Os anexos da mensagem: 15 MB por envio, o mesmo tipo para os anexos de uma ocorrência, o nome neutro na ATA? (como está; §4.32)
 41. A Portaria em ordem de chegada, com *quem pode vir hoje* no alto e os outros recolhidos por criança? (a lista inteira aberta; §4.35, item 1)
-42. A direção visual, os retratos com rosto ou em silhueta, e as cores novas dos cargos (fase 254)? (o visual de hoje; **a página que mostrava as três direções se perdeu com a sessão em que foi feita** e precisa ser refeita antes desta pergunta, pelo caminho do `docs/historico/equipe-de-design-30-10/2-referencias.md` §3)
+42. A direção visual, os retratos com rosto ou em silhueta, e as cores novas dos cargos (fase 254)? (**a direção visual foi feita na fase 399**, a pedido do dono em 22/12, a partir do sistema dos atestados: o menu em painel na cor da Fundação, a capa em cada tela e os botões redesenhados; ficam abertos os retratos e as cores dos cargos)
 
 **Do que veio da comparação com o andamento de outra IA (22 e 23/10, §4.33):**
 
@@ -307,7 +307,7 @@ Conferido em 10/11 contra o código, e nada disso volta à mesa:
   196 também dentro do perfil da criança (*quero registrar a alergia do Bruno*), do dossiê, da
   internação aberta e do acervo: os 36 formulários do sistema. **Para o DPO:**
   o ditado usa o reconhecimento do navegador; no Chrome, o áudio vai ao Google.
-- **380 fases.** 225 suítes e 1895 testes; a suíte inteira, verde em duas condições de
+- **381 fases.** 225 suítes e 1897 testes; a suíte inteira, verde em duas condições de
   relógio a cada fase desde a 290, antes e depois da virada do UTC, que em Porto Alegre é às 21h.
 - **O aviso no celular** (fase 189, decidido em 06/10): quem liga na Minha conta
   recebe no celular todos os avisos do sino, mesmo com o sistema fechado. Na
