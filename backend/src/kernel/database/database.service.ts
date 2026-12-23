@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnApplicationShutdown } from '@nestjs/common';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { Pool, PoolClient, types } from 'pg';
 
 /**
@@ -32,6 +33,18 @@ const TIPOS = {
   getTypeParser: ((oid: number, formato?: any) =>
     oid === OID_DATE ? (v: string) => v : types.getTypeParser(oid, formato)) as typeof types.getTypeParser,
 };
+
+/**
+ * QUEM SEGURA UMA CONEXÃO NÃO PEDE OUTRA (fase 404).
+ *
+ * São dez conexões para o sistema inteiro. Treze lugares pediam uma segunda (quase sempre para
+ * anotar a auditoria) com a primeira ainda na mão: com dez pessoas gravando no mesmo instante,
+ * as dez esperavam por uma que ninguém ia soltar, e o sistema parava por quinze segundos para
+ * todo mundo. Dentro de `asUser`, a consulta, a auditoria e a leitura de outro serviço recebem
+ * o `client` da transação. Só na suíte, cada pedido fora disso entra nesta lista, e o
+ * `test/setup/uma-conexao-so.ts` reprova.
+ */
+export const conexoesSobrepostas: string[] = [];
 
 /**
  * Acesso ao banco com o papel de aplicação (rede_app, não superusuário).
@@ -71,6 +84,15 @@ export class DatabaseService implements OnApplicationShutdown {
     connectionTimeoutMillis: numero(process.env.BANCO_LIMITE_CONEXAO_MS, 15_000),
   });
   private readonly log = new Logger('Banco');
+  private readonly naTransacao = new AsyncLocalStorage<true>();
+
+  private cobrarUmaConexaoSo(texto: string) {
+    if (process.env.NODE_ENV !== 'test' || !this.naTransacao.getStore()) return;
+    const de = (new Error().stack ?? '').split('\n')
+      .filter((l) => l.includes('/src/') && !l.includes('database.service'))
+      .slice(0, 2).map((l) => l.trim().replace(/^at /, '')).join(' < ');
+    conexoesSobrepostas.push(`${texto} ${de}`);
+  }
 
   /*
    * O BANCO QUE REINICIA NÃO DERRUBA O SERVIDOR (fase 194).
@@ -91,11 +113,13 @@ export class DatabaseService implements OnApplicationShutdown {
 
   /** Consulta SEM identidade (login, health). Use com parcimônia. */
   query(text: string, params?: unknown[]) {
+    this.cobrarUmaConexaoSo('query');
     return this.pool.query(text, params);
   }
 
   /** Executa `fn` numa transação com a identidade do usuário aplicada ao RLS. */
   async asUser<T>(userId: string, fn: (client: PoolClient) => Promise<T>): Promise<T> {
+    this.cobrarUmaConexaoSo('asUser');
     const client = await this.pool.connect();
     /* Enquanto emprestada, a conexão também não pode derrubar o processo: a
        consulta em curso recebe o erro, e a conexão volta ao pool para ser descartada. */
@@ -105,7 +129,7 @@ export class DatabaseService implements OnApplicationShutdown {
     try {
       await client.query('BEGIN');
       await client.query(`SELECT set_config('app.user_id', $1, true)`, [userId]);
-      const result = await fn(client);
+      const result = await this.naTransacao.run(true, () => fn(client));
       await client.query('COMMIT');
       return result;
     } catch (e) {

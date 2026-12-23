@@ -394,7 +394,7 @@ export class DossieService {
       const { rows: [crianca] } = await c.query(
         `SELECT coalesce(nullif(p.social_name, ''), p.full_name) AS nome FROM person p WHERE p.id = $1`, [personId]);
       /* A casa pela mesma resposta da auditoria, sem JOIN entre tabelas com RLS. */
-      const idDaCasa = await this.audit.casaDoAcolhido(user.id, personId);
+      const idDaCasa = await this.audit.casaDoAcolhido(user.id, personId, c);
       const { rows: [casa] } = idDaCasa
         ? await c.query(`SELECT code || ' · ' || name AS nome FROM house WHERE id = $1`, [idDaCasa])
         : { rows: [] as any[] };

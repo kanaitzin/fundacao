@@ -97,6 +97,57 @@ describe('Os arquivos do servidor do Pão', () => {
     expect(existsSync(join(RAIZ, 'backend', 'src', 'main.ts'))).toBe(true);
   });
 
+  it('o teto de memória derruba só o serviço, nunca o banco (fase 404)', () => {
+    const servico = ler('scripts/servidor/rede-acolher.service');
+    expect(servico).toMatch(/^MemoryMax=\d+%$/m);
+    expect(Number(/^OOMScoreAdjust=(-?\d+)$/m.exec(servico)?.[1])).toBeGreaterThan(0);
+  });
+
+  describe('o vigia (fase 404)', () => {
+    /* `curl`, `pg_isready` e `systemctl` de mentira, no começo do PATH; o vigia é o de verdade. */
+    const rodar = () => {
+      const pasta = mkdtempSync(join(tmpdir(), 'vigia-'));
+      const diga = (nome: string, codigo: number) =>
+        writeFileSync(join(pasta, nome), `#!/bin/sh\necho "${nome} $*" >> ${pasta}/chamadas\nexit ${codigo}\n`, { mode: 0o755 });
+      diga('systemctl', 0);
+      return {
+        diga,
+        vez: () => spawnSync('bash', [join(RAIZ, 'scripts/vigia.sh')], {
+          encoding: 'utf8', timeout: 20_000,
+          env: { ...process.env, PATH: `${pasta}:${process.env.PATH}`, VIGIA_DIR: join(pasta, 'estado') },
+        }).stdout,
+        reinicios: () => (existsSync(join(pasta, 'chamadas')) ? readFileSync(join(pasta, 'chamadas'), 'utf8') : '')
+          .split('\n').filter((l) => l === 'systemctl restart rede-acolher').length,
+      };
+    };
+
+    it('calado enquanto responde; na terceira falha seguida reinicia, uma vez só', () => {
+      const v = rodar();
+      v.diga('curl', 0); v.diga('pg_isready', 0);
+      expect(v.vez()).toBe('');
+      v.diga('curl', 1);
+      expect(v.vez() + v.vez()).toBe('');
+      expect(v.reinicios()).toBe(0);
+      expect(v.vez()).toMatch(/3 minutos sem responder; reiniciei o serviço/);
+      v.vez(); v.vez();
+      expect(v.reinicios()).toBe(1);
+      v.diga('curl', 0);
+      expect(v.vez()).toMatch(/voltou a responder/);
+      expect(v.vez()).toBe('');
+    });
+
+    it('uma falha solta não conta, e com o banco parado ele avisa sem reiniciar', () => {
+      const v = rodar();
+      v.diga('pg_isready', 2);
+      v.diga('curl', 1); v.vez(); v.vez();
+      v.diga('curl', 0); v.vez();
+      v.diga('curl', 1); v.vez(); v.vez();
+      expect(v.vez()).toMatch(/o BANCO não responde/);
+      expect(v.vez()).toBe('');
+      expect(v.reinicios()).toBe(0);
+    });
+  });
+
   it('o instalador confere as três variáveis que decidem a segurança (§12.1)', () => {
     const i = ler('scripts/instalar.sh');
     for (const v of ['SESSION_PEPPER', 'CREDENTIAL_KEY', 'DATABASE_APP_URL']) expect(i).toContain(v);

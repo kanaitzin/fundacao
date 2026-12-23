@@ -67,7 +67,8 @@
       "<rootDir>/test/setup/"
     ],
     "setupFilesAfterEnv": [
-      "<rootDir>/test/setup/ouvinte-nao-falha-calado.ts"
+      "<rootDir>/test/setup/ouvinte-nao-falha-calado.ts",
+      "<rootDir>/test/setup/uma-conexao-so.ts"
     ],
     "testSequencer": "<rootDir>/test/setup/sequenciador.js"
   }

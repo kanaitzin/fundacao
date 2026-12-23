@@ -12,7 +12,7 @@ import { FRASE_QUEM_ESCOLHE_O_DO_MES, mesesQueSeEscolhem, MOTIVO_DA_TROCA_MINIMO
 import { ALCANCE_POR_CARGO } from '../../../backend/src/modules/identity/alcance';
 import { ehProfissao, PROFISSOES } from '../../../backend/src/modules/identity/profissao.regra';
 import { DOSSIE_EXIGIDO } from '../../../backend/src/modules/people/dossie-exigido';
-import { avaliar, avaliarArquivo, avaliarDrive, TITULOS } from '../../../backend/src/modules/relogio/implantacao.regra';
+import { avaliar, avaliarArquivo, avaliarDisco, avaliarDrive, TITULOS } from '../../../backend/src/modules/relogio/implantacao.regra';
 import { QUEM_LE_O_QUE_MUDOU } from '../../../backend/src/modules/reports/o-que-mudou.regra';
 import { AVISO_DO_RANKING, type ContagensDaCasa, FINALIDADE_MINIMA, FRASE_QUEM_VE_O_RANKING, GRUPOS_DO_RANKING, montarRanking, type PessoaNoRanking, pessoasEmOrdem, TIPOS_DE_REGISTRO } from '../../../backend/src/modules/reports/ranking.regra';
 import { TIPOS_OFFLINE, TIPOS_OFFLINE_KINDS } from '../../../backend/src/modules/sync/tipos-offline';
@@ -281,6 +281,8 @@ export function rotasEquipe(aCasa: Casa, rota: string, seg: string[], q: URLSear
         { cod: 'arquivo_continuo', titulo: 'O arquivo contínuo do banco',
           ...avaliarArquivo({ ligado: true, ultimoArquivado: antes(0.01), ultimaFalha: null, falhas: 0 }, agora) },
         ...TITULOS.map(([cod, titulo]) => ({ cod, titulo, ...avaliar(cod, eventos[cod], agora) })),
+        { cod: 'disco', titulo: 'O espaço em disco',
+          ...avaliarDisco([{ livre: 612 * 1024 ** 3, total: 930 * 1024 ** 3 }], agora) },
         { cod: 'drive', titulo: 'A fila do Drive',
           ...avaliarDrive({ aguardando: 2, falhou: 0, maisAntigoAguardando: antes(1), ultimoEnviado: antes(0.5) }, agora) },
       ],

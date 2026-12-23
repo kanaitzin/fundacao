@@ -280,7 +280,7 @@ export class ContatosService {
           entity: 'person_contact', entityId: r.id,
           // Metadado, nunca conteúdo: o vínculo, e não o nome nem o telefone.
           detail: { vinculo: input.vinculo, restrito: !!input.restrito },
-        });
+        }, c);
         return { id: r.id, ok: true };
       } catch (e: any) {
         if (String(e?.message ?? '').includes('violates row-level security')) {
@@ -312,7 +312,7 @@ export class ContatosService {
         action: 'contato.encerrado', actorId: user.id, institutionId: user.institutionId,
         houseId: await this.audit.casaDoAcolhido(user.id, r.person_id, c),
         entity: 'person_contact', entityId: contatoId, detail: {},
-      });
+      }, c);
       return { ok: true };
     });
   }
@@ -386,7 +386,7 @@ export class ContatosService {
         entity: 'person_contact', entityId: contatoId,
         // Só os NOMES dos campos que mudaram, nunca o telefone nem o CPF.
         detail: { campos: Object.keys(depois) },
-      });
+      }, c);
       return { ok: true, aviso: 'Contato corrigido. O que constava antes fica no histórico.' };
     });
   }

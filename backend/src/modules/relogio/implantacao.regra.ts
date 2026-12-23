@@ -152,6 +152,33 @@ export function avaliarArquivo(a: { ligado?: boolean; ultimoArquivado?: string |
       + (falhaRecente ? ' Houve falha nas últimas 24 horas, e o Postgres já tentou de novo com sucesso.' : '') };
 }
 
+/**
+ * O ESPAÇO EM DISCO (fase 404), medido na hora em que a tela abre.
+ *
+ * Disco cheio para tudo ao mesmo tempo: o banco recusa gravar, a foto não sobe e o backup da
+ * madrugada falha. E enche devagar, com semanas de aviso que ninguém lia. Vale o disco com
+ * menos folga entre os que o sistema usa.
+ */
+export function avaliarDisco(discos: { livre: number; total: number }[], agora: number): Omit<Sinal, 'cod' | 'titulo'> {
+  const em = new Date(agora).toISOString();
+  const medidos = discos.filter((d) => d.total > 0);
+  if (!medidos.length) {
+    return { estado: 'sem_registro', frase: 'Não consegui medir o disco deste servidor.', ultimoEm: null, ultimoOkEm: null, falhas7d: 0 };
+  }
+  const d = medidos.reduce((a, b) => (b.livre / b.total < a.livre / a.total ? b : a));
+  const gb = d.livre / 1024 ** 3;
+  const parte = d.livre / d.total;
+  const quanto = `${gb < 10 ? gb.toFixed(1).replace('.', ',') : Math.round(gb)} GB livres (${Math.round(parte * 100)}% do disco)`;
+  const base = { ultimoEm: em, ultimoOkEm: em, falhas7d: 0 };
+  if (parte < 0.05 || gb < 2) {
+    return { ...base, estado: 'parado', frase: `O disco está quase cheio: ${quanto}. Quando encher, nada mais se grava. Peça à TI para abrir espaço hoje.` };
+  }
+  if (parte < 0.15 || gb < 10) {
+    return { ...base, estado: 'atencao', frase: `O disco está enchendo: ${quanto}. Peça à TI para abrir espaço nesta semana.` };
+  }
+  return { ...base, estado: 'em_dia', frase: `Há ${quanto}.` };
+}
+
 export const TITULOS: [string, string][] = [
   ['relogio', 'O relógio das 5h'],
   ['fim_do_plantao', 'O aviso de meia hora antes do fim do plantão'],

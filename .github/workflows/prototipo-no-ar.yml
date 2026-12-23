@@ -51,7 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.publicado.outputs.page_url }}
+      url: ${{ steps.publicado.outputs.page_url || steps.de_novo.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -79,5 +79,14 @@ jobs:
         with:
           path: site
 
+      # O GitHub às vezes ainda não enxerga o arquivo que acabou de subir ("No artifacts
+      # named github-pages"), e em 23/12 isso derrubou a publicação duas vezes seguidas. Se a
+      # primeira falhar, espera um minuto e tenta mais uma; se as duas falharem, a rodada reprova.
       - id: publicado
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.publicado.outcome == 'failure'
+        run: sleep 60
+      - id: de_novo
+        if: steps.publicado.outcome == 'failure'
         uses: actions/deploy-pages@v4

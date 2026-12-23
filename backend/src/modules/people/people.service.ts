@@ -113,7 +113,7 @@ export class PeopleService {
         action: 'person.admit', actorId: user.id, institutionId: user.institutionId,
         houseId: input.houseId, entity: 'person', entityId: r.person_id,
         detail: { episodio: r.episode_number, cpfPendente: !cpf },
-      });
+      }, c);
       return { personId: r.person_id, episodeId: r.episode_id, episodio: r.episode_number, cpfPendente: !cpf };
     });
   }
@@ -150,7 +150,7 @@ export class PeopleService {
       await this.audit.log({
         action: 'person.readmit', actorId: user.id, institutionId: user.institutionId,
         houseId, entity: 'person', entityId: personId, detail: { episodio: r.episode_number },
-      });
+      }, c);
       return {
         personId, episodeId: r.episode_id, episodio: r.episode_number,
         aviso: 'Revise medicamentos, alergias e restrições com a Enfermagem antes de reativá-los.',
@@ -224,7 +224,7 @@ export class PeopleService {
         houseId, entity: 'person', entityId: personId,
         detail: { motivo: reason, compromissosEncerrados: agendaDaSaida.encerrados,
                   compromissosMantidos: agendaDaSaida.mantidos },
-      });
+      }, c);
       return { ok: true, acervo: true, compromissosEncerrados: agendaDaSaida.encerrados,
                compromissosMantidos: agendaDaSaida.mantidos };
     });

@@ -1,0 +1,15 @@
+# Os logs do Rede Acolher não enchem o disco (fase 404).
+#
+#   sudo cp scripts/servidor/rede-acolher.logrotate /etc/logrotate.d/rede-acolher
+#
+# Oito semanas guardadas, comprimidas. O log só tem identificador e metadado (§5).
+/var/log/rede-acolher/*.log {
+	weekly
+	rotate 8
+	compress
+	delaycompress
+	missingok
+	notifempty
+	copytruncate
+	su rede-acolher rede-acolher
+}

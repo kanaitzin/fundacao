@@ -140,7 +140,7 @@ export class InternacaoService {
           houseId: input.houseId, entity: 'hospitalization', entityId: r.id,
           // Metadado: o hospital, nunca o motivo — que é conteúdo de saúde.
           detail: { hospital: input.hospital!.trim() },
-        });
+        }, c);
         return {
           id: r.id,
           aviso: 'Internação aberta. A criança sai da chamada e da grade de medicação da '
@@ -218,7 +218,7 @@ export class InternacaoService {
         action: 'internacao.encerrada', actorId: user.id, institutionId: user.institutionId,
         houseId: (rows[0].house_id as string | null) ?? null,
         entity: 'hospitalization', entityId: id, detail: { desfecho: input.desfecho },
-      });
+      }, c);
       return {
         ok: true,
         aviso: input.desfecho === 'alta'
@@ -373,7 +373,7 @@ export class InternacaoService {
           houseId: (h.casa_de_hoje as string | null) ?? null,
           entity: 'hospitalization', entityId: id,
           detail: { cargo: user.role, registros: notas.length + meds.length },
-        });
+        }, c);
       }
 
       return {

@@ -1,0 +1,9 @@
+# O vigia do serviço (fase 404), pelo root, que pode reiniciá-lo:
+#
+#   sudo cp scripts/servidor/rede-acolher-vigia.cron /etc/cron.d/rede-acolher-vigia
+#
+# Calado quando está tudo bem; quando reinicia o serviço ou o banco não responde, o cron manda
+# o recado a este endereço (a máquina precisa conseguir mandar e-mail).
+MAILTO=ti@paodospobres.com.br
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+* * * * * root /opt/rede-acolher/scripts/vigia.sh

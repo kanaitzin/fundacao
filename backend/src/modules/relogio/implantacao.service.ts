@@ -1,7 +1,8 @@
+import { statfs } from 'node:fs/promises';
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { DatabaseService } from '../../kernel/database/database.service';
 import { AuthenticatedUser } from '../../kernel/contracts';
-import { avaliar, avaliarArquivo, avaliarDrive, TITULOS, type Evento, type Sinal } from './implantacao.regra';
+import { avaliar, avaliarArquivo, avaliarDisco, avaliarDrive, TITULOS, type Evento, type Sinal } from './implantacao.regra';
 
 /**
  * A SAÚDE DA IMPLANTAÇÃO (fase 185, ideia 9 de 30/09).
@@ -16,7 +17,7 @@ import { avaliar, avaliarArquivo, avaliarDrive, TITULOS, type Evento, type Sinal
  * de novo, na função.
  */
 export type { Sinal, EstadoDoSinal } from './implantacao.regra';
-export { avaliar, avaliarArquivo, avaliarDrive } from './implantacao.regra';
+export { avaliar, avaliarArquivo, avaliarDisco, avaliarDrive } from './implantacao.regra';
 
 @Injectable()
 export class ImplantacaoService {
@@ -35,7 +36,16 @@ export class ImplantacaoService {
       { cod: 'arquivo_continuo', titulo: 'O arquivo contínuo do banco', ...avaliarArquivo(s.arquivo, agora) },
       ...TITULOS.map(([cod, titulo]) => ({ cod, titulo, ...avaliar(cod, s.eventos[cod], agora) })),
     ];
+    sinais.push({ cod: 'disco', titulo: 'O espaço em disco', ...avaliarDisco(await this.discos(), Date.now()) });
     sinais.push({ cod: 'drive', titulo: 'A fila do Drive', ...avaliarDrive(s.drive, agora) });
     return { agora: s.agora, sinais };
+  }
+
+  /** O disco do sistema e os dos dois acervos; o que não se mede fica de fora. */
+  private async discos(): Promise<{ livre: number; total: number }[]> {
+    const pastas = ['/', process.env.ARQUIVOS_DIR, process.env.ARQUIVO_DRIVE_DIR].filter((p): p is string => !!p?.trim());
+    const medidas = await Promise.all(pastas.map((p) => statfs(p)
+      .then((d) => ({ livre: d.bavail * d.bsize, total: d.blocks * d.bsize })).catch(() => null)));
+    return medidas.filter((d) => d !== null);
   }
 }

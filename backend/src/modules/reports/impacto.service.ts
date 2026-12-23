@@ -2,6 +2,7 @@ import {
   BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException,
 } from '@nestjs/common';
 import { join } from 'node:path';
+import type { PoolClient } from 'pg';
 import { DatabaseService } from '../../kernel/database/database.service';
 import { AuditService } from '../../kernel/audit/audit.service';
 import { ArquivosService, RegraDoArquivo } from '../../kernel/arquivos/arquivos.service';
@@ -257,9 +258,9 @@ export class ImpactoService {
 
   async marcos(user: AuthenticatedUser, filtros: {
     houseId?: string; personId?: string; de?: string; ate?: string; tipo?: string;
-  }) {
+  }, client?: PoolClient) {
     const p = this.periodo(filtros.de, filtros.ate);
-    return this.db.asUser(user.id, async (c) => {
+    const ler = async (c: PoolClient) => {
       const { rows } = await c.query(
         `SELECT m.id, m.person_id, app_person_display_name(m.person_id) AS acolhido,
                 m.house_id, app_house_label(m.house_id) AS casa,
@@ -314,7 +315,9 @@ export class ImpactoService {
           + 'Escolha um intervalo menor ou filtre por tipo para ver o resto.';
       }
       return lista;
-    });
+    };
+    /* Quem já está numa transação lê com a conexão dela, e não pede outra (fase 404). */
+    return client ? ler(client) : this.db.asUser(user.id, ler);
   }
 
   /**
@@ -337,7 +340,7 @@ export class ImpactoService {
       if (!p?.nome) {
         throw new NotFoundException('Acolhido não encontrado, ou fora do seu alcance.');
       }
-      const marcos = await this.marcos(user, { personId, de: '1900-01-01' });
+      const marcos = await this.marcos(user, { personId, de: '1900-01-01' }, c);
       const { rows: passagens } = await c.query(
         `SELECT app_house_label(house_id) AS casa, started_at, ended_at
            FROM house_stay WHERE person_id = $1 ORDER BY started_at`, [personId]);
@@ -413,7 +416,7 @@ export class ImpactoService {
           entity: 'life_milestone', entityId: r.id,
           // Metadado: o tipo, nunca a descrição — que fala de uma criança.
           detail: { tipo: input.tipo },
-        });
+        }, c);
         return { id: r.id, ok: true };
       } catch (e: any) {
         if (String(e?.message ?? '').includes('row-level security')) {

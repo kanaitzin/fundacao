@@ -3690,6 +3690,25 @@ responde.
 
 ---
 
+### 12.13 O que derruba o sistema, e o que o segura (fase 404)
+
+| O que pode acontecer | O que segura hoje | O que ainda depende de alguém |
+|---|---|---|
+| O serviço cai | o systemd o sobe em cinco segundos | |
+| O serviço fica de pé sem responder | `scripts/vigia.sh`, de minuto em minuto: na terceira falha seguida reinicia, no máximo uma vez a cada quinze minutos | o e-mail da TI no `rede-acolher-vigia.cron` |
+| Muita gente ao mesmo tempo | medido na 404: 160 pessoas entrando juntas em até 3,6 segundos, 80 gravações juntas em 0,15 segundo | |
+| Muitas fotos grandes juntas | o teto de memória do serviço: cai só ele, nunca o banco | uma máquina com 8 GB ou mais |
+| O disco enche | *O espaço em disco* na Saúde da implantação (atenção abaixo de 15%, parado abaixo de 5%), e os logs que giram | alguém abrir a tela toda semana |
+| O banco reinicia | a conexão perdida não derruba o serviço (fase 194) | |
+| A atualização no meio do plantão | o serviço termina o que recebeu (fase 393), e a tela avisa a versão nova | atualizar fora da troca de turno |
+| A internet da casa cai | a chamada, a passagem, a linha da ATA e a ocorrência ficam no aparelho e sobem depois | a folha de remédio de papel |
+| **A máquina, a energia ou a internet do Pão cai** | **nada dentro do sistema avisa: ele cai junto** | um aviso de fora: um serviço que abra `https://…/api/v1/health` de minuto em minuto e mande mensagem à TI; e o no-break |
+
+A regra que nasceu da medida: **quem segura uma conexão com o banco não pede outra**. São dez
+para o sistema inteiro, e treze lugares pediam a segunda para anotar a auditoria: com vinte
+pessoas gravando juntas, tudo parava por quinze segundos. A suíte reprova o próximo
+(`test/setup/uma-conexao-so.ts`).
+
 ## 13. O PILOTO DA CASA 03
 
 O piloto não é "ligar o sistema na casa". É descobrir, **com uma casa só e com o

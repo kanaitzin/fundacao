@@ -208,6 +208,10 @@ done
 secao "5. O serviço"
 [[ -f /etc/systemd/system/rede-acolher.service ]] && ok "rede-acolher.service instalado" \
   || falta "o serviço não está no systemd" "scripts/servidor/rede-acolher.service"
+[[ -f /etc/cron.d/rede-acolher-vigia ]] && ok "o vigia no cron (religa o serviço travado)" \
+  || falta "o vigia não está no cron" "scripts/servidor/rede-acolher-vigia.cron e §12.13"
+[[ -f /etc/logrotate.d/rede-acolher ]] && ok "os logs giram toda semana" \
+  || falta "os logs crescem sem fim" "scripts/servidor/rede-acolher.logrotate"
 
 echo
 if [[ $faltam -gt 0 ]]; then
@@ -234,6 +238,8 @@ Pronto. Os passos que mudam a máquina, para quem cuida do servidor:
   sudo systemctl daemon-reload && sudo systemctl enable --now rede-acolher
   sudo cp scripts/servidor/Caddyfile /etc/caddy/Caddyfile && sudo systemctl reload caddy
   sudo crontab -u rede-acolher scripts/relogio.crontab   (e as linhas do §12.4.1)
+  sudo cp scripts/servidor/rede-acolher-vigia.cron /etc/cron.d/rede-acolher-vigia
+  sudo cp scripts/servidor/rede-acolher.logrotate /etc/logrotate.d/rede-acolher
   npm run ensaio:restauracao                               (a prova de que o backup volta, §12.5)
 E a conferência final: bash scripts/instalar.sh
 FIM

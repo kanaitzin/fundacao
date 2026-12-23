@@ -27,6 +27,11 @@ RestartSec=5
 # Parar com calma (fase 393): o servidor termina o que começou; passou disso, é cortado.
 KillSignal=SIGTERM
 TimeoutStopSec=20
+# O teto de memória (fase 404): vinte fotos grandes ao mesmo tempo passam de 1 GB. Se um dia
+# passar da parte dele, cai só o serviço, que volta em cinco segundos, e nunca o banco.
+MemoryHigh=50%
+MemoryMax=60%
+OOMScoreAdjust=300
 # O que o serviço pode tocar no disco: os dois acervos e o log. O resto é só leitura.
 NoNewPrivileges=true
 ProtectSystem=full

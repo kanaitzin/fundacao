@@ -494,7 +494,7 @@ export class AssistenteService {
       await this.audit.log({
         action: 'assistente.palavra.decisao', actorId: user.id, houseId: w.house_id,
         entity: 'assistant_word', entityId: id, detail: { decisao },
-      });
+      }, c);
       return { id, situacao: decisao };
     });
   }

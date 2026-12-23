@@ -24,7 +24,7 @@ import { AppModule } from '../src/app.module';
 import { entrarPelaPrimeiraVez } from './setup/a-senha-dela';
 import { DatabaseService } from '../src/kernel/database/database.service';
 import { MailGateway } from '../src/modules/identity/mail.gateway';
-import { avaliar, avaliarArquivo, avaliarDrive } from '../src/modules/relogio/implantacao.service';
+import { avaliar, avaliarArquivo, avaliarDisco, avaliarDrive } from '../src/modules/relogio/implantacao.service';
 
 const SENHA = 'senha-dev-123';
 const adminUrl = process.env.DATABASE_URL
@@ -86,7 +86,8 @@ describe('A saúde da implantação', () => {
       expect(r.status).toBe(200);
       expect((r.body.sinais as any[]).map((s) => s.cod))
         .toEqual(['arquivo_continuo', 'relogio', 'fim_do_plantao', 'backup', 'base', 'copia_arquivos',
-          'restauracao', 'email', 'drive']);
+          'restauracao', 'email', 'disco', 'drive']);
+      expect(r.body.sinais.find((s: any) => s.cod === 'disco').frase).toMatch(/GB livres/);
     }
     for (const quem of ['coord3', 'educador']) {
       const r = await get(t[quem], '/implantacao/saude');
@@ -199,6 +200,16 @@ describe('A saúde da implantação', () => {
       expect(avaliarArquivo({ ligado: true, ultimoArquivado: em(2), ultimaFalha: em(1) }, agora).estado).toBe('parado');
       expect(avaliarArquivo({ ligado: true, ultimoArquivado: em(1), ultimaFalha: em(2) }, agora).estado).toBe('atencao');
       expect(avaliarArquivo({ ligado: true, ultimoArquivado: em(1), ultimaFalha: em(30) }, agora).estado).toBe('em_dia');
+    });
+    it('disco: vale o de menos folga, e avisa antes de encher (fase 404)', () => {
+      const gb = 1024 ** 3;
+      expect(avaliarDisco([{ livre: 300 * gb, total: 500 * gb }], agora).estado).toBe('em_dia');
+      expect(avaliarDisco([{ livre: 300 * gb, total: 500 * gb }, { livre: 60 * gb, total: 500 * gb }], agora).estado).toBe('atencao');
+      expect(avaliarDisco([{ livre: 8 * gb, total: 20 * gb }], agora).estado).toBe('atencao');
+      const cheio = avaliarDisco([{ livre: 1.5 * gb, total: 20 * gb }], agora);
+      expect(cheio.estado).toBe('parado');
+      expect(cheio.frase).toContain('1,5 GB livres');
+      expect(avaliarDisco([], agora).estado).toBe('sem_registro');
     });
     it('fila do Drive: espera de mais de um dia é atenção, falha é parado', () => {
       expect(avaliarDrive({ aguardando: 0, falhou: 0 }, agora).estado).toBe('em_dia');
