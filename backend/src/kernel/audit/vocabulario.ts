@@ -163,7 +163,7 @@ export const VOCABULARIO_DA_AUDITORIA: Record<string, string> = {
   'activity.delegate': 'Atividade delegada',
   'routine.new_version': 'Nova versão da rotina publicada',
   'routine.item_add': 'Item acrescentado à rotina',
-  'routine.from_transfer_dismiss': 'Item da rotina da casa de antes dispensado pela casa nova',
+  'routine.from_transfer_dismiss': 'Item da rotina de antes, na transferência, dispensado',
   'commitment.create': 'Compromisso agendado',
   'commitment.cancel': 'Compromisso cancelado',
   'commitment.skip': 'Compromisso dispensado no dia',

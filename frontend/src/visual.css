@@ -241,6 +241,10 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
 
 /* ---------- O perfil ---------- */
 .perfil-topo{ box-shadow:var(--sombra-cartao); isolation:isolate }
+/* A capa e o topo do perfil recortam o próprio desenho (isolation), e uma folha aberta de dentro
+   deles ficava presa ali: a foto grande abria com a barra do pé e as abas por cima (desde a 399,
+   achado na 403). Com a folha aberta, o recorte sobe junto com ela. */
+:is(.capa, .diahead, .titulo-da-tela, .topo-da-tela):has(.overlay){ z-index:50 }
 .perfil-topo::before{ z-index:-2; background:var(--capa) }
 .perfil-topo::after{
   content:""; position:absolute; z-index:-1; right:18px; top:-34px; width:150px; height:136px; pointer-events:none;

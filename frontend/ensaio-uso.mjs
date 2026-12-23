@@ -7272,6 +7272,14 @@ console.log('\n🚪 A saída e a rotina da casa de antes');
     && /O que já foi decidido da casa de antes · 2 itens/.test(await conteudo()));
 
   await aba('Acolhidos');
+  await pg.locator('main.conteudo').getByText('Alice', { exact: true }).first().click(); await pg.waitForTimeout(800);
+  await pg.getByRole('button', { name: /Ver a foto/ }).first().click(); await pg.waitForTimeout(400);
+  cobrar('a foto grande cobre a tela inteira, a barra do pé também (fase 403)', await pg.evaluate(() => {
+    const barra = document.querySelector('nav.tabbar').getBoundingClientRect();
+    return !!document.elementFromPoint(barra.x + barra.width / 2, barra.y + barra.height / 2)?.closest('.foto-ampliada');
+  }));
+  await pg.locator('.foto-ampliada-x').click(); await pg.waitForTimeout(200);
+  await aba('Acolhidos');
   await pg.locator('main.conteudo').getByText('Bruno', { exact: true }).first().click(); await pg.waitForTimeout(800);
   const abasDoPerfil = pg.locator('main.conteudo nav.abas-perfil [role=tab]');
   const sair = pg.getByRole('button', { name: /^Registrar saída de Bruno$/ });

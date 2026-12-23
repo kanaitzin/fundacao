@@ -566,7 +566,7 @@ as quatro últimas fases acharam defeito em código que compilava e passava.
 | 402 | **a rotina que era só dela, avisada à casa nova** (escolhido pelo dono em 23/12, item 62(b)): o item é copiado na transferência e a casa nova decide, *Pôr na rotina* ou *Não precisa aqui* (`routine_from_transfer`, routine/1809) |
 | 403 | **as cores dos cargos** (escolhido pelo dono em 23/12, item 42): mais vivas e nenhuma igual a uma cor de estado, por conta (`as-cores-dos-cargos.spec.ts`) |
 
-**Medido no fim da 403:** 349 migrações, 178 tabelas, 228 suítes, 1913 testes; nas 237 e 238, a suíte inteira
+**Medido no fim da 403:** 349 migrações, 178 tabelas, 228 suítes, 1914 testes; nas 237 e 238, a suíte inteira
 verde (1363 de 1363, depois de consertar as três conferências que o relatório das vivências deixou soltas) e o
 `ensaio:uso` (739 cobranças, sem reprovação, com o relatório das vivências aberto e o Word baixado); **não rodou**
 nas 237 e 238 o relógio adiantado, o do celular, o de acessibilidade, o `ensaio:acolhe` nem a simulação contra o servidor;

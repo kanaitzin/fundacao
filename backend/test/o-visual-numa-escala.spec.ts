@@ -96,4 +96,15 @@ describe('O visual numa escala só', () => {
     const word = readFileSync(join(__dirname, '..', '..', 'frontend', 'src', 'docx.ts'), 'utf8').match(/const FONTE = '([^']+)'/)?.[1];
     expect(papel).toMatch(new RegExp(`font-family:\\s*${word}\\b`));
   });
+
+  it('o que recorta o próprio desenho sobe junto com a folha aberta dentro dele (fase 403)', () => {
+    // A foto grande abre de dentro do topo do perfil, que tem `isolation`: ficava presa ali, com
+    // a barra do pé e as abas por cima dela.
+    const recortam = [...CSS.matchAll(/([^{}]+)\{[^}]*isolation:isolate[^}]*\}/g)]
+      .flatMap((m) => m[1].split(',').map((x) => x.trim())).filter((x) => x !== '.loginwrap');
+    const sobe = CSS.match(/:is\(([^)]*)\):has\(\.overlay\)\{\s*z-index:50/)?.[1].split(',').map((x) => x.trim()) ?? [];
+    const nomes = recortam.map((x) => (x.startsWith('.diahead') || x === '.perfil-topo' ? '.diahead' : x));
+    expect(nomes.length).toBeGreaterThan(0);
+    expect(nomes.filter((x) => !sobe.includes(x))).toEqual([]);
+  });
 });

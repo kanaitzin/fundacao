@@ -158,7 +158,7 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
   { fase: 403, dia: '23/12/2026',
-    texto: 'As cores dos cargos, no círculo com as iniciais e na etiqueta ao lado do nome, ficaram mais vivas. Cada cargo continua na família que a equipe já conhece: a coordenação no azul, a técnica no violeta, o educador no verde, a Enfermagem no turquesa. Três delas eram iguais às cores que avisam, e agora nenhuma se confunde com o que está concluído, em atenção ou crítico.' },
+    texto: 'As cores dos cargos, no círculo com as iniciais e na etiqueta ao lado do nome, ficaram mais vivas. Cada cargo continua na família que a equipe já conhece: a coordenação no azul, a técnica no violeta, o educador no verde, a Enfermagem no turquesa. Três delas eram iguais às cores que avisam, e agora nenhuma se confunde com o que está concluído, em atenção ou crítico. E a foto da criança, aberta grande no perfil, cobre a tela inteira: a barra de baixo ficava por cima dela.' },
   { fase: 402, dia: '23/12/2026', aba: 'rotina',
     texto: 'Quando uma criança chega por transferência, A rotina da casa mostra o que era só dela na casa de antes: a leitura antes de dormir, o banho em outra hora. A equipe técnica e a coordenação decidem item por item, em Pôr na rotina, que abre a folha já preenchida para ajustar, ou em Não precisa aqui. Nada entra sozinho. As duas recebem um aviso, e o que falta decidir fica em Esperando por você, nos Avisos.' },
   { fase: 401, dia: '23/12/2026', aba: 'acolhidos',

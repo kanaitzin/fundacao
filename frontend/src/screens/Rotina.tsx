@@ -148,7 +148,7 @@ export function Rotina({ houseId, papel }: { houseId: string; papel: string }) {
 
       {aba === 'hoje' && rotina && (rotina.chegaram ?? []).length > 0 && (
         <DaCasaDeAntes itens={rotina.chegaram!} pode={pode} temVersao={!!rotina.versao}
-          rotulo={rotulo} dias={dias} onTrazer={setTrazendo}
+          rotulo={rotulo} dias={dias} setTrazendo={setTrazendo}
           onDispensar={(i) => acao(() => api(`/routine/da-casa-de-antes/${i.id}/dispensar`,
             { method: 'POST', body: '{}' }))} />
       )}
@@ -313,10 +313,10 @@ export function Rotina({ houseId, papel }: { houseId: string; papel: string }) {
  * item; nada entra sozinho, porque a rotina é da casa. Todos leem, porque a educadora do
  * primeiro plantão é quem mais precisa saber; decide quem altera a rotina.
  */
-function DaCasaDeAntes({ itens, pode, temVersao, rotulo, dias, onTrazer, onDispensar }: {
+function DaCasaDeAntes({ itens, pode, temVersao, rotulo, dias, setTrazendo, onDispensar }: {
   itens: QueChegou[]; pode: boolean; temVersao: boolean;
   rotulo: (t: string) => string; dias: (ds: number[]) => string;
-  onTrazer: (i: QueChegou) => void; onDispensar: (i: QueChegou) => void;
+  setTrazendo: (i: QueChegou) => void; onDispensar: (i: QueChegou) => void;
 }) {
   const abertos = itens.filter((i) => i.decisao === null);
   const decididos = itens.filter((i) => i.decisao !== null);
@@ -353,7 +353,7 @@ function DaCasaDeAntes({ itens, pode, temVersao, rotulo, dias, onTrazer, onDispe
                 {pode && (
                   <div className="acoes" style={{ marginTop: 8 }}>
                     <button data-acolhe-abre="" className="btn sm" disabled={!temVersao}
-                            onClick={() => onTrazer(i)}>Pôr na rotina</button>
+                            onClick={() => setTrazendo(i)}>Pôr na rotina</button>
                     <button className="btn sec sm" onClick={() => onDispensar(i)}>Não precisa aqui</button>
                   </div>
                 )}
@@ -382,7 +382,7 @@ function DaCasaDeAntes({ itens, pode, temVersao, rotulo, dias, onTrazer, onDispe
               </div>
               {pode && temVersao && i.decisao === 'dispensado' && (
                 <div className="acoes" style={{ marginTop: 8 }}>
-                  <button className="btn sec sm" onClick={() => onTrazer(i)}>Pôr na rotina agora</button>
+                  <button className="btn sec sm" onClick={() => setTrazendo(i)}>Pôr na rotina agora</button>
                 </div>
               )}
             </div>

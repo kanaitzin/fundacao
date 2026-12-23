@@ -102,6 +102,10 @@ describe('A saída pergunta dos compromissos', () => {
 
   afterAll(async () => {
     const meus = Object.values(c);
+    /* A linha "da rotina" desta suíte não nasceu de rotina nenhuma: sem o item inventado, a
+       `operacao` não a conta como o dia já gerado da Casa 03. */
+    await admin.query(`UPDATE activity SET routine_item_id = NULL WHERE person_id = ANY($1::uuid[])`,
+      [criancas.map((k) => k.id)]);
     await admin.query(`UPDATE commitment SET active = false, canceled_at = now(), canceled_by = created_by,
                          cancel_reason = 'Fixture de teste encerrada.' WHERE id = ANY($1::uuid[]) AND active`, [meus]);
     await admin.query(`UPDATE activity SET state = 'cancelada_externamente'
