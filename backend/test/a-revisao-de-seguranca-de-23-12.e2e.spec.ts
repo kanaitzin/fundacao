@@ -87,6 +87,11 @@ describe('A revisão de segurança de 23/12', () => {
       }
     });
 
+    it('acima do limite, a recusa fala do tamanho, com sessão ou sem', async () => {
+      const r = await soOComeco({ 'content-length': String(30 * 1024 * 1024) });
+      expect([r.status, /grande demais/.test(r.corpo.message)]).toEqual([413, true]);
+    });
+
     it('de quem entrou, chega à rota', async () => {
       const r = await request(servidor).post('/api/v1/sync/push').set(aut('tecnica'))
         .send({ operacoes: [], enche: 'x'.repeat(2 * 1024 * 1024) });

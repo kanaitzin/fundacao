@@ -35,6 +35,8 @@ import { ExpressAdapter } from '@nestjs/platform-express';
  */
 export const LIMITE_DO_CORPO = '25mb';
 const CORPO_PEQUENO = 256 * 1024;
+export const GRANDE_DEMAIS = 'O arquivo é grande demais para enviar. Tire a foto de novo ou digitalize '
+  + 'em qualidade menor, e tente outra vez.';
 
 /** Quem confere a sessão: o `AuthService` se apresenta ao nascer (o kernel não importa módulo). */
 export const sessaoDoCorpoGrande: { conferir: ((token: string) => Promise<unknown>) | null } = { conferir: null };
@@ -52,6 +54,7 @@ async function corpoGrandeSoDeQuemEntrou(req: Request, res: Response, next: Next
   const declarado = req.headers['content-length'];
   const grande = req.headers['transfer-encoding'] !== undefined || Number(declarado ?? 0) > CORPO_PEQUENO;
   if (!grande) return next();
+  if (Number(declarado ?? 0) > 25 * 1024 * 1024) return recusar(req, res, 413, GRANDE_DEMAIS);
   const autorizacao = String(req.headers.authorization ?? '');
   try {
     if (!autorizacao.startsWith('Bearer ') || !sessaoDoCorpoGrande.conferir) throw new Error('sem sessão');

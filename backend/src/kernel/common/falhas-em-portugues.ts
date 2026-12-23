@@ -2,6 +2,7 @@ import {
   ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { GRANDE_DEMAIS } from './corpo-da-requisicao';
 import { caminhoParaOLog, mensagemParaOLog } from './sem-conteudo-no-log';
 
 /**
@@ -180,8 +181,7 @@ export class FalhasEmPortugues implements ExceptionFilter {
     if (doLeitor?.type === 'entity.too.large' || doLeitor?.status === 413) {
       res.status(HttpStatus.PAYLOAD_TOO_LARGE).json({
         statusCode: HttpStatus.PAYLOAD_TOO_LARGE, error: 'Erro',
-        message: 'O arquivo é grande demais para enviar. Tire a foto de novo ou digitalize '
-          + 'em qualidade menor, e tente outra vez.',
+        message: GRANDE_DEMAIS,
       });
       return;
     }

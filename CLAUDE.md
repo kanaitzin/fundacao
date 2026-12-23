@@ -567,7 +567,7 @@ as quatro últimas fases acharam defeito em código que compilava e passava.
 | 403 | **as cores dos cargos** (escolhido pelo dono em 23/12, item 42): mais vivas e nenhuma igual a uma cor de estado, por conta (`as-cores-dos-cargos.spec.ts`) |
 | 404 | **a revisão geral de segurança e do que derruba o sistema** (pedido de 23/12): com vinte pessoas gravando juntas **o sistema parava por quinze segundos** (treze lugares pediam uma segunda conexão com o banco), 24 KB comprimidos sem conta paravam o servidor, a conta da cozinha lia a casa inteira pela API, um registro que não entra segurava a fila sem internet para sempre, e o motivo da saída ia escrito onde a casa toda lê (activities/1810, routine/1811, medications/1812); e o vigia, o espaço em disco e o §12.13 |
 
-**Medido no fim da 404:** 352 migrações, 178 tabelas, 229 suítes, 1938 testes; nas 237 e 238, a suíte inteira
+**Medido no fim da 404:** 352 migrações, 178 tabelas, 229 suítes, 1939 testes; nas 237 e 238, a suíte inteira
 verde (1363 de 1363, depois de consertar as três conferências que o relatório das vivências deixou soltas) e o
 `ensaio:uso` (739 cobranças, sem reprovação, com o relatório das vivências aberto e o Word baixado); **não rodou**
 nas 237 e 238 o relógio adiantado, o do celular, o de acessibilidade, o `ensaio:acolhe` nem a simulação contra o servidor;

@@ -93,7 +93,7 @@ discordavam entre si.
 | **352 migrações** | `.sql` dentro das partições |
 | **178 tabelas** | `CREATE TABLE` nas migrações |
 | **229 suítes** | `backend/test/*.spec.ts` |
-| **1938 testes** | `it(` / `test(` nas suítes |
+| **1939 testes** | `it(` / `test(` nas suítes |
 | **43 telas React** | `frontend/src/screens/*.tsx` |
 | **10 rotas sem porta** de tela | lista de exceções do `rotas-sem-porta.spec.ts` |
 | **16 ensaios de navegador** | scripts `ensaio*` do `frontend/package.json` |
