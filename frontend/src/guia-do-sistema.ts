@@ -157,6 +157,8 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 400, dia: '23/12/2026',
+    texto: 'Os plantões do mês ficaram mais fáceis de ler: o turno fechado aparece com um visto, o que tem pendência com um aviso e o que está aberto com um lápis, e uma barra mostra quantas ATAs do mês estão em cada situação. A escala, a agenda, o Painel das unidades, o Ranking, o Financeiro, as métricas da Portaria, o Período da casa e o Trabalho social ganharam quadros e gráficos novos, com os mesmos números. Na lista dos acolhidos o rosto ficou maior. E a folha do relatório aparece na tela com a mesma letra do Word.' },
   { fase: 399, dia: '23/12/2026',
     texto: 'O sistema ganhou uma cara nova. No computador, o menu é um painel na cor da Fundação, com a tela aberta em branco. Cada tela começa com uma capa, com o título e os números dela, e no celular a capa é colorida. Os botões, os cartões, as abas e os avisos foram redesenhados, e a letra do menu e da barra de baixo passou a ser a mesma do resto. Tudo continua no mesmo lugar e com o mesmo nome, as cores que avisam querem dizer o mesmo, e as sete cores da tela continuam na Cor da tela.' },
   { fase: 398, dia: '22/12/2026', aba: 'agenda',
