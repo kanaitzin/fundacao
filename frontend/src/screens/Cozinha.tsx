@@ -107,9 +107,10 @@ export function Cozinha({ houseId, casaLabel, papel }: {
       } catch (e) {
         setErro(e instanceof Error ? e.message : 'Não foi possível carregar as restrições.');
       } finally { setCarregando(false); }
-      setKids(await api<Kid[]>(`/people?houseId=${houseId}`).catch(() => []));
+      /* A lista das crianças é de quem faz o pedido: a conta da cozinha não a lê (fase 404). */
+      if (podePedir) setKids(await api<Kid[]>(`/people?houseId=${houseId}`).catch(() => []));
     })();
-  }, [houseId]);
+  }, [houseId, podePedir]);
 
   useEffect(() => { carregarPedidos(); }, [houseId, de, ate]);
 
