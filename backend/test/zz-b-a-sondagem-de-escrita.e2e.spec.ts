@@ -106,6 +106,7 @@ const REGRAS: Array<[RegExp, string, string]> = [
   [/^\/people\/:id\/documents\/:docId/, 'docId', 'document'],
   [/^\/people\/:id/, 'id', 'person'],
   [/^\/reports\/:id/, 'id', 'report_document'],
+  [/^\/routine\/da-casa-de-antes\/:id/, 'id', 'routine_from_transfer'],
   [/^\/routine\/versions\/:id/, 'id', 'routine_version'],
   [/^\/shifts\/ata-read-requests\/:id/, 'id', 'ata_read_request'],
   [/^\/shifts\/ata-write-requests\/:id/, 'id', 'ata_write_request'],

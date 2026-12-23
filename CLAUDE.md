@@ -298,7 +298,7 @@ tinham fechado sem o relógio adiantado).
 pauta arrumada para o Marcelo; e a setinha de trocar de casa e o 1.0, com o `implantacao`.
 **Se o dono preferir outra ordem, vale a dele**, e este bloco se reescreve.
 
-### Onde estamos — 23/12/2026, fase 400
+### Onde estamos — 23/12/2026, fase 403
 
 **Não falta código para o piloto.** O Grupo 1 do §9 está vazio desde a fase 139.
 A frente do visual (150 e 151) está FEITA. **A lista de rotas sem teste do §9
@@ -562,8 +562,11 @@ as quatro últimas fases acharam defeito em código que compilava e passava.
 | 398 | **os compromissos vão com a criança na transferência** (escolhido pelo dono em 22/12, item 57(a)): no aceite, os compromissos daqui para a frente passam para a agenda da casa nova e o que já aconteceu fica com a de antes; o corte é a hora; o responsável que não atende a casa nova dá lugar ao plantão do horário (`commitment_house_change`, activities/1807) |
 | 399 | **a cara nova do sistema** (pedido de 22/12: superar o visual do sistema dos atestados): a coluna em painel na cor da Fundação, a capa em toda tela, os botões, os cartões, os avisos e a entrada redesenhados (`frontend/src/visual.css`), e **o menu e a barra do pé, que saíam em Arial**, na letra do sistema |
 | 400 | **os retratos, os plantões do mês, os painéis e os gráficos** (pedido de 23/12): os retratos refeitos, com volume e jeito próprio (`retratos.ts`), o calendário dos plantões com a situação também pelo desenho e a barra das ATAs, o arco e o anel nos painéis (`quadro.tsx`), e a folha do relatório na tela com a letra do Word |
+| 401 | **a saída pergunta dos compromissos** (escolhido pelo dono em 23/12, item 62(a)): a folha da saída lista o que ainda está marcado para a criança e pede *Encerrar* ou *Manter na agenda* em cada um; sem resposta para todos, o banco recusa a saída (activities/1808); e a linha de hoje da rotina que era só dela se encerra, na saída e na transferência |
+| 402 | **a rotina que era só dela, avisada à casa nova** (escolhido pelo dono em 23/12, item 62(b)): o item é copiado na transferência e a casa nova decide, *Pôr na rotina* ou *Não precisa aqui* (`routine_from_transfer`, routine/1809) |
+| 403 | **as cores dos cargos** (escolhido pelo dono em 23/12, item 42): mais vivas e nenhuma igual a uma cor de estado, por conta (`as-cores-dos-cargos.spec.ts`) |
 
-**Medido no fim da 400:** 347 migrações, 177 tabelas, 225 suítes, 1898 testes; nas 237 e 238, a suíte inteira
+**Medido no fim da 403:** 349 migrações, 178 tabelas, 228 suítes, 1913 testes; nas 237 e 238, a suíte inteira
 verde (1363 de 1363, depois de consertar as três conferências que o relatório das vivências deixou soltas) e o
 `ensaio:uso` (739 cobranças, sem reprovação, com o relatório das vivências aberto e o Word baixado); **não rodou**
 nas 237 e 238 o relógio adiantado, o do celular, o de acessibilidade, o `ensaio:acolhe` nem a simulação contra o servidor;

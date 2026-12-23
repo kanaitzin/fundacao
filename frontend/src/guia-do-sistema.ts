@@ -55,7 +55,7 @@ export const COM_A_ACOLHE: Record<string, string> = {
   unidades: 'Ela lê o dia das unidades que você acompanha e conta o que ainda espera alguém, casa por casa.',
   plantao: 'Ela diz quem está em cada atividade agora e o que ficou para o próximo turno.',
   agenda: 'Ela marca o compromisso com você: abre o formulário, preenche a data, a hora e quem vai, e você confere e salva.',
-  rotina: 'Ela lê o molde do dia e, para quem altera a rotina, abre o formulário de item novo e preenche com você.',
+  rotina: 'Ela lê o molde do dia, conta o que era só da criança na casa de antes quando alguém chega por transferência e, para quem altera a rotina, abre o formulário de item novo e preenche com você.',
   escala: 'Ela lê a escala, conta as horas de cada pessoa com a conta feita, e inclui alguém no rascunho do mês com você.',
   equipe: 'Ela abre o cadastro de pessoa nova e preenche com você. Senha e desativação ficam com você, na própria tela.',
   trabalho: 'Ela lê o que cada setor registrou no período e resume, sem pôr pessoas em ordem de quem fez mais.',
@@ -157,6 +157,12 @@ export const MINHA_CONTA_NO_GUIA: string[] = [
  * `CLAUDE.md` não é a primeira desta lista.
  */
 export const NOVIDADES: { fase: number; dia: string; texto: string; aba?: string }[] = [
+  { fase: 403, dia: '23/12/2026',
+    texto: 'As cores dos cargos, no círculo com as iniciais e na etiqueta ao lado do nome, ficaram mais vivas. Cada cargo continua na família que a equipe já conhece: a coordenação no azul, a técnica no violeta, o educador no verde, a Enfermagem no turquesa. Três delas eram iguais às cores que avisam, e agora nenhuma se confunde com o que está concluído, em atenção ou crítico.' },
+  { fase: 402, dia: '23/12/2026', aba: 'rotina',
+    texto: 'Quando uma criança chega por transferência, A rotina da casa mostra o que era só dela na casa de antes: a leitura antes de dormir, o banho em outra hora. A equipe técnica e a coordenação decidem item por item, em Pôr na rotina, que abre a folha já preenchida para ajustar, ou em Não precisa aqui. Nada entra sozinho. As duas recebem um aviso, e o que falta decidir fica em Esperando por você, nos Avisos.' },
+  { fase: 401, dia: '23/12/2026', aba: 'acolhidos',
+    texto: 'Ao registrar a saída de uma criança do acolhimento, a folha mostra cada compromisso que ainda está marcado para ela, com a próxima data, e pede uma resposta: Encerrar ou Manter na agenda. O encerrado sai da Agenda e do Dia da Casa com o motivo da saída escrito. E o item da rotina que era só dela não fica mais cobrado no resto do dia, nem na saída nem quando ela muda de casa.' },
   { fase: 400, dia: '23/12/2026',
     texto: 'Os plantões do mês ficaram mais fáceis de ler: o turno fechado aparece com um visto, o que tem pendência com um aviso e o que está aberto com um lápis, e uma barra mostra quantas ATAs do mês estão em cada situação. A escala, a agenda, o Painel das unidades, o Ranking, o Financeiro, as métricas da Portaria, o Período da casa e o Trabalho social ganharam quadros e gráficos novos, com os mesmos números. Na lista dos acolhidos o rosto ficou maior. E a folha do relatório aparece na tela com a mesma letra do Word.' },
   { fase: 399, dia: '23/12/2026',

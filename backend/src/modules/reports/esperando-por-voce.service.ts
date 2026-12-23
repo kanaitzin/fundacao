@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { DatabaseService } from '../../kernel/database/database.service';
 import { AuthenticatedUser } from '../../kernel/contracts';
 import { ItemQueEspera, O_QUE_ESPERA_CADA_CARGO, TipoQueEspera } from './esperando-por-voce.regra';
+import { quantos } from '../../kernel/common/quantos';
 import { TIPOS_RELATORIO } from './reports.service';
 import { ROTULO_DO_ORGAO } from './rotulos-dos-registros';
 
@@ -103,6 +104,20 @@ const CONSULTAS: Record<TipoQueEspera, { tabela: string; sql: string }> = {
            WHERE e.status = 'em_revisao' AND e.created_by <> app_current_user()
              AND e.house_id = ANY (ARRAY(SELECT app_casas_no_alcance()))`,
   },
+  /* Um por criança, e não um por item (fase 402): a casa decide todos na mesma tela. */
+  rotina_da_casa_de_antes: {
+    tabela: 'routine_from_transfer',
+    sql: `SELECT f.person_id AS id, app_person_display_name(f.person_id) AS crianca,
+                 count(*)::int AS itens, app_user_display_name((array_agg(f.arrived_by))[1]) AS quem,
+                 min(f.arrived_at) AS em, app_house_label(f.to_house_id) AS casa
+            FROM routine_from_transfer f
+           WHERE f.decision IS NULL
+             AND app_current_role() IN ('coordenador','equipe_tecnica')
+             AND f.to_house_id = ANY (ARRAY(SELECT app_casas_no_alcance()))
+             AND EXISTS (SELECT 1 FROM house_stay s
+                          WHERE s.person_id = f.person_id AND s.house_id = f.to_house_id AND s.status = 'ativa')
+           GROUP BY f.person_id, f.to_house_id`,
+  },
   palavra: {
     tabela: 'assistant_word',
     sql: `SELECT w.id, w.says AS sobre, app_user_display_name(w.author_id) AS quem,
@@ -123,6 +138,9 @@ function sobreDe(tipo: TipoQueEspera, r: any): string {
   if (tipo === 'relatorio') {
     const k = ROTULO_DO_RELATORIO[r.kind] ?? 'Relatório';
     return `${k}${r.crianca ? ` de ${r.crianca}` : ' da casa'}${PERIODO(r.de, r.ate)}`;
+  }
+  if (tipo === 'rotina_da_casa_de_antes') {
+    return `${r.crianca ?? 'Uma criança'}: ${quantos(Number(r.itens), 'item para decidir', 'itens para decidir')}`;
   }
   /* O órgão pelo nome, nunca pelo código do banco. */
   if (tipo === 'comunicacao_externa') return ROTULO_DO_ORGAO[r.sobre] ?? 'Outro órgão';

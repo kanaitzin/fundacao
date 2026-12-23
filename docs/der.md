@@ -1062,7 +1062,7 @@ ensinou, quem decide e a TI; **a palavra aprovada**, todos, porque é ela que a 
 de todos entende. Nada se apaga nem se reescreve: aprovar e recusar só o que espera,
 retirar só o aprovado (gatilho `app_ordem_da_decisao_da_palavra`).
 
-## Inventário — 177 tabelas por partição
+## Inventário — 178 tabelas por partição
 
 | Partição | Tabelas |
 |---|---|
@@ -1078,7 +1078,7 @@ retirar só o aprovado (gatilho `app_ordem_da_decisao_da_palavra`).
 | notifications (5) | notification, escalation, escalation_level, push_subscription, notification_push |
 | archive (2) | archive_item, archive_attempt |
 | alignments (9) | team_meeting, team_agreement, agreement_change, meeting_agenda_item, house_statute, staff_alignment, staff_alignment_reply, staff_alignment_addendum, staff_of_month |
-| routine (2) | routine_version, routine_item |
+| routine (3) | routine_version, routine_item, routine_from_transfer |
 | assistente (3) | assistant_suggestion, assistant_word, assistant_word_decision |
 | statements (3) | witness_option, statement, statement_request |
 | sync (2) | offline_operation, sync_conflict |
@@ -1552,6 +1552,23 @@ continua sendo da casa de antes na agenda. Só o banco escreve, pelo gatilho da 
 | `former_responsible_id` | uuid | quem respondia pelo compromisso e não trabalha na casa nova |
 | `changed_at` / `changed_by` | | o instante da mudança, que é o corte da agenda, e quem aceitou |
 
+
+### `routine_from_transfer`
+O que era só da criança na rotina da casa de antes, copiado na transferência para a casa nova
+decidir (fase 402, 1809). É cópia, e não ponta: a casa nova não lê a rotina de lá. Só o banco
+escreve, pelo gatilho da `house_stay` (`app_transferencia_conta_a_rotina_dela`) e pela
+`app_decide_a_rotina_que_chegou`; lê a casa nova.
+
+| Coluna | Tipo | Observação |
+|---|---|---|
+| `id` | uuid | |
+| `person_id` | uuid | a criança |
+| `from_house_id` / `to_house_id` | uuid | a casa de antes e a casa nova |
+| `kind`, `title`, `start_time`, `end_time`, `weekdays`, `instructions`, `transport` | | o item como estava no dia da mudança |
+| `arrived_at` / `arrived_by` | | quando chegou e quem aceitou a transferência |
+| `decision` | text | `entrou` ou `dispensado`; vazio enquanto ninguém decidiu |
+| `routine_item_id` | uuid | o item que nasceu na rotina da casa nova, quando entrou |
+| `decided_at` / `decided_by` | | quando e quem decidiu |
 
 ### `family_stay_note`
 O relato da convivência familiar. **Uma tabela de linhas, e não de colunas em

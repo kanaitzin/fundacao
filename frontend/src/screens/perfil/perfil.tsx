@@ -1002,21 +1002,24 @@ export function Perfil({ personId, houseId, papel, onVoltar }: {
 
       {saindo && (
         <FolhaSaida
-          nome={p.nome}
+          nome={p.nome} personId={personId}
           onAbrirFolha={abrirFolhaDaSaida}
           onFechar={() => setSaindo(false)}
-          onConfirmar={async (motivo) => {
+          onConfirmar={async (motivo, agenda) => {
             setErro(''); setAviso('');
             try {
               await api(`/people/${personId}/discharge`,
-                { method: 'POST', body: JSON.stringify({ motivo }) });
+                { method: 'POST', body: JSON.stringify({ motivo, ...agenda }) });
               setSaindo(false);
               // Volta para a lista: a criança não está mais na casa, e deixar
               // o perfil aberto sugere que ainda está.
               onVoltar();
+              return true;
             } catch (e) {
-              setSaindo(false);
+              /* A folha fica aberta, com o que foi escrito (fase 401): a recusa aparece perto
+                 do botão, e a lista se relê. */
               setErro(e instanceof Error ? e.message : 'Não foi possível registrar a saída.');
+              return false;
             }
           }} />
       )}
@@ -1056,13 +1059,45 @@ export function Perfil({ personId, houseId, papel, onVoltar }: {
  *    um retorno, que é episódio NOVO — e é assim que tem de ser: a criança
  *    que voltou não desfez a saída, ela voltou.
  */
-function FolhaSaida({ nome, onFechar, onConfirmar, onAbrirFolha }: {
-  nome: string; onFechar: () => void; onConfirmar: (motivo: string) => void;
+/** O que ainda está marcado para quem vai sair (`GET /activities/agenda/saida/:personId`). */
+interface MarcadoNaSaida {
+  id: string; origem: 'compromisso' | 'atividade'; tipo: string; titulo: string;
+  local: string | null; proxima: string | null; hora: string;
+  recorrencia: string; ate: string | null; responsavel: string | null;
+}
+const REPETE: Record<string, string> = {
+  diaria: 'todos os dias', semanal: 'toda semana', quinzenal: 'a cada 15 dias', mensal: 'todo mês',
+};
+
+function FolhaSaida({ nome, personId, onFechar, onConfirmar, onAbrirFolha }: {
+  nome: string; personId: string; onFechar: () => void;
+  onConfirmar: (motivo: string, agenda: { encerrar: string[]; manter: string[] }) => Promise<boolean>;
   /** A folha de transição e o livro da vida (fase 270), abertos por cima desta folha. */
   onAbrirFolha: (tipo: 'transicao' | 'livro') => void;
 }) {
   const [motivo, setMotivo] = useState('');
-  const pode = motivo.trim().length >= 3;
+  /*
+   * O QUE AINDA ESTÁ MARCADO PARA ELA (fase 401, escolhido pelo dono em 23/12): cada
+   * compromisso pede uma resposta, encerrar ou manter. Nada vem marcado: a consulta que a
+   * família vai levar adiante e a que a casa ainda acompanha se parecem na lista, e quem
+   * sabe a diferença é quem registra a saída.
+   */
+  const [marcados, setMarcados] = useState<MarcadoNaSaida[] | null>(null);
+  const [naoLeu, setNaoLeu] = useState('');
+  const [decisao, setDecisao] = useState<Record<string, 'encerrar' | 'manter'>>({});
+  async function lerMarcados() {
+    setNaoLeu('');
+    try {
+      setMarcados(await api<MarcadoNaSaida[]>(`/activities/agenda/saida/${personId}`));
+    } catch (e) {
+      setNaoLeu(e instanceof Error ? e.message : 'Não foi possível ler os compromissos.');
+    }
+  }
+  useEffect(() => { void lerMarcados(); }, [personId]);
+  const semResposta = (marcados ?? []).filter((m) => !decisao[m.id]).length;
+  const pode = motivo.trim().length >= 3 && marcados !== null && semResposta === 0;
+  const escolhidos = (d: 'encerrar' | 'manter') =>
+    (marcados ?? []).filter((m) => decisao[m.id] === d).map((m) => m.id);
 
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="t-saida"
@@ -1070,7 +1105,7 @@ function FolhaSaida({ nome, onFechar, onConfirmar, onAbrirFolha }: {
       <div className="sheet modal">
         <h3 id="t-saida">Registrar a saída de {nome}</h3>
         <div className="notice c-warn">
-          Isto encerra o acolhimento nesta casa: a criança sai da chamada, da agenda e da
+          Isto encerra o acolhimento nesta casa: a criança sai da chamada, da rotina e da
           contagem da casa, e uma solicitação de transferência pendente sobre ela é
           cancelada. <b>O perfil não é apagado</b> — vai para o acervo, com o histórico
           inteiro.
@@ -1089,6 +1124,49 @@ function FolhaSaida({ nome, onFechar, onConfirmar, onAbrirFolha }: {
         </div>
         <textarea id="saida-motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)}
                   placeholder="Ex.: reintegração familiar, com acompanhamento da rede de origem; determinação da Vara em 12/08." />
+
+        {naoLeu && (
+          <div className="notice c-warn" role="alert">
+            {naoLeu}{' '}
+            <button type="button" className="btn sec sm" onClick={() => void lerMarcados()}>Tentar de novo</button>
+          </div>
+        )}
+        {marcados !== null && marcados.length > 0 && (
+          <div className="stack marcados-na-saida" role="group" aria-labelledby="t-marcados">
+            <div className="row">
+              <b className="ff grow" id="t-marcados">
+                {quantos(marcados.length, 'compromisso marcado', 'compromissos marcados')} para {nome}
+              </b>
+              {marcados.length > 1 && (
+                <button type="button" className="btn sec sm"
+                        onClick={() => setDecisao(Object.fromEntries(marcados.map((m) => [m.id, 'encerrar' as const])))}>
+                  Encerrar todos
+                </button>
+              )}
+            </div>
+            <p className="mutetxt" style={{ margin: 0 }}>
+              O que você encerrar sai da agenda, com o motivo da saída escrito. O que você mantiver
+              continua na agenda da casa até alguém encerrar.
+            </p>
+            {marcados.map((m) => (
+              <div className="bloco" key={m.id} role="group" aria-label={m.titulo}>
+                <b className="ff">{m.titulo}</b>
+                <div className="mutetxt">
+                  {m.proxima ? `${dia(m.proxima)} às ${m.hora}` : `Às ${m.hora}, sem data próxima`}
+                  {REPETE[m.recorrencia] ? ` · ${REPETE[m.recorrencia]}${m.ate ? ` até ${dia(m.ate)}` : ''}` : ''}
+                  {m.local ? ` · ${m.local}` : ''}
+                  {m.responsavel ? ` · com ${m.responsavel}` : ''}
+                </div>
+                <div className="opts" style={{ marginTop: 8 }}>
+                  <button type="button" className="opt c-info" aria-pressed={decisao[m.id] === 'encerrar'}
+                          onClick={() => setDecisao((d) => ({ ...d, [m.id]: 'encerrar' }))}>Encerrar</button>
+                  <button type="button" className="opt c-info" aria-pressed={decisao[m.id] === 'manter'}
+                          onClick={() => setDecisao((d) => ({ ...d, [m.id]: 'manter' }))}>Manter na agenda</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
         <p className="mutetxt" style={{ marginBottom: 6 }}>
           Antes de registrar, prepare o que vai com ela: a folha de transição, para quem a
@@ -1110,10 +1188,16 @@ function FolhaSaida({ nome, onFechar, onConfirmar, onAbrirFolha }: {
 
         <OQueFalta itens={[
           motivo.trim().length < 3 && 'escrever o motivo da saída',
+          semResposta > 0 && `dizer o que fazer com ${quantos(semResposta, 'compromisso', 'compromissos')}`,
+          marcados === null && !!naoLeu && 'ler os compromissos dela',
         ]} />
         <div className="row rodape">
           <button className="btn sec grow" onClick={onFechar}>Cancelar</button>
-          <button className="btn grow" disabled={!pode} onClick={() => onConfirmar(motivo.trim())}>
+          <button className="btn grow" disabled={!pode} onClick={async () => {
+            const ok = await onConfirmar(motivo.trim(),
+              { encerrar: escolhidos('encerrar'), manter: escolhidos('manter') });
+            if (!ok) await lerMarcados();
+          }}>
             Registrar a saída
           </button>
         </div>

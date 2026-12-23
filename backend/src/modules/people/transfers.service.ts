@@ -5,6 +5,7 @@ import {
 import { DatabaseService } from '../../kernel/database/database.service';
 import { AuditService } from '../../kernel/audit/audit.service';
 import { EventBus } from '../../kernel/events/event-bus.service';
+import { quantos } from '../../kernel/common/quantos';
 import { AuthenticatedUser, EscalationRequest } from '../../kernel/contracts';
 
 /**
@@ -257,6 +258,26 @@ export class TransfersService {
       return row;
     });
 
+    /* O que era só dela na rotina da casa de antes (fase 402). A tabela é de `routine`, e se
+       pergunta por `to_regclass`, como o painel. */
+    const itensDaRotina = await this.db.asUser(user.id, async (c) => {
+      const { rows: [ex] } = await c.query(`SELECT to_regclass('public.routine_from_transfer') IS NOT NULL AS ha`);
+      if (!ex?.ha) return 0;
+      const { rows: [n] } = await c.query(
+        `SELECT count(*)::int AS n FROM routine_from_transfer
+          WHERE person_id = $1 AND to_house_id = $2 AND decision IS NULL`, [t.person_id, t.to_house]);
+      return n.n as number;
+    });
+    if (itensDaRotina > 0) {
+      await this.avisar(user, t.to_house, {
+        entity: 'routine_from_transfer', entityId: transferId, reason: 'rotina_da_casa_de_antes',
+        title: 'A rotina que a criança tinha na casa de antes',
+        body: `A criança que chegou por transferência tinha ${quantos(itensDaRotina, 'item só dela', 'itens só dela')} `
+          + 'na rotina da casa de antes. Veja em A rotina da casa e diga o que entra na rotina desta casa.',
+        priority: 'normal',
+      });
+    }
+
     await this.audit.log({
       action: 'transfer.accept', actorId: user.id, houseId: t.to_house,
       entity: 'transfer_request', entityId: transferId,
@@ -277,6 +298,9 @@ export class TransfersService {
         'Casa atual alterada; o perfil deixa de aparecer na origem.',
         'Histórico, documentos, medicamentos, alergias, restrições e pendências acompanham o acolhido.',
         'Os compromissos daqui para a frente passaram para a Agenda desta casa; o que tinha responsável da outra casa fica com o plantão do horário.',
+        ...(itensDaRotina > 0
+          ? ['O que era só da criança na rotina da casa de antes está em A rotina da casa, para esta casa decidir o que entra.']
+          : []),
         'ATAs fechadas da origem permanecem imutáveis.',
         'Acesso a benefícios e dados bancários passou à coordenação do destino.',
       ],

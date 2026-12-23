@@ -2,6 +2,7 @@ import {
   BadRequestException, ConflictException, ForbiddenException,
   Inject, Injectable, NotFoundException,
 } from '@nestjs/common';
+import { PoolClient } from 'pg';
 import { DatabaseService } from '../../kernel/database/database.service';
 import { AuditService } from '../../kernel/audit/audit.service';
 import { AuthenticatedUser } from '../../kernel/contracts';
@@ -19,6 +20,8 @@ export interface RoutineItemInput {
   transport?: string;
   priority?: number;
   requiresAck?: boolean;
+  /** O item que veio da rotina da casa de antes (fase 402), e que este põe na rotina. */
+  daTransferencia?: string;
 }
 
 /**
@@ -41,9 +44,10 @@ export class RoutineService {
       const { rows: [v] } = await c.query(
         `SELECT id, number, valid_from, note FROM routine_version
          WHERE house_id = $1 AND valid_to IS NULL`, [houseId]);
+      const chegaram = await this.queChegaram(c, houseId);
       if (!v) {
         return {
-          versao: null, itens: [], tipos: TIPOS_ROTINA, dias: DIAS_DA_SEMANA,
+          versao: null, itens: [], chegaram, tipos: TIPOS_ROTINA, dias: DIAS_DA_SEMANA,
           podeAlterar: ['equipe_tecnica', 'coordenador'].includes(user.role),
           aviso: 'Esta casa ainda não tem rotina registrada. Enquanto não tiver, o dia nasce '
             + 'do que está na agenda e do que a equipe lançar — e não de um molde escrito.',
@@ -61,7 +65,7 @@ export class RoutineService {
 
       return {
         versao: { id: v.id, numero: v.number, vigenteDesde: v.valid_from, nota: v.note },
-        itens: itens.map(mapItem),
+        itens: itens.map(mapItem), chegaram,
         tipos: TIPOS_ROTINA, dias: DIAS_DA_SEMANA,
         // Quem lê e quem ALTERA são conjuntos diferentes: a casa inteira
         // precisa saber a que horas é a janta; mudar o molde é da técnica e da
@@ -71,6 +75,48 @@ export class RoutineService {
           + 'explica por que o dia de dois meses atrás foi daquele jeito.',
       };
     });
+  }
+
+  /**
+   * O QUE ERA SÓ DELA NA CASA DE ANTES (fase 402, escolhido pelo dono em 23/12).
+   *
+   * Só da criança que está na casa: quem saiu ou mudou de novo não pede decisão a ninguém.
+   */
+  private async queChegaram(c: PoolClient, houseId: string) {
+    const { rows } = await c.query(
+      `SELECT f.id, f.person_id, f.kind, f.title, f.start_time, f.end_time, f.weekdays,
+              f.instructions, f.transport, f.arrived_at, f.decision, f.decided_at,
+              app_person_display_name(f.person_id) AS pessoa,
+              app_house_label(f.from_house_id) AS de_onde,
+              app_user_display_name(f.decided_by) AS decidiu
+         FROM routine_from_transfer f
+        WHERE f.to_house_id = $1
+          AND EXISTS (SELECT 1 FROM house_stay s
+                       WHERE s.person_id = f.person_id AND s.house_id = $1 AND s.status = 'ativa')
+        ORDER BY pessoa, f.start_time, f.title`, [houseId]);
+    return rows.map((r) => ({
+      id: r.id, acolhido: { id: r.person_id, nome: r.pessoa ?? 'Acolhido' },
+      tipo: r.kind, titulo: r.title,
+      inicio: String(r.start_time).slice(0, 5),
+      fim: r.end_time ? String(r.end_time).slice(0, 5) : null,
+      diasSemana: r.weekdays, instrucoes: r.instructions, transporte: r.transport,
+      deOnde: r.de_onde, chegouEm: r.arrived_at,
+      decisao: r.decision as 'entrou' | 'dispensado' | null,
+      decididoPor: r.decidiu ?? null, decididoEm: r.decided_at,
+    }));
+  }
+
+  /** A casa nova diz que não precisa daquele item. Ele continua escrito, com quem disse. */
+  async dispensar(user: AuthenticatedUser, id: string) {
+    if (!['equipe_tecnica', 'coordenador'].includes(user.role)) {
+      throw new ForbiddenException('Somente equipe técnica e coordenação alteram a rotina.');
+    }
+    const houseId = await this.db.asUser(user.id, (c) => decideOQueChegou(c, id, null));
+    await this.audit.log({
+      action: 'routine.from_transfer_dismiss', actorId: user.id, houseId,
+      entity: 'routine_from_transfer', entityId: id,
+    });
+    return { ok: true, aviso: 'Anotado. O item continua escrito em "O que já foi decidido".' };
   }
 
   async history(user: AuthenticatedUser, houseId: string) {
@@ -141,6 +187,10 @@ export class RoutineService {
     if (!coletiva && !input.personId) {
       throw new BadRequestException('Item individual precisa indicar o acolhido.');
     }
+    const veio = input.daTransferencia;
+    if (veio !== undefined && (typeof veio !== 'string' || !UUID.test(veio))) {
+      throw new BadRequestException('O item da casa de antes não foi reconhecido. Abra a rotina de novo.');
+    }
     const id = await this.db.asUser(user.id, async (c) => {
       const { rows: [r] } = await c.query(
         `INSERT INTO routine_item (version_id, house_id, kind, title, start_time, end_time,
@@ -150,6 +200,7 @@ export class RoutineService {
          input.weekdays ?? [0, 1, 2, 3, 4, 5, 6], coletiva, input.personId ?? null,
          input.instructions ?? null, input.transport ?? null, input.priority ?? 3,
          input.requiresAck ?? !coletiva, user.id]);
+      if (veio) await decideOQueChegou(c, veio, r.id);
       return r.id;
     }).catch((e: any) => {
       // As travas vivem no gatilho tg_routine_item_guard (migração 0680); aqui
@@ -171,9 +222,32 @@ export class RoutineService {
     });
     await this.audit.log({
       action: 'routine.item_add', actorId: user.id, houseId,
-      entity: 'routine_item', entityId: id, detail: { kind: input.kind, coletiva },
+      entity: 'routine_item', entityId: id, detail: { kind: input.kind, coletiva, daCasaDeAntes: !!veio },
     });
     return { id };
+  }
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A decisão mora no banco (`app_decide_a_rotina_que_chegou`, 1809); aqui se traduz a recusa. */
+async function decideOQueChegou(c: PoolClient, id: string, item: string | null): Promise<string> {
+  try {
+    const { rows: [r] } = await c.query(
+      `SELECT app_decide_a_rotina_que_chegou($1,$2) AS casa`, [id, item]);
+    return r.casa;
+  } catch (e: any) {
+    const m = String(e?.message ?? '');
+    if (m.includes('item_que_chegou_inexistente')) {
+      throw new NotFoundException('Este item da casa de antes não foi encontrado.');
+    }
+    if (m.includes('item_que_chegou_ja_decidido')) {
+      throw new ConflictException('Alguém já decidiu este item. Abra a rotina de novo para ver.');
+    }
+    if (m.includes('item_de_outra_crianca')) {
+      throw new BadRequestException('Este item era só de outra criança. Escolha a criança de quem ele era.');
+    }
+    throw e;
   }
 }
 

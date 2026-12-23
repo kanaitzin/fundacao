@@ -7,7 +7,7 @@
  * decididos no fim, porque nada se apaga.
  *
  * Cobra-se:
- *  - a coordenação encontra os sete tipos, e a técnica só os três que a regra
+ *  - a coordenação encontra os oito tipos, e a técnica só os três que a regra
  *    dela deixa decidir (`O_QUE_ESPERA_CADA_CARGO`);
  *  - desde a fase 391, o Líder Diurno e o Líder Noturno Geral encontram a
  *    substituição e o pedido para escrever na ATA do turno DELES (o Líder Diurno
@@ -157,10 +157,21 @@ describe('Esperando por você', () => {
     ids.palavra = await um1(
       `INSERT INTO assistant_word (author_id, house_id, says, means)
        VALUES ($1, $2, $3, $4) RETURNING id`, [pessoas.educador, casa, `bergamota${rodada}`, MOTIVO]);
+    /* A linha da aba é por criança (fase 402): o id dela é o da criança. */
+    ids.rotinaDeAntes = crianca;
+    for (const titulo of ['Leitura', 'Banho']) {
+      await admin.query(
+        `INSERT INTO routine_from_transfer (person_id, from_house_id, to_house_id, kind, title,
+                                            start_time, weekdays, arrived_by)
+         VALUES ($1, $2, $3, 'outro', $4, '20:00', '{1}', $5)`,
+        [crianca, casas.AI3, casa, titulo, pessoas.coord]);
+    }
   });
 
   afterAll(async () => {
     const p = pessoas;
+    await admin.query(`UPDATE routine_from_transfer SET decision = 'dispensado', decided_at = now(), decided_by = $2
+                        WHERE person_id = $1 AND decision IS NULL`, [ids.rotinaDeAntes, p.coord]);
     /* Nada se apaga: cada item sai decidido. */
     await admin.query(`UPDATE substitution_request SET status = 'recusada', authorized_by = $2,
                          decided_at = now(), decision_note = 'Decisão fictícia da suíte.'
@@ -199,8 +210,9 @@ describe('Esperando por você', () => {
     const meus = daSuite(await espera(t.coord));
     expect([...new Set(meus.map((x) => x.tipo))].sort()).toEqual([
       'acompanhamento', 'comunicacao_externa', 'escrever_na_ata', 'ler_a_linha_restrita',
-      'palavra', 'relatorio', 'substituicao',
+      'palavra', 'relatorio', 'rotina_da_casa_de_antes', 'substituicao',
     ]);
+    expect(meus.find((x) => x.tipo === 'rotina_da_casa_de_antes')!.sobre).toMatch(/: 2 itens para decidir$/);
     expect(meus.find((x) => x.tipo === 'comunicacao_externa')!.id).toBe(ids.comTecnica);
     expect(meus.every((x) => x.casa === 'AI4')).toBe(true);
     const sub = meus.find((x) => x.tipo === 'substituicao')!;

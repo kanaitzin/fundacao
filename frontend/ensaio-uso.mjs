@@ -7242,6 +7242,59 @@ console.log('\n🤝 Quem pede a substituição não decide');
   cobrar('nenhuma exceção nas duas telas', erros.length === 0, erros[0]);
 }
 
+/*
+ * A SAÍDA PERGUNTA DOS COMPROMISSOS, E A ROTINA DA CASA DE ANTES (fases 401 e 402). Por último,
+ * porque a saída leva a criança para o acervo, e nenhum bloco depois dela pode contar com ela.
+ */
+console.log('\n🚪 A saída e a rotina da casa de antes');
+{
+  await trocar('educador');
+  erros.length = 0;
+  if (!(await aba('A rotina da casa'))) await doMais('A rotina da casa');
+  cobrar('o educador lê o que era só do Felipe na casa de antes',
+    /O que Felipe tinha na casa de antes/.test(await conteudo()) && /Leitura antes de dormir/.test(await conteudo()));
+  cobrar('e não decide', (await pg.getByRole('button', { name: 'Não precisa aqui' }).count()) === 0
+    && /Quem decide é a equipe técnica ou a coordenação/.test(await conteudo()));
+  await trocar('equipe_tecnica');
+  if (!(await aba('A rotina da casa'))) await doMais('A rotina da casa');
+  await pg.getByRole('button', { name: 'Pôr na rotina', exact: true }).last().click(); await pg.waitForTimeout(400);
+  const doItem = pg.locator('.overlay .sheet');
+  cobrar('a folha abre já preenchida', (await doItem.locator('#it-titulo').inputValue()) === 'Leitura antes de dormir'
+    && (await doItem.locator('#it-inicio').inputValue()) === '20:30');
+  await doItem.locator('#it-inicio').fill('20:15');
+  await doItem.getByRole('button', { name: 'Acrescentar', exact: true }).click(); await pg.waitForTimeout(700);
+  cobrar('e o item entra na rotina, no horário desta casa',
+    /Leitura antes de dormir/.test(await pg.locator('main.conteudo ul.linha').innerText())
+    && /20:15/.test(await pg.locator('main.conteudo ul.linha').innerText()));
+  await pg.getByRole('button', { name: 'Não precisa aqui' }).first().click(); await pg.waitForTimeout(600);
+  cobrar('o decidido sai da pergunta e continua escrito, com quem decidiu',
+    (await pg.getByRole('button', { name: 'Não precisa aqui' }).count()) === 0
+    && /O que já foi decidido da casa de antes · 2 itens/.test(await conteudo()));
+
+  await aba('Acolhidos');
+  await pg.locator('main.conteudo').getByText('Bruno', { exact: true }).first().click(); await pg.waitForTimeout(800);
+  const abasDoPerfil = pg.locator('main.conteudo nav.abas-perfil [role=tab]');
+  const sair = pg.getByRole('button', { name: /^Registrar saída de Bruno$/ });
+  for (let i = 0; i < await abasDoPerfil.count() && !(await sair.count()); i++) {
+    await abasDoPerfil.nth(i).click(); await pg.waitForTimeout(250);
+  }
+  await sair.click(); await pg.waitForTimeout(700);
+  const saida = pg.locator('.overlay .sheet');
+  const registrar = saida.getByRole('button', { name: 'Registrar a saída', exact: true });
+  await saida.locator('#saida-motivo').fill('Reintegração familiar (ensaio 401).');
+  cobrar('a folha da saída mostra o compromisso marcado', /Visita da avó materna/.test(await saida.innerText()),
+    (await saida.innerText()).slice(0, 400));
+  cobrar('sem resposta para ele, a saída não se registra, e a folha diz por quê',
+    await registrar.isDisabled() && /dizer o que fazer com \d+ compromisso/.test(await saida.innerText()));
+  for (const b of await saida.getByRole('button', { name: 'Encerrar', exact: true }).all()) await b.click();
+  await registrar.click(); await pg.waitForTimeout(900);
+  cobrar('com a resposta, a criança sai da lista', (await pg.locator('.overlay').count()) === 0
+    && !(await pg.locator('main.conteudo').getByText('Bruno', { exact: true }).count()));
+  if (!(await aba('Agenda'))) await doMais('Agenda');
+  cobrar('e o compromisso encerrado sai da Agenda', !/Visita da avó materna/.test(await conteudo()));
+  cobrar('nenhuma exceção na saída nem na rotina', erros.length === 0, erros[0]);
+}
+
 await colherPrincipal();
 const semFrase = gravaram.filter((g) => g.fora === 'outro-verbo');
 console.log(`\n${gravaram.length} escritas por botão no percurso; `

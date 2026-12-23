@@ -82,6 +82,7 @@ export const ONDE: Record<string, { tela: string; aba: string }> = {
   transfer_request: { tela: 'Transferências', aba: 'transferencias' },
   transfer_message: { tela: 'Transferências', aba: 'transferencias' },
   transfer_decision: { tela: 'Transferências', aba: 'transferencias' },
+  routine_from_transfer: { tela: 'A rotina da casa', aba: 'rotina' },
   sync_conflict: { tela: 'Sincronização', aba: 'sincronizacao' },
 };
 

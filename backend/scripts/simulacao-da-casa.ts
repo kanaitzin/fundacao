@@ -867,7 +867,10 @@ function criarCasa(cfg: Config) {
   async function desligar(chave: string, dia: string) {
     await relogio(dia, '11:00');
     const c = k(chave);
-    const r = await post('tecnica', `/people/${c.id}/discharge`, { motivo: 'Reintegração familiar com a avó, determinada em audiência.' }, { rotulo: 'desligar por reintegração' });
+    /* A folha da saída pergunta de cada compromisso (fase 401): aqui, todos se encerram. */
+    const marcados = await get('tecnica', `/activities/agenda/saida/${c.id}`, { rotulo: 'ler os compromissos de quem sai' });
+    const encerrar = Array.isArray(marcados) ? marcados.map((m: any) => m.id) : [];
+    const r = await post('tecnica', `/people/${c.id}/discharge`, { motivo: 'Reintegração familiar com a avó, determinada em audiência.', encerrar }, { rotulo: 'desligar por reintegração' });
     if (r) { c.ativa = false; fatos.desligamentos++; }
   }
   async function reacolher(chave: string, dia: string) {

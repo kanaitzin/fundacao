@@ -545,6 +545,12 @@ export interface EpisodioMock {
 export interface VersaoRotina {
   id: string; numero: number; vigenteDesde: string; vigenteAte: string | null; nota: string | null;
 }
+/** O que era só da criança na rotina da casa de antes, para esta casa decidir (fase 402). */
+export interface RotinaDeAntesMock {
+  id: string; personId: string; tipo: string; titulo: string; inicio: string; fim: string | null;
+  diasSemana: number[]; instrucoes: string | null; deOnde: string; chegouEm: string; trouxe: string;
+  decisao: 'entrou' | 'dispensado' | null; decididoPor: string | null; decididoEm: string | null;
+}
 export interface ItemRotinaMock {
   id: string; versaoId: string; tipo: string; titulo: string;
   inicio: string; fim: string | null; diasSemana: number[];

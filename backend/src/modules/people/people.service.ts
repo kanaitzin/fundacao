@@ -25,6 +25,17 @@ const ACOES: Record<CpfSituacao, string> = {
   ativo_outra_casa: 'Acolhido ativo em outra unidade. Iniciar solicitação de transferência.',
 };
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Os compromissos que a folha da saída marcou (fase 401): a lista que falta é a vazia. */
+function listaDeIds(v: unknown): string[] {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v) || v.length > 500 || v.some((i) => typeof i !== 'string' || !UUID.test(i))) {
+    throw new BadRequestException('A lista de compromissos da saída não chegou inteira. Abra a folha de novo.');
+  }
+  return v as string[];
+}
+
 @Injectable()
 export class PeopleService {
   constructor(
@@ -148,13 +159,43 @@ export class PeopleService {
   }
 
   /** Saída: encerra permanência e episódio; perfil vai ao Acervo Histórico (§15.2). */
-  async discharge(user: AuthenticatedUser, personId: string, reason: string) {
+  async discharge(user: AuthenticatedUser, personId: string, reason: string,
+                  agenda: { encerrar?: unknown; manter?: unknown } = {}) {
     if (!['equipe_tecnica', 'coordenador', 'gestor_geral'].includes(user.role)) {
       throw new ForbiddenException('Somente equipe técnica e coordenação registram saída.');
     }
-    if (!reason?.trim()) throw new BadRequestException('Informe o motivo da saída.');
+    if (typeof reason !== 'string' || !reason.trim()) {
+      throw new BadRequestException('Informe o motivo da saída.');
+    }
+    const encerrar = listaDeIds(agenda.encerrar);
+    const manter = listaDeIds(agenda.manter);
     return this.db.asUser(user.id, async (c) => {
       const houseId = await currentHouse(c, personId);
+      /* O que ainda está marcado para ela (fase 401, escolhido em 23/12): quem registra a
+         saída disse o que encerrar e o que manter, e o banco recusa a saída se faltou algum.
+         A função é de `activities`: sem aquele módulo não há agenda para encerrar. */
+      let agendaDaSaida = { encerrados: 0, mantidos: 0 };
+      const { rows: [ha] } = await c.query(
+        `SELECT to_regprocedure('app_encerrar_na_saida(uuid,uuid[],uuid[],text)') IS NOT NULL AS ha`);
+      if (houseId && ha?.ha) {
+        try {
+          const { rows: [r] } = await c.query(
+            `SELECT * FROM app_encerrar_na_saida($1,$2::uuid[],$3::uuid[],$4)`,
+            [personId, encerrar, manter, reason]);
+          agendaDaSaida = r;
+        } catch (e: any) {
+          const m = String(e?.message ?? '');
+          if (m.includes('compromissos_por_decidir')) {
+            throw new ConflictException(
+              'A saída não foi registrada. Há compromisso marcado para esta criança sem decisão: '
+              + 'diga, em cada um, se ele se encerra ou continua na agenda.');
+          }
+          if (m.includes('acolhido_inexistente')) {
+            throw new NotFoundException('Acolhido não encontrado entre os ativos.');
+          }
+          throw e;
+        }
+      }
       const { rowCount } = await c.query(
         `UPDATE house_stay SET status='encerrada', ended_at=now(), end_reason='encerramento_episodio'
          WHERE person_id=$1 AND status='ativa'`, [personId]);
@@ -180,9 +221,12 @@ export class PeopleService {
 
       await this.audit.log({
         action: 'person.discharge', actorId: user.id, institutionId: user.institutionId,
-        houseId, entity: 'person', entityId: personId, detail: { motivo: reason },
+        houseId, entity: 'person', entityId: personId,
+        detail: { motivo: reason, compromissosEncerrados: agendaDaSaida.encerrados,
+                  compromissosMantidos: agendaDaSaida.mantidos },
       });
-      return { ok: true, acervo: true };
+      return { ok: true, acervo: true, compromissosEncerrados: agendaDaSaida.encerrados,
+               compromissosMantidos: agendaDaSaida.mantidos };
     });
   }
 

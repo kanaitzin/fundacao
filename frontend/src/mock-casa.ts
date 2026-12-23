@@ -76,7 +76,7 @@ import { rotasTransferencias } from './rotas-da-casa/transferencias';
 import { rotasAcompanhamentosERelatorios } from './rotas-da-casa/acompanhamentos-e-relatorios';
 import { SEGUE } from './rotas-da-casa/segue';
 import { NOTAS_DAS_CASAS } from './rotas-da-casa/comum';
-import type { Acompanhamento, AlteracaoMock, AnexoMock, ApoioEdu, Arquivado, AtaArquivada, AtaMock, AtendimentoMock, AutorizacaoMock, BeneficioMock, Chamada, CombinadoMock, Compromisso, ComunicacaoMock, CorrecaoMock, Credencial, DocumentoMock, DoseMock, EpisodioMock, EscalaMock, EsquemaMock, Ev, FonteMock, HistoriaDoTurno, InternacaoMock, ItemEstoque, ItemRotinaMock, Kid, LinhaAtaMock, MarcaDeFrequenciaMock, MarcaMock, ModeloDeChamada, MovimentoEstoque, NoAcervo, Ocorrencia, PedidoDeEscrita, PedidoLeituraMock, PedidoSub, Plantao, PresencaAnterior, RascunhoMock, RegistroDaHistoriaMock, RelatoMock, Relatorio, ReuniaoMock, SaidaMock, Transferencia, Triagem, VersaoRotina, VinculoMock, VivenciaMock } from './rotas-da-casa/tipos';
+import type { Acompanhamento, AlteracaoMock, AnexoMock, ApoioEdu, Arquivado, AtaArquivada, AtaMock, AtendimentoMock, AutorizacaoMock, BeneficioMock, Chamada, CombinadoMock, Compromisso, ComunicacaoMock, CorrecaoMock, Credencial, DocumentoMock, DoseMock, EpisodioMock, EscalaMock, EsquemaMock, Ev, FonteMock, HistoriaDoTurno, InternacaoMock, ItemEstoque, ItemRotinaMock, RotinaDeAntesMock, Kid, LinhaAtaMock, MarcaDeFrequenciaMock, MarcaMock, ModeloDeChamada, MovimentoEstoque, NoAcervo, Ocorrencia, PedidoDeEscrita, PedidoLeituraMock, PedidoSub, Plantao, PresencaAnterior, RascunhoMock, RegistroDaHistoriaMock, RelatoMock, Relatorio, ReuniaoMock, SaidaMock, Transferencia, Triagem, VersaoRotina, VinculoMock, VivenciaMock } from './rotas-da-casa/tipos';
 
 /** O estado de uma casa, como as rotas de `rotas-da-casa/` o leem (fase 384). */
 export type Casa = ReturnType<typeof criarServidorDaCasa>['casa'];
@@ -236,6 +236,7 @@ const aCasa = {
   get RECUSA_PERIODO_FECHADO() { return RECUSA_PERIODO_FECHADO; },
   get RECUSA_TIPO_DO_CARGO() { return RECUSA_TIPO_DO_CARGO; },
   get REGISTRA_VISITA() { return REGISTRA_VISITA; },
+  get ROTINA_DE_ANTES() { return ROTINA_DE_ANTES; },
   get RELATORIOS() { return RELATORIOS; }, set RELATORIOS(v) { RELATORIOS = v; },
   get RELATOS() { return RELATOS; },
   get RELATOS_DA_CONVIVENCIA() { return RELATOS_DA_CONVIVENCIA; },
@@ -390,6 +391,7 @@ const aCasa = {
   get tipoDaNota() { return tipoDaNota; },
   get tipoDoDataUrl() { return tipoDoDataUrl; },
   get turnoDaAta() { return turnoDaAta; },
+  get marcadosParaAFrente() { return marcadosParaAFrente; },
   get todosKids() { return todosKids; },
   get uid() { return uid; },
   get vinculoMock() { return vinculoMock; },
@@ -1458,6 +1460,34 @@ const comFeito = <T extends { state: string }>(e: T) => ({ ...e, feito: ESTADO_F
  * 14). Agora sai das mesmas chamadas, com a conta e a frase do servidor
  * (`checks.timeline.ts`).
  */
+/**
+ * O QUE AINDA ESTÁ MARCADO PARA UMA CRIANÇA (fase 401), como a `app_compromissos_da_saida`
+ * (1808): cada compromisso dela daqui para a frente, com a próxima data que não foi desmarcada.
+ */
+function marcadosParaAFrente(personId: string) {
+  const agora = new Date().toISOString();
+  const passo = (n: number) => {
+    const d = new Date(`${HOJE}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  };
+  const ainda = (dia: string, c: Compromisso) =>
+    new Date(isoNaInstituicao(dia, c.horaSaida ?? c.hora)).toISOString() > agora;
+  return COMPROMISSOS.filter((c) => c.personId === personId && (!c.fim || ainda(c.fim, c))).map((c) => {
+    let proxima: string | null = null;
+    for (let n = 0; n <= 400 && !proxima; n++) {
+      const dia = passo(n);
+      if (dia < c.inicio || (c.fim && dia > c.fim) || !ainda(dia, c) || DESMARCADAS.has(`${c.id}:${dia}`)) continue;
+      const semana = new Date(`${dia}T12:00:00Z`).getUTCDay();
+      if (c.recorrencia === 'diaria' || (c.recorrencia === 'unica' && dia === c.inicio)
+        || (['semanal', 'quinzenal'].includes(c.recorrencia) && c.diasSemana.includes(semana))
+        || (c.recorrencia === 'mensal' && dia.slice(8) === c.inicio.slice(8))) proxima = dia;
+    }
+    return { id: c.id, origem: 'compromisso' as const, tipo: c.tipo, titulo: c.titulo, local: c.local, proxima,
+      hora: c.hora, recorrencia: c.recorrencia, ate: c.recorrencia === 'unica' ? c.inicio : c.fim,
+      responsavel: c.responsavelModo === 'pessoa' ? c.responsavelNome : null };
+  }).sort((a, z) => String(a.proxima ?? '9').localeCompare(String(z.proxima ?? '9')) || a.hora.localeCompare(z.hora));
+}
+
 function linhaComChamadas(): Ev[] {
   const chamadas: Ev[] = CHAMADAS.map((k) => {
     const pendente = k.status !== 'confirmada';
@@ -1479,7 +1509,11 @@ function linhaComChamadas(): Ev[] {
   const passaAdiante = (e: Ev): Ev => (e.id.startsWith('activity:') && e.actions?.some((a) => a.command === 'activity.record')
     && decideSubstituicao(e.at, eu.role)
     ? { ...e, actions: [...e.actions, { command: 'activity.delegate', label: 'Passar para outra pessoa' }] } : e);
-  return [...LINHA.filter((e) => !e.id.startsWith('check:')).map(passaAdiante), ...chamadas]
+  /* A atividade de quem saiu do acolhimento não fica cobrada no Dia (fase 401). */
+  const deQuemSaiu = (e: Ev): Ev => (e.id.startsWith('activity:') && e.personId && e.actions?.length
+    && ACERVO.some((x) => x.kid.id === e.personId)
+    ? { ...e, actions: [], severity: 'normal', state: 'Cancelada: a criança saiu do acolhimento' } : e);
+  return [...LINHA.filter((e) => !e.id.startsWith('check:')).map(deQuemSaiu).map(passaAdiante), ...chamadas]
     .sort((a, b) => a.at.localeCompare(b.at));
 }
 
@@ -4627,6 +4661,20 @@ const ITENS_ROTINA: ItemRotinaMock[] = [
   { id: 'ri0b', versaoId: 'rv1', tipo: 'banho', titulo: 'Banho', inicio: '16:30', fim: '17:30',
     diasSemana: TODOS_OS_DIAS, coletiva: true, acolhidoId: null, instrucoes: null },
 ];
+/*
+ * O FELIPE CHEGOU POR TRANSFERÊNCIA há dois dias, e a rotina que era só dele na outra casa
+ * espera a decisão desta (fase 402). Dois itens, para a demonstração mostrar os dois caminhos.
+ */
+const ROTINA_DE_ANTES: RotinaDeAntesMock[] = [
+  { id: 'rda1', personId: 'p06', tipo: 'sono', titulo: 'Leitura antes de dormir', inicio: '20:30', fim: '20:50',
+    diasSemana: TODOS_OS_DIAS, instrucoes: 'Uma história curta, com a luz do corredor acesa.',
+    deOnde: cfg.casa.code === 'AI1' ? 'AI2' : 'AI1', chegouEm: emDias(-2, 15, 0), trouxe: 'Carla Menezes',
+    decisao: null, decididoPor: null, decididoEm: null },
+  { id: 'rda2', personId: 'p06', tipo: 'banho', titulo: 'Banho antes do futebol', inicio: '16:40', fim: null,
+    diasSemana: [2, 4], instrucoes: null,
+    deOnde: cfg.casa.code === 'AI1' ? 'AI2' : 'AI1', chegouEm: emDias(-2, 15, 0), trouxe: 'Carla Menezes',
+    decisao: null, decididoPor: null, decididoEm: null },
+];
 const MARCAS_FOTO: MarcaMock[] = [];
 /* alcance:judicial — quem lê a área restrita. O educador não entra. */
 const VE_JUDICIAL = ['equipe_tecnica', 'coordenador', 'gestor_geral'];
@@ -6194,6 +6242,7 @@ const GESTOR_SO_LE: RegExp[] = [
   /^\/alignments\/agreements\/[^/]+\/status$/,
   /^\/people\/kitchen-requests$/, /^\/people\/kitchen-requests\/[^/]+\/(edit|cancel)$/,
   /^\/people\/birthdays\/[^/]+\/ack$/,
+  /^\/routine\/da-casa-de-antes\/[^/]+\/dispensar$/,
   /^\/routine\/versions$/, /^\/routine\/versions\/[^/]+\/items$/,
   /^\/escala$/, /^\/escala\/rascunho$/, /^\/escala\/rascunho\/itens\/[^/]+\/retirar$/,
   /^\/escala\/rascunho\/[^/]+\/(itens|publicar|descartar)$/, /^\/escala\/[^/]+\/(substituir|revogar)$/,
@@ -6922,6 +6971,7 @@ function resumoDaCozinha() {
       DIAS_UTEIS,
       TODOS_OS_DIAS,
       ITENS_ROTINA,
+      ROTINA_DE_ANTES,
       MARCAS_FOTO,
       VE_JUDICIAL,
       CORRECOES,

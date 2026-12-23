@@ -35,28 +35,26 @@ import { rotuloDoCargo } from './rotulos';
 /**
  * OS NOVE CARGOS, em fundo cheio com letra branca.
  *
- * Todos conferidos contra branco: o menor é o verde do educador, com 4,9:1, e
- * a AA pede 4,5:1. *O âmbar do Líder Diurno é o `#92400E` da fase 118, e não o
- * `#B45309` que pareceria natural — aquele dá 4,46:1, reprova por quatro
- * centésimos, e é o tipo de diferença que ninguém vê num monitor parado e some
- * no corredor às onze da noite.*
+ * Refeitas na fase 403 (escolhido pelo dono em 23/12): cada cargo na família que a equipe já
+ * conhece, em tom mais vivo. Três eram, ao hex, a letra de uma pílula de estado (o educador a
+ * de concluída, o Líder Diurno a de atenção, a coordenação a de informação), contra a regra
+ * escrita aqui em cima. Hoje nenhuma chega perto.
  *
- * As famílias foram escolhidas para não colidirem NA MESMA TELA: a escala da
- * casa mostra coordenação, líder, técnica, educador e enfermagem lado a lado, e
- * esses cinco estão em azul, terra, violeta, verde e turquesa — distinguíveis
- * inclusive na forma mais comum de daltonismo, porque nenhum par é
- * verde-e-vermelho.
+ * Saíram de uma conta, e não do olho, e o `as-cores-dos-cargos.spec.ts` a refaz: letra branca
+ * com 5:1 ou mais (a AA pede 4,5), distância mínima de 7 (OKLab × 100) para cada cor de
+ * estado, 9 entre dois cargos, e 5 entre dois cargos para quem não distingue o vermelho do
+ * verde. Cor nova passa pela mesma conta.
  */
 export const COR_DO_CARGO: Record<string, string> = {
-  coordenador:         '#1D4ED8',   /* azul     — a casa responde por ela */
-  lider_diurno:        '#92400E',   /* terra    — o turno do dia */
-  lider_noturno_geral: '#3730A3',   /* índigo   — o turno da noite */
-  equipe_tecnica:      '#6D28D9',   /* violeta  */
-  educador:            '#047857',   /* verde    — quem está com a criança */
-  enfermagem:          '#0E7490',   /* turquesa */
-  cozinha:             '#9D174D',   /* vinho    */
-  portaria:            '#4D5B0E',   /* oliva    — o portão (fase 160) */
-  gestor_geral:        '#334155',   /* ardósia  — institucional, sem cor de casa */
+  coordenador:         '#0528A6',   /* azul     — a casa responde por ela */
+  lider_diurno:        '#7A2A00',   /* terra    — o turno do dia */
+  lider_noturno_geral: '#4833BB',   /* índigo   — o turno da noite */
+  equipe_tecnica:      '#A21CDC',   /* violeta  */
+  educador:            '#006151',   /* verde    — quem está com a criança */
+  enfermagem:          '#00789A',   /* turquesa */
+  cozinha:             '#B51C79',   /* vinho    */
+  portaria:            '#607800',   /* oliva    — o portão (fase 160) */
+  gestor_geral:        '#304162',   /* ardósia  — institucional, sem cor de casa */
   admin_tecnico:       '#52525B',   /* cinza    — conta técnica */
 };
 

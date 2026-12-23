@@ -497,6 +497,14 @@ export function rotasPlantaoRotinaEDossie(aCasa: Casa, rota: string, seg: string
   if (seg[0] === 'routine' && seg.length === 1 && metodo === 'GET') {
     const v = aCasa.VERSOES_ROTINA.find((x) => x.vigenteAte === null) ?? null;
     return {
+      chegaram: aCasa.ROTINA_DE_ANTES.filter((x) => aCasa.todosKids().some((k) => k.id === x.personId))
+        .sort((a, z) => a.inicio.localeCompare(z.inicio))
+        .map((x) => ({
+          id: x.id, acolhido: { id: x.personId, nome: aCasa.kid(x.personId)?.nome ?? 'Acolhido' },
+          tipo: x.tipo, titulo: x.titulo, inicio: x.inicio, fim: x.fim, diasSemana: x.diasSemana,
+          instrucoes: x.instrucoes, transporte: null, deOnde: x.deOnde, chegouEm: x.chegouEm,
+          decisao: x.decisao, decididoPor: x.decididoPor, decididoEm: x.decididoEm,
+        })),
       versao: v ? { id: v.id, numero: v.numero, vigenteDesde: v.vigenteDesde, nota: v.nota } : null,
       itens: v ? aCasa.ITENS_ROTINA.filter((i) => i.versaoId === v.id)
         .sort((a, z) => a.inicio.localeCompare(z.inicio))
@@ -537,6 +545,16 @@ export function rotasPlantaoRotinaEDossie(aCasa: Casa, rota: string, seg: string
           instrucoes: i.instrucoes, transporte: null, prioridade: 3, exigeCiencia: !i.coletiva,
         })),
     }));
+  }
+  if (seg[0] === 'routine' && seg[1] === 'da-casa-de-antes' && seg[3] === 'dispensar' && metodo === 'POST') {
+    if (!aCasa.ALTERA_ROTINA.includes(aCasa.eu.role)) {
+      return new aCasa.Recusa(403, 'Somente equipe técnica e coordenação alteram a rotina.');
+    }
+    const x = aCasa.ROTINA_DE_ANTES.find((i) => i.id === seg[2]);
+    if (!x) return new aCasa.Recusa(404, 'Este item da casa de antes não foi encontrado.');
+    if (x.decisao) return new aCasa.Recusa(409, 'Alguém já decidiu este item. Abra a rotina de novo para ver.');
+    x.decisao = 'dispensado'; x.decididoPor = aCasa.eu.fullName; x.decididoEm = new Date().toISOString();
+    return { ok: true, aviso: 'Anotado. O item continua escrito em "O que já foi decidido".' };
   }
   if (seg[0] === 'routine' && seg[1] === 'versions' && seg.length === 2 && metodo === 'POST') {
     if (!aCasa.ALTERA_ROTINA.includes(aCasa.eu.role)) {
@@ -583,7 +601,21 @@ export function rotasPlantaoRotinaEDossie(aCasa: Casa, rota: string, seg: string
     if (!b.collective && !b.personId) {
       return new aCasa.Recusa(400, 'Item individual precisa indicar o acolhido.');
     }
+    const deAntes = b.daTransferencia
+      ? aCasa.ROTINA_DE_ANTES.find((i) => i.id === b.daTransferencia) : null;
+    if (b.daTransferencia && !deAntes) {
+      return new aCasa.Recusa(404, 'Este item da casa de antes não foi encontrado.');
+    }
+    if (deAntes?.decisao === 'entrou') {
+      return new aCasa.Recusa(409, 'Alguém já decidiu este item. Abra a rotina de novo para ver.');
+    }
+    if (deAntes && (b.collective !== false || b.personId !== deAntes.personId)) {
+      return new aCasa.Recusa(400, 'Este item era só de outra criança. Escolha a criança de quem ele era.');
+    }
     const id = aCasa.uid();
+    if (deAntes) {
+      deAntes.decisao = 'entrou'; deAntes.decididoPor = aCasa.eu.fullName; deAntes.decididoEm = new Date().toISOString();
+    }
     aCasa.ITENS_ROTINA.push({
       id, versaoId: v.id, tipo: String(b.kind), titulo: String(b.title).trim(),
       inicio: String(b.startTime), fim: b.endTime ? String(b.endTime) : null,

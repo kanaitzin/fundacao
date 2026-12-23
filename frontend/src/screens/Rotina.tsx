@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Explica } from '../explica';
+import { OQueFalta } from '../o-que-falta';
+import { dia as diaEscrito } from '../rotulos';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
 import { isoNaInstituicao } from '../../../backend/src/kernel/common/tempo';
 
@@ -39,7 +41,16 @@ interface ItemRotina {
   instrucoes: string | null; transporte: string | null;
   prioridade: number; exigeCiencia: boolean;
 }
+/** O que era só da criança na rotina da casa de antes (fase 402). */
+interface QueChegou {
+  id: string; acolhido: { id: string; nome: string };
+  tipo: string; titulo: string; inicio: string; fim: string | null;
+  diasSemana: number[]; instrucoes: string | null; transporte: string | null;
+  deOnde: string | null; chegouEm: string;
+  decisao: 'entrou' | 'dispensado' | null; decididoPor: string | null; decididoEm: string | null;
+}
 interface Rotina {
+  chegaram?: QueChegou[];
   versao: { id: string; numero: number; vigenteDesde: string; nota: string | null } | null;
   itens: ItemRotina[];
   tipos: { code: string; label: string }[];
@@ -75,6 +86,8 @@ export function Rotina({ houseId, papel }: { houseId: string; papel: string }) {
   const [aba, setAba] = useState<'hoje' | 'historico'>('hoje');
   const [abrindoVersao, setAbrindoVersao] = useState(false);
   const [adicionando, setAdicionando] = useState(false);
+  /* O item da casa de antes que vai para a rotina desta: abre a mesma folha, já preenchida. */
+  const [trazendo, setTrazendo] = useState<QueChegou | null>(null);
 
   async function carregar() {
     setErro('');
@@ -132,6 +145,13 @@ export function Rotina({ houseId, papel }: { houseId: string; papel: string }) {
         <button role="tab" aria-selected={aba === 'historico'} className={aba === 'historico' ? 'on' : ''}
                 onClick={() => setAba('historico')}>Como já foi</button>
       </div>
+
+      {aba === 'hoje' && rotina && (rotina.chegaram ?? []).length > 0 && (
+        <DaCasaDeAntes itens={rotina.chegaram!} pode={pode} temVersao={!!rotina.versao}
+          rotulo={rotulo} dias={dias} onTrazer={setTrazendo}
+          onDispensar={(i) => acao(() => api(`/routine/da-casa-de-antes/${i.id}/dispensar`,
+            { method: 'POST', body: '{}' }))} />
+      )}
 
       {aba === 'hoje' && rotina && (
         <div className="card raise stack">
@@ -262,6 +282,18 @@ export function Rotina({ houseId, papel }: { houseId: string; papel: string }) {
           }} />
       )}
 
+      {trazendo && rotina?.versao && (
+        <FolhaItem
+          tipos={rotina.tipos} dias={rotina.dias} deAntes={trazendo}
+          acolhidos={[trazendo.acolhido]}
+          onFechar={() => setTrazendo(null)}
+          onEnviar={async (dados) => {
+            const ok = await acao(() => api(`/routine/versions/${rotina.versao!.id}/items`, {
+              method: 'POST', body: JSON.stringify({ houseId, ...dados, daTransferencia: trazendo.id }) }));
+            if (ok) { setTrazendo(null); setAviso('Entrou na rotina desta casa.'); }
+          }} />
+      )}
+
       {/* O cargo aparece só para explicar por que o botão não está aí. */}
       {!pode && papel === 'educador' && aba === 'hoje' && (
         <p className="mutetxt">
@@ -270,6 +302,94 @@ export function Rotina({ houseId, papel }: { houseId: string; papel: string }) {
         </p>
       )}
     </>
+  );
+}
+
+/**
+ * O QUE ERA SÓ DELA NA CASA DE ANTES (fase 402, escolhido pelo dono em 23/12).
+ *
+ * A criança que chega por transferência tinha coisas só dela na rotina da outra casa: a
+ * leitura antes de dormir, o banho em outra hora. A casa nova lê o que era e decide item por
+ * item; nada entra sozinho, porque a rotina é da casa. Todos leem, porque a educadora do
+ * primeiro plantão é quem mais precisa saber; decide quem altera a rotina.
+ */
+function DaCasaDeAntes({ itens, pode, temVersao, rotulo, dias, onTrazer, onDispensar }: {
+  itens: QueChegou[]; pode: boolean; temVersao: boolean;
+  rotulo: (t: string) => string; dias: (ds: number[]) => string;
+  onTrazer: (i: QueChegou) => void; onDispensar: (i: QueChegou) => void;
+}) {
+  const abertos = itens.filter((i) => i.decisao === null);
+  const decididos = itens.filter((i) => i.decisao !== null);
+  const criancas = [...new Map(abertos.map((i) => [i.acolhido.id, i.acolhido.nome])).entries()];
+  const oItem = (i: QueChegou) => (
+    <>
+      <div className="row">
+        <b className="ff grow">{i.titulo}</b>
+        <span className={`pill ${TOM[i.tipo] ?? 'c-mute'}`}>{rotulo(i.tipo)}</span>
+      </div>
+      <div className="mutetxt">
+        {i.fim ? `${i.inicio}–${i.fim}` : i.inicio} · {dias(i.diasSemana)}
+      </div>
+      {i.instrucoes && <div className="mutetxt">{i.instrucoes}</div>}
+      {i.transporte && <div className="mutetxt">Transporte: {i.transporte}</div>}
+    </>
+  );
+  return (
+    <div className="card raise stack da-casa-de-antes">
+      {criancas.map(([id, nome]) => {
+        const dela = abertos.filter((i) => i.acolhido.id === id);
+        return (
+          <section key={id} className="stack" aria-label={`Rotina de ${nome} na casa de antes`}>
+            <div>
+              <h3 style={{ margin: 0 }}>O que {nome} tinha na casa de antes</h3>
+              <p className="mutetxt" style={{ margin: '4px 0 0' }}>
+                Chegou {dela[0].deOnde ? `da ${dela[0].deOnde} ` : ''}em {diaEscrito(dela[0].chegouEm)}.
+                Isto era só de {nome} na rotina de lá, e ainda não está na rotina desta casa.
+              </p>
+            </div>
+            {dela.map((i) => (
+              <div className="bloco" key={i.id}>
+                {oItem(i)}
+                {pode && (
+                  <div className="acoes" style={{ marginTop: 8 }}>
+                    <button data-acolhe-abre="" className="btn sm" disabled={!temVersao}
+                            onClick={() => onTrazer(i)}>Pôr na rotina</button>
+                    <button className="btn sec sm" onClick={() => onDispensar(i)}>Não precisa aqui</button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </section>
+        );
+      })}
+      {abertos.length > 0 && pode && !temVersao && (
+        <OQueFalta itens={['escrever a primeira rotina desta casa, aqui embaixo, para pôr estes itens nela']} />
+      )}
+      {abertos.length > 0 && !pode && (
+        <p className="mutetxt" style={{ margin: 0 }}>Quem decide é a equipe técnica ou a coordenação.</p>
+      )}
+      {decididos.length > 0 && (
+        <details>
+          <summary className="mutetxt">
+            O que já foi decidido da casa de antes · {quantos(decididos.length, 'item', 'itens')}
+          </summary>
+          {decididos.map((i) => (
+            <div className="bloco" key={i.id} style={{ marginTop: 8 }}>
+              {oItem(i)}
+              <div className="mutetxt">
+                {i.acolhido.nome} · {i.decisao === 'entrou' ? 'Entrou na rotina desta casa' : 'Não precisa aqui'}
+                {i.decididoPor ? `, por ${i.decididoPor}` : ''}{i.decididoEm ? `, em ${diaEscrito(i.decididoEm)}` : ''}
+              </div>
+              {pode && temVersao && i.decisao === 'dispensado' && (
+                <div className="acoes" style={{ marginTop: 8 }}>
+                  <button className="btn sec sm" onClick={() => onTrazer(i)}>Pôr na rotina agora</button>
+                </div>
+              )}
+            </div>
+          ))}
+        </details>
+      )}
+    </div>
   );
 }
 
@@ -303,6 +423,7 @@ function FolhaVersao({ primeira, onFechar, onEnviar }: {
         </label>
         <textarea id="ver-txt" value={motivo} onChange={(e) => setMotivo(e.target.value)}
                   placeholder="Ex.: a escola passou os cinco maiores para o turno da tarde a partir deste mês." />
+        <OQueFalta itens={[!pode && 'escrever por que a rotina está mudando, com pelo menos 10 letras']} />
         <div className="row rodape">
           <button className="btn sec grow" onClick={onFechar}>Cancelar</button>
           <button className="btn grow" disabled={!pode} onClick={() => onEnviar(motivo.trim())}>
@@ -322,7 +443,9 @@ function FolhaVersao({ primeira, onFechar, onEnviar }: {
  * curso do Igor — pede o nome, e o servidor recusa item individual sem
  * acolhido. Os dias começam todos marcados pela mesma razão.
  */
-function FolhaItem({ tipos, dias, acolhidos, onFechar, onEnviar }: {
+function FolhaItem({ tipos, dias, acolhidos, deAntes, onFechar, onEnviar }: {
+  /** O item da casa de antes (fase 402): a folha abre com ele, e a criança é a dele. */
+  deAntes?: QueChegou;
   tipos: { code: string; label: string }[];
   dias: { n: number; curto: string; label: string }[];
   acolhidos: AcolhidoDaCasa[];
@@ -332,14 +455,14 @@ function FolhaItem({ tipos, dias, acolhidos, onFechar, onEnviar }: {
     weekdays: number[]; collective: boolean; personId?: string; instructions?: string;
   }) => void;
 }) {
-  const [tipo, setTipo] = useState('');
-  const [titulo, setTitulo] = useState('');
-  const [inicio, setInicio] = useState('');
-  const [fim, setFim] = useState('');
-  const [semana, setSemana] = useState<number[]>(dias.map((d) => d.n));
-  const [coletiva, setColetiva] = useState(true);
-  const [pessoa, setPessoa] = useState('');
-  const [instrucoes, setInstrucoes] = useState('');
+  const [tipo, setTipo] = useState(deAntes?.tipo ?? '');
+  const [titulo, setTitulo] = useState(deAntes?.titulo ?? '');
+  const [inicio, setInicio] = useState(deAntes?.inicio ?? '');
+  const [fim, setFim] = useState(deAntes?.fim ?? '');
+  const [semana, setSemana] = useState<number[]>(deAntes?.diasSemana ?? dias.map((d) => d.n));
+  const [coletiva, setColetiva] = useState(!deAntes);
+  const [pessoa, setPessoa] = useState(deAntes?.acolhido.id ?? '');
+  const [instrucoes, setInstrucoes] = useState(deAntes?.instrucoes ?? '');
 
   const alterna = (n: number) => setSemana(
     (s) => (s.includes(n) ? s.filter((x) => x !== n) : [...s, n].sort()));
@@ -352,7 +475,12 @@ function FolhaItem({ tipos, dias, acolhidos, onFechar, onEnviar }: {
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="t-item"
          onClick={(e) => { if (e.target === e.currentTarget) onFechar(); }}>
       <div className="sheet modal">
-        <h3 id="t-item">Acrescentar item à rotina</h3>
+        <h3 id="t-item">{deAntes ? `Pôr na rotina de ${deAntes.acolhido.nome}` : 'Acrescentar item à rotina'}</h3>
+        {deAntes && (
+          <p className="mutetxt" style={{ marginTop: 0 }}>
+            Veio como era na casa de antes. Ajuste o horário e os dias ao que esta casa faz.
+          </p>
+        )}
 
         <label className="f">O que é</label>
         <div className="opts">
@@ -392,14 +520,14 @@ function FolhaItem({ tipos, dias, acolhidos, onFechar, onEnviar }: {
           ))}
         </div>
 
-        <label className="f">De quem</label>
+        {!deAntes && <><label className="f">De quem</label>
         <div className="opts">
           <button type="button" className="opt c-ok" aria-pressed={coletiva}
                   onClick={() => setColetiva(true)}>Da casa toda</button>
           <button type="button" className="opt c-other" aria-pressed={!coletiva}
                   onClick={() => setColetiva(false)}>De um acolhido</button>
-        </div>
-        {!coletiva && (
+        </div></>}
+        {!coletiva && !deAntes && (
           <>
             <label className="f" htmlFor="it-quem">Acolhido</label>
             <select id="it-quem" value={pessoa} onChange={(e) => setPessoa(e.target.value)}>
@@ -419,6 +547,13 @@ function FolhaItem({ tipos, dias, acolhidos, onFechar, onEnviar }: {
         <textarea id="it-instr" value={instrucoes} onChange={(e) => setInstrucoes(e.target.value)}
                   placeholder="Ex.: os menores jantam primeiro; a mesa é posta pelos maiores em escala." />
 
+        <OQueFalta itens={[
+          tipo === '' && 'dizer o que é',
+          titulo.trim().length < 3 && 'escrever como se chama',
+          !/^\d{2}:\d{2}$/.test(inicio) && 'pôr a hora em que começa',
+          semana.length === 0 && 'marcar os dias',
+          !coletiva && pessoa === '' && 'escolher o acolhido',
+        ]} />
         <div className="row rodape">
           <button className="btn sec grow" onClick={onFechar}>Cancelar</button>
           <button className="btn grow" disabled={!pode} onClick={() => onEnviar({

@@ -43,6 +43,15 @@ export function rotasAcolhidos(aCasa: Casa, rota: string, seg: string[], q: URLS
     if (!k) return new aCasa.Recusa(404, 'Acolhido não encontrado entre os ativos.');
     const motivo = String(b.motivo ?? '').trim();
     if (!motivo) return new aCasa.Recusa(400, 'Informe o motivo da saída.');
+    /* Cada compromisso com uma resposta, encerrar ou manter (fase 401), como no servidor. */
+    const encerrar: string[] = Array.isArray(b.encerrar) ? b.encerrar : [];
+    const manter: string[] = Array.isArray(b.manter) ? b.manter : [];
+    const marcados = aCasa.marcadosParaAFrente(k.id);
+    if (marcados.some((m) => encerrar.includes(m.id) === manter.includes(m.id))) {
+      return new aCasa.Recusa(409, 'A saída não foi registrada. Há compromisso marcado para esta criança sem decisão: '
+        + 'diga, em cada um, se ele se encerra ou continua na agenda.');
+    }
+    aCasa.COMPROMISSOS = aCasa.COMPROMISSOS.filter((c) => c.personId !== k.id || !encerrar.includes(c.id));
     aCasa.ACERVO.unshift({ kid: k, saiuEm: new Date().toISOString(), motivo, episodios: 1 });
     return { ok: true, acervo: true,
       aviso: `${k.nome} saiu da casa. O perfil foi para o acervo com o histórico inteiro.` };

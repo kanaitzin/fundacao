@@ -7,6 +7,7 @@
  * `responder` pergunta ao arquivo seguinte, na ordem de sempre.
  */
 import { ErroApi } from '../api';
+import { quantos } from '../../../backend/src/kernel/common/quantos';
 import type { Casa } from '../mock-casa';
 import { SEGUE } from './segue';
 import type { RelatoMock } from './tipos';
@@ -319,6 +320,16 @@ export function rotasRelatosAvisosEAcolhe(aCasa: Casa, rota: string, seg: string
       for (const c of aCasa.COMUNICACOES.filter((x) => x.status === 'em_revisao' && x.autorId !== eu.id)) {
         itens.push({ tipo: 'comunicacao_externa', id: c.id, sobre: aCasa.ORGAOS_EXTERNOS.find((o) => o.cod === c.orgao)?.label ?? 'Outro órgão',
           quem: c.responsavel, em: c.quando ?? new Date().toISOString(), casa });
+      }
+    }
+    if (tipos.includes('rotina_da_casa_de_antes')) {
+      /* Uma linha por criança, como no servidor (fase 402). */
+      const abertos = aCasa.ROTINA_DE_ANTES.filter((x) => !x.decisao && aCasa.todosKids().some((k) => k.id === x.personId));
+      for (const id of new Set(abertos.map((x) => x.personId))) {
+        const dela = abertos.filter((x) => x.personId === id);
+        itens.push({ tipo: 'rotina_da_casa_de_antes', id,
+          sobre: `${aCasa.kid(id)?.nome ?? 'Uma criança'}: ${quantos(dela.length, 'item para decidir', 'itens para decidir')}`,
+          quem: dela[0].trouxe, em: dela[0].chegouEm, casa });
       }
     }
     if (tipos.includes('palavra')) {

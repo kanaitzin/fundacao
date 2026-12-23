@@ -14,7 +14,8 @@
   ],
   "tabelas": [
     "routine_version",
-    "routine_item"
+    "routine_item",
+    "routine_from_transfer"
   ],
   "removivel": true,
   "observacao": "Sem rotina, activities perde a geração automática do dia mas continua aceitando atividades urgentes e pontuais."

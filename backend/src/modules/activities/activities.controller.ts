@@ -5,6 +5,7 @@ import { hojeNaInstituicao } from '../../kernel/common/tempo';
 import { ActivitiesService } from './activities.service';
 import { AgendaService } from './agenda.service';
 import { DataDoDia, HoraDoDia } from '../../kernel/common/data-do-dia.pipe';
+import { RegistroDaRota } from '../../kernel/common/registro-da-rota.guard';
 import { OGestorSoLe } from '../../kernel/common/o-gestor-so-le.guard';
 
 @Controller('activities')
@@ -44,6 +45,14 @@ export class ActivitiesController {
                  @Query('houseId', ParseUUIDPipe) houseId: string,
                  @Query('data', DataDoDia) data: string, @Query('hora', HoraDoDia) hora: string) {
     return this.agenda.equipeDisponivel(user, houseId, data ?? hojeNaInstituicao(), hora ?? '12:00');
+  }
+
+  /** O que ainda está marcado para a criança, para a folha da saída (fase 401). */
+  @RegistroDaRota('personId', 'person')
+  @Get('agenda/saida/:personId')
+  daSaida(@CurrentUser() user: AuthenticatedUser,
+          @Param('personId', ParseUUIDPipe) personId: string) {
+    return this.agenda.daSaida(user, personId);
   }
 
   @Post('agenda')

@@ -125,6 +125,13 @@ export function rotasRemediosEAgenda(aCasa: Casa, rota: string, seg: string[], q
       observacaoResponsavel: null, marcadoPor: c.marcadoPor, marcadoEm: aCasa.HOJE,
     }));
   }
+  /* O que ainda está marcado para quem vai sair (fase 401), como `app_compromissos_da_saida`. */
+  if (seg[0] === 'activities' && seg[1] === 'agenda' && seg[2] === 'saida' && metodo === 'GET') {
+    if (!['equipe_tecnica', 'coordenador', 'gestor_geral'].includes(aCasa.eu.role)) {
+      return new aCasa.Recusa(403, 'Somente equipe técnica e coordenação registram saída.');
+    }
+    return aCasa.marcadosParaAFrente(seg[3]);
+  }
   if (rota === '/activities/agenda' && metodo === 'GET') {
     // A projeção do período: os dias em que cada compromisso cai.
     const de = q.get('de')!, ate = q.get('ate')!;

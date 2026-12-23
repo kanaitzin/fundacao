@@ -27,15 +27,17 @@ export type TipoQueEspera =
   | 'acompanhamento'
   | 'relatorio'
   | 'comunicacao_externa'
-  | 'palavra';
+  | 'palavra'
+  | 'rotina_da_casa_de_antes';
 
 /** O que cada cargo encontra na aba. Cargo fora daqui não tem a aba. */
 export const O_QUE_ESPERA_CADA_CARGO: Readonly<Record<string, readonly TipoQueEspera[]>> = {
   coordenador: [
     'substituicao', 'escrever_na_ata', 'ler_a_linha_restrita',
     'acompanhamento', 'relatorio', 'comunicacao_externa', 'palavra',
+    'rotina_da_casa_de_antes',
   ],
-  equipe_tecnica: ['substituicao', 'ler_a_linha_restrita', 'comunicacao_externa'],
+  equipe_tecnica: ['substituicao', 'ler_a_linha_restrita', 'comunicacao_externa', 'rotina_da_casa_de_antes'],
   /* A ATA do turno de cada um: a consulta pergunta o `app_decide_escrita_na_ata(período)`. */
   lider_diurno: ['substituicao', 'escrever_na_ata', 'ler_a_linha_restrita'],
   lider_noturno_geral: ['substituicao', 'escrever_na_ata'],
@@ -53,6 +55,7 @@ export const ONDE_SE_DECIDE: Readonly<Record<TipoQueEspera, { nome: string; aba:
   relatorio: { nome: 'Relatório para aprovar', aba: 'acompanhamentos', onde: 'nos Acompanhamentos, aba Relatórios' },
   comunicacao_externa: { nome: 'Comunicação externa para revisar', aba: 'ocorrencias', onde: 'nas Ocorrências, aba Comunicações externas' },
   palavra: { nome: 'Palavra ensinada à Acolhe+AI', aba: 'sugestoes', onde: 'nas Sugestões de melhoria' },
+  rotina_da_casa_de_antes: { nome: 'O que a criança tinha na rotina da casa de antes', aba: 'rotina', onde: 'em A rotina da casa' },
 };
 
 /** Um item da aba. Nada do conteúdo restrito: quem pediu, quando, e o mínimo para reconhecer. */

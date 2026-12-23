@@ -346,6 +346,29 @@ export class AgendaService {
     return { criadas: r.criadas, dia };
   }
 
+  /**
+   * O QUE AINDA ESTÁ MARCADO PARA QUEM VAI SAIR (fase 401, escolhido pelo dono em 23/12).
+   *
+   * A folha da saída mostra cada um, e quem registra diz se encerra ou mantém. É a mesma
+   * lista que o banco cobra na hora de registrar (`app_marcados_para_a_frente`, 1808).
+   */
+  async daSaida(user: AuthenticatedUser, personId: string) {
+    if (!['equipe_tecnica', 'coordenador', 'gestor_geral'].includes(user.role)) {
+      throw new ForbiddenException('Somente equipe técnica e coordenação registram saída.');
+    }
+    return this.db.asUser(user.id, async (c) => {
+      const { rows } = await c.query(
+        `SELECT s.*, app_user_display_name(s.responsavel) AS responsavel_nome
+           FROM app_compromissos_da_saida($1) s`, [personId]);
+      return rows.map((r) => ({
+        id: r.id, origem: r.origem, tipo: r.tipo, titulo: r.titulo, local: r.local,
+        proxima: r.proxima, hora: String(r.hora).slice(0, 5),
+        recorrencia: r.recorrencia, ate: r.ate,
+        responsavel: r.responsavel_nome ?? null,
+      }));
+    });
+  }
+
   /** Encerrar um compromisso: sai da agenda, fica no histórico. */
   async cancelar(user: AuthenticatedUser, id: string, motivo: string) {
     const r = await this.db.asUser(user.id, async (c) => {

@@ -169,6 +169,7 @@ Ninguém no sistema é anônimo e nada se apaga: tudo tem autor e histórico.
 - /activities?houseId=&date=  atividades do dia (pode &personId=)
 - /activities/agenda?houseId=&de=&ate=  agenda e compromissos
 - /activities/agenda/commitments?houseId=  compromissos marcados
+- /activities/agenda/saida/ID  o que ainda está marcado para a criança que vai sair
 - /activities/agenda/options  opções da agenda
 - /activities/agenda/staff?houseId=&data=&hora=  quem da equipe está livre
 - /activities/shift-board?houseId=  quadro do plantão
@@ -248,7 +249,7 @@ Ninguém no sistema é anônimo e nada se apaga: tudo tem autor e histórico.
 - /followups/axes  eixos dos acompanhamentos
 - /escala?houseId=&de=&ate=  escala
 - /escala/rascunho?houseId=&mes=AAAA-MM  rascunho da escala do mês
-- /routine?houseId=  a rotina da casa
+- /routine?houseId=  a rotina da casa, e o que era só da criança na casa de antes
 - /routine/history?houseId=  versões da rotina
 - /alignments?houseId=  combinados da equipe
 - /alignments/agenda?houseId=  pauta proposta

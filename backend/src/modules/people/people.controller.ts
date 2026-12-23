@@ -513,8 +513,8 @@ export class PeopleController {
 
   @Post(':id/discharge')
   discharge(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string,
-            @Body() body: { motivo: string }) {
-    return this.people.discharge(user, id, body.motivo);
+            @Body() body: { motivo: string; encerrar?: string[]; manter?: string[] }) {
+    return this.people.discharge(user, id, body.motivo, body);
   }
 
   /* As visitas de UMA criança, no perfil dela (fase 160). A contagem é dela e

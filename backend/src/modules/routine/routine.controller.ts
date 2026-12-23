@@ -19,6 +19,13 @@ export class RoutineController {
     return this.routine.history(user, houseId);
   }
 
+  /** A casa nova não precisa de um item que era só da criança na casa de antes (fase 402). */
+  @Post('da-casa-de-antes/:id/dispensar')
+  @OGestorSoLe()
+  dispensar(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.routine.dispensar(user, id);
+  }
+
   @Post('versions')
   @OGestorSoLe()
   newVersion(@CurrentUser() user: AuthenticatedUser,
