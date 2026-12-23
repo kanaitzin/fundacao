@@ -49,7 +49,7 @@ export const COR_DO_CARGO: Record<string, string> = {
   coordenador:         '#0528A6',   /* azul     — a casa responde por ela */
   lider_diurno:        '#7A2A00',   /* terra    — o turno do dia */
   lider_noturno_geral: '#4833BB',   /* índigo   — o turno da noite */
-  equipe_tecnica:      '#A21CDC',   /* violeta  */
+  equipe_tecnica:      '#7D24E9',   /* violeta  */
   educador:            '#006151',   /* verde    — quem está com a criança */
   enfermagem:          '#00789A',   /* turquesa */
   cozinha:             '#B51C79',   /* vinho    */
