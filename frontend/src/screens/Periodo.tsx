@@ -451,7 +451,7 @@ function QuadroDeNumeros({ n, anterior }: {
     <>
       <div className="eyebrow">O período em números</div>
       <div className="card">
-        <ul className="lista">
+        <ul className="lista numeros-do-periodo">
           {linhas.map(([rotulo, valor]) => (
             <li key={rotulo}>
               <b className="ff">{rotulo}</b>

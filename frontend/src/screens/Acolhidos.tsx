@@ -412,7 +412,7 @@ export function Acolhidos({ houseId, casaLabel, papel, abrir, paraALista }: {
         {filtrada.map((p) => (
           <li key={p.id}>
             <button className="card row pessoa-cartao" onClick={() => setAbertoId(p.id)}>
-              <Avatar nome={p.nome} de={{ acolhido: p.id }} temFoto={p.temFoto} tamanho={52} />
+              <Avatar nome={p.nome} de={{ acolhido: p.id }} temFoto={p.temFoto} tamanho={60} />
               <div className="grow" style={{ textAlign: 'left' }}>
                 <b className="ff">{p.nome}</b>
                 <div className="mutetxt">

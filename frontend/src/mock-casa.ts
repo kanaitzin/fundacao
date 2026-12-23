@@ -27,7 +27,7 @@ import {
   periodoDaHora, horaNaInstituicao as horaDaTurnoNaInstituicao, INICIO_DO_DIURNO, INICIO_DO_NOTURNO,
 } from './turno';
 import { ErroApi } from './api';
-import { retratoFicticio, type Feitio } from './retratos';
+import { retratoFicticio, type Escolhas, type Feitio } from './retratos';
 import { rotuloDaArea } from '../../backend/src/modules/people/atendimento-tecnico.regra';
 import { quantos } from '../../backend/src/kernel/common/quantos';
 import { cnpjConfere, formatarCnpj, normalizarCnpj } from '../../backend/src/kernel/common/cnpj';
@@ -562,7 +562,7 @@ const KIDS: Kid[] = [
   { id: 'p01', nome: 'Alice', civil: 'Alice Ribeiro', idade: 7, nascimento: '2019-03-14',
     rg: '1234567890', cns: '700000000000000',
     filiacao: 'Rosângela Ribeiro',
-    genero: 'menina', raca: 'branca', naturalidade: 'Porto Alegre / RS',
+    genero: 'menina', raca: 'preta', naturalidade: 'Porto Alegre / RS',
     nis: '000.00000.00-0', registroCivil: 'Termo 00000, livro A-00, folha 000',
     alerta: { tipo: 'alergia', descricao: 'Alergia a Amendoim e derivados', gravidade: 'grave' },
     restricao: { restriction: 'Amendoim, pasta de amendoim, doces com traços',
@@ -651,15 +651,28 @@ const KIDS: Kid[] = [
  * ele que mostra as iniciais e o "Pôr foto" de quem acabou de chegar.
  */
 const MENINAS = new Set(['Alice', 'Gabi', 'Helena', 'Lara', 'Nina', 'Sofia', 'Vitória', 'Yasmin']);
-/* Os meninos que o sorteio fazia quase iguais (o Bruno e o Caio, o Enzo e o
-   Felipe) ganham o cabelo e a roupa à mão, para a lista não parecer de clones.
-   O resto continua saindo do nome (fase 257). */
-const RETRATO_A_MAO: Record<string, { pele?: number; cabelo?: string; cor?: number }> = {
-  Bruno: { pele: 6, cabelo: 'raspado', cor: 0 },
-  Caio: { pele: 4, cabelo: 'cacheado', cor: 2 },
-  Enzo: { pele: 5, cabelo: 'nago', cor: 3 },
-  Felipe: { pele: 2, cabelo: 'ondulado', cor: 8 },
-  Pedro: { pele: 3, cabelo: 'curto', cor: 10 },
+/* Cada criança escolhida à mão (fase 400), para a lista não parecer de clones: a pele,
+   o cabelo, a roupa, o fundo e o enfeite. O resto continua saindo do nome. */
+const RETRATO_A_MAO: Record<string, Escolhas> = {
+  Alice: { pele: 5, cabelo: 'crespo', cor: 7, fundo: 1, enfeite: 'laco' },
+  Bruno: { pele: 6, cabelo: 'raspado', cor: 0, fundo: 4 },
+  Caio: { pele: 4, cabelo: 'cacheado', cor: 2, fundo: 2 },
+  Davi: { pele: 1, cabelo: 'tigela', cor: 8, fundo: 0, enfeite: 'bone' },
+  Enzo: { pele: 5, cabelo: 'twist', cor: 1, fundo: 3 },
+  Felipe: { pele: 2, cabelo: 'topete', cor: 8, fundo: 5, oculos: true },
+  Gabi: { pele: 1, cabelo: 'rabo', fio: 5, cor: 10, fundo: 6, enfeite: 'tiara', oculos: false },
+  Helena: { pele: 7, cabelo: 'puffs', cor: 4, fundo: 2, enfeite: 'presilha' },
+  Igor: { pele: 6, cabelo: 'nago', cor: 9, fundo: 0 },
+  Kauã: { pele: 0, cabelo: 'cacheado', fio: 6, cor: 6, fundo: 3 },
+  Lara: { pele: 3, cabelo: 'ondulado', cor: 5, fundo: 4, enfeite: 'brinco' },
+  Miguel: { pele: 6, cabelo: 'crespo', cor: 1, fundo: 1 },
+  Nina: { pele: 4, cabelo: 'coque', cor: 2, fundo: 5, enfeite: 'laco' },
+  Otávio: { pele: 4, cabelo: 'curto', cor: 3, fundo: 7 },
+  Pedro: { pele: 3, cabelo: 'tigela', cor: 4, fundo: 0 },
+  Rafa: { pele: 2, cabelo: 'cacheado', fio: 4, cor: 2, fundo: 5 },
+  Sofia: { pele: 5, cabelo: 'trancas', cor: 5, fundo: 4, enfeite: 'presilha' },
+  Vitória: { pele: 1, cabelo: 'franja', cor: 1, fundo: 6, enfeite: '' },
+  Yasmin: { pele: 3, cabelo: 'liso', cor: 2, fundo: 0, enfeite: 'tiara' },
   Théo: { pele: 7, cabelo: 'crespo', cor: 5 },
 };
 for (const k of KIDS) {

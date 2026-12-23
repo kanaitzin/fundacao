@@ -273,6 +273,9 @@ export function Passagem({ houseId }: { houseId: string }) {
         <div className="stack">
           {lista.map((p) => (
             <button data-acolhe-entra="" key={p.id} className="card row chamadacard" onClick={() => { setDoCalendario(false); setTardia(false); setAbrindoId(p.id); }}>
+              <span className={`turno-desenho ${p.turno}`} aria-hidden="true">
+                <Icone nome={p.turno === 'noturno' ? 'lua' : 'sol'} tamanho={24} />
+              </span>
               <div className="grow" style={{ textAlign: 'left' }}>
                 <b className="ff">{TURNO_LABEL[p.turno] ?? p.turno}</b>
                 <div className="mutetxt">

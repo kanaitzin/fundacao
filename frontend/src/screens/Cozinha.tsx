@@ -302,26 +302,31 @@ export function Cozinha({ houseId, casaLabel, papel }: {
                   Pedido por {p.pedidoPor}.
                   {p.edicoes ? ` Editado ${p.edicoes === 1 ? 'uma vez' : `${p.edicoes} vezes`}.` : ''}
                 </div>
-                {!!p.edicoes && (
-                  <button className="btn sm ghost" onClick={() => setVendoHistorico(p)}>
-                    Ver o histórico deste pedido
-                  </button>
-                )}
-                {/* Editar até o dia do pedido (decisão de 26/09); depois, só cancelar. */}
-                {p.status === 'aberto' && podePedir && p.em >= hojeISO() && (
-                  <button className="btn sm ghost" onClick={() => setEditando(p)}>
-                    Editar este pedido
-                  </button>
-                )}
                 {/* Cancelado NÃO some: a cozinha pode já ter comprado. */}
                 {p.status === 'cancelado' && (
                   <div className="mutetxt"><b>Motivo:</b> {p.motivoCancelamento}</div>
                 )}
-                {p.status === 'aberto' && podePedir && (
-                  <button className="btn sm ghost"
-                          onClick={() => { setCancelando(p); setMotivoCancel(''); }}>
-                    Cancelar este pedido
-                  </button>
+                {/* Os botões lado a lado (fase 400): empilhados, cada pedido tinha a altura de três. */}
+                {(!!p.edicoes || (p.status === 'aberto' && podePedir)) && (
+                  <div className="acoes acoes-do-pedido">
+                    {/* Editar até o dia do pedido (decisão de 26/09); depois, só cancelar. */}
+                    {p.status === 'aberto' && podePedir && p.em >= hojeISO() && (
+                      <button className="btn sm sec" onClick={() => setEditando(p)}>
+                        Editar este pedido
+                      </button>
+                    )}
+                    {!!p.edicoes && (
+                      <button className="btn sm ghost" onClick={() => setVendoHistorico(p)}>
+                        Ver o histórico deste pedido
+                      </button>
+                    )}
+                    {p.status === 'aberto' && podePedir && (
+                      <button className="btn sm ghost"
+                              onClick={() => { setCancelando(p); setMotivoCancel(''); }}>
+                        Cancelar este pedido
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             ))}

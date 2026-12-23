@@ -392,4 +392,227 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
   .navegacao{ border-radius:20px 20px 0 0 }
   .tabbar button.on{ background:var(--brand-solid); box-shadow:var(--sombra-botao) }
 }
+
+/* ============================================================
+   OS PLANTÕES, OS PAINÉIS E OS GRÁFICOS (fase 400, pedido de 23/12)
+   ------------------------------------------------------------
+   O que está em dia é quieto, e o que pede alguém aparece. O mesmo número
+   nunca duas vezes na mesma tela. A cor do gráfico é a da marca do tema; a
+   de ESTADO só entra onde algo precisa de alguém, com o desenho e a palavra.
+   ============================================================ */
+
+/* O PLANTÃO DE HOJE, na Passagem: o sol e a lua dizem o turno antes da letra. */
+.turno-desenho{ flex:none; width:48px; height:48px; border-radius:16px; display:grid; place-items:center }
+.turno-desenho .icone{ margin:0 }
+.turno-desenho.diurno{ background:linear-gradient(150deg, #FFE9A8, #FFC65C); color:#6B4100 }
+.turno-desenho.noturno{ background:linear-gradient(150deg, #3C4F8F, #1B2656); color:#fff }
+
+/* O MÊS EM GRADE: cada dia um cartão branco, os turnos em pílulas. */
+.calendario{ gap:14px }
+.cal-topo .btn{ border-radius:999px }
+.cal-mes b{ font-size:16px }
+.cal-semana, .cal-dias, .escala-grade .cal-dias{ gap:6px }
+.cal-semana span{ text-transform:none; font-size:12px }
+.cal-dia{ background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:6px; gap:5px }
+.cal-dia.fora{ border-color:transparent; background:transparent }
+.cal-dia.depois:not(button){ background:transparent; border-style:dashed }
+.cal-dia.hoje{ outline:2px solid var(--brand-solid); outline-offset:-1px; border-color:transparent }
+.cal-num{ text-align:left; padding-left:2px; font-family:"Plus Jakarta Sans",sans-serif; font-size:13px }
+.cal-dia.hoje:not(button) .cal-num{ align-self:flex-start; padding:2px 7px; border-radius:999px; background:var(--brand-solid); color:#fff }
+.cal-turno, button.cal-turno{ border:0; border-radius:999px; min-height:26px; gap:4px }
+.cal-turno .icone{ margin:0 }
+.cal-situacao{ display:inline-flex }
+button.cal-turno.c-ok{ background:color-mix(in srgb, var(--c) 13%, var(--surface)) }
+button.cal-turno.c-ok:hover{ background:color-mix(in srgb, var(--c) 26%, var(--surface)) }
+button.cal-turno.c-warn, button.cal-turno.c-info{ background:color-mix(in srgb, var(--c) 26%, var(--surface)); box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--ct) 55%, transparent) }
+.cal-turno.vazio{ border:0; background:color-mix(in srgb, var(--line) 38%, transparent) }
+.cal-turno.vazio.depois{ display:none }
+.cal-dia.depois:not(button){ min-height:56px }
+.cal-marca{ top:3px; right:5px }
+.cal-amostra{ border-radius:999px; border-width:1px }
+
+/* O RESUMO DO MÊS: as ATAs numa barra partida pela situação, e o resto em fichas. */
+.cal-numeros{ grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px }
+.cal-resumo{ grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px;
+  padding:14px 16px; border-radius:16px; background:var(--capa) }
+.cal-total{ font:800 28px/1 "Plus Jakarta Sans",sans-serif; color:var(--titulo); letter-spacing:-.02em }
+.cal-barra{ flex:1 0 100%; display:flex; gap:2px; height:12px; margin:8px 0 4px }
+.cal-barra > span{ flex:1 1 0; min-width:6px; background:var(--c); border-radius:3px }
+.cal-barra > span:first-child{ border-radius:999px 3px 3px 999px }
+.cal-barra > span:last-child{ border-radius:3px 999px 999px 3px }
+.cal-barra > span:only-child{ border-radius:999px }
+.cal-partes{ display:flex; flex-wrap:wrap; gap:4px 16px; font-size:14px; color:var(--ink) }
+.cal-partes i{ display:inline-block; width:10px; height:10px; border-radius:3px; background:var(--c); margin-right:6px }
+.cal-numero{ display:grid; grid-template-columns:auto auto 1fr; align-items:center; gap:0 10px; padding:10px 12px;
+  background:var(--raised); border:1px solid var(--line); border-radius:12px }
+.cal-numero b{ font-size:20px; color:var(--titulo) }
+.cal-numero span:last-child{ font-size:13px; line-height:1.25 }
+.cal-numero.zero b{ color:var(--muted) }
+
+/* A ESCALA E A AGENDA EM GRADE, no mesmo cartão. */
+button.cal-dia{ transition:box-shadow .15s, border-color .15s; box-shadow:var(--sombra-leve) }
+button.cal-dia:hover{ border-color:var(--brand-solid) }
+.escala-dia{ align-items:stretch; min-height:74px; padding:6px }
+.escala-dia .cal-num, .agenda-dia .cal-num{ text-align:left }
+.escala-conta{ justify-content:space-between; gap:4px; font-weight:700; font-size:13px; padding:2px 7px; border-radius:999px; background:var(--sunken); color:var(--ink) }
+.escala-conta .icone{ margin:0 }
+.escala-dia.falta{ background:color-mix(in srgb, var(--amber) 13%, var(--surface)); border-color:color-mix(in srgb, var(--amber) 60%, var(--line)) }
+.escala-dia.falta .escala-conta{ background:var(--surface) }
+.escala-falta{ text-transform:none; font-size:12px; text-align:center }
+.escala-dia.aberto{ background:color-mix(in srgb, var(--viva) 22%, var(--surface)); border-color:var(--brand-solid) }
+.agenda-dia{ align-items:flex-start; min-height:56px; justify-content:space-between }
+.agenda-dia.vazio{ background:transparent; border-style:dashed }
+.agenda-conta{ align-self:flex-end; font-size:13px; padding:2px 9px }
+
+/* O QUADRO: o número grande com o arco, e a ficha com o desenho do assunto. */
+.quadro-cabeca{ display:flex; align-items:flex-start; justify-content:space-between; gap:8px }
+.quadro-icone{ flex:none; width:34px; height:34px; border-radius:12px; display:grid; place-items:center;
+  background:color-mix(in srgb, var(--viva) 20%, var(--surface)); color:var(--titulo) }
+.quadro-icone .icone{ margin:0 }
+.quadro-ficha{ padding:16px 18px }
+.quadro-ficha.atencao .quadro-icone{ background:color-mix(in srgb, var(--amber) 20%, var(--surface)); color:var(--amber-solid) }
+.quadro-ficha-botao{ transition:transform .12s, box-shadow .15s }
+.quadro-ficha-botao:hover{ transform:translateY(-1px) }
+.quadro-heroi{ padding:20px 22px; background:var(--painel); color:#fff; position:relative; overflow:hidden; justify-content:center }
+.quadro-heroi::after{ content:""; position:absolute; right:-30px; bottom:-34px; width:190px; height:172px; background:#fff; opacity:.07;
+  -webkit-mask:var(--coracao) center/contain no-repeat; mask:var(--coracao) center/contain no-repeat; pointer-events:none }
+.quadro-heroi > *{ position:relative; z-index:1 }
+.quadro-heroi :is(.quadro-rotulo, .quadro-detalhe){ color:rgba(255,255,255,.92) }
+.quadro-heroi .quadro-numero{ color:#fff; font-weight:800 }
+.quadro-heroi .quadro-estado{ color:#fff; font-weight:700 }
+.quadro-heroi:has(.arco){ align-items:center; text-align:center }
+.arco{ position:relative; display:block; width:min(100%, 230px); margin:4px auto 0 }
+.arco svg{ display:block; width:100%; height:auto }
+.arco-trilho{ fill:none; stroke:color-mix(in srgb, var(--brand-solid) 15%, var(--surface)); stroke-width:11; stroke-linecap:round }
+.arco-cheio{ fill:none; stroke:var(--brand-solid); stroke-width:11; stroke-linecap:round }
+.arco-cheio.acima{ stroke:var(--amber-solid) }
+.quadro-heroi .arco-trilho{ stroke:rgba(255,255,255,.2) }
+.quadro-heroi .arco-cheio{ stroke:#fff }
+.arco-miolo{ position:absolute; inset:auto 0 2px; display:grid; place-items:center }
+.anel{ position:relative; flex:none; width:64px; height:64px; display:grid; place-items:center;
+  font:800 13px/1 "Plus Jakarta Sans",sans-serif; color:var(--titulo) }
+.anel svg{ position:absolute; inset:0 }
+.anel :is(.arco-trilho, .arco-cheio){ stroke-width:6 }
+
+/* AS BARRAS E AS COLUNAS: a ponta redonda, a base reta, o trilho claro. */
+.barra-trilho, .ranking-barra, .bc-trilho{ height:14px; border-radius:999px; background:color-mix(in srgb, var(--viva) 16%, var(--surface)) }
+.barra-cheia, .ranking-barra > div, .gasto-por-tipo .ranking-barra > span{ border-radius:999px; background:linear-gradient(90deg, var(--brand-solid), color-mix(in srgb, var(--brand-solid) 62%, var(--viva))) }
+.barra-cheia.acima{ background:var(--amber-solid) }
+.bc-barra{ border-radius:999px }
+.barra-linha{ padding:8px 10px }
+.quadro-multiplos{ grid-template-columns:repeat(auto-fit, minmax(min(13em, 100%), 1fr)) }
+.quadro-colunas{ border-radius:16px; padding:16px; background:var(--raised) }
+.coluna-antes{ fill:color-mix(in srgb, var(--viva) 42%, var(--surface)) }
+.coluna-valor{ fill:var(--ink); font-size:11px; font-weight:700; opacity:0; transition:opacity .12s }
+.coluna:hover .coluna-valor{ opacity:1 }
+.quadro-tabela thead th{ background:color-mix(in srgb, var(--viva) 14%, var(--surface)); color:var(--titulo) }
+
+/* CADA UNIDADE: o anel no lugar da barra repetida, e as contas em linhas. */
+.unidade > .row{ align-items:center !important }
+.unidade .lista.contas{ display:block }
+.unidade .lista.contas li, .unidade .lista.contas li:first-child{ display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:12px;
+  background:transparent; border:0; border-top:1px solid var(--line); border-radius:0; padding:8px 2px }
+.unidade .lista.contas li > b{ font-size:16px }
+.lista.contas li:not(.zero), .lista.contas li:not(.zero):first-child{ background:var(--raised); border:1px solid var(--line) }
+.unidade .lista.contas li:not(.zero), .unidade .lista.contas li:not(.zero):first-child{ background:transparent; border-width:1px 0 0 }
+
+/* O RANKING: uma linha por casa no computador, e não um cartão alto com um botão solto. */
+.ranking-casa .ranking-pos{ flex:none; min-width:0; width:44px; height:44px; border-radius:50%; display:grid; place-items:center;
+  background:color-mix(in srgb, var(--viva) 20%, var(--surface)); font:800 16px/1 "Plus Jakarta Sans",sans-serif }
+.ranking-casa:first-child .ranking-pos{ background:var(--painel); color:#fff }
+.ranking-nota{ font-family:"Plus Jakarta Sans",sans-serif; font-size:16px }
+@media (min-width:1080px){
+  .ranking-casa{ display:grid; grid-template-columns:44px minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(84px, auto) auto; align-items:center; gap:6px 16px; padding:14px 18px }
+  .ranking-casa > .ranking-topo{ display:contents }
+  .ranking-casa > .ranking-topo > .ranking-pos{ grid-column:1; grid-row:1 }
+  .ranking-casa > .ranking-topo > .grow{ grid-column:2; grid-row:1 }
+  .ranking-casa > .ranking-topo > .ranking-nota{ grid-column:4; grid-row:1 }
+  .ranking-casa > :is(.ranking-barra, p){ grid-column:3; grid-row:1; margin:0 !important }
+  .ranking-casa > .btn{ grid-column:5; grid-row:1 }
+  .ranking-casa > .ranking-detalhe{ grid-column:1 / -1 }
+}
+
+/* O GASTO POR TIPO: a linha inteira é o botão, sem caixa dentro de caixa. */
+.gasto-por-tipo{ gap:2px }
+.gasto-por-tipo > li{ border:0; padding:0 }
+.gasto-por-tipo .linha-do-tipo{ border-color:transparent; border-radius:12px; padding:10px 12px; gap:6px }
+.gasto-por-tipo .linha-do-tipo:hover{ background:var(--raised) }
+
+/* O PERÍODO: as partes viram pílulas que se marcam, e os números, uma grade. */
+fieldset.partes-do-relatorio{ display:flex; flex-wrap:wrap; gap:8px }
+fieldset.partes-do-relatorio legend{ margin-bottom:6px }
+fieldset.partes-do-relatorio .check{ margin:0; padding:7px 14px 7px 10px; min-height:40px; border-radius:999px; background:var(--surface);
+  border:1.5px solid var(--line-2); font-size:14px; cursor:pointer; box-shadow:var(--sombra-leve) }
+fieldset.partes-do-relatorio .check:has(input:checked){ background:color-mix(in srgb, var(--viva) 20%, var(--surface)); border-color:var(--brand-solid); color:var(--titulo) }
+.lista.numeros-do-periodo{ display:grid; gap:10px; grid-template-columns:repeat(auto-fill, minmax(min(100%, 230px), 1fr)) }
+.lista.numeros-do-periodo > li, .lista.numeros-do-periodo > li:first-child{ border:1px solid var(--line); border-radius:12px; padding:12px 14px; background:var(--raised) }
+.lista.numeros-do-periodo > li > b{ font-size:13px; font-weight:600; color:var(--ink-2) }
+.lista.numeros-do-periodo > li > .linhadois{ font:700 15px/1.35 "Plus Jakarta Sans",sans-serif; color:var(--titulo); margin-top:2px }
+
+/* AS MÉTRICAS DO PORTÃO: os gráficos dentro de cartão, a cor da casa por dentro da borda. */
+.metricas-das-visitas .barras-das-casas, .grafico-colunas{ background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:16px 18px; box-shadow:var(--sombra-cartao) }
+.grafico-colunas{ gap:8px; height:200px; padding:14px 18px 12px }
+.gc-barra{ border-radius:10px 10px 3px 3px; background:var(--cor-casa, linear-gradient(180deg, color-mix(in srgb, var(--brand-solid) 62%, var(--viva)), var(--brand-solid))) }
+.gc-n{ font-weight:700 }
+.cartao-da-casa{ position:relative; border-top:1px solid var(--line); border-radius:16px; padding:18px 16px 12px; box-shadow:var(--sombra-cartao) }
+.cartao-da-casa::before{ content:""; position:absolute; top:0; left:16px; width:48px; height:5px; border-radius:0 0 6px 6px; background:var(--cor-casa) }
+.limite-por-hora{ border-radius:20px; box-shadow:var(--sombra-cartao) }
+
+/* A FAIXA DAS CASAS no portão: a cor numa barra reta por dentro, como nas chamadas da casa. */
+.casa-do-portao{ border:1px solid var(--line); border-radius:16px; padding:12px 12px 12px 22px; box-shadow:var(--sombra-leve) }
+.casa-do-portao::before{ content:""; position:absolute; left:9px; top:12px; bottom:12px; width:5px; border-radius:3px; background:var(--cor-casa) }
+.casa-do-portao .ponto-da-casa{ display:none }
+.casa-do-portao.on{ border-color:var(--cor-casa); border-left-width:1px; box-shadow:0 0 0 2px var(--cor-casa), var(--sombra-leve) }
+
+/* Nos temas de bandeira e de arco-íris, o quadradinho colorido da barra do pé de canto redondo. */
+.tabbar button .icone{ border-radius:6px }
+
+/* O ROSTO na lista: maior, e o alerta ao lado do nome quando cabe, para a lista não esticar. */
+.pessoas .pessoa-cartao{ padding:12px 14px; gap:8px 12px }
+.pessoas .pessoa-cartao > .grow{ min-width:5.6em }
+.pessoas .pessoa-cartao .avatar{ box-shadow:0 0 0 3px var(--surface), 0 0 0 4px var(--line), 0 8px 16px -10px color-mix(in srgb, var(--navy) 55%, transparent); border:0 }
+
+/* AS CONQUISTAS por tipo, lado a lado, e os números da Cozinha em fichas. */
+.marcos-grade{ display:grid; gap:12px; grid-template-columns:repeat(auto-fill, minmax(min(100%, 250px), 1fr)); margin-bottom:12px }
+.marcos-grade > .card{ margin:0; padding:14px 16px; flex-wrap:nowrap; gap:12px; cursor:pointer }
+.marcos-grade > .card[aria-pressed="true"]{ border-color:var(--brand-solid); box-shadow:0 0 0 2px color-mix(in srgb, var(--brand-solid) 30%, transparent) }
+.marcos-grade > .card > .grow{ min-width:0; overflow-wrap:break-word }
+.marcos-grade > .card > .pill{ flex:none }
+.marcos-grade + .eyebrow{ margin-top:20px }
+.row + .painel{ margin-top:14px }
+main.conteudo > .capa + .card{ margin-top:12px }
+.marcos-grade .ic{ flex:none; width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background:color-mix(in srgb, var(--viva) 20%, var(--surface)); color:var(--titulo) }
+.marcos-grade .ic .icone{ margin:0 }
+.card > .row > .tile{ flex:1 1 9em; background:var(--raised); border:1px solid var(--line); border-radius:12px; padding:12px 14px }
+.card > .row > .tile > b{ font:800 24px/1.1 "Plus Jakarta Sans",sans-serif; color:var(--titulo) }
+.painel .tile.c-info b{ color:var(--titulo) }
+.acoes{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
+
+/* O alto de quem troca de casa: com a casa aberta escrita no botão, o e-mail só aparece quando sobra lugar. */
+@media (min-width:1080px) and (max-width:1599px){ .appbar:has(.troca-casa) .sub-email, .troca-casa-texto small{ display:none } .troca-casa-texto span{ max-width:11ch } }
+
+/* A SAÚDE DA IMPLANTAÇÃO: os sinais lado a lado, cada um com o seu desenho. */
+.sinais-grade{ margin-top:12px; display:grid; gap:12px; grid-template-columns:repeat(auto-fill, minmax(min(100%, 340px), 1fr)) }
+.sinal > .row{ align-items:center !important; flex-wrap:nowrap }
+.sinal-desenho{ flex:none; width:40px; height:40px; border-radius:12px; display:grid; place-items:center; color:var(--ct);
+  background:color-mix(in srgb, var(--c) 16%, var(--surface)) }
+.sinal-desenho .icone{ margin:0 }
+
+@media (max-width:719px){
+  .cal-semana, .cal-dias, .escala-grade .cal-dias{ gap:3px }
+  .cal-dia{ padding:4px 3px; border-radius:10px; gap:3px }
+  .cal-num{ font-size:12px; padding-left:1px }
+  .cal-dia.hoje:not(button) .cal-num{ padding:1px 5px }
+  .cal-turno .cal-situacao .icone{ width:11px; height:11px }
+  .cal-turno, button.cal-turno{ gap:2px }
+  .cal-dia.depois:not(button){ min-height:44px }
+  .escala-conta{ padding:1px 4px; font-size:12px }
+  .escala-dia{ min-height:66px; padding:4px 3px }
+  .cal-numeros{ grid-template-columns:repeat(auto-fit, minmax(min(100%, 9.5em), 1fr)) }
+  .cal-numero{ padding:8px 10px; gap:0 8px }
+  .cal-numero .quadro-icone{ width:28px; height:28px; border-radius:10px }
+  /* Na ficha estreita a palavra vem inteira, e o desenho sai. */
+  .quadro-ficha .quadro-icone{ display:none }
+  .quadro-ficha{ padding:14px 14px }
+}
 }

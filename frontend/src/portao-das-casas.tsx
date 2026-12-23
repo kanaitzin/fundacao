@@ -428,18 +428,18 @@ export function MetricasDasVisitas({ portao, onLimite }: { portao: PortaoDasCasa
               </span>
             </div>
             <div className="quadro-fichas">
-              <Ficha rotulo="Tempo médio de visita" valor={total ? duracao(medio) : '—'}
+              <Ficha icone="rotina" rotulo="Tempo médio de visita" valor={total ? duracao(medio) : '—'}
                      detalhe={total ? 'da entrada à saída' : 'nenhuma visita no período'} />
-              <Ficha rotulo="Hora de mais movimento"
+              <Ficha icone="pulso" rotulo="Hora de mais movimento"
                      valor={horaCheia === null ? '—' : `${horaCheia}h às ${horaCheia + 1}h`}
                      detalhe={horaCheia === null ? 'nenhuma visita no período'
                        : `${visitasPor(porHora[horaCheia])}${foco === 'todas' ? '' : `, na ${nomeDe(foco)?.codigo}`}`} />
-              <Ficha rotulo="Esperas com a hora cheia" valor={esperas}
+              <Ficha icone="mao" rotulo="Esperas com a hora cheia" valor={esperas}
                      detalhe={fraseDasEsperas(esperas, liberadas, naoLiberadas, foramEmbora)} />
               {maisVisitada
-                ? <Ficha rotulo="A casa com mais visitas" valor={maisVisitada.casa!.codigo}
+                ? <Ficha icone="casas" rotulo="A casa com mais visitas" valor={maisVisitada.casa!.codigo}
                          detalhe={`${maisVisitada.casa!.nome}, ${visitasPor(maisVisitada.visitas)}`} />
-                : <Ficha rotulo="Com observação" valor={comObservacao}
+                : <Ficha icone="escrever" rotulo="Com observação" valor={comObservacao}
                          detalhe="visitas com observação na entrada ou na saída" />}
             </div>
           </section>

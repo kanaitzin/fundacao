@@ -150,9 +150,9 @@ export function TrabalhoSocial({ papel, houseId }: { papel: string; houseId: str
           não aconteceu.
         </p>
       )}
-      <div className="stack">
+      <div className="marcos-grade">
         {p.marcosPorTipo.map((t) => (
-          <button key={t.cod} className="card row"
+          <button key={t.cod} className="card row" aria-pressed={tipo === t.cod}
                   onClick={() => setTipo(tipo === t.cod ? '' : t.cod)}>
             <span className="ic"><Icone nome={t.icone} /></span>
             <b className="ff grow" style={{ textAlign: 'left' }}>{t.label}</b>

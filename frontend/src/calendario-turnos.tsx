@@ -20,7 +20,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
-import { Icone } from './icones';
+import { Icone, type NomeDoIcone } from './icones';
 
 interface CapaDoTurno {
   ataId: string; plantaoId: string; status: string; pendencias: string | null;
@@ -102,20 +102,25 @@ export function CalendarioDosTurnos({ houseId, onAbrir, titulo = 'O calendário 
   const atas = mes.dias.flatMap((d) => [d.diurno, d.noturno]).filter(Boolean) as CapaDoTurno[];
   const conta = (f: (a: CapaDoTurno) => boolean) => atas.filter(f).length;
   const soma = (f: (a: CapaDoTurno) => number) => atas.reduce((t, a) => t + (f(a) || 0), 0);
-  const numeros = [
-    { n: atas.length, rotulo: atas.length === 1 ? 'ATA no mês' : 'ATAs no mês' },
-    { n: conta((a) => a.status === 'fechada'), rotulo: 'fechadas', tom: 'c-ok' },
+  /* As ATAs do mês numa barra só, partida pela situação (fase 400), e o resto em linha. */
+  const situacoes = [
+    { n: conta((a) => a.status === 'fechada'), rotulo: 'fechadas', um: 'fechada', tom: 'c-ok' },
     { n: conta((a) => a.status === 'fechada_com_pendencia' || a.status === 'reaberta'),
-      rotulo: 'com pendência', tom: 'c-warn' },
-    { n: conta((a) => a.status === 'rascunho'), rotulo: 'abertas', tom: 'c-info' },
-    { n: soma((a) => a.passagens), rotulo: 'passagens assinadas' },
-    { n: soma((a) => a.episodios), rotulo: 'episódios registrados' },
-    { n: soma((a) => a.aditamentos), rotulo: 'adendos' },
-    { n: mes.dias.filter((d) => d.geral?.houveContato).length, rotulo: 'noites com chamado à ATA Geral' },
+      rotulo: 'com pendência', um: 'com pendência', tom: 'c-warn' },
+    { n: conta((a) => a.status === 'rascunho'), rotulo: 'abertas', um: 'aberta', tom: 'c-info' },
+  ];
+  const numeros: { n: number; um: string; varios: string; icone: NomeDoIcone }[] = [
+    { n: soma((a) => a.passagens), um: 'passagem assinada', varios: 'passagens assinadas', icone: 'passagem' },
+    { n: soma((a) => a.episodios), um: 'episódio registrado', varios: 'episódios registrados', icone: 'alerta' },
+    { n: soma((a) => a.aditamentos), um: 'adendo', varios: 'adendos', icone: 'escrever' },
+    { n: mes.dias.filter((d) => d.geral?.houveContato).length, um: 'noite com chamado à ATA Geral',
+      varios: 'noites com chamado à ATA Geral', icone: 'lua' },
   ];
   const ehEsteMes = hoje.slice(0, 7) === primeiro.slice(0, 7);
   const futuro = primeiro > hoje;
 
+  /* A situação também pelo desenho, e não só pela cor: o visto, a exclamação, o lápis (fase 400). */
+  const DESENHO: Record<string, NomeDoIcone> = { 'c-ok': 'certo', 'c-warn': 'alerta', 'c-info': 'escrever' };
   const turno = (data: string, qual: 'diurno' | 'noturno', a: CapaDoTurno | null) => {
     const nome = qual === 'diurno' ? 'turno diurno' : 'turno noturno';
     const dia = Number(data.slice(8));
@@ -138,6 +143,7 @@ export function CalendarioDosTurnos({ houseId, onAbrir, titulo = 'O calendário 
               title={`${nome}: ${s.rotulo}${extra ? ` · ${extra}` : ''}`}
               onClick={() => onAbrir(a.plantaoId, data, qual)}>
         <Icone nome={qual === 'diurno' ? 'sol' : 'lua'} tamanho={14} />
+        {DESENHO[s.tom] && <span className="cal-situacao" aria-hidden="true"><Icone nome={DESENHO[s.tom]} tamanho={13} /></span>}
         {a.episodios > 0 && <span className="cal-marca" aria-hidden="true" />}
       </button>
     );
@@ -198,9 +204,26 @@ export function CalendarioDosTurnos({ houseId, onAbrir, titulo = 'O calendário 
       </div>
 
       <div className="cal-numeros" aria-label={`Os números de ${MESES[m - 1]}`}>
+        <div className="cal-resumo">
+          <b className="cal-total">{atas.length}</b>
+          <span>{atas.length === 1 ? 'ATA no mês' : 'ATAs no mês'}</span>
+          {atas.length > 0 && (
+            <span className="cal-barra" aria-hidden="true">
+              {situacoes.filter((x) => x.n > 0).map((x) => (
+                <span key={x.tom} className={x.tom} style={{ flexGrow: x.n }} />
+              ))}
+            </span>
+          )}
+          <span className="cal-partes">
+            {situacoes.map((x) => (
+              <span key={x.tom} className={x.tom}><i aria-hidden="true" /><b>{x.n}</b> {x.n === 1 ? x.um : x.rotulo}</span>
+            ))}
+          </span>
+        </div>
         {numeros.map((x) => (
-          <div key={x.rotulo} className={`cal-numero ${x.tom ?? ''}`}>
-            <b>{x.n}</b><span>{x.rotulo}</span>
+          <div key={x.um} className={`cal-numero${x.n === 0 ? ' zero' : ''}`}>
+            <span className="quadro-icone" aria-hidden="true"><Icone nome={x.icone} tamanho={18} /></span>
+            <b>{x.n}</b><span>{x.n === 1 ? x.um : x.varios}</span>
           </div>
         ))}
       </div>

@@ -89,4 +89,11 @@ describe('O visual numa escala só', () => {
     expect(antes).not.toMatch(/\.capa|\.navegacao|\.diahead/);
     expect(visual).toMatch(/--painel:linear-gradient/);
   });
+
+  it('a folha na tela usa a mesma letra do Word (fase 400)', () => {
+    // A tela dizia "é exatamente esta folha" e mostrava uma serifada; o Word sai em Arial.
+    const papel = readFileSync(join(__dirname, '..', '..', 'frontend', 'src', 'styles.css'), 'utf8').match(/\n\.papel\{[^}]*\}/)?.[0] ?? '';
+    const word = readFileSync(join(__dirname, '..', '..', 'frontend', 'src', 'docx.ts'), 'utf8').match(/const FONTE = '([^']+)'/)?.[1];
+    expect(papel).toMatch(new RegExp(`font-family:\\s*${word}\\b`));
+  });
 });

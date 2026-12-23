@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
+import { Icone } from '../icones';
 import { Explica } from '../explica';
 
 /**
@@ -90,10 +91,13 @@ export function Implantacao() {
         </div>
       )}
 
-      <div className="stack">
+      <div className="sinais-grade">
         {(sinais ?? []).map((s) => (
-          <article className="card stack" key={s.cod} aria-labelledby={`t-imp-${s.cod}`}>
+          <article className="card stack sinal" key={s.cod} aria-labelledby={`t-imp-${s.cod}`}>
             <div className="row" style={{ alignItems: 'flex-start', gap: 10 }}>
+              <span className={`sinal-desenho ${ESTADO[s.estado].tom}`} aria-hidden="true">
+                <Icone nome={s.estado === 'em_dia' ? 'certo' : s.estado === 'sem_registro' ? 'pulso' : 'alerta'} tamanho={20} />
+              </span>
               <h3 id={`t-imp-${s.cod}`} className="grow" style={{ margin: 0, fontSize: 16 }}>{s.titulo}</h3>
               <span className={`pill ${ESTADO[s.estado].tom}`}>{ESTADO[s.estado].rotulo}</span>
             </div>

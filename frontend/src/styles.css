@@ -906,8 +906,9 @@ textarea{
 /* ============================================================================
    A FOLHA NA TELA — pré-visualização do documento que vai sair em Word.
    
-   Ela imita papel de propósito: fundo claro nos DOIS temas, serifada, margens
-   largas. Quem confere precisa reconhecer a folha que sai da impressora, e um
+   Ela imita papel de propósito: fundo claro nos DOIS temas, margens largas e a
+   MESMA letra do Word (Arial, desde a fase 400: a tela mostrava uma serifada e
+   dizia que era exatamente a folha que sai). Quem confere precisa reconhecer a folha que sai da impressora, e um
    documento desenhado com a cara do aplicativo não se confere — se navega.
    O papel é o único lugar do sistema que não muda com o tema, porque impresso
    ele também não muda.
@@ -917,7 +918,7 @@ textarea{
   border:1px solid #D9D2C7; border-radius:10px;
   padding:22px 20px; margin-top:10px;
   max-height:calc(56vh / var(--zoom-da-letra, 1)); overflow:auto;
-  font-family:Georgia, "Times New Roman", serif; font-size:14px; line-height:1.6;
+  font-family:Arial, "Liberation Sans", Helvetica, sans-serif; font-size:14px; line-height:1.6;
 }
 .papel-timbre{
   text-align:center; border-bottom:1px solid #D9D2C7; padding-bottom:10px; margin-bottom:14px;

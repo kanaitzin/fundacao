@@ -210,7 +210,9 @@ export function Financeiro({ houseId, casaLabel, papel }: { houseId: string; cas
         <div className="card stack">
           <h3 style={{ fontSize: 16, margin: 0 }}>O gasto por tipo</h3>
           <ul className="lista gasto-por-tipo" aria-label="O gasto por tipo">
-            {resumo.porTipo.filter((x) => x.notas > 0).map((x) => (
+            {[...resumo.porTipo].filter((x) => x.notas > 0)
+              /* O maior gasto em cima (fase 400), como a ficha do maior gasto já diz. */
+              .sort((a, b) => b.totalCentavos - a.totalCentavos).map((x) => (
               <li key={x.tipoId}>
                 <button type="button" className={`linha-do-tipo${filtroTipo === x.tipoId ? ' escolhida' : ''}`}
                         aria-pressed={filtroTipo === x.tipoId}
@@ -325,17 +327,17 @@ function QuadroDoPeriodo({ periodo, resumo, aConferir: contadas, anterior, aoCon
         )}
       </div>
       <div className="quadro-fichas">
-        <Ficha rotulo="O período anterior"
+        <Ficha icone="periodo" rotulo="O período anterior"
                valor={anterior === undefined ? '…' : anterior?.resumo ? reaisDe(anterior.resumo.gastoCentavos) : '—'}
                detalhe={anterior === undefined ? 'abrindo' : anterior
                  ? `${dia(anterior.de)} a ${dia(anterior.ate)}` : 'nenhum período antes deste'} />
-        <Ficha rotulo="A conferir" valor={aConferir === 0 ? 'Nada' : quantos(aConferir, 'nota', 'notas')}
+        <Ficha icone="olho" rotulo="A conferir" valor={aConferir === 0 ? 'Nada' : quantos(aConferir, 'nota', 'notas')}
                estado={aConferir > 0 ? 'atencao' : undefined}
                detalhe={aConferir > 0 ? 'sem valor, sem papel ou com a soma diferente' : 'todas com valor e papéis'}
                aoTocar={aConferir > 0 ? aoConferir : undefined} />
-        <Ficha rotulo="O maior gasto" valor={maior ? maior.tipo : '—'}
+        <Ficha icone="nota" rotulo="O maior gasto" valor={maior ? maior.tipo : '—'}
                detalhe={maior ? reaisDe(maior.totalCentavos) : 'nenhuma nota com valor'} />
-        <Ficha rotulo="Notas retiradas" valor={c.retiradas === 0 ? 'Nenhuma' : quantos(c.retiradas, 'nota', 'notas')}
+        <Ficha icone="arquivo" rotulo="Notas retiradas" valor={c.retiradas === 0 ? 'Nenhuma' : quantos(c.retiradas, 'nota', 'notas')}
                detalhe="ficam na lista, fora do gasto" />
       </div>
     </section>

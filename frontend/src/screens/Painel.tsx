@@ -4,7 +4,7 @@ import { FolhaDocumento } from '../documentos';
 import type { ArquivoGerado } from '../documentos';
 import type { DocumentoWord } from '../docx';
 import { Icone } from '../icones';
-import { Colunas, Ficha, Medidor, type PontoDaSerie } from '../quadro';
+import { Anel, Arco, Colunas, Ficha, type PontoDaSerie } from '../quadro';
 import { Explica } from '../explica';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
 
@@ -224,8 +224,10 @@ export function Painel({ houseId, casaLabel, papel }: {
         {cartoes.map((c) => (
           <article className={`card stack unidade${aberta?.id === c.id ? ' raise aberta' : ''}`} key={c.id}>
             <div className="row" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}>
-              {/* O selo com o código da casa (fase 200), na cor neutra da marca. */}
-              <span className="casa-selo" aria-hidden="true">{c.codigo}</span>
+              {/* O código da casa dentro do anel da ocupação (fase 400): a casa contra as vagas
+                  DELA, e as casas na ordem do código. O número está escrito ao lado. */}
+              <Anel valor={(c.ocupacao.ativos / Math.max(1, c.ocupacao.limite)) * 100}
+                    acima={c.ocupacao.acimaDoLimite}>{c.codigo}</Anel>
               <div className="grow" style={{ minWidth: 0 }}>
                 <b className="ff">{c.codigo} · {c.nome}</b>
                 <div className="mutetxt">
@@ -239,17 +241,6 @@ export function Painel({ houseId, casaLabel, papel }: {
                 {aberta?.id === c.id ? 'Fechar o mês' : 'Abrir o mês'}
               </button>
             </div>
-            {/*
-              * A OCUPAÇÃO CONTRA O PRÓPRIO LIMITE (fase 200). Cada barra mede a
-              * casa contra as vagas DELA, e as casas seguem na ordem do código:
-              * é a pergunta "ainda cabe alguém?", não uma comparação. A barra é
-              * enfeite do número escrito na linha de cima.
-              */}
-            <div className="ocupacao" aria-hidden="true">
-              <span style={{ width: `${Math.min(100, Math.round(
-                (c.ocupacao.ativos / Math.max(1, c.ocupacao.limite)) * 100))}%` }} />
-            </div>
-
             {/* A única tarja: falta cama hoje. É fato operacional, não juízo. */}
             {c.ocupacao.acimaDoLimite && (
               <div className="notice c-warn" role="status">
@@ -497,21 +488,20 @@ function QuadroDeAgora({ cartoes }: { cartoes: Cartao[] }) {
         <div className="quadro-rotulo">
           Acolhidos agora{cartoes.length > 1 ? `, nas ${cartoes.length} unidades` : ''}
         </div>
-        <div className="quadro-numero">{ativos}</div>
+        <Arco valor={(ativos / Math.max(1, limite)) * 100}><span className="quadro-numero">{ativos}</span></Arco>
         <div className="quadro-detalhe">
           de {quantos(limite, 'vaga', 'vagas')} · {quantos(livres, 'vaga livre', 'vagas livres')}
         </div>
-        <Medidor valor={(ativos / Math.max(1, limite)) * 100} />
         {acima > 0 && (
           <div className="quadro-estado"><Icone nome="alerta" /> {quantos(acima, 'unidade acima do limite', 'unidades acima do limite')}</div>
         )}
       </div>
       <div className="quadro-fichas">
-        <Ficha rotulo="Entradas em 30 dias" valor={entradas} />
-        {transf !== null && <Ficha rotulo="Transferências aguardando decisão" valor={transf} />}
-        {acomp !== null && <Ficha rotulo="Acompanhamentos em aberto" valor={acomp} />}
+        <Ficha icone="portaria" rotulo="Entradas em 30 dias" valor={entradas} />
+        {transf !== null && <Ficha icone="passagem" rotulo="Transferências aguardando decisão" valor={transf} />}
+        {acomp !== null && <Ficha icone="pasta" rotulo="Acompanhamentos em aberto" valor={acomp} />}
         {falhas !== null && (
-          <Ficha rotulo="Cópias que falharam no arquivo" valor={falhas}
+          <Ficha icone="arquivo" rotulo="Cópias que falharam no arquivo" valor={falhas}
                  estado={falhas > 0 ? 'atencao' : undefined} />
         )}
       </div>

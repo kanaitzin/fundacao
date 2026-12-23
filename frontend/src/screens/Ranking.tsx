@@ -6,7 +6,7 @@ import { EtiquetaDoCargo } from '../cargos';
 import { OQueFalta } from '../o-que-falta';
 import { FuncionarioDoMes } from '../funcionario-do-mes';
 import { quantos } from '../../../backend/src/kernel/common/quantos';
-import { Ficha, Medidor } from '../quadro';
+import { Arco, Ficha } from '../quadro';
 import {
   FINALIDADE_MINIMA, GRUPOS_DO_RANKING, TIPOS_DE_REGISTRO, emOrdem, gastoEmOrdem,
   type CasaNoRanking, type GrupoDoRanking, type PessoaNoRanking,
@@ -43,6 +43,9 @@ const RECORTES: { cod: Recorte; titulo: string }[] = [
 const reais = (centavos: number) =>
   (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const agora = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+
+/** O desenho de cada grupo de indicadores, na ficha dele (fase 400). */
+const ICONE_DO_GRUPO = { documentos: 'pasta', cuidado: 'mao', uso: 'pulso' } as const;
 
 function Barra({ valor, rotulo }: { valor: number | null; rotulo: string }) {
   return (
@@ -141,20 +144,20 @@ export function Ranking() {
       <section className="quadro" aria-label="As casas no período">
         <div className="quadro-heroi">
           <span className="quadro-rotulo">Nota geral, a média das {quantos(r.casas.length, 'casa', 'casas')}</span>
-          <span className="quadro-numero">{mediaGeral ?? '—'}</span>
+          {mediaGeral == null ? <span className="quadro-numero">—</span>
+            : <Arco valor={mediaGeral}><span className="quadro-numero">{mediaGeral}</span></Arco>}
           <span className="quadro-detalhe">de 100 · {dia(r.de)} a {dia(r.ate)}</span>
-          {mediaGeral != null && <Medidor valor={mediaGeral} />}
         </div>
         <div className="quadro-fichas">
           {GRUPOS_DO_RANKING.map((g) => {
             const m = media(r.casas.map((c) => c.notas[g.grupo]));
             return (
-              <Ficha key={g.grupo} rotulo={g.titulo} valor={m == null ? '—' : `${m}`}
+              <Ficha key={g.grupo} icone={ICONE_DO_GRUPO[g.grupo]} rotulo={g.titulo} valor={m == null ? '—' : `${m}`}
                      detalhe="média, de 100" medida={m}
                      aoTocar={() => setRecorte(g.grupo)} escolhida={recorte === g.grupo} />
             );
           })}
-          <Ficha rotulo="Gasto da Fundação no período" valor={reais(gastoTotal)}
+          <Ficha icone="nota" rotulo="Gasto da Fundação no período" valor={reais(gastoTotal)}
                  detalhe={semValor > 0 ? `fora ${quantos(semValor, 'nota', 'notas')} sem valor` : 'todas as notas que valem'}
                  aoTocar={() => setRecorte('gasto')} escolhida={recorte === 'gasto'} />
         </div>
