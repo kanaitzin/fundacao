@@ -5108,6 +5108,12 @@ console.log('\n📅 O calendário das ATAs e dos plantões (fase 206)');
   const nums = (await cal.locator('.cal-numeros').innerText()).replace(/\s+/g, ' ');
   cobrar('os números do mês são da casa: ATAs, pendência, episódios', /ATAs no mês/.test(nums)
     && /com pendência/.test(nums) && /episódios/.test(nums) && !/por pessoa|ranking/i.test(nums), nums);
+  /* Fase 400: a barra das ATAs soma o que o número diz, e cada turno tem a situação também pelo desenho. */
+  const partes = await cal.locator('.cal-partes > span > b').allInnerTexts();
+  cobrar('a barra do mês soma o mesmo que o número grande',
+    partes.reduce((t, x) => t + Number(x), 0) === Number(await cal.locator('.cal-total').innerText()), partes.join('+'));
+  cobrar('cada turno mostra a situação pelo desenho, e não só pela cor',
+    await cal.locator('button.cal-turno .cal-situacao').count() === await turnos.count());
   const rotulo = await turnos.nth(10).getAttribute('aria-label');
   cobrar('cada turno diz o dia, o turno e a situação em palavras', /\d+ de \w+, turno (diurno|noturno): (fechada|fechada com pendência|aberta|reaberta)/.test(rotulo ?? ''), rotulo);
   await turnos.nth(10).click(); await esp(1000);
