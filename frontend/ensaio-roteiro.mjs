@@ -104,7 +104,7 @@ const TAREFAS = [
   {
     cargo: 'equipe_tecnica', secao: '3.5',
     nome: 'Atualizar escola, cuidados e equipe',
-    caminho: [{ aba: 'Acolhidos' }, { clicar: /Alice|Abrir|Ver perfil/ }],
+    caminho: [{ aba: 'Acolhidos' }, { clicar: /Alice/ }],
     procurar: [/Atualizar escola|cuidados/i],
   },
 
@@ -328,7 +328,8 @@ const TAREFAS = [
   {
     cargo: 'educador', secao: '1.11',
     nome: 'Você não presenciou — responda mesmo assim',
-    caminho: [{ mais: 'Ocorrências' }],
+    // Desde a 377 o aviso nasce fechado numa linha: um toque abre.
+    caminho: [{ mais: 'Ocorrências' }, { clicar: /Falta o seu relato/ }],
     procurar: [/Não presenciei/i],
   },
 

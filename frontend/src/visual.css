@@ -363,6 +363,14 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
 /* ============================================================
    NO CELULAR E NO TABLET EM PÉ: a capa é a cor forte
    ============================================================ */
+/* A legenda das cores do dia, no tom da tela, e não num cinza de fora. */
+.legenda{ background:color-mix(in srgb, var(--surface) 62%, transparent) }
+/* Na coluna de apoio do Dia, o título da folha da noite ocupa a linha dele,
+   com o desenho ao lado, e os botões vêm embaixo. */
+@media (min-width:1280px){
+  :root:not([data-letra]) .dia-lado .folha-da-noite.recolhida > .row{ flex-wrap:wrap !important }
+  :root:not([data-letra]) .dia-lado .folha-da-noite.recolhida > .row > h3.grow{ flex:1 1 100%; flex-wrap:nowrap }
+}
 @media (max-width:1079px){
   .capa, .diahead:not(.perfil-topo), .titulo-da-tela, .topo-da-tela{
     background:var(--painel); color:#fff; padding:12px 16px; border-radius:16px; margin-bottom:10px;
